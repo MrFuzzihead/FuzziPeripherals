@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "The best of CCTweaks, OpenPeripherals, Peripherals++, Plethora, and more for Computercraft",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://github.com/MrFuzzihead/FuzziPeripherals",
+		"updateUrl": "https://github.com/MrFuzzihead/FuzziPeripherals/releases/latest",
+		"authorList": ["MrFuzzihead"],
+		"credits": "",
+		"logoFile": "",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": [],
+		"dependencies": [],
+		"dependants": [],
+		"useDependencyInformation": false
+	}]
+}
