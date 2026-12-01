@@ -30,6 +30,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [ROADMAP.md](ROADMAP.md) | Phased milestones with checklists and acceptance criteria |
 | [PHASE-1-STATUS.md](PHASE-1-STATUS.md) | What Phase 1 landed, its test coverage and CC gaps |
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
+| [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
 
 ## Status legend

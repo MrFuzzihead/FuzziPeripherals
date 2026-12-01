@@ -41,6 +41,7 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 | [docs/TESTING.md](docs/TESTING.md) | Unit, game, smoke and in-world test strategy |
 | [docs/PHASE-1-STATUS.md](docs/PHASE-1-STATUS.md) | What Phase 1 landed, what the game test covers, CC gaps |
 | [docs/PHASE-2-STATUS.md](docs/PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
+| [docs/reference/index.md](docs/reference/index.md) | Generated Lua reference: native and FuzziPeripherals methods |
 
 ## Requirements
 

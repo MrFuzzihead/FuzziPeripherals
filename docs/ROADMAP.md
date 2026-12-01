@@ -88,7 +88,7 @@ Goal: the features that justify installing the mod.
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ⏳ |
 | 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
-| 2.8 | `/fuzzip` docs mount + `docs` program | M | ⏳ |
+| 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | 🚧 (mount and generated reference landed; docs/multiperipheral programs pending) |
 | 2.9 | `multiperipheral` program | S | ⏳ |
 | 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | 🚧 (generic inventory/machine cases landed) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
@@ -214,7 +214,7 @@ the coexistence path is documented.
 These apply to every feature:
 
 - [ ] Adapter/hand-written peripheral has `@ScriptCallable` metadata.
-- [ ] `/fuzzip/docs` entry exists.
+- [ ] `/fuzzip/docs` entry exists and `./gradlew verifyDocs` passes.
 - [ ] Config flag + lang key exist.
 - [ ] Unit test for argument/return behaviour.
 - [ ] Game test for real world/computer behaviour (if it touches the world).

@@ -265,3 +265,34 @@ afterEvaluate {
         }
     }
 }
+
+// -------------------------------------------------------------------------------------------------------------
+// Generated Lua reference
+//
+// The reference is generated from @ScriptCallable/@Arg metadata, the same source as getAdvancedMethodsData(). It is
+// committed so the wiki and repo pages are reviewable; verifyDocs keeps it from drifting.
+// -------------------------------------------------------------------------------------------------------------
+val testSourceSet = project.extensions.getByType(SourceSetContainer::class.java).getByName("test")
+val referenceDir = layout.projectDirectory.dir("docs/reference")
+
+val generateDocs = tasks.register<JavaExec>("generateDocs") {
+    group = "documentation"
+    description = "Regenerates docs/reference from the adapter metadata"
+    dependsOn("testClasses")
+    classpath = testSourceSet.runtimeClasspath
+    mainClass.set("com.mrfuzzihead.fuzziperipherals.core.doc.DocGenerator")
+    args(referenceDir.asFile.absolutePath)
+}
+
+val verifyDocs = tasks.register<JavaExec>("verifyDocs") {
+    group = "verification"
+    description = "Fails when docs/reference is missing or out of date"
+    dependsOn("testClasses")
+    classpath = testSourceSet.runtimeClasspath
+    mainClass.set("com.mrfuzzihead.fuzziperipherals.core.doc.DocGenerator")
+    args("--check", referenceDir.asFile.absolutePath)
+}
+
+tasks.named("check") {
+    dependsOn(verifyDocs)
+}

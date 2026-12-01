@@ -9,6 +9,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.peripheral.IMultiTypePeripheral;
@@ -119,8 +120,9 @@ final class GameTestChecks {
 
         check("decorated chest keeps inventory primary type", "inventory".equals(peripheral.getType()));
         List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
-        check("decorated chest keeps size()", methods.contains("size"));
-        check("decorated chest keeps pushItems()", methods.contains("pushItems"));
+        for (String nativeMethod : NativeSurfaces.methodNames("inventory")) {
+            check("decorated chest keeps native " + nativeMethod + "()", methods.contains(nativeMethod));
+        }
         check("decorated chest gained generic find()", methods.contains("find"));
         check("decorated chest gained generic count()", methods.contains("count"));
         check("decorated chest gained generic sort()", methods.contains("sort"));

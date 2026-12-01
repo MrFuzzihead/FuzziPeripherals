@@ -171,6 +171,7 @@ Postea is optional, so the migration test lives in its own game-test profile:
 |---|---|---|
 | Build + unit tests | `./gradlew build` | yes |
 | Coverage | `./gradlew jacocoTestReport` | yes (report only) |
+| Generated reference | `./gradlew verifyDocs` | yes |
 | Game tests | `./gradlew gameTestServer` | yes |
 | Server smoke | `./gradlew runServer25 -PsmokeTest` | yes |
 | Removal test | boot with CCTweaks/OP/OPA/OPI/P++ removed; assert only documented deferred features are absent | yes (Phase 7) |
@@ -188,6 +189,8 @@ lwjgl3ify at runtime, so the run tasks must use the `*25` variants.
 A feature is done when:
 
 - [ ] It has a unit test for its argument/return contract.
+- [ ] `./gradlew generateDocs` has been run and the changed `docs/reference` pages are committed.
+- [ ] Every `@ScriptCallable` and `@Arg` has a non-empty description.
 - [ ] It has a game test if it touches a world, tile, turtle or pocket.
 - [ ] It has a `/fuzzip/docs` entry and (if user-facing) an example.
 - [ ] It has a config flag and a lang key.
