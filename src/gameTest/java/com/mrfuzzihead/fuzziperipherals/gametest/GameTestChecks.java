@@ -1,0 +1,211 @@
+package com.mrfuzzihead.fuzziperipherals.gametest;
+
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+
+import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+
+import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.peripheral.IMultiTypePeripheral;
+import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.peripheral.IPeripheralTargeted;
+
+/**
+ * Server-thread assertions for the three Phase 1 resolution paths.
+ */
+final class GameTestChecks {
+
+    private static final String FAIL = GameTestMod.PREFIX + " FAIL ";
+    private static final String PASS = GameTestMod.PREFIX + " ok   ";
+
+    private static final int BASE_X = 8;
+    private static final int BASE_Y = 120;
+    private static final int BASE_Z = 8;
+
+    private static int failures;
+    private static int checks;
+
+    private GameTestChecks() {}
+
+    static int runAll(World world) {
+        failures = 0;
+        checks = 0;
+
+        if (world == null) {
+            check("overworld exists", false);
+            return failures;
+        }
+
+        checkDebugBlockClaimed(world);
+        checkChestDecorated(world);
+        checkGenericProviderLastFallback(world);
+        checkUnadaptedBlockStaysNative(world);
+        return failures;
+    }
+
+    static int checkCount() {
+        return checks;
+    }
+
+    static int failureCount() {
+        return failures;
+    }
+
+    /**
+     * Case 1: our provider claims our own block before ComputerCraft's generic layer.
+     */
+    private static void checkDebugBlockClaimed(World world) {
+        Block debug = ContentRegistry.debugPeripheral;
+        check("debug block registered", debug != null);
+        if (debug == null) {
+            return;
+        }
+
+        place(world, BASE_X, debug);
+        IPeripheral peripheral = resolve(world, BASE_X, 2);
+        check("debug block resolves to a peripheral", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+
+        check("debug block type is debug_peripheral", "debug_peripheral".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("debug block exposes getSide", methods.contains("getSide"));
+        check("debug block exposes getAdvancedMethodsData", methods.contains("getAdvancedMethodsData"));
+
+        Object[] side = call(peripheral, "getSide");
+        check("getSide returns a side name", side != null && side.length == 1 && side[0] instanceof String);
+        Object[] value = call(peripheral, "getDebugValue", "x");
+        check("getDebugValue binds an optional argument", value != null && "fuzzi-x".equals(value[0]));
+
+        Map<?, ?> docs = (Map<?, ?>) call(peripheral, "getAdvancedMethodsData")[0];
+        check("docs include getSide", docs.containsKey("getSide"));
+        check("docs include argument metadata", docs.containsKey("getDebugValue"));
+        Map<?, ?> debugValue = (Map<?, ?>) docs.get("getDebugValue");
+        check(
+            "docs returnTypes is a Lua table",
+            debugValue != null && debugValue.get("returnTypes") instanceof Map
+                && ((Map<?, ?>) debugValue.get("returnTypes")).containsValue("string"));
+        check(
+            "docs args is a Lua table with the suffix argument",
+            debugValue != null && debugValue.get("args") instanceof Map
+                && ((Map<?, ?>) debugValue.get("args")).containsKey("suffix"));
+
+        check(
+            "debug peripheral is targeted",
+            peripheral instanceof IPeripheralTargeted
+                && ((IPeripheralTargeted) peripheral).getTarget() == world.getTileEntity(BASE_X, BASE_Y, BASE_Z));
+    }
+
+    /**
+     * Case 2: a chest with an adapter registered for TileEntityChest is resolved by ComputerCraft as inventory and
+     * then extended by the decorator.
+     */
+    private static void checkChestDecorated(World world) {
+        place(world, BASE_X + 4, Blocks.chest);
+        TileEntity chest = world.getTileEntity(BASE_X + 4, BASE_Y, BASE_Z);
+        check("chest has a tile entity", chest != null);
+
+        IPeripheral peripheral = resolve(world, BASE_X + 4, 2);
+        check("decorated chest resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+
+        check("decorated chest keeps inventory primary type", "inventory".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("decorated chest keeps size()", methods.contains("size"));
+        check("decorated chest gained getChestTag()", methods.contains("getChestTag"));
+        check("decorated chest is multi-typed", peripheral instanceof IMultiTypePeripheral);
+        if (peripheral instanceof IMultiTypePeripheral) {
+            List<String> types = java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes());
+            check(
+                "decorated chest reports inventory and debug_chest",
+                types.contains("inventory") && types.contains("debug_chest"));
+        }
+        check(
+            "decorated chest still forwards its target",
+            peripheral instanceof IPeripheralTargeted && ((IPeripheralTargeted) peripheral).getTarget() == chest);
+        Object[] tag = call(peripheral, "getChestTag");
+        check(
+            "decorated chest method is callable",
+            tag != null && String.valueOf(tag[0])
+                .startsWith("chest:"));
+    }
+
+    /**
+     * Case 3: the documented fallback. The config flag is flipped after ComputerCraft init, so this asserts the
+     * behaviour an old pack sees: inventory remains native, the decorator still adds its method.
+     */
+    private static void checkGenericProviderLastFallback(World world) {
+        boolean previous = ComputerCraft.peripheralGenericProviderLast;
+        try {
+            ComputerCraft.peripheralGenericProviderLast = false;
+            IPeripheral peripheral = resolve(world, BASE_X + 4, 2);
+            check("genericProviderLast=false still resolves a peripheral", peripheral != null);
+            if (peripheral != null) {
+                check("genericProviderLast=false keeps inventory primary", "inventory".equals(peripheral.getType()));
+                check(
+                    "genericProviderLast=false still applies the decorator",
+                    java.util.Arrays.asList(peripheral.getMethodNames())
+                        .contains("getChestTag"));
+            }
+        } finally {
+            ComputerCraft.peripheralGenericProviderLast = previous;
+        }
+    }
+
+    /**
+     * Case 4: a block with no adapter must resolve exactly as ComputerCraft says. A furnace is an IInventory, so it
+     * is inventory; the provider must not claim it.
+     */
+    private static void checkUnadaptedBlockStaysNative(World world) {
+        place(world, BASE_X + 8, Blocks.furnace);
+        IPeripheral peripheral = resolve(world, BASE_X + 8, 2);
+        check("unadapted block resolves", peripheral != null);
+        if (peripheral != null) {
+            check("unadapted inventory stays inventory", "inventory".equals(peripheral.getType()));
+            check(
+                "unadapted inventory does not gain adapter methods",
+                !java.util.Arrays.asList(peripheral.getMethodNames())
+                    .contains("getChestTag"));
+        }
+    }
+
+    private static void place(World world, int x, Block block) {
+        world.setBlock(x, BASE_Y, BASE_Z, block);
+    }
+
+    private static IPeripheral resolve(World world, int x, int side) {
+        return ComputerCraft.getPeripheralAt(world, x, BASE_Y, BASE_Z, side);
+    }
+
+    private static Object[] call(IPeripheral peripheral, String method, Object... args) {
+        int index = java.util.Arrays.asList(peripheral.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        try {
+            return peripheral.callMethod(null, null, index, args);
+        } catch (Exception e) {
+            System.out.println(FAIL + method + " threw " + e);
+            return null;
+        }
+    }
+
+    static void check(String name, boolean ok) {
+        checks++;
+        if (ok) {
+            System.out.println(PASS + name);
+        } else {
+            failures++;
+            System.out.println(FAIL + name);
+        }
+    }
+}

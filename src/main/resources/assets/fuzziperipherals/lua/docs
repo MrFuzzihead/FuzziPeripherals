@@ -1,0 +1,31 @@
+-- /fuzzip/docs
+-- Lists the methods a peripheral exposes, with argument and return metadata from getAdvancedMethodsData().
+
+local args = { ... }
+local side = args[1] or "left"
+local p = peripheral.wrap(side)
+if not p then
+  print("No peripheral on " .. side)
+  return
+end
+
+print("Types: " .. table.concat({ peripheral.getType(side) }, ", "))
+local methods = peripheral.getMethods(side) or {}
+local docs = p.getAdvancedMethodsData and p.getAdvancedMethodsData() or {}
+
+for _, name in ipairs(methods) do
+  local doc = docs[name]
+  if doc then
+    local params = {}
+    for argName, arg in pairs(doc.args or {}) do
+      params[#params + 1] = argName .. ":" .. tostring(arg[2]) .. (arg[3] and "?" or "")
+    end
+    local returns = doc.returnTypes and #doc.returnTypes > 0 and (" -> " .. table.concat(doc.returnTypes, ", ")) or ""
+    print(name .. "(" .. table.concat(params, ", ") .. ")" .. returns)
+    if doc.description and doc.description ~= "" then
+      print("  " .. doc.description)
+    end
+  else
+    print(name)
+  end
+end
