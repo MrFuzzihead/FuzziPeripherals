@@ -8,8 +8,8 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 [OpenPeripheral](https://github.com/MrFuzzihead/OpenPeripheral) (+ Addons and Integration) and
 [Peripherals++](https://github.com/MrFuzzihead/PeripheralsPlusPlus):
 
-- **Generic peripherals** for inventories, fluids, energy and machines, plus a proxy block that
-  works around ComputerCraft's peripheral-provider shadowing.
+- **Generic peripherals** for inventories, fluids, energy and machines, merged onto ComputerCraft's
+  native peripherals through the provider and decorator. The proxy block is deferred.
 - **Specific peripherals** for the jobs CC does not cover: sensors, chat, item selection, player
   access, sorting, teleporting turtles, RF charging and more.
 - **Turtle and pocket upgrades** for tools, sensors, fluids, XP, ore dictionaries, farming,

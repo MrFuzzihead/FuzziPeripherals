@@ -81,8 +81,8 @@ Goal: the features that justify installing the mod.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ⏳ |
-| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid decorator path landed; energy and proxy pending) |
+| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ❌ deferred (provider/decorator + wired modem cover the first release) |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid decorator path landed; energy pending; proxy deferred) |
 | 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ⏳ |
 | 2.4 | `sensor` turtle upgrade | M | ⏳ |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
@@ -90,18 +90,18 @@ Goal: the features that justify installing the mod.
 | 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
 | 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | 🚧 (mount and generated reference landed; docs/multiperipheral programs pending) |
 | 2.9 | `multiperipheral` program | S | ⏳ |
-| 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | 🚧 (generic inventory/machine cases landed) |
+| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | 🚧 (generic inventory/machine and Lua dispatch landed) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
 | 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | 🚧 (vanilla furnace landed; brewing and provider claim pending) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
 
-**Vertical slice:** a computer with a proxy on a chest and a sensor; a turtle with the Manipulator;
-a normal computer upgraded in place.
+**Vertical slice:** a computer with a chest and a sensor; a turtle with the Manipulator; a normal computer
+upgraded in place. The proxy is not part of the slice; the decorator handles the chest.
 
 **Done when:**
 
-- A chest + proxy exposes `inventory` methods and at least one adapter method, with no duplicate
-  method names.
+- A chest directly attached (and over a wired modem) keeps `inventory` methods and gains at least one
+  adapter method, with no duplicate method names.
 - Sensor `getPlayers()`/`getEntityIds("mob")`/`sonicScan()` work through a real computer.
 - Manipulator `use()`/`dig()` respects block protection and returns the documented tuples.
 - Computer upgrade keeps ID/label/on-state and works on a turtle with 7 gold.
@@ -241,6 +241,6 @@ These apply to every feature:
 | Wearables take over the project | Phase 6 is explicitly after a playable release; gate behind a config module. |
 | Integration APIs are unstable | Optional deps, reflection only at the boundary, module-level `canLoad`, game tests. |
 | Sensor scans lag the server | Range caps, cached results per tick, config to disable events. |
-| Proxy attach/detach churn | Stable `equals`, cached target, refresh only on neighbour/te change. |
+| Proxy attach/detach churn | Deferred with the proxy; apply stable `equals` and target forwarding if it returns. |
 | World migration data loss | Postea mappings never delete an unconvertible block; coexistence first; test on a world copy. |
 | CC rejects/changes upstream API | Keep the proxy + adapter engine as the default path; feature-detect the CC API and never depend on a fork. |

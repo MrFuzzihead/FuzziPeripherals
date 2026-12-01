@@ -197,37 +197,30 @@ nullable; otherwise it raises a Lua error naming the argument.
 |---|---|---|
 | **Specific** | A block/turtle/pocket peripheral with a hand-written adapter class and a stable type name | `sensor`, `item_selector`, `tool_manipulator`, `chat_box` |
 | **Generic** | An adapter registered against an interface/class; the provider builds a composite on demand | `IInventory`, `IFluidHandler`, `IEnergyHandler`, `IReactor`, `IBeeHousing` |
-| **Proxy** | A block that wraps an adjacent peripheral and merges generic adapter methods onto it | `peripheral_proxy` |
+| **Proxy (deferred)** | A block that would wrap an adjacent peripheral and merge adapter methods locally. Not in the first release: the provider/decorator covers the method surface, and a wired modem covers remote access. | — |
 | **Rack** | A block that stores several peripheral modules and exposes them as Lua objects | `peripheral_rack` |
 | **Integration** | An adapter module registered only when a mod is present | `ae2_network`, `ic2_reactor`, `railcraft_boiler` |
 
 The crucial rule: **generic adapters do not invent a new type when CC already has one.** A chest
 is still `inventory`; a tank is still `fluid_storage`; an RF cell is still `energy_storage`. The
-proxy adds methods to those objects rather than replacing them.
+decorator adds methods to those objects rather than replacing them.
 
 Composite peripherals also implement CC's `IMultiTypePeripheral`, so a single peripheral can answer
 to its new `snake_case` type **and** the old Peripherals++/OpenPeripheral type names. That is how
 existing Lua programs survive the migration; see
 [CONTENT-CATALOGUE.md § Legacy type aliases](CONTENT-CATALOGUE.md#111-legacy-type-aliases).
 
-### 5.3 The Peripheral Proxy is the fallback
+### 5.3 The Peripheral Proxy is deferred
 
-`peripheral_proxy` is **not** the primary route any more: the `preInit` provider (§6.1) reaches the
-same tiles without a block. Keep the proxy for the cases the provider cannot cover — a peripheral
-another mod's provider returned, a tile whose adapters must be merged onto a peripheral we did not
-build, and packs that want the behaviour opt-in per block. It:
+The proxy was the pre-3.4 workaround for a provider that could not see or extend an inventory tile. ComputerCraft 3.4
+changed that: the provider and decorator already compose the adapter methods onto the native peripheral, and a wired
+modem transports that resolved peripheral over the network. A proxy would only change the method surface at its own
+block; it adds no reach, and it would duplicate the decorator for the common case.
 
-1. finds the target block in front of it;
-2. obtains the target's CC peripheral (`ComputerCraft.getPeripheralAt` or the provider chain);
-3. finds generic adapters for the target tile's class;
-4. builds a composite: target methods first, adapter methods second;
-5. caches the result and refreshes on neighbour/te changes;
-6. forwards `attach`/`detach`, `IPeripheralTargeted.getTarget()` and reports a stable `equals`.
-
-Step 6 is not cosmetic: `pushItems`/`pullItems`/`pushFluid`/`pullFluid` resolve the peer through
-`getTarget()`, so a composite that drops the target silently breaks transfer between peripherals.
-Method collisions are resolved in favour of the target by default (`compat.proxyCollision =
-target`), with `adapter` and `error` modes available. Every collision is logged once.
+It remains useful only as a **per-block opt-in** for packs that explicitly do not want a tile class decorated globally.
+That is a policy feature, not a capability the wired modem lacks, so it is deferred until a concrete requirement or a
+third-party provider/decorator conflict appears. The proxy-specific collision and refresh code is not part of the
+first release.
 
 ### 5.4 Turtle and pocket upgrades
 
@@ -299,9 +292,9 @@ Consequences:
   tile: CC has already wrapped it. That is the bug this section used to encode as a law.
 - Claiming an `IInventory` tile means we must also produce CC's `inventory` module, because CC's
   provider is not consulted for it. Until CC publishes those modules
-  ([CC-UPSTREAM.md §3.1](CC-UPSTREAM.md)), the only ways to do that are the `peripheral_proxy` block
-  or calling the `shared.peripheral.inventory`/`generic` classes directly and re-verifying them each
-  CC release.
+  ([CC-UPSTREAM.md §3.1](CC-UPSTREAM.md)), the supported route is to leave the tile to ComputerCraft's
+  generic provider and extend the resolved `inventory` with the decorator. The old proxy workaround is
+  deferred; calling the `shared.peripheral.inventory` classes directly is not supported.
 - This is why OpenPeripheral's vanilla inventory/fluid adapters are shadowed on CC 3.3.1+, and why
   many OpenPeripheral-Integration machine adapters only work on the OC path.
 - Our own custom tiles must **not** implement `IInventory`/`IFluidHandler` on the tile if they need
@@ -558,5 +551,6 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-11-28 | Do not upstream the inventory/fluid/energy helper methods | CC:Tweaked 1.120 has no such methods; adding them would invent a compatibility surface the fork would have to keep. They stay in the add-on composite | Accepted |
 | 2026-11-28 | Build the add-on on CC's `IPeripheralDecorator` + `GenericCombinedPeripheral` instead of a bespoke `CompositePeripheral` | Both landed in CC (`feature/addon-peripheral-api`): the decorator reaches peripherals no provider can, and the merge primitive already forwards `getTarget()`, reports every type and has the `equals` semantics `Computer.setPeripheral` needs. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) | Accepted |
 | 2026-12-01 | Raise the declared minimum to ComputerCraft-Legacy 3.4.0 and use `required-after:ComputerCraft@[3.4.0,)` | Phase 1 uses the decorator on the normal resolution path; a hard version bound makes an old install fail loudly rather than degrade silently. | Accepted |
+| 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
 
 Update this table whenever a decision is made or reversed.

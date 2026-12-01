@@ -6,11 +6,15 @@ This document is the decision record. It assumes the locked direction: FuzziPeri
 **standalone** ComputerCraft add-on, MIT-only, with no dependency on OpenPeripheral, OpenModsLib,
 Peripherals++ or CCTweaks.
 
+> **Revision note (Phase 2):** the `peripheral_proxy` block is deferred. ComputerCraft 3.4's provider and
+> decorator cover method composition, and a wired modem covers remote access. References to a proxy below
+> describe the earlier fallback design; the implemented path is provider + decorator.
+
 **Short version:**
 
 - **ComputerCraft keeps** `inventory`, `fluid_storage`, `energy_storage` and `redstone_relay`.
-- **FuzziPeripherals adds** `machine`, `sensor`, `peripheral_proxy`, `peripheral_rack` and the
-  vanilla block adapters.
+- **FuzziPeripherals adds** `machine`, `sensor`, `peripheral_rack` and the vanilla block adapters.
+  `peripheral_proxy` is deferred; the provider/decorator covers its original role.
 - **Propose to ComputerCraft:** publishing the generic peripheral modules (so an add-on can merge
   CC's `inventory`/`fluid_storage`/`energy_storage` with its own methods), a decorator with a
   CC-owned wrapper, a public energy adapter API, and a few small parity items. Keep proxy fallbacks
@@ -139,7 +143,7 @@ mod-integration choices, not platform capabilities.
 | `sensor` | block/entity/player/environment sensor | Gameplay feature with range, permissions and performance cost. |
 | `block_reader` | nearby block queries (optional; may fold into `sensor`) | Security/perf: arbitrary block reads are a gameplay decision. |
 | `redstone_io` | adjacent redstone read/write, bundled | CC's `redstone_relay` covers the computer's own sides, not arbitrary blocks. |
-| `peripheral_proxy` | any adjacent peripheral + adapters | Fallback for tiles another provider claims and peripherals we did not build; the provider/decorator covers the common case. Opt-in. |
+| `peripheral_proxy` | any adjacent peripheral + adapters | **Deferred.** The provider/decorator covers the method surface; a wired modem covers remote access. Revisit only for per-block opt-in. |
 | `peripheral_rack` | several peripheral modules behind one block | Gameplay/UX feature. |
 | `chat_box` | enhanced CC `chatbox` with range/labels/events | CC's chatbox is global; range/labels are a gameplay choice. |
 | `tts_speaker` | offline TTS | Deferred; not platform material. |

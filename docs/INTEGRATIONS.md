@@ -1,8 +1,12 @@
 # Integration Matrix
 
 Adapters that attach to blocks from other mods. The rule is the same as for vanilla:
-**extend, don't replace.** A machine that is already `inventory` keeps that type; the proxy adds
+**extend, don't replace.** A machine that is already `inventory` keeps that type; the decorator adds
 the machine-specific methods on top.
+
+> **Revision note (Phase 2):** the `peripheral_proxy` block is deferred. Use the decorator for
+> integration adapters; a wired modem transports the decorated peripheral remotely. Proxy instructions
+> below describe the earlier fallback design.
 
 This is an independent implementation. It does not depend on OpenPeripheral,
 OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.

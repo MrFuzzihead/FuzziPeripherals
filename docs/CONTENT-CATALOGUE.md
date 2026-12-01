@@ -53,9 +53,9 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `resupply` | `resupply` | PPP |
 | `gardener` | `gardener` | PPP |
 
-The proxy adds two more types: `peripheral_proxy` and the target's own type (e.g. `inventory`).
-This is what lets `peripheral.find("inventory")` keep finding a proxied chest while
-`peripheral.find("peripheral_proxy")` finds the proxy itself.
+The decorator adds adapter types alongside the target's own type. This is what lets
+`peripheral.find("inventory")` keep finding a decorated chest while `peripheral.find("machine")`
+also matches it. The proxy's separate `peripheral_proxy` type is deferred with the block.
 
 ### 1.2 Methods
 
@@ -294,13 +294,16 @@ clear()                     -> boolean
 
 Event: `slot_click` with the 1-based slot when a player clicks a displayed item.
 
-### 2.8 Peripheral Proxy
+### 2.8 Peripheral Proxy (deferred)
+
+**Status: deferred.** Not part of the first release. The provider/decorator handles the method surface and a
+wired modem handles remote access. Keep this specification only for a future per-block opt-in case.
 
 | Property | Value |
 |---|---|
 | Block | `peripheral_proxy` |
 | Type | target type (or `peripheral_proxy` if no target) |
-| Priority | P2 — fallback only; the `preInit` provider (or a CC decorator) handles the common case |
+| Priority | Deferred; no first-release priority |
 | Depends | none |
 | GUI | none; right-click opens a small info GUI? optional |
 | Textures | directional face with a cable/plug |

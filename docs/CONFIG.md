@@ -177,11 +177,12 @@ which CC version.
     events = true
 ```
 
-## 8. Peripheral proxy and rack
+## 8. Peripheral proxy (deferred) and rack
 
 ```ini
 [proxy]
-    enabled = true
+    # Deferred; provider + decorator cover the first release
+    enabled = false
 
     # Re-resolve the target every N ticks (0 = only on neighbour change)
     refreshInterval = 0

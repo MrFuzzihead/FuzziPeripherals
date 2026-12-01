@@ -36,7 +36,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Deliberate limits of this slice
 
-- No `peripheral_proxy` block yet.
+- No `peripheral_proxy` block: deferred. Provider/decorator and wired modem cover the first-release cases.
 - No sensor, tool host/manipulator, computer upgrade, turtle/pocket items.
 - Energy adapter not implemented yet; it needs a CoFH/energy interface dependency and a separate decision.
 - The provider still skips `IInventory`/`IFluidHandler`; native tiles are decorated rather than claimed.
@@ -45,6 +45,6 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Next non-item work
 
-- `peripheral_proxy` requires a block, so it is the first item/block change after this slice.
+- `peripheral_proxy` is deferred; the next slice is sensor/Tool Host/computer upgrade, not the proxy.
 - Energy adapter factory and the rest of the machine adapters.
 - Additional machine targets: brewing stand, then optional mod integrations.
