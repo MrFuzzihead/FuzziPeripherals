@@ -73,6 +73,8 @@ which CC version.
     proxyAdapters = true
 
     # Generic capability types (see docs/GENERIC-PERIPHERALS.md)
+    inventory = true
+    fluid = true
     machine = true
     blockReader = false
     redstoneIo = false

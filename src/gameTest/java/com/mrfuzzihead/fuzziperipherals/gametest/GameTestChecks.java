@@ -44,7 +44,7 @@ final class GameTestChecks {
         checkDebugBlockClaimed(world);
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
-        checkUnadaptedBlockStaysNative(world);
+        checkFurnaceGetsGenericMachineAndInventory(world);
         return failures;
     }
 
@@ -120,6 +120,11 @@ final class GameTestChecks {
         check("decorated chest keeps inventory primary type", "inventory".equals(peripheral.getType()));
         List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
         check("decorated chest keeps size()", methods.contains("size"));
+        check("decorated chest keeps pushItems()", methods.contains("pushItems"));
+        check("decorated chest gained generic find()", methods.contains("find"));
+        check("decorated chest gained generic count()", methods.contains("count"));
+        check("decorated chest gained generic sort()", methods.contains("sort"));
+        check("decorated chest gained generic getInventoryName()", methods.contains("getInventoryName"));
         check("decorated chest gained getChestTag()", methods.contains("getChestTag"));
         check("decorated chest is multi-typed", peripheral instanceof IMultiTypePeripheral);
         if (peripheral instanceof IMultiTypePeripheral) {
@@ -161,20 +166,51 @@ final class GameTestChecks {
     }
 
     /**
-     * Case 4: a block with no adapter must resolve exactly as ComputerCraft says. A furnace is an IInventory, so it
-     * is inventory; the provider must not claim it.
+     * Case 4: a vanilla furnace keeps its native inventory type and gains the generic inventory + machine methods.
+     * The provider still does not claim it; the decorator extends what ComputerCraft resolved.
      */
-    private static void checkUnadaptedBlockStaysNative(World world) {
+    private static void checkFurnaceGetsGenericMachineAndInventory(World world) {
         place(world, BASE_X + 8, Blocks.furnace);
         IPeripheral peripheral = resolve(world, BASE_X + 8, 2);
-        check("unadapted block resolves", peripheral != null);
-        if (peripheral != null) {
-            check("unadapted inventory stays inventory", "inventory".equals(peripheral.getType()));
-            check(
-                "unadapted inventory does not gain adapter methods",
-                !java.util.Arrays.asList(peripheral.getMethodNames())
-                    .contains("getChestTag"));
+        check("furnace resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
         }
+
+        check("furnace keeps inventory primary type", "inventory".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("furnace keeps size()", methods.contains("size"));
+        check("furnace gained generic find()", methods.contains("find"));
+        check("furnace gained machine isRunning()", methods.contains("isRunning"));
+        check("furnace gained machine getProgress()", methods.contains("getProgress"));
+        check("furnace gained machine getProgressTime()", methods.contains("getProgressTime"));
+        check("furnace gained machine getMachineType()", methods.contains("getMachineType"));
+
+        check("furnace is multi-typed", peripheral instanceof IMultiTypePeripheral);
+        if (peripheral instanceof IMultiTypePeripheral) {
+            List<String> types = java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes());
+            check("furnace reports inventory and machine", types.contains("inventory") && types.contains("machine"));
+        }
+
+        Object[] running = call(peripheral, "isRunning");
+        check("furnace isRunning returns false", running != null && Boolean.FALSE.equals(running[0]));
+        Object[] progress = call(peripheral, "getProgress");
+        check(
+            "furnace getProgress returns 0",
+            progress != null && Integer.valueOf(0)
+                .equals(progress[0]));
+        Object[] progressTime = call(peripheral, "getProgressTime");
+        check(
+            "furnace getProgressTime returns current/total",
+            progressTime != null && progressTime[0] instanceof Map
+                && Integer.valueOf(200)
+                    .equals(((Map<?, ?>) progressTime[0]).get("total")));
+        Object[] machineType = call(peripheral, "getMachineType");
+        check(
+            "furnace machine type is vanilla_furnace",
+            machineType != null && "vanilla_furnace".equals(machineType[0]));
+
+        check("furnace did not gain the chest-only method", !methods.contains("getChestTag"));
     }
 
     private static void place(World world, int x, Block block) {

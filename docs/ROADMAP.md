@@ -36,7 +36,7 @@ Goal: a mod that boots, registers a provider, exposes one trivial peripheral, an
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 1.1.1 | Add the access transformer (`fuzziperipherals_at.cfg`) and set `accessTransformersFile` | S | ⏳ |
+| 1.1.1 | Add the access transformer (`fuzziperipherals_at.cfg`) and set `accessTransformersFile` | S | ✅ |
 | 1.1.2 | Add JUnit 5 + Mockito test dependencies and a `src/test/java` tree | S | ✅ |
 | 1.1.3 | Add a `gameTest` source set + `gameTestServer` task (GTNH convention) | M | ✅ |
 | 1.1.4 | Add a smoke-test hook (`-PsmokeTest`) that exits after FML load complete | S | ✅ |
@@ -75,14 +75,14 @@ game test that calls it from Lua.
 
 ---
 
-## Phase 2 — First playable vertical slice (P0)
+## Phase 2 — First playable vertical slice (P0) — 🚧 in progress
 
 Goal: the features that justify installing the mod.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ⏳ |
-| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | ⏳ |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid decorator path landed; energy and proxy pending) |
 | 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ⏳ |
 | 2.4 | `sensor` turtle upgrade | M | ⏳ |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
@@ -90,9 +90,9 @@ Goal: the features that justify installing the mod.
 | 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
 | 2.8 | `/fuzzip` docs mount + `docs` program | M | ⏳ |
 | 2.9 | `multiperipheral` program | S | ⏳ |
-| 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | ⏳ |
+| 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | 🚧 (generic inventory/machine cases landed) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
-| 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | ⏳ |
+| 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | 🚧 (vanilla furnace landed; brewing and provider claim pending) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
 
 **Vertical slice:** a computer with a proxy on a chest and a sensor; a turtle with the Manipulator;

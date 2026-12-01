@@ -1,0 +1,49 @@
+# Phase 2 status — generic composition
+
+Branch: `feature/phase-2-foundation`. Target: ComputerCraft-Legacy **3.4.0**.
+
+This is the first Phase 2 slice. It deliberately adds **no blocks and no items**: it proves that generic adapters can extend ComputerCraft's native peripherals and vanilla tiles without replacing their type or method surface.
+
+## What landed
+
+| Area | Behaviour |
+|---|---|
+| Access transformer | `META-INF/fuzziperipherals_at.cfg` exposes `ItemInWorldManager.durabilityRemainingOnBlock` for the Phase 2 Tool Host. `accessTransformersFile` is set. |
+| `GenericModule` | New bootstrap module, enabled by `generic.enabled` and `core.adapters`. |
+| Generic inventory adapter | Adds `find`, `count`, `sort`, `transfer`, `getItemMeta` and `getInventoryName` to any `IInventory` peripheral. CC's `size`/`list`/`getItemDetail`/`getItemLimit`/`pushItems`/`pullItems` remain untouched. |
+| Generic fluid adapter | Adds `getTank`, `getTanks`, `compareTank`, `fillTank` and `drainTank` to any `IFluidHandler` peripheral. CC's `tanks`/`pushFluid`/`pullFluid` remain untouched. |
+| Generic machine adapter | Adds `isRunning`, `getProgress`, `getProgressTime` and `getMachineType` for vanilla furnaces. |
+| Multi-type merge workaround | `AdapterRegistry` adds method-less modules for extra adapter types, because CC's `GenericCombinedPeripheral` only reports each module's primary type (CC-UPSTREAM §11.1). |
+| Resolution order | Adapter lookup now collects the exact class, the superclass chain and interfaces, de-duplicated by source id. A furnace gets the machine adapter first and the generic inventory adapter second. |
+| Config | `generic.enabled`, `generic.inventory`, `generic.fluid`, `generic.machine`. |
+| Tests | Unit tests for inventory/fluid/furnace adapters and exact+interface resolution; game tests for a decorated chest and a furnace with both generic inventory and machine methods. |
+
+## What the game test now covers
+
+- Decorated chest: native `inventory` primary type, `size`/`pushItems` preserved, generic `find`/`count`/`sort`/`getInventoryName` added.
+- Furnace: native `inventory` primary type, generic `find` added, `machine` type reported, `isRunning`/`getProgress`/`getProgressTime`/`getMachineType` callable, generic inventory type still discoverable.
+- Existing Phase 1 provider/decorator/debug-computer checks remain green.
+
+## Test results
+
+| Command | Result |
+|---|---|
+| `./gradlew test` | 44 unit tests |
+| `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, game-test compile/bytecode guard |
+| `./gradlew gameTestServer` | **51/51 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
+
+## Deliberate limits of this slice
+
+- No `peripheral_proxy` block yet.
+- No sensor, tool host/manipulator, computer upgrade, turtle/pocket items.
+- Energy adapter not implemented yet; it needs a CoFH/energy interface dependency and a separate decision.
+- The provider still skips `IInventory`/`IFluidHandler`; native tiles are decorated rather than claimed.
+- `fillTank`/`drainTank` validate the tank index but use `IFluidHandler`'s normal side-based transfer, because the interface has no per-tank fill/drain operation.
+- The access transformer is present for the next slice; no Tool Host code uses it yet.
+
+## Next non-item work
+
+- `peripheral_proxy` requires a block, so it is the first item/block change after this slice.
+- Energy adapter factory and the rest of the machine adapters.
+- Additional machine targets: brewing stand, then optional mod integrations.

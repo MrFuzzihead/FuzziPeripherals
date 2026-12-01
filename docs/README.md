@@ -7,10 +7,11 @@ The mod is intended to become the single "peripherals pack" for 1.7.10 ComputerC
 the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integration)** and
 **Peripherals++**, reworked into one coherent mod instead of four overlapping ones.
 
-> **Status: Phase 1 foundation implemented.** The mod boots, registers both ComputerCraft entry
-> points, exposes `debug_peripheral` through the adapter engine, and has unit, game and smoke tests.
-> See [PHASE-1-STATUS.md](PHASE-1-STATUS.md). The mod remains a standalone ComputerCraft add-on, not
-> a GTNH-dependent mod.
+> **Status: Phase 2 in progress.** Phase 1 landed the provider, decorator, adapter engine and test
+> harness. The current Phase 2 slice adds generic inventory/fluid/machine methods to existing
+> peripherals with no new blocks or items. See [PHASE-1-STATUS.md](PHASE-1-STATUS.md) and
+> [PHASE-2-STATUS.md](PHASE-2-STATUS.md). The mod remains a standalone ComputerCraft add-on, not a
+> GTNH-dependent mod.
 
 ## Read in this order
 
@@ -28,6 +29,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [INTEGRATIONS.md](INTEGRATIONS.md) | Mod integration matrix (AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH, …) |
 | [ROADMAP.md](ROADMAP.md) | Phased milestones with checklists and acceptance criteria |
 | [PHASE-1-STATUS.md](PHASE-1-STATUS.md) | What Phase 1 landed, its test coverage and CC gaps |
+| [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
 
 ## Status legend

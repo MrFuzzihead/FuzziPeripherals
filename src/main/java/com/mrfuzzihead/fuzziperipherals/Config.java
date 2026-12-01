@@ -10,12 +10,18 @@ import net.minecraftforge.common.config.Configuration;
 public final class Config {
 
     public static final String CATEGORY_CORE = "core";
+    public static final String CATEGORY_GENERIC = "generic";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
     public static boolean docsEnabled = true;
     public static boolean verboseAdapterLog = false;
+
+    public static boolean genericEnabled = true;
+    public static boolean genericInventory = true;
+    public static boolean genericFluid = true;
+    public static boolean genericMachine = true;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -49,6 +55,27 @@ public final class Config {
             CATEGORY_CORE,
             verboseAdapterLog,
             "Log adapter registration and composition at INFO.");
+
+        genericEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_GENERIC,
+            genericEnabled,
+            "Enable generic adapters that add methods to existing blocks.");
+        genericInventory = config.getBoolean(
+            "inventory",
+            CATEGORY_GENERIC,
+            genericInventory,
+            "Add find/count/sort/transfer and item metadata to IInventory peripherals.");
+        genericFluid = config.getBoolean(
+            "fluid",
+            CATEGORY_GENERIC,
+            genericFluid,
+            "Add tank/fill/drain helpers to IFluidHandler peripherals.");
+        genericMachine = config.getBoolean(
+            "machine",
+            CATEGORY_GENERIC,
+            genericMachine,
+            "Add a machine adapter for vanilla furnace state.");
 
         debugEnabled = config.getBoolean(
             "enabled",
