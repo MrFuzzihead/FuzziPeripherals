@@ -293,6 +293,8 @@ val verifyDocs = tasks.register<JavaExec>("verifyDocs") {
     args("--check", referenceDir.asFile.absolutePath)
 }
 
+verifyDocs.configure { mustRunAfter(generateDocs) }
+
 tasks.named("check") {
     dependsOn(verifyDocs)
 }

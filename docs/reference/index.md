@@ -11,6 +11,20 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
+## Wrapping and discovery
+
+`peripheral.wrap(side)` returns a table containing the peripheral's Lua methods. It does **not** add `getType` or `getName` to that table. Use the `peripheral` API for type and name discovery:
+
+```lua
+local chest = peripheral.wrap("left")
+print(peripheral.getType(chest))          -- inventory
+print(peripheral.getType("left"))         -- inventory
+print(peripheral.hasType(chest, "inventory"))
+print(peripheral.getName(chest))          -- left
+```
+
+`chest.getInventoryName()`, `chest.find(...)` and the other add-on methods are real methods and appear on the wrapped table.
+
 ## Runtime docs
 
 Every adapted peripheral exposes `getAdvancedMethodsData()`. The `/fuzzip` mount provides `/fuzzip/docs` for the peripheral on a chosen side.

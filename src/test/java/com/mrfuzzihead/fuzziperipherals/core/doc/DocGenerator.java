@@ -269,7 +269,20 @@ public final class DocGenerator {
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
-        out.append("\n## Runtime docs\n\n");
+        out.append("\n## Wrapping and discovery\n\n");
+        out.append(
+            "`peripheral.wrap(side)` returns a table containing the peripheral's Lua methods. It does **not** add ")
+            .append("`getType` or `getName` to that table. Use the `peripheral` API for type and name discovery:\n\n");
+        out.append("```lua\n");
+        out.append("local chest = peripheral.wrap(\"left\")\n");
+        out.append("print(peripheral.getType(chest))          -- inventory\n");
+        out.append("print(peripheral.getType(\"left\"))         -- inventory\n");
+        out.append("print(peripheral.hasType(chest, \"inventory\"))\n");
+        out.append("print(peripheral.getName(chest))          -- left\n");
+        out.append("```\n\n");
+        out.append(
+            "`chest.getInventoryName()`, `chest.find(...)` and the other add-on methods are real methods and appear on the wrapped table.\n\n");
+        out.append("## Runtime docs\n\n");
         out.append(
             "Every adapted peripheral exposes `getAdvancedMethodsData()`. The `/fuzzip` mount provides `/fuzzip/docs` ")
             .append("for the peripheral on a chosen side.\n");
