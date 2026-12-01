@@ -251,3 +251,17 @@ tasks.register("gameTestServer") {
 tasks.named("check") {
     dependsOn(gameTestSourceSet.classesTaskName, verifyGameTestBytecode)
 }
+
+// The shared GTNH CI workflow runs the plain `runServer` task. That task uses the Java 8 runtime classpath, which
+// has no lwjgl3ify; ComputerCraft 3.x requires lwjgl3ify and Java 17+, so it dies with "Missing Mods: lwjgl3ify".
+// Forward the alias instead of shipping a task that silently boots without ComputerCraft. `runServer25` labels the
+// modern run task, and its `superTask` field is only a label, so there is no dependency cycle.
+afterEvaluate {
+    if (tasks.findByName("runServer25") != null) {
+        tasks.named("runServer") {
+            description = "Runs the modded dedicated server on Java 25 with lwjgl3ify (forwards to runServer25)"
+            dependsOn("runServer25")
+            onlyIf("runServer is a no-op alias for runServer25 in this project") { false }
+        }
+    }
+}

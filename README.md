@@ -62,7 +62,8 @@ mkdir -p run/server && echo "eula=true" > run/server/eula.txt
 ```
 
 Run tasks use the modern JVM variants (`runClient25` / `runServer25`) because ComputerCraft 3.x
-requires lwjgl3ify. `-PgameTest`/`-PsmokeTest` add the non-shipped game-test mod and enable the
+requires lwjgl3ify. The plain `runServer` task forwards to `runServer25` so the shared GTNH CI
+workflow cannot boot a server without ComputerCraft on the classpath. `-PgameTest`/`-PsmokeTest` add the non-shipped game-test mod and enable the
 debug block for the harness.
 
 ## License
