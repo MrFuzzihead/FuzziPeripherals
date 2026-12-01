@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.gametest;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.world.WorldServer;
 
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
@@ -20,6 +21,7 @@ final class ComputerChecks {
 
     private static final int COMPUTER_X = 2;
     private static final int DEBUG_X = 3;
+    private static final int FURNACE_X = 1;
     private static final int Y = 120;
     private static final int Z = 2;
 
@@ -45,6 +47,12 @@ final class ComputerChecks {
         }
         serverWorld.setBlock(COMPUTER_X, Y, Z, computerBlock);
         serverWorld.setBlock(DEBUG_X, Y, Z, ContentRegistry.debugPeripheral);
+        serverWorld.setBlock(FURNACE_X, Y, Z, Blocks.furnace);
+
+        TileEntity furnaceTile = serverWorld.getTileEntity(FURNACE_X, Y, Z);
+        if (furnaceTile instanceof TileEntityFurnace) {
+            LuaGameChecks.prepareFurnace((TileEntityFurnace) furnaceTile);
+        }
 
         TileEntity tile = serverWorld.getTileEntity(COMPUTER_X, Y, Z);
         if (tile instanceof TileComputerBase) {
@@ -126,6 +134,10 @@ final class ComputerChecks {
             GameTestChecks.check("getSide is callable through the attached peripheral", false);
             System.out.println(GameTestMod.PREFIX + " FAIL getSide threw " + e);
         }
+
+        // Run a real Lua startup script on the same computer. This exercises peripheral.wrap, adapter dispatch and
+        // the async MethodResult path that a direct Java callMethod does not.
+        LuaGameChecks.run(computer, 30_000L);
 
         // Shutdown detaches exactly once. The adapter peripheral's detach does not call getAttachmentName(), which
         // would throw once the computer is gone.

@@ -85,6 +85,7 @@ peripheral.
 |---|---|
 | Block/item registration | Every block/item exists, has a registry name, creative tab entry, recipe if enabled |
 | Provider | A placed block returns the expected `getType()`; a non-peripheral returns `nil` |
+| Lua dispatch | A startup script calls `peripheral.wrap`, async adapter methods and `MethodResult` suspension through Cobalt |
 | Proxy | Place proxy next to a chest; `inventory` methods still work; adapter method present; `getProxyInfo()` correct; break/place target refreshes |
 | Sensor | Spawn a mob/player; `getEntityIds("mob")`, `getEntityData`, `getPlayers`, `sonicScan`; range clamp; own block excluded |
 | Chat box | `say` reaches a fake player; range clamp; rate limit raises; event fires |

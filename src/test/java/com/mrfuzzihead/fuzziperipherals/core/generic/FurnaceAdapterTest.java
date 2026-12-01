@@ -4,11 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Map;
 
 import net.minecraft.tileentity.TileEntityFurnace;
 
 import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterPeripheral;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 
 class FurnaceAdapterTest {
 
@@ -38,4 +44,22 @@ class FurnaceAdapterTest {
         furnace.furnaceCookTime = 1000;
         assertEquals(100, adapter.getProgress(furnace));
     }
+
+    @Test
+    void composedPeripheralReadsLiveFurnaceState() throws Exception {
+        TileEntityFurnace furnace = new TileEntityFurnace();
+        furnace.furnaceBurnTime = 40;
+        furnace.furnaceCookTime = 100;
+
+        ComposedAdapter composed = MethodComposer.compose(new FurnaceAdapter());
+        AdapterPeripheral peripheral = new AdapterPeripheral(Collections.singletonList(composed), furnace, 0);
+        int running = Arrays.asList(peripheral.getMethodNames())
+            .indexOf("isRunning");
+        int progress = Arrays.asList(peripheral.getMethodNames())
+            .indexOf("getProgress");
+
+        assertEquals(Boolean.TRUE, peripheral.callMethod(null, null, running, new Object[0])[0]);
+        assertEquals(50, peripheral.callMethod(null, null, progress, new Object[0])[0]);
+    }
+
 }
