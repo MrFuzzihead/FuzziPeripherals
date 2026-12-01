@@ -38,7 +38,7 @@ public final class FurnaceAdapter implements IPeripheralAdapter {
         description = "Whether the furnace is currently burning fuel.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean isRunning(TileEntityFurnace furnace) {
-        return furnace.furnaceBurnTime > 0;
+        return furnace.isBurning();
     }
 
     @ScriptCallable(
@@ -51,13 +51,24 @@ public final class FurnaceAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "getProgressTime",
-        description = "Cooking progress as current and total ticks.",
+        description = "Cooking progress as current and total ticks, plus raw burn/cook state.",
         returnTypes = { ReturnType.TABLE })
     public Map<Object, Object> getProgressTime(TileEntityFurnace furnace) {
         Map<Object, Object> result = new LinkedHashMap<>();
         result.put("current", furnace.furnaceCookTime);
         result.put("total", COOK_TICKS);
+        result.put("burnTime", furnace.furnaceBurnTime);
+        result.put("fuelBurnTime", furnace.currentItemBurnTime);
         return result;
+    }
+
+    @ScriptCallable(
+        name = "getMachineClass",
+        description = "The concrete tile class this adapter is reading, for diagnosing subclass shadowing.",
+        returnTypes = { ReturnType.STRING })
+    public String getMachineClass(TileEntityFurnace furnace) {
+        return furnace.getClass()
+            .getName();
     }
 
     @ScriptCallable(

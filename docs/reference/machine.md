@@ -4,11 +4,17 @@
 
 A generic machine view. The first implementation covers vanilla furnace state and is intended to grow through optional mod adapters.
 
-**Methods:** 4
+**Methods:** 5
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_generic_machine_vanilla` · feature group `fuzziperipherals-generic-machine`
+
+### `getMachineClass()`
+
+The concrete tile class this adapter is reading, for diagnosing subclass shadowing.
+
+Returns: `string`
 
 ### `getMachineType()`
 
@@ -24,7 +30,7 @@ Returns: `number`
 
 ### `getProgressTime()`
 
-Cooking progress as current and total ticks.
+Cooking progress as current and total ticks, plus raw burn/cook state.
 
 Returns: `table`
 

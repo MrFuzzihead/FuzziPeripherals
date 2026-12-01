@@ -59,16 +59,22 @@ final class LuaGameChecks {
         }
 
         String result = waitForResult(afterReboot, deadline);
-        GameTestChecks.check("Lua startup script produced a result", result != null);
+        GameTestChecks.check("Lua startup script produced a complete result", result != null);
         if (result == null) {
-            System.out.println(GameTestMod.PREFIX + " FAIL no Lua result after " + timeoutMillis + "ms");
+            System.out.println(GameTestMod.PREFIX + " FAIL no complete Lua result after " + timeoutMillis + "ms");
             return;
         }
 
+        int progress = intValue(result, "progress=");
+        int burnTime = intValue(result, "burnTime=");
+        GameTestChecks.check("Lua machine call succeeded", result.contains("ok=true"));
         GameTestChecks.check("Lua found a machine peripheral", result.contains("have=machine"));
         GameTestChecks.check("Lua machine type is vanilla_furnace", result.contains("machineType=vanilla_furnace"));
         GameTestChecks.check("Lua furnace isRunning is true", result.contains("running=true"));
-        GameTestChecks.check("Lua furnace progress is non-zero", !result.contains("progress=0"));
+        GameTestChecks.check("Lua furnace progress is non-zero", progress > 0);
+        GameTestChecks
+            .check("Lua furnace class is vanilla", result.contains("class=net.minecraft.tileentity.TileEntityFurnace"));
+        GameTestChecks.check("Lua furnace has burn time", burnTime > 0);
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -85,22 +91,21 @@ final class LuaGameChecks {
     }
 
     private static void writeStartup(FileSystem fileSystem) throws Exception {
-        String script = "local name\n" + "for _, n in ipairs(peripheral.getNames()) do\n"
-            + "  if peripheral.hasType(n, \"machine\") then name = n end\n"
-            + "end\n"
-            + "local out = fs.open(\""
-            + RESULT_FILE
-            + "\", \"w\")\n"
-            + "if not name then\n"
-            + "  out.write(\"have=missing\\n\")\n"
-            + "else\n"
-            + "  local p = peripheral.wrap(name)\n"
-            + "  out.write(\"have=machine\\n\")\n"
-            + "  out.write(\"machineType=\" .. tostring(p.getMachineType()) .. \"\\n\")\n"
-            + "  out.write(\"running=\" .. tostring(p.isRunning()) .. \"\\n\")\n"
-            + "  out.write(\"progress=\" .. tostring(p.getProgress()) .. \"\\n\")\n"
-            + "end\n"
-            + "out.close()\n";
+        String[] lines = new String[] { "local name", "for _, n in ipairs(peripheral.getNames()) do",
+            "  if peripheral.hasType(n, \"machine\") then name = n end", "end",
+            "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")", "if not name then",
+            "  out.write(\"have=missing\\n\")", "else", "  local p = peripheral.wrap(name)",
+            "  out.write(\"have=machine\\n\")", "  local ok, err = pcall(function()",
+            "    out.write(\"machineType=\" .. tostring(p.getMachineType()) .. \"\\n\")",
+            "    out.write(\"running=\" .. tostring(p.isRunning()) .. \"\\n\")",
+            "    out.write(\"progress=\" .. tostring(p.getProgress()) .. \"\\n\")",
+            "    out.write(\"class=\" .. tostring(p.getMachineClass()) .. \"\\n\")",
+            "    local t = p.getProgressTime()", "    out.write(\"burnTime=\" .. tostring(t.burnTime) .. \"\\n\")",
+            "    out.write(\"fuelBurnTime=\" .. tostring(t.fuelBurnTime) .. \"\\n\")", "  end)",
+            "  out.write(\"ok=\" .. tostring(ok) .. \"\\n\")",
+            "  if not ok then out.write(\"error=\" .. tostring(err) .. \"\\n\") end", "end", "out.write(\"done=1\\n\")",
+            "out.close()" };
+        String script = String.join("\n", lines);
 
         IMountedFileNormal file = fileSystem.openForWrite(STARTUP_FILE, false);
         if (file == null) {
@@ -115,25 +120,50 @@ final class LuaGameChecks {
     private static String waitForResult(FileSystem fileSystem, long deadline) {
         while (System.currentTimeMillis() < deadline) {
             try {
-                if (fileSystem.exists(RESULT_FILE)) {
-                    IMountedFileNormal file = fileSystem.openForRead(RESULT_FILE);
-                    if (file != null) {
-                        byte[] data = file.readAll();
-                        file.close();
-                        if (data != null && data.length > 0) {
-                            String result = new String(data, StandardCharsets.UTF_8);
-                            if (result.contains("running=")) {
-                                return result;
-                            }
-                        }
-                    }
+                String result = readResult(fileSystem);
+                if (result != null && result.contains("done=1")) {
+                    return result;
                 }
             } catch (Exception ignored) {
                 // The filesystem/computer may be between reboots; retry until the deadline.
             }
             sleep(100);
         }
+        try {
+            String partial = readResult(fileSystem);
+            if (partial != null) {
+                System.out.println(GameTestMod.PREFIX + " partial Lua result: " + partial.replace('\n', ' '));
+            }
+        } catch (Exception ignored) {}
         return null;
+    }
+
+    private static String readResult(FileSystem fileSystem) throws Exception {
+        if (!fileSystem.exists(RESULT_FILE)) {
+            return null;
+        }
+        IMountedFileNormal file = fileSystem.openForRead(RESULT_FILE);
+        if (file == null) {
+            return null;
+        }
+        byte[] data = file.readAll();
+        file.close();
+        return data == null || data.length == 0 ? null : new String(data, StandardCharsets.UTF_8);
+    }
+
+    private static int intValue(String result, String prefix) {
+        for (String line : result.split("\n")) {
+            if (line.startsWith(prefix)) {
+                try {
+                    return Integer.parseInt(
+                        line.substring(prefix.length())
+                            .trim());
+                } catch (NumberFormatException ignored) {
+                    return -1;
+                }
+            }
+        }
+        return -1;
     }
 
     private static void sleep(long millis) {

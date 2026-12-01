@@ -31,7 +31,9 @@ class FurnaceAdapterTest {
         Map<Object, Object> progress = adapter.getProgressTime(furnace);
         assertEquals(100, progress.get("current"));
         assertEquals(200, progress.get("total"));
+        assertEquals(40, progress.get("burnTime"));
         assertEquals("vanilla_furnace", adapter.getMachineType(furnace));
+        assertEquals("net.minecraft.tileentity.TileEntityFurnace", adapter.getMachineClass(furnace));
     }
 
     @Test
