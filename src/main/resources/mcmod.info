@@ -3,19 +3,19 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "The best of CCTweaks, OpenPeripherals, Peripherals++, Plethora, and more for Computercraft",
+		"description": "A standalone all-in-one peripherals add-on for ComputerCraft: generic machine adapters, sensors, turtle and pocket upgrades, and mod integrations. Postea is optional for world migration.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/MrFuzzihead/FuzziPeripherals",
 		"updateUrl": "https://github.com/MrFuzzihead/FuzziPeripherals/releases/latest",
 		"authorList": ["MrFuzzihead"],
-		"credits": "",
+		"credits": "Behaviour inspired by CCTweaks (SquidDev), OpenPeripheral (OpenMods) and their addons, and Peripherals++ (austinv11). Implemented as new code; no source is copied by default.",
 		"logoFile": "",
 		"screenshots": [],
 		"parent": "",
 		"requiredMods": [],
-		"dependencies": [],
+		"dependencies": ["ComputerCraft"],
 		"dependants": [],
-		"useDependencyInformation": false
+		"useDependencyInformation": true
 	}]
 }

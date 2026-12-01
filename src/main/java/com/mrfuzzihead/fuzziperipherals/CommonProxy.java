@@ -1,5 +1,8 @@
 package com.mrfuzzihead.fuzziperipherals;
 
+import com.mrfuzzihead.fuzziperipherals.bootstrap.ModulePhase;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
+
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -7,21 +10,21 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 public class CommonProxy {
 
-    // preInit "Run before anything else. Read your config, create blocks, items, etc, and register them with the
-    // GameRegistry." (Remove if not needed)
     public void preInit(FMLPreInitializationEvent event) {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
-
-        FuzziPeripherals.LOG.info(Config.greeting);
-        FuzziPeripherals.LOG.info("I am FuzziPeripherals at version " + Tags.VERSION);
+        ModuleRegistry.bootstrap();
+        ModuleRegistry.load(ModulePhase.PRE_INIT, event);
     }
 
-    // load "Do your mod setup. Build whatever data structures you care about. Register recipes." (Remove if not needed)
-    public void init(FMLInitializationEvent event) {}
+    public void init(FMLInitializationEvent event) {
+        ModuleRegistry.load(ModulePhase.INIT, event);
+    }
 
-    // postInit "Handle interaction with other mods, complete your setup based on this." (Remove if not needed)
-    public void postInit(FMLPostInitializationEvent event) {}
+    public void postInit(FMLPostInitializationEvent event) {
+        ModuleRegistry.load(ModulePhase.POST_INIT, event);
+    }
 
-    // register server commands in this event handler (Remove if not needed)
-    public void serverStarting(FMLServerStartingEvent event) {}
+    public void serverStarting(FMLServerStartingEvent event) {
+        ModuleRegistry.load(ModulePhase.SERVER_STARTING, event);
+    }
 }

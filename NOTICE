@@ -1,0 +1,39 @@
+FuzziPeripherals
+Copyright (c) 2026 Duncan Campbell
+
+This project is distributed under the MIT License (see LICENSE).
+
+The project is a pseudo-cleanroom reimplementation of behaviour from the projects below. This
+project does not copy their source code by default; if a small, clearly generic utility is reused
+verbatim, its copyright notice is retained in that file. Design and behaviour are derived from:
+
+  CCTweaks / CCTweaks-Legacy
+  Copyright (c) 2015-2017 SquidDev
+  https://github.com/SquidDev-CC/CCTweaks
+  https://github.com/MrFuzzihead/CCTweaks-Legacy
+
+  OpenPeripheral / OpenPeripheralCore
+  Copyright (c) 2013 OpenMods Team
+  https://github.com/OpenMods/OpenPeripheral
+
+  OpenPeripheral-Addons
+  Copyright (c) 2013 Open Mods
+  https://github.com/OpenMods/OpenPeripheral-Addons
+
+  OpenPeripheral-Integration
+  Copyright (c) 2013 Open Mods
+  https://github.com/OpenMods/OpenPeripheral-Integration
+
+ComputerCraft and ComputerCraft-Legacy are distributed under the ComputerCraft Public License;
+see https://github.com/MrFuzzihead/Computercraft-Legacy for their terms.
+
+Peripherals++ (https://github.com/MrFuzzihead/PeripheralsPlusPlus) is licensed under the GNU
+General Public License v2. It is used as a behavioural specification only. No Peripherals++
+source code or assets are copied into this MIT-licensed project. If that changes, the project
+must be relicensed under GPLv2 and this notice updated.
+
+Postea (https://github.com/GTNewHorizons/Postea) is MIT-licensed and is used as an optional
+runtime compatibility API for world migration. It is not bundled.
+
+Other mods referenced by the integration modules are the property of their respective authors;
+their APIs are used at runtime and are not bundled.

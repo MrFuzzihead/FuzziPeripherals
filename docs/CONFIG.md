@@ -1,0 +1,363 @@
+# Config Schema (proposed)
+
+All options live in `config/fuzziperipherals.cfg` and are editable from Mods → Config. Keys are
+grouped by feature; every key has a lang key so the config GUI can show a human-readable name.
+
+This is a proposal. Once implementation starts, the `Config` class is the source of truth and this
+file is updated from it.
+
+**ComputerCraft side.** Nothing here controls CC. The mod depends on two CC behaviours: the generic
+capability provider must run *after* registered providers (`peripheral.genericProviderLast=true`,
+CC's default) so our provider can claim a machine tile, and `ComputerCraftAPI.registerPeripheralDecorator`
+must exist for the decorator path. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) for what is available on
+which CC version.
+
+---
+
+## 1. Core
+
+```ini
+[core]
+    # Enable the whole mod's content (false leaves the mod loaded but inert)
+    enabled = true
+
+    # Master switch for the adapter engine; disabling it leaves only hand-written peripherals
+    adapters = true
+
+    # Register the /fuzzip docs mount
+    docs = true
+
+    # Log adapter composition and proxy resolution at INFO
+    verboseAdapterLog = false
+
+[debug]
+    # Enable the debug peripheral block and /fuzziperipherals dump
+    enabled = false
+
+    # Require op level 2 for /fuzziperipherals selftest and dump
+    commandsRequireOp = true
+```
+
+## 2. Compatibility
+
+```ini
+[compat]
+    # Disable content that overlaps an installed old mod
+    autoDisableOverlaps = true
+
+    # Force overlapping content on (does not fix turtle-id collisions)
+    forceEnableOverlaps = false
+
+    # Proxy method collision policy: target | adapter | error
+    proxyCollision = target
+
+    # Include the target's type in a proxy's getTypes()
+    proxyAdvertiseTargetType = true
+
+    # Per-mod overrides, e.g. keep our sensor even if OpenPeripheral Addons is installed
+    keep.cctweaks = false
+    keep.openperipheralCore = false
+    keep.openperipheralAddons = false
+    keep.openperipheralIntegration = false
+    keep.ppp = false
+```
+
+## 3. Generic peripherals
+
+```ini
+[generic]
+    # Enable generic adapters at all
+    enabled = true
+
+    # Add adapter methods to a target found through a proxy
+    proxyAdapters = true
+
+    # Generic capability types (see docs/GENERIC-PERIPHERALS.md)
+    machine = true
+    blockReader = false
+    redstoneIo = false
+
+    # Blacklist tile entity classes or mod tags (comma-separated)
+    blacklist = ""
+
+    # Maximum number of methods a composite may expose (sanity cap)
+    maxMethods = 256
+```
+
+## 4. Sensor
+
+```ini
+[sensor]
+    # Normal range in blocks
+    range = 5
+
+    # Range during rain/thunder
+    stormRange = 5
+
+    # Cap on blocks scanned by sonicScan (prevents a 31x31x31 scan every tick)
+    maxScanBlocks = 2048
+
+    # Queue entity_enter/entity_leave events (costs a scan per tick)
+    entityEvents = false
+
+    # Queue player_enter/player_leave events
+    playerEvents = false
+
+    # Include mod-specific entity metadata
+    metadata = true
+```
+
+## 5. Chat and speaker
+
+```ini
+[chat]
+    # Default say/tell range; negative = unlimited
+    sayRange = 64
+
+    # Messages per second per chat box
+    sayRate = 1
+
+    # Allow the Lua program to ignore vertical distance
+    allowUnlimitedVertical = true
+
+    # Prefix messages with block coordinates
+    logCoords = true
+
+    # How far a chat box hears chat; negative = unlimited
+    readRange = -1
+
+    # Prefix that turns a chat line into a chat-box command; empty disables
+    commandPrefix = "\\"
+
+[speaker]
+    # Offline TTS; disabled by default
+    enableTts = false
+
+    # Default speech range; negative = unlimited
+    range = 64
+
+    # Messages per second per speaker
+    rate = 1
+
+    # Voice name; empty = engine default
+    voice = ""
+```
+
+## 6. Item selector
+
+```ini
+[selector]
+    enabled = true
+
+    # Emit slot_click events
+    clickEvents = true
+
+    # Require a player to be sneaking to open the GUI?
+    sneakToOpen = false
+```
+
+## 7. Player interface / PIM
+
+```ini
+[playerInterface]
+    enabled = true
+
+    # Require a permission card
+    requirePermission = true
+
+    # Allow the PIM "stand on the block" mode
+    pimMode = true
+
+    # Maximum distance for getPlayerInv (0 = same dimension only)
+    maxDistance = 0
+
+    # Emit player_on/player_off
+    events = true
+```
+
+## 8. Peripheral proxy and rack
+
+```ini
+[proxy]
+    enabled = true
+
+    # Re-resolve the target every N ticks (0 = only on neighbour change)
+    refreshInterval = 0
+
+    # Copy the target's type into getTypes()
+    advertiseTargetType = true
+
+[rack]
+    enabled = true
+
+    # Maximum modules
+    capacity = 6
+
+    # Allow the rack to expose a module as a flattened method (prefix_method) as well as wrap()
+    flattened = false
+```
+
+## 9. Teleporter
+
+```ini
+[teleporter]
+    enabled = true
+
+    # Fuel multiplier
+    penalty = 2.0
+
+    # Links per block
+    maxLinksMk1 = 4
+    maxLinksMk2 = 8
+
+    # Require fuel (creative turtles are exempt)
+    requireFuel = true
+
+    # Allow cross-dimension travel
+    crossDimension = true
+```
+
+## 10. RF charger
+
+```ini
+[rfCharger]
+    enabled = true
+
+    # RF per turtle fuel unit
+    fuelRF = 200
+
+    # RF transferred per tick
+    maxTransfer = 1000
+```
+
+## 11. Turtle upgrades
+
+```ini
+[turtle]
+    # Master switch
+    enabled = true
+
+    # Per-upgrade enable flags
+    toolHost = true
+    toolManipulator = true
+    sensor = true
+    compass = true
+    xp = true
+    tank = true
+    barrel = true
+    oreDictionary = true
+    shears = true
+    feeder = true
+    environmentSensor = true
+    signReader = true
+    dispenser = true
+    chunkLoader = true
+    resupply = true
+    noteBlock = true
+    chatBox = true
+    ttsSpeaker = false
+    gardener = true
+    ridable = false
+    inventory = false
+
+    # Stable ids; changing these orphans existing turtles
+    id.toolHost = 400
+    id.toolManipulator = 401
+    id.sensor = 402
+    id.compass = 403
+    id.xp = 404
+    id.tank = 405
+    id.barrel = 406
+    id.oreDictionary = 407
+    id.shears = 408
+    id.feeder = 409
+    id.environmentSensor = 410
+    id.signReader = 411
+    id.dispenser = 412
+    id.chunkLoader = 413
+    id.resupply = 414
+    id.noteBlock = 415
+    id.chatBox = 416
+    id.ttsSpeaker = 417
+    id.gardener = 418
+    id.ridable = 419
+    id.inventory = 420
+
+    # Recipes
+    crafting = true
+```
+
+## 12. Pocket upgrades
+
+```ini
+[pocket]
+    enabled = true
+
+    peripheralContainer = true
+    motionDetector = false
+    sensor = false
+    chatBox = false
+
+    id.peripheralContainer = 20
+    id.motionDetector = 21
+    id.sensor = 22
+    id.chatBox = 23
+
+    crafting = true
+```
+
+## 13. Integrations
+
+```ini
+[modules]
+    vanilla = true
+    vanilla-inventory = true
+    ae2 = true
+    ic2 = true
+    railcraft = true
+    thaumcraft = true
+    forestry = true
+    cofh = true
+    buildcraft = true
+    mfr = true
+    enderstorage = true
+    mystcraft = true
+    tmechworks = true
+    computercraft = true
+```
+
+Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are
+migrated by `ConfigMigrations` when renamed.
+
+## 14. Migration (Postea)
+
+```ini
+[migration]
+    # Register old->new block/item mappings when Postea is present
+    postea = true
+
+    # Log every mapping applied/loaded
+    verbose = false
+
+    # Leave unmapped old blocks alone (never delete them)
+    keepUnmapped = true
+```
+
+Postea is optional; disabling this section does not affect normal play. See
+[MIGRATION.md](MIGRATION.md).
+
+## 15. Config GUI rules
+
+- Every key appears in the GUI; `ConfigElementsTest` asserts the category/property coverage.
+- Registration-affecting keys (ids, module toggles) are flagged “requires restart”.
+- Online-safe keys (ranges, rates, labels) apply immediately.
+- The GUI writes the live `Configuration` and calls `Config.save()`; it never edits the file
+  directly.
+- Client-only classes are loaded through the `@Mod(guiFactory = ...)` string, so a dedicated
+  server never touches them.
+
+## 16. Migration of config keys
+
+- Old keys are renamed with `ConfigMigrations`, never silently dropped.
+- The first launch creates missing categories with defaults and logs one line per new key.
+- A `/fuzziperipherals config` command prints the live values (with secrets redacted).

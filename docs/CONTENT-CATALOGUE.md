@@ -1,0 +1,729 @@
+# Content Catalogue
+
+The target content of FuzziPeripherals: blocks, items, peripheral types, turtle upgrades, pocket
+upgrades, methods and conventions. This is the implementable specification; it intentionally
+leaves recipes and textures for the implementation phase.
+
+Status: ⏳ planned unless noted. Priorities follow [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
+Generic capability types (`inventory`, `fluid_storage`, `energy_storage`, `machine`, vanilla
+adapters) and the CC-vs-addon split are specified in
+[GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md); this file covers concrete blocks, items and
+upgrades.
+
+---
+
+## 1. Conventions
+
+### 1.1 Peripheral type names
+
+- New types are `snake_case`: `item_selector`, `player_interface`, `turtle_teleporter`.
+- Types ComputerCraft already owns keep their names: `inventory`, `fluid_storage`,
+  `energy_storage`, `chatbox`, `speaker`, `monitor`, `printer`, `drive`, `modem`.
+- A type name is part of the public contract. Renaming one breaks every Lua program; add an alias
+  type or a `getType()`-style method instead.
+
+### 1.1.1 Legacy type aliases
+
+Every composite peripheral implements `IMultiTypePeripheral`. `getType()` returns the primary
+(snake_case) type; `getTypes()` returns the primary plus aliases, so old programs keep working:
+
+| Primary | Aliases | Source |
+|---|---|---|
+| `chat_box` | `chatBox` | PPP |
+| `sensor` | `playerSensor` (player-only methods still available) | PPP |
+| `environment_sensor` | `environmentScanner` | PPP |
+| `time_sensor` | `timeSensor` | PPP |
+| `note_block` | `noteBlock` | PPP |
+| `item_selector` | `openperipheral_selector` | OpenPeripheral Addons |
+| `interactive_sorter` | `interactiveSorter` | PPP |
+| `resupply_station` | `resupplyStation` | PPP |
+| `player_interface` | `playerInterfacePPP` | PPP |
+| `turtle_teleporter` | `turtleTeleporter` | PPP |
+| `peripheral_rack` | `peripheralContainer` | PPP |
+| `tts_speaker` | — (CC's native `speaker` is separate) | PPP |
+| `me_bridge` | `meBridge` | PPP |
+| `bee_analyzer` / `tree_analyzer` / `butterfly_analyzer` | `analyzer` | PPP |
+| `compass` | `compass` | PPP |
+| `xp` | `xp` | PPP |
+| `barrel` | `barrel` | PPP |
+| `ore_dictionary` | `oreDictionary` | PPP |
+| `sign_reader` | `signReader` | PPP |
+| `dispenser` | `dispenser` | PPP |
+| `chunk_loader` | `chunkLoader` | PPP |
+| `resupply` | `resupply` | PPP |
+| `gardener` | `gardener` | PPP |
+
+The proxy adds two more types: `peripheral_proxy` and the target's own type (e.g. `inventory`).
+This is what lets `peripheral.find("inventory")` keep finding a proxied chest while
+`peripheral.find("peripheral_proxy")` finds the proxy itself.
+
+### 1.2 Methods
+
+| Rule | Detail |
+|---|---|
+| Slot indexing | **1-based in Lua**, 0-based internally. Every method documents it. |
+| Empty values | `nil` for “no item/fluid/entity”, not `false`. |
+| Success | `true`/`false` for actions; a table for structured data. |
+| Errors | `LuaException` with a message naming the bad argument, e.g. `Bad argument #1 (expected string, got nil)`. |
+| Return shape | Prefer named tables (`{ name = ..., count = ... }`) over positional tuples, except where compatibility requires a tuple (Tool Manipulator). |
+| Async | Methods that wait are `@Asynchronous` and return `MethodResult`; everything else returns immediately. |
+| World access | Wrapped in `executeMainThreadTask` by the engine. |
+| Rate limits | Chat/speaker/scan methods are rate-limited per peripheral; exceeding the limit raises a Lua error. |
+
+### 1.3 Events
+
+Events are queued with `computer.queueEvent(name, args)`. Names use `snake_case` and are
+documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a separate
+`getEvents()` method).
+
+| Event | Source | Args |
+|---|---|---|
+| `chat` | chat box | `player, message` |
+| `command` | chat box | `player, command, argsTable` |
+| `death` | chat box | `player, killer, damageType` |
+| `player_on` / `player_off` | player interface / PIM | `player, uuid` |
+| `slot_click` | item selector | `slot` (1-based) |
+| `timer` | time sensor | `timerId` |
+| `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
+| `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
+| `teleport` | turtle teleporter | `fromX, fromY, fromZ, toX, toY, toZ` |
+| `resupply` | resupply station | `player, itemCount` |
+
+Event generation is config-gated where it costs a scan per tick.
+
+### 1.4 NBT keys
+
+Use a namespaced prefix for anything a player could see or an integration could read:
+
+```
+fuzziperipherals:owner
+fuzziperipherals:label
+fuzziperipherals:links
+fuzziperipherals:timer
+fuzziperipherals:filter
+fuzziperipherals:upgrade
+```
+
+Short keys are acceptable inside our own item NBT (e.g. `fuzziperipherals:computer_upgrade`),
+but never reuse a key another mod already owns.
+
+---
+
+## 2. Blocks
+
+### 2.1 Sensor
+
+| Property | Value |
+|---|---|
+| Block | `sensor` (one block, meta variants for colour/facing) |
+| Type | `sensor` |
+| Priority | P0 |
+| Depends | none |
+| GUI | none (right-click cycles range? config only) |
+| Turtle | yes, same adapter |
+| Textures | rotating dish model/TESR; simple fallback cube |
+
+Methods:
+
+```
+getEntityIds(type)                  -> { id, ... }
+getEntityData(id, type)             -> table (metadata: name, health, position, equipment, ...)
+getPlayers()                        -> { { name, uuid, distance, x, y, z }, ... }
+getPlayerByName(name)               -> table
+getPlayerByUUID(uuid)               -> table
+getNearbyPlayers(range?)            -> { { player, distance }, ... }   -- PPP alias
+getMobIds() / getMobData(id)        -> compatibility aliases
+getMinecartIds() / getMinecartData(id)
+sonicScan()                         -> { { x, y, z, type, color }, ... }
+sonicScanTarget(dx, dy, dz)         -> { x, y, z, type, color }
+getRange()                          -> number
+setRange(range)                     -> boolean
+getEntityTypes()                    -> { "mob", "minecart", "item", "item_frame", "painting" }
+```
+
+Rules:
+
+- `type` is one of `mob`, `minecart`, `item`, `item_frame`, `painting` (case-insensitive).
+- The sensor's own block is excluded from scans.
+- `sonicScan` range is `1 + range/2`, capped by config (`maxScanBlocks`).
+- Entity data includes `name`, `uuid`, `x/y/z`, `health`/`maxHealth` for living entities,
+  `id`, `type`, and mod-specific metadata from the metadata registry.
+- `getNearbyPlayers` is sorted nearest-first.
+
+### 2.2 Chat Box
+
+| Property | Value |
+|---|---|
+| Block | `chat_box` |
+| Type | `chat_box` |
+| Priority | P1 |
+| Depends | none |
+| GUI | none |
+| Turtle | yes |
+| Textures | cube with a speech-bubble icon |
+
+Methods:
+
+```
+say(text, range?, unlimitedY?, label?)          -> boolean
+tell(player, text, range?, unlimitedY?, label?) -> boolean
+getLabel() / setLabel(label)
+getRange() / setRange(range)
+```
+
+Events: `chat`, `command`, `death`.
+
+Rules:
+
+- Range is clamped to `config.chat.sayRange` (default 64; negative = unlimited).
+- `unlimitedY` only works when `config.chat.allowUnlimitedVertical` is true.
+- Rate limit: `config.chat.sayRate` messages/second (default 1).
+- `config.chat.logCoords` prefixes messages with coordinates; when true, `label` is rejected.
+- Do **not** replace CC's `chatbox` block or type.
+
+### 2.3 TTS Speaker
+
+| Property | Value |
+|---|---|
+| Block | `tts_speaker` |
+| Type | `tts_speaker` |
+| Priority | P3 (deferred) |
+| Depends | offline TTS engine (optional) |
+| Turtle | yes (P3) |
+
+Methods:
+
+```
+speak(text, range?, voice?, wait?)     -> boolean
+synthesize(text, voice?)               -> boolean
+stop()                                 -> boolean
+getVoices()                            -> { voice, ... }
+```
+
+Rules:
+
+- Offline only. No Google Translate/network calls.
+- Disabled by default (`config.speaker.enableTts = false`); CC's native `speaker` block/type remains the
+  audio surface; this block only adds TTS.
+- Rate-limited and range-clamped.
+
+### 2.4 Iron Note Block
+
+| Property | Value |
+|---|---|
+| Block | `note_block` |
+| Type | `note_block` |
+| Priority | P1 |
+| Depends | none |
+| Turtle | yes |
+
+Methods:
+
+```
+playNote(note, instrument?)                 -> boolean
+playSound(sound, volume?, pitch?)           -> boolean
+```
+
+### 2.5 Time Sensor
+
+| Property | Value |
+|---|---|
+| Block | `time_sensor` |
+| Type | `time_sensor` |
+| Priority | P1 |
+| Depends | none |
+| Turtle | no |
+
+Methods:
+
+```
+getTime()                  -> { worldTime, day, timeOfDay, moonPhase, isDay }
+getDate()                  -> { year, month, day }
+getWorldTime()             -> number
+getDay()                   -> number
+startTimer(ticks)          -> timerId
+stopTimer(timerId?)        -> boolean
+getTimer(timerId?)         -> { remaining, running }
+```
+
+Event: `timer` with `timerId`.
+
+### 2.6 Environment Sensor
+
+| Property | Value |
+|---|---|
+| Block | `environment_sensor` |
+| Type | `environment_sensor` (alias of `sensor` where practical) |
+| Priority | P1 |
+| Depends | none |
+| Turtle | yes |
+
+Methods:
+
+```
+isRaining() / isThundering()
+getBiome()                  -> { name, id, temperature, rainfall }
+getTemperature() / getTemp()
+getRainfall()
+isSnow()
+getLight()                  -> { block, sky, sun }
+getDimension()              -> id/name
+```
+
+### 2.7 Item Selector
+
+| Property | Value |
+|---|---|
+| Block | `item_selector` |
+| Type | `item_selector` |
+| Priority | P1 |
+| Depends | none |
+| GUI | 9-slot selector GUI |
+| Textures | front face with 3×3 slots |
+
+Methods:
+
+```
+getSlot(slot)               -> ItemStack table or nil
+getSlots()                  -> { [1] = item, ... }
+setSlot(slot, item?)        -> boolean
+setSlots(items)             -> boolean
+getGridSize()               -> 0..3
+clear()                     -> boolean
+```
+
+Event: `slot_click` with the 1-based slot when a player clicks a displayed item.
+
+### 2.8 Peripheral Proxy
+
+| Property | Value |
+|---|---|
+| Block | `peripheral_proxy` |
+| Type | target type (or `peripheral_proxy` if no target) |
+| Priority | P2 — fallback only; the `preInit` provider (or a CC decorator) handles the common case |
+| Depends | none |
+| GUI | none; right-click opens a small info GUI? optional |
+| Textures | directional face with a cable/plug |
+
+Methods added to the merged peripheral:
+
+```
+getProxyInfo()              -> { targetType, targetX, targetY, targetZ, side, methodCount }
+getTargetType()             -> string
+getTargetMethods()          -> { method, ... }
+refresh()                   -> boolean
+```
+
+Rules:
+
+- Faces the block it was placed against; re-resolves on neighbour/te changes.
+- Resolves the target tile through `IPeripheralTargeted.getTarget()` when the target peripheral
+  provides it, otherwise through `world.getTileEntity` at the target position. The tile class is
+  what the adapter registry is keyed by.
+- Merges target methods + adapter methods; collisions resolved by `compat.proxyCollision`
+  (`target` default, `adapter`, `error`).
+- `getType()` returns the target type when a target exists, so `peripheral.find("inventory")`
+  still works. `getTypes()` copies every type the target reports, then adds `peripheral_proxy` and
+  any adapter-specific type (e.g. `ic2_machine`); set
+  `compat.proxyAdvertiseTargetType = false` if that shadows a real peripheral in
+  `peripheral.find`.
+- `attach`/`detach` are forwarded to the wrapped target exactly once per computer.
+- `equals` compares target position + method set, not object identity.
+- Does **not** implement `IInventory`/`IFluidHandler` itself, or CC would shadow it.
+
+### 2.9 Peripheral Rack
+
+| Property | Value |
+|---|---|
+| Block | `peripheral_rack` |
+| Type | `peripheral_rack` |
+| Priority | P2 |
+| Depends | none |
+| GUI | module slots (up to `config.rack.capacity`, default 6) |
+| Textures | rack front with module slots |
+
+Methods:
+
+```
+list()                      -> { { name, type }, ... }
+getTypes()                  -> { type, ... }
+wrap(name)                  -> Lua object (proxied peripheral)
+getCapacity()               -> number
+getModuleInfo(name)         -> { type, methods }
+```
+
+Rules:
+
+- Modules are our own peripheral items (or supported blocks), not arbitrary tile snapshots.
+- Each module gets a stable name (`1`, `2`, … or a user label).
+- NBT round-trips each module; an unknown module id is skipped with a log line.
+- No static maps keyed by computer id; no reusing a tile's coordinates for another tile.
+
+### 2.10 Player Interface
+
+| Property | Value |
+|---|---|
+| Block | `player_interface` |
+| Type | `player_interface` |
+| Priority | P1 |
+| Depends | none |
+| GUI | permission-card slot + side config |
+| Textures | screen with a player silhouette |
+
+Methods:
+
+```
+getPlayerInv(name)          -> Lua object (getStackInSlot, retrieveFromSlot, pushToSlot, push, ...)
+getPlayerNames()            -> { name, ... }
+hasPermission(name)         -> boolean
+setOutputSide(side) / getOutputSide()
+setInputSide(side) / getInputSide()
+getOwner() / setOwner(name) -- optional, for the block
+```
+
+Events: `player_on`, `player_off` (from the PIM-style “player stands on the block” mode).
+
+Rules:
+
+- Permission card required by default (`config.playerInterface.requirePermission = true`).
+- Without a card, `getPlayerInv` raises a Lua error naming the missing permission.
+- The Lua object is scoped to the interface and the player; it cannot reach another player's
+  inventory.
+- The PIM “stand on the block” mode is a config variant of the same block, not a second block.
+
+### 2.11 Interactive Sorter
+
+| Property | Value |
+|---|---|
+| Block | `interactive_sorter` |
+| Type | `interactive_sorter` |
+| Priority | P1 |
+| Depends | none |
+| GUI | 1-slot buffer + side config |
+| Textures | hopper-like front |
+
+Methods:
+
+```
+analyze()                   -> ItemStack table or nil
+push(side, amount?)         -> boolean
+pull(side, amount?)         -> boolean
+isInventoryPresent(side)    -> boolean
+getBuffer()                 -> ItemStack table or nil
+setBuffer(item?)            -> boolean
+```
+
+### 2.12 Resupply Station
+
+| Property | Value |
+|---|---|
+| Block | `resupply_station` |
+| Type | `resupply_station` |
+| Priority | P2 |
+| Depends | player interface |
+| GUI | link config |
+| Textures | crate with a player icon |
+
+Methods:
+
+```
+link(side | x, y, z)        -> boolean
+unlink()                    -> boolean
+getLink()                   -> { x, y, z, dimension } or nil
+resupply()                  -> number (items moved)
+```
+
+### 2.13 Turtle Teleporter
+
+| Property | Value |
+|---|---|
+| Block | `turtle_teleporter` (mk I), `turtle_teleporter_mk2` or meta variant |
+| Type | `turtle_teleporter` |
+| Priority | P1 |
+| Depends | none |
+| GUI | none; link with a linker item |
+| Textures | portal frame |
+
+Methods:
+
+```
+teleport(link?)             -> boolean
+tp(link?)                   -> boolean
+getLinks()                  -> { { dim, x, y, z, name }, ... }
+setName(name)               -> string
+getName()                   -> string
+```
+
+Rules:
+
+- A turtle must be in front of the block.
+- Fuel cost = `(|dx| + |dy| + |dz|) * (dimensionDistance + 1) * config.teleporter.penalty`.
+- Destination must be loaded, air, and within build height.
+- Link tool stores `dim/x/y/z` in its NBT; right-click a teleporter to link/unlink.
+- Event `teleport` on success.
+
+### 2.14 RF Charger
+
+| Property | Value |
+|---|---|
+| Block | `rf_charger` |
+| Type | `rf_charger` |
+| Priority | P2 |
+| Depends | CoFH RF API (optional) |
+| GUI | none |
+| Textures | charging pad |
+
+Methods:
+
+```
+getEnergy()                 -> number
+getEnergyCapacity()         -> number
+getTurtleFuel()             -> number
+isCharging()                -> boolean
+setEnabled(enabled)         -> boolean
+```
+
+Rules:
+
+- Charges a turtle in front; `fuelRF` RF per turtle fuel unit.
+- No-op if no RF API is present; the block is not registered in that case.
+
+### 2.15 ME Bridge
+
+| Property | Value |
+|---|---|
+| Block | `me_bridge` |
+| Type | `me_bridge` |
+| Priority | P2 |
+| Depends | AE2 (optional) |
+| GUI | none |
+| Textures | ME cable face |
+
+Methods:
+
+```
+listAll()                   -> { { name, count, damage, nbt }, ... }
+listItems()                 -> same, stored only
+listCraft()                 -> same, craftable only
+retrieve(item, amount?)     -> number
+craft(item, amount?)        -> boolean
+getEnergy() / getEnergyCapacity()
+getCellCount() / getCellStatus(slot)
+getCraftingCPUs()           -> { { name, storage, coprocessors, busy }, ... }
+```
+
+### 2.16 Forestry Analyzers
+
+| Property | Value |
+|---|---|
+| Block | `bee_analyzer`, `tree_analyzer`, `butterfly_analyzer` (or one block + meta) |
+| Type | `bee_analyzer` / `tree_analyzer` / `butterfly_analyzer` |
+| Priority | P2 |
+| Depends | Forestry (optional) |
+| GUI | one specimen slot |
+
+Methods:
+
+```
+analyze()                   -> genome table or nil
+isMember()                  -> boolean
+getSpecies()                -> table
+getGenome()                 -> table
+```
+
+### 2.17 Debug Peripheral
+
+| Property | Value |
+|---|---|
+| Block | `debug_peripheral` |
+| Type | `debug_peripheral` |
+| Priority | P1 (behind `debug.enabled`) |
+| Depends | none |
+| GUI | none |
+| Textures | checkerboard |
+
+Methods:
+
+```
+getSide()                   -> string
+getPosition()               -> { x, y, z, dimension }
+getComputerId()             -> number
+echo(...)                   -> ...
+```
+
+---
+
+## 3. Items
+
+| Item | Priority | Purpose |
+|---|---|---|
+| `computer_upgrade` | P0 | Normal → Advanced computer/turtle in place; pocket recipes. |
+| `tool_host` (meta 0) | P0 | Crafting item for the Gripping turtle upgrade. |
+| `tool_host` (meta 1) | P0 | Crafting item for the Manipulative turtle upgrade. |
+| `permission_card` | P1 | Binds a player UUID to a player interface. |
+| `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
+| `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
+| `glasses` / `keyboard` | P3 | Wearables (deferred). |
+| `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
+
+---
+
+## 4. Turtle upgrades
+
+Proposed stable ids (config-overridable, validated at startup):
+
+| Id | Upgrade | Type | Peripheral type | Methods |
+|---|---|---|---|---|
+| 400 | Tool Host (Gripping) | Tool | — | none (tool action only) |
+| 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]` |
+| 402 | Sensor | Peripheral | `sensor` | sensor methods (turtle range) |
+| 403 | Compass | Peripheral | `compass` | `getFacing()` |
+| 404 | XP | Peripheral | `xp` | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |
+| 405 | Tank | Peripheral | `tank` | `getFluid`, `fill`, `drain`, `empty[Up/Down]`, `suck[Up/Down]` |
+| 406 | Barrel | Peripheral | `barrel` | `get`, `put`, `getUnlocalizedName`, `getLocalizedName`, `getItemID`, `getAmount`, `getOreDictEntries` |
+| 407 | Ore Dictionary | Peripheral | `ore_dictionary` | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch` |
+| 408 | Shears | Tool | — | shears action |
+| 409 | Feeder | Peripheral | `feeder` | `feed()` |
+| 410 | Environment Sensor | Peripheral | `environment_sensor` | environment methods |
+| 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |
+| 412 | Dispenser | Peripheral | `dispenser` | `dispense[Up/Down]` |
+| 413 | Chunk Loader | Peripheral | `chunk_loader` | no methods; radius config |
+| 414 | Resupply | Peripheral | `resupply` | `link`, `resupply` |
+| 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
+| 416 | Chat Box | Peripheral | `chat_box` | `say`, `tell` |
+| 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
+| 418 | Gardening | Peripheral | `gardener` | `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
+| 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
+| 420 | Inventory (Narcissistic) | Peripheral | `inventory` | CC inventory methods (P3) |
+
+Ids 421–499 stay free. Never renumber.
+
+Every upgrade:
+
+- has an `adjective` lang key (`turtle.fuzziperipherals.<name>.adjective`);
+- has a crafting item and a recipe (config-disableable);
+- appears in the creative tab under the turtle-upgrade sub-tab;
+- updates its peripheral position on turtle movement (`update`).
+
+---
+
+## 5. Pocket upgrades
+
+| Id | Upgrade | Peripheral type | Methods |
+|---|---|---|---|
+| 20 | Peripheral Container | `peripheral_container` | `getContainedPeripherals`, `wrapPeripheral` |
+| 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
+| 22 | Sensor | `sensor` | sensor methods (P3) |
+| 23 | Chat Box | `chat_box` | `say`, `tell` (P3) |
+
+Ids 24–29 stay free. CC reserves < 7.
+
+---
+
+## 6. Generic adapter methods (via proxy)
+
+These are added to a target when the corresponding interface/class is present. They never replace
+the target's own methods.
+
+### 6.1 Inventory
+
+```
+find(filter)                -> { { slot, item }, ... }
+count(filter)               -> number
+sort()                      -> boolean
+transfer(toName, fromSlot?, toSlot?, amount?) -> number
+getItemMeta(slot)           -> table (metadata registry)
+getInventoryName()          -> string
+```
+
+### 6.2 Fluid
+
+```
+getTank(index)              -> { fluid, amount, capacity }
+getTanks()                  -> { ... }
+compareTank(index, fluid)   -> boolean
+fillTank(index, fluid, amount?) -> number
+drainTank(index, amount?)   -> number
+```
+
+### 6.3 Energy
+
+```
+getEnergy() / getEnergyCapacity()
+getEnergyPerTick()          -> number
+getMaxEnergyPerTick()       -> number
+canExtract(side?) / canReceive(side?) -> boolean
+```
+
+### 6.4 Machine
+
+```
+isRunning()                 -> boolean
+getProgress()               -> number (0..100)
+getOwner()                  -> string
+getSideConfig(side)         -> string
+setSideConfig(side, mode)   -> boolean
+getRedstoneControl() / setRedstoneControl(mode)
+```
+
+### 6.5 Metadata
+
+```
+getName() / getDisplayName()
+getOreDict()                -> { entry, ... }
+getTags()                   -> { tag, ... }
+getEnchantments()           -> { { name, level }, ... }
+getFluid()                  -> { name, amount }
+getBurnTime()               -> number
+getToolClass()              -> string
+getDurability()             -> { damage, maxDamage }
+```
+
+---
+
+## 7. Docs mounts and examples
+
+```
+/fuzzip/README
+/fuzzip/docs                  -- docs <side> [method]
+/fuzzip/multiperipheral       -- wrap several peripherals
+/fuzzip/examples/
+    sensor.lua
+    chat_box.lua
+    item_selector.lua
+    player_interface.lua
+    sorter.lua
+    teleporter.lua
+    proxy.lua
+    rack.lua
+    tool_manipulator.lua
+    turtle_upgrades.lua
+```
+
+Every example must be runnable with no arguments and must clean up after itself (close files,
+stop loops on `Ctrl+T`).
+
+---
+
+## 8. Creative tab and recipes
+
+- One creative tab `FuzziPeripherals`, with sub-tabs (or metadata groups):
+  `Blocks`, `Items`, `Turtle Upgrades`, `Pocket Upgrades`, `Tools`.
+- Recipes are shaped/shapeless Forge recipes, config-disableable per feature.
+- No recipe depends on a mod that is not present; integration recipes are registered by the
+  integration module only.
+- Computer upgrade keeps CCTweaks' recipe shape (gold + stone) but under our namespace.
+- Turtle upgrades use a consistent “upgrade + peripheral ingredient” pattern; exact recipes are
+  decided during implementation.
+
+---
+
+## 9. Textures and models
+
+- 16×16 block/item textures, new assets (no PPP textures).
+- Simple cube icons for most blocks; TESR only for:
+  - sensor (rotating dish),
+  - turtle teleporter (portal rings),
+  - glasses/smart helmet (worn model, deferred),
+  - peripheral proxy (connection indicator).
+- All client classes are `@SideOnly(Side.CLIENT)` and loaded through the client proxy.

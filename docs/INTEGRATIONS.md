@@ -1,0 +1,323 @@
+# Integration Matrix
+
+Adapters that attach to blocks from other mods. The rule is the same as for vanilla:
+**extend, don't replace.** A machine that is already `inventory` keeps that type; the proxy adds
+the machine-specific methods on top.
+
+This is an independent implementation. It does not depend on OpenPeripheral,
+OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.
+
+Status: ⏳ planned unless noted. Priority: P0/P1/P2/P3.
+
+---
+
+## 1. Integration architecture
+
+```
+IntegrationRegistry
+ ├─ reads config keys (modules.<key>)
+ ├─ checks Loader.isModLoaded(modid) or ModAPIManager.hasAPI(apiId)
+ ├─ loads IntegrationModule.load()
+ │    ├─ AdapterRegistry.register(adapter)
+ │    ├─ MetaRegistry.register(provider)
+ │    ├─ ConverterRegistry.register(converter)
+ │    └─ registers blocks/items (e.g. me_bridge, analyzers)
+ └─ logs one line per module: loaded / skipped / missing mod
+```
+
+Rules:
+
+- An integration module is **never** loaded by classloading its third-party classes until
+  `canLoad()` is true. Keep each module in its own package so the classloader only touches it
+  after the gate.
+- Optional dependencies are `compileOnly` + `devOnlyNonPublishable` in Gradle; no hard runtime
+  dependency on AE2/IC2/etc.
+- A module may register blocks/items, but only inside its own `load()` and only when the mod is
+  present.
+- A module that fails to load is logged and skipped; it must not take the mod down.
+- Integration adapters use the same `@ScriptCallable` vocabulary as core adapters.
+
+### 1.1 The shadowing caveat
+
+ComputerCraft's `DefaultPeripheralProvider` returns a generic `inventory` / `fluid_storage` /
+`energy_storage` for any `IInventory` / `IFluidHandler` / energy tile **before** any mod provider
+runs. Most modded machines implement `IInventory`, so a plain adapter will never attach to them on
+CC.
+
+Two supported ways to expose an integration adapter:
+
+1. **Proxy block** (default): place a `peripheral_proxy` next to the machine. The proxy obtains
+   the machine's CC peripheral and merges the integration adapter methods onto it.
+2. **Non-inventory target** (e.g. AE2 grid host, IC2 reactor, Thaumcraft node): the tile is not
+   claimed by CC, so the normal provider can attach the adapter directly.
+
+A future config-gated “rich provider” could register before CC, but it is explicitly out of scope
+for the first release.
+
+### 1.2 Module keys
+
+Config keys are stable and namespaced:
+
+```ini
+[modules]
+    vanilla = true
+    vanilla-inventory = true
+    ae2 = true
+    ic2 = true
+    railcraft = true
+    thaumcraft = true
+    forestry = true
+    cofh = true
+    buildcraft = true
+    mfr = true
+    enderstorage = true
+    mystcraft = true
+    tmechworks = true
+    computercraft = true
+```
+
+Changing a key is a config migration; add the rename to `ConfigMigrations`.
+
+---
+
+## 2. Priority tiers
+
+| Tier | Modules | Why |
+|---|---|---|
+| **P0** | vanilla, vanilla-inventory | Every world has them; needed by the sensor/proxy tests |
+| **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
+| **P2** | BuildCraft, MFR, EnderStorage, Mystcraft, ComputerCraft | Common but narrower |
+| **P3** | TMechanics, GregTech, Galacticraft, Botania, Blood Magic | Later / speculative |
+
+---
+
+## 3. Per-mod catalogue
+
+### 3.1 Vanilla (`vanilla`, `vanilla-inventory`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Note block | `TileEntityNote` | `getNote`, `setNote(note)`, `incrementNote`, `triggerNote`, `playSound(sound, volume?, pitch?)` |
+| Comparator | `TileEntityComparator` | `getOutputSignal()` |
+| Beacon | `TileEntityBeacon` | `getPrimaryEffect`, `getSecondaryEffect`, `getLevels` |
+| Brewing stand | `TileEntityBrewingStand` | `getBrewTime` |
+| Furnace | `TileEntityFurnace` | `isBurning`, `getBurnTime`, `getCookTime`, `getCurrentItemBurnTime` |
+| Mob spawner | `TileEntityMobSpawner` | `getSpawningMobName` |
+| Jukebox | `TileEntityJukebox` | `getRecord` |
+| Sign | `TileEntitySign` | `getLine(line)`, `setLine(line, text)`, `getLines`, `setLines`, `getText`, `setText` |
+| Daylight sensor | `TileEntityDaylightDetector` | `hasSky`, `getBlockLight` |
+| Skull | `TileEntitySkull` | `getType`, `getPlayer` |
+| Flower pot | `TileEntityFlowerPot` | `getContents` |
+| Fluid handler | `IFluidHandler` | `getTankInfo(side?)` (CC `fluid_storage` already covers most) |
+| Fluid tank | `IFluidTank` | `getInfo` |
+| Inventory | `IInventory` | `getInventoryName`, `getInventorySize`, `getStackInSlot`, `getAllStacks`, `condenseItems`, `swapStacks`, `destroyStack`, `expandStack` (composite only; CC `inventory` already covers basic access) |
+| World inventory | `IInventory` | `pullItem(side, slot, amount?)`, `pushItem(side, slot, amount?)` |
+
+### 3.2 Applied Energistics 2 (`ae2`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Network | `IGridHost` / grid | `details`, `getAvailableItemCount`, `getItemDetail(item)`, `getStoredPower`, `getMaxStoredPower`, `getAvgPowerInjection`, `getAvgPowerUsage`, `getIdlePowerUsage`, `getCraftingCPUs` |
+| Interface | `IGridHost` + interface | `requestCrafting(item, amount?)`, `canExport(side)`, `export(side, item)` |
+| Storage cell | `IChestOrDrive` | `getCellCount`, `getCellStatus(slot)` |
+| Item stack | `IAEItemStack` | converter to/from Lua table |
+| Storage cell item | item metadata | cell metadata |
+| `me_bridge` block | `IGridHost` | `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`, `getEnergy`, `getCellCount`, `getCellStatus`, `getCraftingCPUs` |
+
+Notes: AE2 grid hosts are not `IInventory`, so they attach directly; the `me_bridge` block is the
+convenience surface for programs that do not want to wrap the network block.
+
+### 3.3 IndustrialCraft 2 (`ic2`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Electric machine | `IECMachine`/`TileEntityElectricMachine` | `getProgress` |
+| Energy storage | `IEnergyStorage` | `getEUCapacity`, `getEUStored`, `getEUOutputPerTick` |
+| Energy sink | `IEnergySink` | `getDemandedEnergy` |
+| Energy source | `IEnergySource` | `getOfferedEnergy` |
+| Energy conductor | `IEnergyConductor` | `getEUConductionLoss`, `getEUConductorBreakdownEnergy`, `getEUInsulationBreakdownEnergy`, `getEUInsulationEnergyAbsorption` |
+| Reactor | `IReactor` | `getHeat`, `getMaxHeat`, `getEUOutput`, `isActive` |
+| Reactor chamber | `IReactorChamber` | `isValid`, `getHeat`, `getMaxHeat`, `getEUOutput`, `isActive` |
+| Crop | `ICropTile` | `getID`, `getSize`, `getGrowth`, `getGain`, `getResistance`, `getScanLevel`, `getNutrientStorage`, `getHydrationStorage`, `getWeedExStorage` |
+| Heat source | `IHeatSource` | `getMaxKineticEnergy(side?)` |
+| Kinetic source | `IKineticSource` | `getMaxKineticEnergy(side?)` |
+| Electric item | item metadata | charge/tier metadata |
+
+Notes: IC2 machines are often `IInventory`; use the proxy. Reactors/crops attach directly.
+
+### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Boiler firebox | `TileEntityBoilerFirebox` | `isBurning` |
+| Steam turbine | `TileEntitySteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput` |
+| Has cart | `IHasCart` | `hasCart` |
+| Has work | `IHasWork` | `hasWork` |
+| Needs fuel | `INeedsFuel` | `needsFuel` |
+| Needs maintenance | `INeedsMaintenance` | `needsMaintenance` |
+| Temperature | `ITemperature` | `getTemperature` |
+| Carts | cart entities | energy, explosive, linkable, liquid, painted, refuelable, routable, ticket metadata |
+| Boiler fuel | item metadata | burn time/fuel value |
+| Ticket machine | block | `createTicket(destination, amount?)`, `getOwner` |
+
+### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Jar | `TileJarFillable`/`IAspectContainer` | `getAspects`, `getAspectCount(aspect)`, `getAspectFilter` |
+| Brain jar | brain jar | `getXP` |
+| Arcane bore | `TileArcaneBore` | `hasPickaxe`, `hasFocus`, `isPickaxeBroken`, `isWorking`, `getRadius`, `getSpeed`, `getFortune`, `hasSilkTouch`, `hasNativeClusters` |
+| Arcane ear | `TileArcaneEar` | `getNote`, `setNote`, `getTone`, `setTone` |
+| Deconstructor | `TileDeconstructor` | `hasAspect`, `hasItem`, `getAspect` |
+| Essentia transport | `IEssentiaTransport` | `getSuctionAmount`, `getSuctionType`, `getEssentiaAmount`, `getEssentiaType` |
+| Node | `INode` | `getNodeType`, `getNodeModifier` |
+| Aspect list | `AspectList` | converter to Lua table |
+| Runic item / wand focus | item metadata | metadata |
+
+### 3.6 Forestry (`forestry`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Bee housing | `IBeeHousing` | `canBreed`, `getQueen`, `getDrone`, `getBeeBreedingData`, `listAllSpecies`, `getBeeParents(childType)`, `getBeeChildren(parentType)` |
+| Individual | `IIndividual` | converter + metadata |
+| Analyzer blocks | `bee_analyzer`, `tree_analyzer`, `butterfly_analyzer` | `analyze`, `isMember`, `getSpecies`, `getGenome` |
+
+### 3.7 CoFH / Thermal Expansion (`cofh`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Energy provider/receiver | `IEnergyProvider`/`IEnergyReceiver` | `getEnergyStored(side?)`, `getMaxEnergyStored(side?)` |
+| Inventory handler | `IInventoryHandler` | `getInventoryContents(from)`, `getSizeInventory(from)`, `isEmpty(from)`, `isFull(from)` |
+| Augmentable | `IAugmentable` | `getAugmentSlots`, `getAccess` |
+| Energy info | `IEnergyInfo` | `getEnergyPerTickInfo`, `getMaxEnergyPerTickInfo`, `getEnergyInfo`, `getMaxEnergyInfo` |
+| Reconfigurable facing | `IReconfigurableFacing` | `getFacing`, `setFacing(side)`, `rotateBlock`, `allowYAxisFacing` |
+| Reconfigurable sides | `IReconfigurableSides` | `decrSide(side)`, `incrSide(side)`, `setSide(side, mode)`, `resetSides`, `getNumConfig(side)` |
+| Redstone control | `IRedstoneControl` | `getRedstoneControl`, `setRedstoneControl(control)` |
+| Securable | `ISecurable` | `getOwnerName`, `getOwner`, `getAccess` |
+| Ender energy/fluid/item | `IEnder*Handler` | `getChannelName`, `getFrequency`, `setFrequency`, `clearFrequency`, `canSend*`, `canReceive*` |
+| Lamp | `TileLamp` | `setColor(rgb)` |
+| Item metadata | augmented/empowered items | metadata |
+
+Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. Our provider claims them and merges these methods onto CC's `inventory`; the proxy is only needed when another mod's provider claimed the tile first.
+
+### 3.8 BuildCraft (`buildcraft`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Pipe | `IPipeTile` | `hasGate(side)`, `isWired(wire)`, `isWireActive(wire)`, `getPipeType`, `isPipeConnected(side)` |
+| Machine | `IHasWork` | `hasWork` |
+| Facade | item metadata | facade metadata |
+
+### 3.9 MineFactory Reloaded (`mfr`)
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Auto anvil | tile | `getRepairOnly`, `setRepairOnly` |
+| Auto disenchanter | tile | `getRepeat`, `setRepeat`, `getTargetLevel`, `setTargetLevel` |
+| Auto enchanter | tile | `getTargetLevel`, `setTargetLevel` |
+| Auto jukebox | tile | `getCanCopy`, `getCanPlay`, `copy`, `play`, `stop` |
+| Auto spawner | tile | `getSpawnExact`, `setSpawnExact` |
+| Chronotyper | tile | `getMoveAdults`, `setMoveAdults` |
+| Chunk loader | tile | `getRadius`, `setRadius` |
+| Deep storage | `IDeepStorageUnit` | `getStoredItems`, `getMaxStoredItems` |
+| Ejector | tile | `getIsWhitelist`, `setIsWhitelist`, `getMatchNBT`, `setMatchNBT`, `getMatchMeta`, `setMatchMeta` |
+| Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
+| Safari net | item metadata | captured entity metadata |
+
+### 3.10 EnderStorage (`enderstorage`)
+
+| Target | Methods |
+|---|---|
+| Frequency owner (chest/tank) | `getColors`, `getColorNames`, `setColors`, `setColorNames`, `getFrequency`, `setFrequency` |
+
+### 3.11 Mystcraft (`mystcraft`)
+
+| Target | Methods |
+|---|---|
+| Writing desk | `getMaxNotebookCount`, `getNotebookName(slot)`, `getNotebookSize(slot)`, `getNotebookStackInSlot(slot)`, `getLastNotebookSlot(slot)`, `swapNotebookPages`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol`, `getNotebook` |
+| Notebook object | `getName`, `getPages`, `getSlotCount`, `getPageFromSlot(slot)` |
+| Book/page item | metadata |
+
+Version gate: use `ModAPIManager`/`IMC` for v1 vs v2, as OpenPeripheral-Integration does. Keep the
+version table in one place.
+
+### 3.12 Tinkers' Mechworks (`tmechworks`)
+
+| Target | Methods |
+|---|---|
+| Drawbridge | `hasExtended` |
+
+### 3.13 ComputerCraft (`computercraft`)
+
+| Target | Methods |
+|---|---|
+| Computer item | computer id/family/label metadata |
+| Turtle item | turtle id/family/upgrades metadata |
+| Media (disk/printout) | media metadata |
+| Printer | printout metadata |
+
+This module is for *item/entity metadata*, not for attaching to CC blocks (CC's own provider
+already does that).
+
+### 3.14 Future / deferred
+
+| Mod | Why deferred |
+|---|---|
+| GregTech | Large API surface; GTNH-specific; separate module after the core integrations settle. |
+| Galacticraft | Not in the five sources; oxygen/energy/rocket peripherals could be useful. |
+| Botania | Mana pool/spreader adapters; not in the current catalogue. |
+| Blood Magic | Altar/network adapters; lifecycle-heavy. |
+| Witchery | Altar/spirit adapters; niche. |
+| OpenComputers | Out of scope (OpenPeripheral covers it). |
+
+---
+
+## 4. Metadata providers to port
+
+| Provider | Source | Used by |
+|---|---|---|
+| Enchantment / enchanted book | OpenPeripheral-Integration vanilla | item detail, sensor |
+| Fluid container | vanilla | item detail |
+| Burn time | vanilla | item detail |
+| Ore dictionary | vanilla | item detail, ore dictionary turtle |
+| Fingerprint | vanilla | item comparison |
+| Tool / tool class / armor / sword | vanilla | item detail |
+| Potion | vanilla | item detail |
+| Entity living / player / item / frame / painting / villager / horse / sheep / wolf / ocelot / tameable / creeper / zombie / witch / bat | vanilla | sensor `getEntityData` |
+| CoFH augmented/empowered | CoFH | item detail |
+| Forestry individual | Forestry | analyzer |
+| AE2 storage cell | AE2 | item detail |
+| Railcraft cart/fuel | Railcraft | item detail |
+| Thaumcraft aspect/runic/wand | Thaumcraft | item detail |
+| Mystcraft book/page | Mystcraft | item detail |
+| MFR SafariNet | MFR | item detail |
+| BuildCraft facade | BuildCraft | item detail |
+| CC computer/turtle/media/printout | ComputerCraft | item detail |
+
+---
+
+## 5. Adding a new integration — checklist
+
+1. Create `integration/<mod>/` with a `Module<Mod>` class implementing `IntegrationModule`.
+2. Add an entry to the `IntegrationModules` table (key, factory).
+3. Add `compileOnly` + `devOnlyNonPublishable` deps to `dependencies.gradle`.
+4. Write adapters with `@ScriptCallable`; target an interface where possible, a class only when
+   the interface does not expose what is needed.
+5. Register metadata providers/converters in `load()`.
+6. Add a game test that:
+   - boots only when the mod is present (`-Pwith<Mod>`),
+   - creates the target block,
+   - attaches a proxy,
+   - calls every method through a real CC computer.
+7. Add a row to this file and to [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
+8. Log the module as loaded/skipped in `/fuzziperipherals modules`.
+
+---
+
+## 6. Integration testing without the mod
+
+- Unit-test the adapter class with a Mockito mock of the target interface; assert method
+  metadata and conversion, not world behaviour.
+- Game-test the real block only when the optional mod is on the classpath; keep the test module
+  separate from the shipped jar.
+- The smoke server must boot with **no** optional mods and log the skipped modules, not crash.

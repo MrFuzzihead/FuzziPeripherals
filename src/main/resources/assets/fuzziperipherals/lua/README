@@ -1,0 +1,5 @@
+# FuzziPeripherals docs mount
+
+This directory is mounted at `/fuzzip` on a computer attached to an adapted peripheral.
+
+- `/fuzzip/docs [side]` — list the peripheral's methods, arguments and return types.

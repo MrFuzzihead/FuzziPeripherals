@@ -1,0 +1,103 @@
+package com.mrfuzzihead.fuzziperipherals.core.adapter;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Collections;
+import java.util.List;
+
+import net.minecraft.tileentity.TileEntity;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
+import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+
+import dan200.computercraft.api.peripheral.IPeripheral;
+
+class AdapterRegistryTest {
+
+    public static class BaseTile extends TileEntity {
+    }
+
+    public static final class ChildTile extends BaseTile {
+    }
+
+    @PeripheralTypeId("base")
+    public static final class BaseAdapter implements IPeripheralAdapter {
+
+        @Override
+        public Class<?> getTargetClass() {
+            return BaseTile.class;
+        }
+
+        @Override
+        public String getSourceId() {
+            return "base";
+        }
+
+        @ScriptCallable
+        public String ping(BaseTile tile) {
+            return "pong";
+        }
+    }
+
+    @BeforeEach
+    void reset() {
+        AdapterRegistry.clear();
+    }
+
+    @Test
+    void resolvesAdaptersForSubclasses() {
+        AdapterRegistry.register(new BaseAdapter());
+        List<ComposedAdapter> adapters = AdapterRegistry.adaptersFor(ChildTile.class);
+        assertEquals(1, adapters.size());
+        assertEquals(
+            "base",
+            adapters.get(0)
+                .getSourceId());
+    }
+
+    @Test
+    void modulesForReturnsOneAdapterModule() {
+        AdapterRegistry.register(new BaseAdapter());
+        List<IPeripheral> modules = AdapterRegistry.modulesFor(new ChildTile(), 2);
+        assertEquals(1, modules.size());
+        assertEquals(
+            "base",
+            modules.get(0)
+                .getType());
+        assertTrue(
+            java.util.Arrays.asList(
+                modules.get(0)
+                    .getMethodNames())
+                .contains("ping"));
+    }
+
+    @Test
+    void unknownTargetHasNoModules() {
+        AdapterRegistry.register(new BaseAdapter());
+        assertTrue(
+            AdapterRegistry.modulesFor(new TileEntity() {}, 0)
+                .isEmpty());
+    }
+
+    @Test
+    void duplicateSourceIdIsRejected() {
+        AdapterRegistry.register(new BaseAdapter());
+        assertThrows(AdapterCompositionException.class, () -> AdapterRegistry.register(new BaseAdapter()));
+    }
+
+    @Test
+    void registeredAdaptersAreVisible() {
+        AdapterRegistry.register(new BaseAdapter());
+        assertEquals(
+            1,
+            AdapterRegistry.getRegisteredAdapters()
+                .size());
+        assertEquals(Collections.singleton(BaseTile.class), AdapterRegistry.getTargetClasses());
+    }
+}

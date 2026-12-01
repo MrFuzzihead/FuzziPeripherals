@@ -1,0 +1,246 @@
+# Roadmap
+
+Phased plan from the boilerplate to a first playable release. Each phase has a **definition of
+done** and a **vertical slice** so progress is testable, not just a pile of classes.
+
+Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
+
+---
+
+## Phase 0 — Planning and repo hygiene (current)
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 0.1 | Write the planning docs (this directory) | M | ✅ |
+| 0.2 | Lock license posture (MIT + clean-room PPP) | S | ✅ |
+| 0.3 | Lock target audience (standalone ComputerCraft add-on) | S | ✅ |
+| 0.4 | Lock engine independence (no OP/OPA/OPI/P++/CCT dependency) | S | ✅ |
+| 0.5 | Decide generic peripheral split (CC vs addon) | S | ✅ ([GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md)) |
+| 0.6 | Decide world migration (Postea) | S | ✅ ([MIGRATION.md](MIGRATION.md)) |
+| 0.7 | Update `README.md` and `mcmod.info` description | S | ✅ |
+| 0.8 | Add `docs/` links to the repo README | S | ✅ |
+| 0.9 | Create a GitHub milestone/project with these phases | S | ⏳ |
+| 0.10 | Write the CC upstream API proposals (module publication, decorator, energy API, parity items) | S | ✅ ([CC-UPSTREAM.md](CC-UPSTREAM.md)) |
+| 0.11 | Verify the CC provider-order and merge assumptions against the CC-Legacy source | S | ✅ ([CC-UPSTREAM.md §2, §8](CC-UPSTREAM.md)) |
+
+**Done when:** the docs are merged, the license/scope/engine/migration decisions are recorded, and
+the first vertical slice is agreed.
+
+---
+
+## Phase 1 — Foundation (P0, no gameplay yet) — ✅ complete
+
+Goal: a mod that boots, registers a provider, exposes one trivial peripheral, and has tests.
+
+### 1.1 Build and infrastructure
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 1.1.1 | Add the access transformer (`fuzziperipherals_at.cfg`) and set `accessTransformersFile` | S | ⏳ |
+| 1.1.2 | Add JUnit 5 + Mockito test dependencies and a `src/test/java` tree | S | ✅ |
+| 1.1.3 | Add a `gameTest` source set + `gameTestServer` task (GTNH convention) | M | ✅ |
+| 1.1.4 | Add a smoke-test hook (`-PsmokeTest`) that exits after FML load complete | S | ✅ |
+| 1.1.5 | Add CI jobs: build+test, gameTest, smoke | S | ✅ |
+| 1.1.6 | Add `NOTICE`/license headers for ported MIT code | S | ✅ |
+| 1.1.7 | CC upstream spike: `preInit` provider vs chest/furnace/cable, then the `GenericCombinedPeripheral` merge, on stock CC | M | ✅ (landed in CC on `feature/addon-peripheral-api`; see [CC-UPSTREAM.md §10](CC-UPSTREAM.md)) |
+
+### 1.2 Core framework
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 1.2.1 | `bootstrap/IModule` + `ModuleRegistry` (phased, duplicate-safe, `canLoad`) | M | ✅ |
+| 1.2.2 | `Config` skeleton with categories and validation | M | ✅ |
+| 1.2.3 | `CoreModule` registration in `FuzziPeripherals.preInit/init/postInit` | S | ✅ |
+| 1.2.4 | `MainThread` helper (`issueMainThreadTask` + `MethodResult.task`) | S | ✅ |
+| 1.2.5 | `AdapterRegistry`, `IPeripheralAdapter`, `@ScriptCallable`/`@Arg`/`@ReturnType` | L | ✅ |
+| 1.2.6 | `MethodComposer` + `IndexedMethodMap` + `LuaMethod` execution | L | ✅ |
+| 1.2.7 | `LuaTypeConverter` registry (ItemStack, FluidStack, UUID, enum, list/map) | L | ✅ |
+| 1.2.8 | `FuzziPeripheralProvider` (claims only adapted tiles) + a decorator for already-resolved peripherals, both merging through CC's `GenericCombinedPeripheral` | M | ✅ |
+| 1.2.9 | `DocRegistry` + `getAdvancedMethodsData()` | M | ✅ |
+| 1.2.10 | `/fuzziperipherals modules|config|dump` command skeleton | M | ✅ |
+
+### 1.3 Vertical slice
+
+A `debug_peripheral` block whose adapter is registered through the engine, plus a unit test and a
+game test that calls it from Lua.
+
+**Done when:**
+
+- `./gradlew build` passes (Spotless, Checkstyle, tests, coverage floor).
+- A dedicated server boots with only CC + FuzziPeripherals and logs no errors.
+- A computer can `peripheral.wrap("left").getSide()` on the debug block.
+- `/fuzziperipherals modules` lists the core module.
+- The smoke test exits with `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
+- `./gradlew gameTestServer` exits with `FUZZIPERIPHERALS_GAMETEST_OK`; see [PHASE-1-STATUS.md](PHASE-1-STATUS.md).
+
+---
+
+## Phase 2 — First playable vertical slice (P0)
+
+Goal: the features that justify installing the mod.
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ⏳ |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | ⏳ |
+| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ⏳ |
+| 2.4 | `sensor` turtle upgrade | M | ⏳ |
+| 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
+| 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ⏳ |
+| 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
+| 2.8 | `/fuzzip` docs mount + `docs` program | M | ⏳ |
+| 2.9 | `multiperipheral` program | S | ⏳ |
+| 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | ⏳ |
+| 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
+| 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | ⏳ |
+| 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
+
+**Vertical slice:** a computer with a proxy on a chest and a sensor; a turtle with the Manipulator;
+a normal computer upgraded in place.
+
+**Done when:**
+
+- A chest + proxy exposes `inventory` methods and at least one adapter method, with no duplicate
+  method names.
+- Sensor `getPlayers()`/`getEntityIds("mob")`/`sonicScan()` work through a real computer.
+- Manipulator `use()`/`dig()` respects block protection and returns the documented tuples.
+- Computer upgrade keeps ID/label/on-state and works on a turtle with 7 gold.
+- Every new peripheral has a `/fuzzip/docs` entry.
+- `selftest` passes on a dedicated server.
+
+---
+
+## Phase 3 — Core content (P1)
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 3.1 | Enhanced `chat_box` + events + rate limit | M | ⏳ |
+| 3.2 | `time_sensor` | S | ⏳ |
+| 3.3 | `environment_sensor` (+ turtle) | S | ⏳ |
+| 3.4 | `note_block` (+ turtle) | S | ⏳ |
+| 3.5 | `item_selector` + GUI + click events | M | ⏳ |
+| 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
+| 3.7 | `interactive_sorter` + GUI | M | ⏳ |
+| 3.8 | `turtle_teleporter` + linker item | M | ⏳ |
+| 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | ⏳ |
+| 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ⏳ |
+| 3.11 | Config GUI | M | ⏳ |
+| 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ⏳ |
+
+**Done when:** the content catalogue’s P1 rows are implemented, each has a docs entry and an
+example, and game tests cover the block interaction paths.
+
+---
+
+## Phase 4 — Integrations P1
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ⏳ |
+| 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
+| 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
+| 4.4 | IC2 module (machines, energy, reactor, crops) | L | ⏳ |
+| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
+| 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
+| 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
+| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ⏳ |
+| 4.9 | Integration game tests, one per mod | XL | ⏳ |
+
+**Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state
+in `/fuzziperipherals modules`.
+
+---
+
+## Phase 5 — Remaining content and integrations (P2)
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 5.1 | `peripheral_rack` + modules + GUI | L | ⏳ |
+| 5.2 | `resupply_station` | M | ⏳ |
+| 5.3 | `rf_charger` | M | ⏳ |
+| 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ⏳ |
+| 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ⏳ |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | ⏳ |
+| 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
+| 5.8 | BuildCraft module | M | ⏳ |
+| 5.9 | MFR module | L | ⏳ |
+| 5.10 | EnderStorage module | S | ⏳ |
+| 5.11 | Mystcraft module (version gate) | M | ⏳ |
+| 5.12 | ComputerCraft metadata module | S | ⏳ |
+| 5.13 | NEI documentation | M | ⏳ |
+| 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+
+**Done when:** the P2 catalogue is complete and the pack can remove the four old mods for a new
+world.
+
+---
+
+## Phase 6 — Wearables (P3)
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ |
+| 6.2 | Wireless keyboard + GUI capture | L | ⏳ |
+| 6.3 | Glasses bridge block | L | ⏳ |
+| 6.4 | Smart helmet + HUD + input | XL | ⏳ |
+| 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
+| 6.6 | Ridable turtle | L | ⏳ |
+
+**Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
+required (or the mixin is justified and documented).
+
+---
+
+## Phase 7 — Polish and release
+
+| # | Task | Effort | Status |
+|---|---|---|---|
+| 7.1 | Config migration tests (old keys → new) | M | ⏳ |
+| 7.2 | Overlap detection tests for all five old mod ids | M | ⏳ |
+| 7.3 | Postea migration module: complete old→new mapping, NBT transformers, upgrade-id migration | L | ⏳ |
+| 7.4 | Performance pass: sensor scans, proxy lookups, method caches | M | ⏳ |
+| 7.5 | Dedicated-server + client smoke tests in CI | M | ⏳ |
+| 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ |
+| 7.7 | Removal test: boot with all five old mods removed; assert only documented deferred features are absent | M | ⏳ |
+| 7.8 | First release candidate | M | ⏳ |
+
+**Done when:** CI is green on Java 8/17/25, the pack can replace the old mods for a new world, and
+the coexistence path is documented.
+
+---
+
+## Cross-phase checklist
+
+These apply to every feature:
+
+- [ ] Adapter/hand-written peripheral has `@ScriptCallable` metadata.
+- [ ] `/fuzzip/docs` entry exists.
+- [ ] Config flag + lang key exist.
+- [ ] Unit test for argument/return behaviour.
+- [ ] Game test for real world/computer behaviour (if it touches the world).
+- [ ] `getMethodNames()` is cached and stable.
+- [ ] `attach`/`detach` are safe to call repeatedly.
+- [ ] `equals` is stable across lookups.
+- [ ] World access is on the main thread.
+- [ ] Block protection/permissions are respected.
+- [ ] Rate limit / range clamp where applicable.
+- [ ] NBT round-trips.
+- [ ] No client class loads on a dedicated server.
+- [ ] No copy of GPLv2 Peripherals++ code or assets.
+
+---
+
+## Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| CC provider shadowing breaks integration adapters | Prevented: the provider registers in `preInit` and claims only adapted tiles ([CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). Proxy remains the fallback for third-party claims; game test every adapter both ways. |
+| Adapter engine scope creep | Ship the OP-compatible subset only; add annotations when an adapter needs them. |
+| Turtle/pocket id collisions | Config range + startup validation + `/fuzziperipherals compat`; never renumber. |
+| GPL contamination | Clean-room PPP; record the decision; review every ported file. |
+| Wearables take over the project | Phase 6 is explicitly after a playable release; gate behind a config module. |
+| Integration APIs are unstable | Optional deps, reflection only at the boundary, module-level `canLoad`, game tests. |
+| Sensor scans lag the server | Range caps, cached results per tick, config to disable events. |
+| Proxy attach/detach churn | Stable `equals`, cached target, refresh only on neighbour/te change. |
+| World migration data loss | Postea mappings never delete an unconvertible block; coexistence first; test on a world copy. |
+| CC rejects/changes upstream API | Keep the proxy + adapter engine as the default path; feature-detect the CC API and never depend on a fork. |

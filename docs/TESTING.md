@@ -1,0 +1,211 @@
+# Testing Strategy
+
+The mod has four test layers. Each one catches a different class of bug; none replaces the others.
+
+| Layer | Runs on | Catches |
+|---|---|---|
+| **Unit** | Plain JVM (Java 8 toolchain) | Adapter metadata, argument conversion, config, NBT, registries, docs |
+| **Game test** | Real dedicated server + real CC computer | Registration, provider, proxy, turtle/pocket attach, world interaction |
+| **Smoke** | Real dedicated server (and optionally client) | Mod loading, dependency strings, AT/mixin wiring, clean shutdown |
+| **Self-test** | Real server, in-world, restores the area | Dig/place/protection, upgrades, recipes, integration paths |
+
+---
+
+## 1. Unit tests
+
+### 1.1 Tooling
+
+- JUnit 5 (the GTNH convention used by CCTweaks).
+- Mockito 4.11 + `mockito-inline` for final Minecraft classes on Java 8.
+- Tests live in `src/test/java/com/mrfuzzihead/fuzziperipherals/**`.
+- `./gradlew test` must run on a Java 8 toolchain even when the Gradle daemon is Java 25.
+- `./gradlew check` fails if zero tests ran (`verifyTestSuiteExecuted` pattern from CCTweaks).
+
+### 1.2 What to test
+
+| Area | Tests |
+|---|---|
+| Adapter discovery | `@ScriptCallable` scan, inherited methods, overrides, ignored methods, aliases |
+| Method composition | Stable order, duplicate names, collision policy, empty adapters |
+| Argument conversion | Every supported type; nullable vs primitive; wrong type; too few/too many args; 1-based `Index`; enum case-insensitivity |
+| Return conversion | `nil`, booleans, numbers, strings, ItemStack, FluidStack, lists, maps, nested tables |
+| `MethodResult` | Suspension path, task failure → `LuaException`, unrelated event ignored |
+| Properties | Single/indexed get/set, callback properties, missing getter/setter |
+| Metadata | Item/entity providers, merge order, null safety, unknown item |
+| Docs | `getAdvancedMethodsData` shape, args/returns, source id, feature group |
+| Config | Defaults, validation/clamping, category presence, config GUI coverage (every key appears) |
+| Turtle registry | Range checks, duplicate ids, `canLoad`, missing CC |
+| Pocket registry | Ids >= 7, duplicates, upgrade item round-trip |
+| NBT | Every tile/item round-trips; unknown keys ignored; old keys migrated |
+| Overlap detection | Each old mod id disables the right groups; `forceEnableOverlaps` |
+| Blacklist | Class/tag blacklist, IMC message, case sensitivity |
+| Proxy merge | Target methods + adapter methods, collision modes, `equals`, `getType` |
+| Rack | Module add/remove, NBT, unknown module id, capacity |
+| Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |
+
+### 1.3 Headless traps (learned from CCTweaks)
+
+- `net.minecraft.init.Items` / `Blocks` are **not** bootstrapped in a plain JUnit JVM. Construct
+  items directly (`new Item()`) or assert only constructor-set fields.
+- `World.isRemote` is a **field**, not a method. Stub it by assignment; `when(world.isRemote)`
+  silently becomes `when(false)`.
+- Mockito forbids nested stubbing. Build and stub helper mocks before passing them to
+  `when(...).thenReturn(...)`.
+- `GuiScreen`'s static initialiser needs LWJGL. Test config GUI wiring by class literal/reflection,
+  not by constructing the screen.
+- Cobalt/Lua tests need CC's Lua compiler on the classpath; keep them in a separate test class and
+  skip if CC is absent.
+
+### 1.4 Coverage
+
+- Target: **70% line / 55% branch** for core/adapter/config, lower for client/integration.
+- Do not chase coverage in generated data classes, registries with no logic, or client rendering.
+- The game test writes its own JaCoCo report if the GTNH convention supports it.
+
+---
+
+## 2. Game tests
+
+A separate, non-shipped test mod under `src/gameTest/java` (or an `addon.gradle` source set).
+It boots a real dedicated server, creates a real ComputerCraft computer, and runs Lua against the
+peripheral.
+
+### 2.1 Harness
+
+- `@Mod` test entry point; only on the game-test classpath (`-PgameTest` / `gameTestServer`).
+- Creates a flat test world or uses a scratch area near spawn; restores it afterwards.
+- Uses a real `Computer`/`ServerComputer` or a real turtle item with `ITurtleAccess`.
+- Asserts on Lua return values, not on Java internals.
+- Exits with a non-zero status on the first failed assertion.
+- Logs `FUZZIPERIPHERALS_GAMETEST_OK` on success.
+
+### 2.2 Coverage matrix
+
+| Feature | Assertions |
+|---|---|
+| Block/item registration | Every block/item exists, has a registry name, creative tab entry, recipe if enabled |
+| Provider | A placed block returns the expected `getType()`; a non-peripheral returns `nil` |
+| Proxy | Place proxy next to a chest; `inventory` methods still work; adapter method present; `getProxyInfo()` correct; break/place target refreshes |
+| Sensor | Spawn a mob/player; `getEntityIds("mob")`, `getEntityData`, `getPlayers`, `sonicScan`; range clamp; own block excluded |
+| Chat box | `say` reaches a fake player; range clamp; rate limit raises; event fires |
+| Item selector | Insert items, `getSlot`/`setSlot`/`setSlots`, click event |
+| Player interface | Permission card required; `getPlayerInv` returns a Lua object; `player_on`/`player_off` |
+| Interactive sorter | Push/pull against a real chest; buffer slot |
+| Teleporter | Link two teleporters; turtle teleports; fuel cost; obstructed destination refuses |
+| Tool manipulator | Dig stone with a pickaxe; drops into turtle; protection denies; bucket fill/pour; `use(duration)` waits |
+| Computer upgrade | Normal computer → advanced in place; ID/label preserved; turtle with 7 gold; rollback on failure |
+| Turtle upgrades | Each upgrade attaches the expected peripheral type and methods; id round-trip |
+| Pocket upgrades | `equipBack`/`unequipBack`; peripheral attach; NBT round-trip |
+| Rack | Add/remove modules; `list`/`wrap`; NBT reload |
+| Generic `machine` | Furnace/brewing claimed by our provider (and once through a proxy); `isRunning`, `getProgress`, `getBurnTime`; missing methods omitted |
+| Generic split | `inventory`/`fluid_storage`/`energy_storage` keep their exact CC method sets; addon extras appear through the provider or decorator composite, and through a proxy where one is used |
+| Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
+| Integrations | One test per optional mod; proxy around a real machine; every method called once |
+| Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
+
+### 2.3 Lua script validation
+
+Port the idea from PPP/CCTweaks: compile every bundled Lua file with CC's compiler and
+cross-check every method called against the Java `getMethodNames()`. This catches renames in docs
+and examples.
+
+---
+
+## 3. Smoke tests
+
+- `./gradlew runServer25 -PsmokeTest` boots a real dedicated server and exits after FML logs
+  `Done`, printing `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
+- Assertions on `run/server/logs/latest.log`:
+  - mod loaded,
+  - no `ERROR`/exception from FuzziPeripherals,
+  - no mod-sorting/dependency failures,
+  - optional modules skipped with a log line, not a crash,
+  - clean shutdown.
+- A client smoke test (Xvfb on Linux) checks the config GUI and a TESR render; non-blocking at
+  first.
+- CI runs the server smoke on every PR; the client smoke can be nightly.
+
+---
+
+## 4. In-world self-test
+
+`/fuzziperipherals selftest` runs on a live server, near spawn, and restores the area. It is the
+only automated coverage for some world-facing code.
+
+Checks:
+
+- A scratch computer + proxy + chest: `inventory` methods still work; adapter method present.
+- Sensor: spawn a mob, scan, get data, remove it.
+- Tool Manipulator: dig a stone block, collect the drop, deny a protected block, deny bedrock.
+- Bucket: fill from water, pour onto the clicked side, refuse a non-fluid block.
+- Computer upgrade: apply in place, verify family/ID, refuse a second application.
+- Turtle upgrade: create a turtle, install the upgrade, call the peripheral, remove it.
+- Teleporter: link two pads, teleport a turtle, check fuel, obstruct the destination and refuse.
+- Every registered peripheral: `getMethodNames()` non-empty, docs table matches, no duplicate
+  names.
+- Every integration module: report loaded/skipped; if loaded, call a safe read-only method.
+
+Output: one `FUZZIPERIPHERALS-SELFTEST PASS|FAIL <name>` line per check plus a
+`RESULT n passed, m failed` summary. The smoke script fails on any `FAIL` or a missing `RESULT`.
+
+---
+
+## 4.1 Postea migration tests
+
+Postea is optional, so the migration test lives in its own game-test profile:
+
+1. Prepare a fixture world with the old mods and one of every mappable block/item, including
+   NBT-bearing racks/teleporters/permissions.
+2. Run with the old mods replaced by FuzziPeripherals + Postea.
+3. Assert:
+   - every mapped block/item is the new one,
+   - metadata and NBT survived where expected,
+   - unmapped content was not deleted,
+   - no missing-mapping errors,
+   - the world reloads cleanly and `/fuzziperipherals selftest` passes.
+4. Keep a copy of the fixture world outside the repo; do not ship old mods or worlds.
+
+## 5. CI
+
+| Job | Command | Required |
+|---|---|---|
+| Build + unit tests | `./gradlew build` | yes |
+| Coverage | `./gradlew jacocoTestReport` | yes (report only) |
+| Game tests | `./gradlew gameTestServer` | yes |
+| Server smoke | `./gradlew runServer25 -PsmokeTest` | yes |
+| Removal test | boot with CCTweaks/OP/OPA/OPI/P++ removed; assert only documented deferred features are absent | yes (Phase 7) |
+| Client smoke | `xvfb-run ./gradlew runClient25 -PsmokeTest` | non-blocking initially |
+| Spotless/Checkstyle | part of `build` | yes |
+| SpotBugs (optional) | `./gradlew spotbugsMain` | non-blocking |
+
+Matrix: Java 17 and 25 for the Gradle daemon; the mod targets Java 8 bytecode. CC 3.x requires
+lwjgl3ify at runtime, so the run tasks must use the `*25` variants.
+
+---
+
+## 6. Definition of done for a feature
+
+A feature is done when:
+
+- [ ] It has a unit test for its argument/return contract.
+- [ ] It has a game test if it touches a world, tile, turtle or pocket.
+- [ ] It has a `/fuzzip/docs` entry and (if user-facing) an example.
+- [ ] It has a config flag and a lang key.
+- [ ] It handles disable/mod-absent/protected paths without crashing.
+- [ ] It appears in `/fuzziperipherals modules` / `/fuzziperipherals compat`.
+- [ ] It has no client class on the dedicated-server path.
+- [ ] It passes the smoke boot and self-test.
+
+---
+
+## 7. Test data and fixtures
+
+- A `TestFixtures` helper for building ItemStacks without `Items.*`.
+- A `StubTurtleAccess` implementing `ITurtleAccess` with an `InventoryBasic`.
+- A `StubComputerAccess` implementing `IComputerAccess` with an event queue.
+- A `RecordingLuaContext` implementing `ILuaContext` that completes main-thread tasks
+  synchronously in tests.
+- A `MockAdapter` with annotated methods for engine tests.
+- A `TestWorld`/scratch-area helper for game tests (flat world, spawn chunks, restore).
+
+Keep fixtures in `src/test/java` and `src/gameTest/java`; never in the shipped jar.
