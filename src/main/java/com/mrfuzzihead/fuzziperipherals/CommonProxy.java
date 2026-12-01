@@ -14,7 +14,6 @@ public class CommonProxy {
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
         ModuleRegistry.bootstrap();
         ModuleRegistry.load(ModulePhase.PRE_INIT, event);
-        FuzziPeripherals.LOG.info("FuzziPeripherals {} starting", Tags.VERSION);
     }
 
     public void init(FMLInitializationEvent event) {
