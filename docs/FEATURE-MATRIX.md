@@ -1,0 +1,217 @@
+# Feature Matrix — Port / Rework / Merge / Defer / Drop
+
+Every feature from the five source mods, with a target decision. The **Decision** column is the
+contract; if a row changes, update [PLAN.md](PLAN.md#12-decision-log) as well.
+
+Legend: 🚧 in progress · ⏳ planned · 🔬 spike needed · ❌ dropped · ♻️ rework
+
+Priority: **P0** foundation / first playable · **P1** core content · **P2** polish / niche ·
+**P3** experimental / later.
+
+> **"Port" means port the behaviour/contract, not copy the file.** The project policy is
+> pseudo-cleanroom reimplementation for every source mod, MIT or not. MIT code may be read as a
+> reference; a verbatim copy needs its copyright header and a `NOTICE` line. Peripherals++ code is
+> never copied.
+
+---
+
+## A. Engine and tooling
+
+| Feature | Source | Decision | Target | Priority | Notes |
+|---|---|---|---|---|---|
+| Annotation-based adapter engine | OpenPeripheral | ♻️ Rework | `core/adapter` | P0 | Keep OP annotation names (`@ScriptCallable`, `@Arg`, `@Optionals`, `@ReturnType`, `@Env`, `@Asynchronous`, `@PeripheralTypeId`, `@FeatureGroup`) for mechanical porting; drop OpenModsLib. |
+| Method composition / indexed method map | OpenPeripheral | ♻️ Rework | `MethodComposer`, `IndexedMethodMap` | P0 | Stable order, cached `getMethodNames`, collision detection. |
+| Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack/TankInfo, UUID, enum, list/set/map, array, struct, GameProfile; nullable handling + recursion guard. |
+| Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies. |
+| Item/entity metadata registry | OpenPeripheral | ♻️ Rework | `core/meta` | P1 | Vanilla providers + integration providers. |
+| Tile entity blacklist | OpenPeripheral | ♻️ Rework | `AdapterBlacklist` | P1 | Config + IMC; class and mod-tag based. |
+| Feature groups | OpenPeripheral | ♻️ Rework | `@FeatureGroup` | P2 | Lets pack authors disable a family without disabling the engine. |
+| `getAdvancedMethodsData()` | OpenPeripheral | Port | every peripheral | P0 | Method metadata for docs/NEI. |
+| `/fuzzip/docs` program | OpenPeripheral | Port | `assets/fuzziperipherals/lua/docs` | P1 | Rename from `docs`; keep OP output shape. |
+| `/fuzzip/multiperipheral` | OpenPeripheral | Port | bundled Lua | P1 | Merge peripherals behind one object. |
+| `/fuzzip/examples/*.lua` | PPP (`/ppp`) | ♻️ Rework | bundled Lua | P2 | One example per peripheral type. |
+| `/op_dump` | OpenPeripheral | ♻️ Rework | `/fuzziperipherals dump` | P2 | Adapter/peripheral state dump; confine output to the MC directory. |
+| Module registry (phased init) | CCTweaks | Port | `bootstrap/ModuleRegistry` | P0 | `IModule` preInit/init/postInit/serverStarting; duplicate-safe; snapshot per phase. |
+| Config GUI | CCTweaks | ♻️ Rework | `client/gui/ConfigFactory` | P1 | Forge `@Mod(guiFactory=...)`; categories; restart flags. |
+| Config migration | OpenPeripheral-Integration | ♻️ Rework | `ConfigMigrations` | P2 | Rename keys without losing settings. |
+| In-game self-test | CCTweaks | ♻️ Rework | `/fuzziperipherals selftest` | P1 | In-world checks, restore area, PASS/FAIL lines. |
+| NEI documentation | CCTweaks | Defer | `client/nei` | P3 | Reuse the docs metadata; one source of truth. |
+| Separate API jar | OpenPeripheral | Defer | `fuzziperipherals-api` | P3 | Same jar first; split only when a third-party mod needs it. |
+| Postea migration module | Postea (external) | Port | `compat/postea` | P2 | Optional; maps old registry names to new blocks/items; NBT transformers where needed. See [MIGRATION.md](MIGRATION.md). |
+| Generic peripheral split | CC / addon | ♻️ Rework | see [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md) | P0 | Keep CC-native `inventory`/`fluid_storage`/`energy_storage`; addon owns `machine`, `sensor`, vanilla adapters, proxy. |
+| CC upstream API proposals | CC / addon | ♻️ Rework | see [CC-UPSTREAM.md](CC-UPSTREAM.md) | P0 | ✅ **Landed in CC** (`feature/addon-peripheral-api`): merge primitive, decorator chain, provider ordering, energy adapter registration, `AttachedComputerSet`/`NotAttachedException`/`getAdditionalTypes`/`getPeripheralAt`. Helper methods stay add-on only. Status table in §10. |
+| OpenComputers path | OpenPeripheral | Drop | — | — | Out of scope. |
+| `@ExposeInterface` dynamic proxies | OpenPeripheral | Drop | — | — | Implement `IPeripheral` directly; revisit only if a real need appears. |
+| Mixins | PPP / CCTweaks | Drop (for now) | — | — | One AT for Tool Host; add mixins only for a concrete gap. |
+
+## B. Generic peripherals and adapters
+
+| Feature | Source | Decision | Target | Priority | Notes |
+|---|---|---|---|---|---|
+| Peripheral provider | OpenPeripheral | ♻️ Rework | `FuzziPeripheralProvider` | P0 | Registered from **`preInit`**, so it is consulted before CC's generic modules; claims only tiles it has an adapter for. |
+| Composite peripheral | OpenPeripheral | ♻️ Rework | CC's `api.peripheral.generic.GenericCombinedPeripheral` | P0 | **Do not reimplement.** CC publishes the merge primitive: target forwarding, every module's type, attach/detach fan-out, duplicate-method rejection and an `equals` that moves with the method set. Our adapter engine only decides *which* methods to add. |
+| Legacy type aliases | PPP / OP Addons | ♻️ Rework | `IMultiTypePeripheral.getTypes()` | P1 | Primary `snake_case` + old camelCase/OP names; keeps old Lua programs working. |
+| Peripheral Proxy block | OpenPeripheral-Addons | ♻️ Rework | `peripheral_proxy` | P2 | Fallback, not load-bearing: covers tiles another provider claims and peripherals we did not build. The `preInit` provider handles the common case. Merges adapters onto the target and must forward `IPeripheralTargeted.getTarget()`. |
+| Peripheral Rack / Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | N modules; `list`, `wrap`; no static tile hacks. |
+| Inventory adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `inventory`; merge CC's module and add `find`, `count`, `sort`. Not proposed to CC. |
+| Fluid adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `fluid_storage`; merge CC's module and add tank/compare/fill helpers. Not proposed to CC. |
+| Energy adapter (extra methods) | OpenPeripheral / CoFH | ♻️ Rework | composite | P1 | CC has `energy_storage` (CoFH RF only); add `getEnergyPerTick`, side info when the adapter exposes it. EU/MJ tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. |
+| Machine adapter | OpenPeripheral-Integration | ♻️ Rework | `machine` methods | P1 | Generic `isRunning`, `getProgress`, `getOwner`, side config. |
+| World inventory adapter | OpenPeripheral-Integration | Port | `world_inventory` | P2 | Push/pull into adjacent inventories; useful with proxy. |
+| Item metadata | OpenPeripheral-Integration | Port | `core/meta/item` | P1 | Enchantments, ore dict, burn time, fluid container, tool/armor/sword. |
+| Entity metadata | OpenPeripheral-Integration | Port | `core/meta/entity` | P1 | Living, player, item, frame, painting, villager, horse, etc. |
+| Block scanner | OpenPeripheral-Addons sensor | ♻️ Rework | `sensor.scan` | P1 | Sonic scan with type/colour. |
+| Redstone I/O | CC / vanilla | Defer | `redstone_io` | P3 | CC has redstone relay; only add if a clearer API is needed. |
+| Energy/RF bridge | CC / CoFH | Defer | `energy_storage` proxy | P2 | CC's RF integration is native; add adapters, not a new type. |
+
+## C. Specific blocks and peripherals
+
+| Feature | Source | Decision | Target type | Priority | Notes |
+|---|---|---|---|---|---|
+| Sensor block | OpenPeripheral-Addons | Port | `sensor` | P0 | Entities, players, blocks, sonic scan, metadata. |
+| Sensor turtle upgrade | OpenPeripheral-Addons | Port | `sensor` (turtle) | P0 | Same adapter, turtle position/range. |
+| Player sensor block | PPP | Merge into `sensor` | `sensor` | P1 | `getPlayers` / `getNearbyPlayers` aliases; nearest-first. |
+| Player sensor turtle | PPP | Merge into `sensor` | `sensor` (turtle) | P1 | — |
+| Enhanced Chat Box | PPP / CC | ♻️ Rework | `chat_box` | P1 | Range/label/events + rate limit; CC's `chatbox` stays untouched. |
+| Chat Box turtle | PPP | Port | `chat_box` (turtle) | P2 | — |
+| AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
+| Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
+| TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
+| Iron Note Block | PPP | Port | `note_block` | P1 | `playNote`, `playSound`; no vanilla noteblock needed. |
+| Note Block turtle | PPP | Port | `note_block` (turtle) | P2 | — |
+| Time Sensor | PPP | Port | `time_sensor` | P1 | `getDate`, `getTime`, `startTimer`, `stopTimer`. |
+| Environment Scanner | PPP | Merge into `sensor` | `sensor` / `environment_sensor` | P1 | Keep a small `environment_sensor` alias for old programs. |
+| Environment turtle | PPP | Port | `environment_sensor` (turtle) | P2 | — |
+| Item Selector | OpenPeripheral-Addons | Port | `item_selector` | P1 | 9 slots, GUI, click events. |
+| Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
+| Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
+| Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
+| Turtle Teleporter | PPP | Port | `turtle_teleporter` | P1 | `teleport`, `tp`, `getLinks`, `setName`; fuel penalty. |
+| RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
+| ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
+| Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
+| Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
+| Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
+| Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
+| Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
+| Computer Upgrade item | CCTweaks | Port | item | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes. |
+| Tool Host / Manipulator | CCTweaks | Port | `tool_manipulator` | P0 | AT for `durabilityRemainingOnBlock`; buckets; protection. |
+| Portal Gun turtle interaction | CCTweaks | Defer | turtle interaction | P3 | Optional PortalGun dev dep. |
+| Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
+| Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
+| Glasses Bridge | OpenPeripheral-Addons | Defer | `glasses_bridge` | P3 | Drawables/surfaces/capture. |
+| Smart Helmet | PPP | Defer | wearables | P3 | HUD/overlay/input. |
+| Nano Bots | PPP | Defer | wearables | P3 | Entity control; avoid mixins if possible. |
+| Ridable Turtle | PPP | Defer | turtle upgrade | P3 | Custom entity/input; fun but niche. |
+| Ticket Machine | OpenPeripheral-Addons | Defer | `ticket_machine` | P3 | Railcraft integration. |
+| Narcissistic turtle | OpenPeripheral-Addons | Defer | `inventory` turtle | P3 | Only if CC's own inventory access is insufficient. |
+| Villagers | PPP | Drop | — | — | Not a peripheral feature. |
+
+## D. Turtle upgrades
+
+| Upgrade | Source | Decision | Target type | Priority | Notes |
+|---|---|---|---|---|---|
+| Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | Tool-type upgrade; dig/attack/use. |
+| Tool Manipulator (Advanced) | CCTweaks | Port | `tool_manipulator` | P0 | 12 Lua methods; peripheral-type upgrade. |
+| Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
+| Chat Box | PPP | Port | `chat_box` | P2 | — |
+| Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
+| Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
+| XP | PPP | Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`. |
+| Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
+| Ore Dictionary | PPP | Port | `ore_dictionary` | P1 | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch`. |
+| Shears | PPP | Port | tool | P2 | Tool-type upgrade. |
+| Environment Scanner | PPP | Port | `environment_sensor` | P2 | — |
+| Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
+| TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
+| Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
+| Note Block | PPP | Port | `note_block` | P2 | — |
+| Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
+| Dispenser | PPP | Port | `dispenser` | P2 | `dispense[Up/Down]`. |
+| Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
+| Chunk Loader | PPP | Port | `chunk_loader` | P2 | Forge chunk loading; radius config. |
+| Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
+| Gardening | PPP | Port | `gardener` | P2 | Growth/fertilize. |
+| Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
+| ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
+| BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |
+| Narcissistic | OpenPeripheral-Addons | Defer | `inventory` | P3 | — |
+
+## E. Pocket upgrades
+
+| Upgrade | Source | Decision | Target type | Priority | Notes |
+|---|---|---|---|---|---|
+| Peripheral Container | PPP | ♻️ Rework | `peripheral_container` | P2 | Pocket equivalent of the rack. |
+| Motion Detector | PPP | Defer | `motion_detector` | P3 | Event-driven; no methods. |
+| Sensor | OpenPeripheral-Addons (block/turtle only) | Defer | `sensor` | P3 | Add if pocket sensors are useful. |
+| Chat Box | PPP (turtle only) | Defer | `chat_box` | P3 | — |
+
+## F. Integrations (summary)
+
+Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
+
+| Mod | Decision | Priority | Notes |
+|---|---|---|---|
+| Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. |
+| Applied Energistics 2 | Port | P1 | Network details, item counts, crafting CPU, storage cells, interface export, `me_bridge`. |
+| IC2 | Port | P1 | Electric machine, energy storage/sink/source, reactor/chamber, crops, heat/kinetic. |
+| Railcraft | Port | P1 | Boilers, turbines, carts, fuel, temperature, ticket machine. |
+| Thaumcraft | Port | P1 | Jars, essentia transport, nodes, arcane bore/ear, deconstructor. |
+| Forestry | Port | P1 | Bee housing, analyzers, `IIndividual` metadata. |
+| CoFH / Thermal Expansion | Port | P1 | Energy, inventory, item metadata, tile config/security, ender transport, lamp. |
+| BuildCraft | Port | P2 | Pipes, machines, facades. |
+| MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
+| EnderStorage | Port | P2 | Frequency/colours. |
+| Mystcraft | Port | P2 | Writing desk/notebook; version gate. |
+| Tinkers' Mechworks | Port | P3 | Drawbridge. |
+| ComputerCraft | Port | P2 | Computer/media/printout/turtle metadata. |
+| OpenComputers | Drop | — | Out of scope. |
+| GregTech | Defer | P3 | GTNH-specific; needs its own module. |
+| Galacticraft | Defer | P3 | Not in the five sources; possible later. |
+| Botania / Blood Magic / Witchery | Defer | P3 | Future integrations. |
+
+## G. Wearables / HUD
+
+| Feature | Source | Decision | Priority | Notes |
+|---|---|---|---|---|
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | Defer | P3 | Large; needs networking, client rendering, capture. |
+| Wireless keyboard | OpenPeripheral-Addons | Defer | P3 | Depends on glasses. |
+| Glasses bridge | OpenPeripheral-Addons | Defer | P3 | — |
+| Smart helmet + HUD | PPP | Defer | P3 | HUD Lua object, GUI overlay, input packets. |
+| Nano bots | PPP | Defer | P3 | Entity control; avoid mixins. |
+| Ridable turtle | PPP | Defer | P3 | Custom entity/input. |
+
+## H. Deliberately dropped
+
+| Feature | Source | Why |
+|---|---|---|
+| CCTweaks network graph / cables / modems / visualiser | CCTweaks | CC 3.x ships better equivalents. |
+| Full-block wired modem, multipart cables | CCTweaks | CC ships them / plans them. |
+| Wireless bridge block/turtle/pocket | CCTweaks | CC ender modem covers it. |
+| EU/RF turtle refuel | CCTweaks | CC has refuel handlers. |
+| Debug Wand | CCTweaks | CC installs `DebugLib` for every computer. |
+| OpenComputers support | OpenPeripheral | Out of scope. |
+| Online Cleverbot API | PPP | External service; AI chat itself is deferred behind an optional provider. |
+| Online Google TTS | PPP | Network dependency; offline only if TTS returns. |
+| Villagers | PPP | Not a peripheral feature. |
+| `@ExposeInterface` dynamic proxies | OpenPeripheral | Not needed by our targets. |
+| OpenModsLib sync/network/config | OpenPeripheral | Replaced by local utilities + Forge config. |
+| CollectiveFramework | PPP | Replaced by Forge/CC APIs. |
+| Mixins for entity/GUI access | PPP | Avoid until a concrete feature requires them. |
+
+## I. Naming and compatibility decisions
+
+| Topic | Decision |
+|---|---|
+| Mod id | `fuzziperipherals` |
+| Package | `com.mrfuzzihead.fuzziperipherals` |
+| Peripheral types | `snake_case` for new types (`item_selector`, `player_interface`), keep CC's existing types (`inventory`, `fluid_storage`, `energy_storage`, `chatbox`). |
+| Method names | Keep the source method name where it is already public; add aliases for renamed types (`getNearbyPlayers` → `getPlayers`, `getTemp` → `getTemperature`). |
+| Slots | 1-based in Lua, 0-based internally; document it in every method. |
+| NBT keys | Namespaced (`fuzziperipherals:*`) or short stable keys; never reuse another mod's key. |
+| Turtle ids | Reserve 400–499; validate uniqueness at startup. |
+| Pocket ids | Reserve 20–29; CC reserves < 7. |
+| Old mod detection | `cctweaks`, `OpenPeripheralCore`, `OpenPeripheral`, `OpenPeripheralIntegration`, `PeripheralsPlusPlus` (see [PLAN.md § Compatibility](PLAN.md#8-compatibility-strategy)). |
+| Old block registry names | Never reuse; map through Postea (see [MIGRATION.md](MIGRATION.md)). |
+| Docs mount | `/fuzzip` (docs, multiperipheral, examples). |
+| Command | `/fuzziperipherals` (alias `/fuzzip`). |
