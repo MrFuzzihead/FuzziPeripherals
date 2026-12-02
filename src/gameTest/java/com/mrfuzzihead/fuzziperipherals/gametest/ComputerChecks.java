@@ -22,6 +22,7 @@ final class ComputerChecks {
     private static final int COMPUTER_X = 2;
     private static final int DEBUG_X = 3;
     private static final int FURNACE_X = 1;
+    private static final int SENSOR_Z = 3;
     private static final int Y = 120;
     private static final int Z = 2;
 
@@ -48,6 +49,7 @@ final class ComputerChecks {
         serverWorld.setBlock(COMPUTER_X, Y, Z, computerBlock);
         serverWorld.setBlock(DEBUG_X, Y, Z, ContentRegistry.debugPeripheral);
         serverWorld.setBlock(FURNACE_X, Y, Z, Blocks.furnace);
+        serverWorld.setBlock(COMPUTER_X, Y, SENSOR_Z, ContentRegistry.sensor);
 
         TileEntity furnaceTile = serverWorld.getTileEntity(FURNACE_X, Y, Z);
         if (furnaceTile instanceof TileEntityFurnace) {

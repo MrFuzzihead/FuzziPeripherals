@@ -11,6 +11,7 @@ public final class Config {
 
     public static final String CATEGORY_CORE = "core";
     public static final String CATEGORY_GENERIC = "generic";
+    public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
@@ -22,6 +23,11 @@ public final class Config {
     public static boolean genericInventory = true;
     public static boolean genericFluid = true;
     public static boolean genericMachine = true;
+
+    public static boolean sensorEnabled = true;
+    public static int sensorRange = 5;
+    public static int sensorStormRange = 5;
+    public static int sensorMaxScanBlocks = 2048;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -76,6 +82,19 @@ public final class Config {
             CATEGORY_GENERIC,
             genericMachine,
             "Add a machine adapter for vanilla furnace state.");
+
+        sensorEnabled = config
+            .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");
+        sensorRange = config.getInt("range", CATEGORY_SENSOR, sensorRange, 1, 64, "Normal sensor range in blocks.");
+        sensorStormRange = config
+            .getInt("stormRange", CATEGORY_SENSOR, sensorStormRange, 1, 64, "Sensor range during rain or thunder.");
+        sensorMaxScanBlocks = config.getInt(
+            "maxScanBlocks",
+            CATEGORY_SENSOR,
+            sensorMaxScanBlocks,
+            1,
+            32768,
+            "Maximum blocks considered by sonicScan. Large scans are clamped to this budget.");
 
         debugEnabled = config.getBoolean(
             "enabled",

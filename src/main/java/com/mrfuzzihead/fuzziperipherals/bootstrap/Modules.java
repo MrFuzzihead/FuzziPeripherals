@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 
 /**
  * The built-in module list, in load order.
@@ -13,5 +14,6 @@ public final class Modules {
     public static void registerBuiltins() {
         ModuleRegistry.register(new CoreModule());
         ModuleRegistry.register(new GenericModule());
+        ModuleRegistry.register(new SensorModule());
     }
 }

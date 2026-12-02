@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
@@ -109,6 +110,23 @@ public final class DocGenerator {
                 Arrays.asList(
                     "local p = peripheral.wrap(\"left\")\n" + "print(p.getSide())\n"
                         + "print(p.getDebugValue(\"test\"))")));
+
+        pages.put(
+            "sensor.md",
+            renderPage(
+                "sensor",
+                "A block or turtle sensor for entities, players and surrounding blocks.",
+                null,
+                Collections.singletonList(compose(new SensorAdapter())),
+                Arrays.asList(
+                    "local sensor = peripheral.wrap(\"left\")\n"
+                        + "for _, id in ipairs(sensor.getEntityIds(\"mob\")) do\n"
+                        + "  local data = sensor.getEntityData(id, \"mob\")\n"
+                        + "  print(data.name, data.distance, data.health)\n"
+                        + "end\n"
+                        + "for _, block in ipairs(sensor.sonicScan()) do\n"
+                        + "  print(block.x, block.y, block.z, block.type, block.color)\n"
+                        + "end")));
 
         pages.put("index.md", renderIndex(pages));
         return pages;
@@ -267,6 +285,8 @@ public final class DocGenerator {
             "| `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
+        out.append(
+            "| `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

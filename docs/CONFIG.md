@@ -90,6 +90,9 @@ which CC version.
 
 ```ini
 [sensor]
+    # Enable the sensor block and peripheral
+    enabled = true
+
     # Normal range in blocks
     range = 5
 

@@ -4,11 +4,14 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
+import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
 
 import dan200.computercraft.ComputerCraft;
@@ -46,6 +49,7 @@ final class GameTestChecks {
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);
+        checkSensor(world);
         return failures;
     }
 
@@ -246,4 +250,82 @@ final class GameTestChecks {
             System.out.println(FAIL + name);
         }
     }
+
+    /**
+     * Case 5: the sensor block is claimed by our provider and exposes entity, player, block and range methods.
+     */
+    private static void checkSensor(World world) {
+        Block sensor = ContentRegistry.sensor;
+        check("sensor block registered", sensor != null);
+        if (sensor == null) {
+            return;
+        }
+
+        world.getWorldInfo()
+            .setRaining(false);
+        world.getWorldInfo()
+            .setThundering(false);
+
+        int x = BASE_X + 12;
+        place(world, x, sensor);
+        TileEntity sensorTile = world.getTileEntity(x, BASE_Y, BASE_Z);
+        if (sensorTile instanceof TileSensor) {
+            // The dev world is reused; reset the tile range so this check does not inherit a prior run.
+            ((TileSensor) sensorTile).setSensorRange(Config.sensorRange);
+        }
+        IPeripheral peripheral = resolve(world, x, 2);
+        check("sensor block resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+        check("sensor block type is sensor", "sensor".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("sensor exposes getEntityIds", methods.contains("getEntityIds"));
+        check("sensor exposes getPlayers", methods.contains("getPlayers"));
+        check("sensor exposes sonicScan", methods.contains("sonicScan"));
+        check("sensor exposes getRange", methods.contains("getRange"));
+
+        Object[] types = call(peripheral, "getEntityTypes");
+        check(
+            "sensor entity types include mob",
+            types != null && types[0] instanceof Map && ((Map<?, ?>) types[0]).containsValue("mob"));
+
+        EntityPig pig = new EntityPig(world);
+        pig.setPosition(x + 2.5D, BASE_Y + 0.5D, BASE_Z + 0.5D);
+        world.spawnEntityInWorld(pig);
+        int pigId = pig.getEntityId();
+
+        Object[] ids = call(peripheral, "getEntityIds", "mob");
+        check(
+            "sensor finds the spawned mob",
+            ids != null && ids[0] instanceof Map && ((Map<?, ?>) ids[0]).containsValue(pigId));
+
+        Object[] data = call(peripheral, "getEntityData", pigId, "mob");
+        check(
+            "sensor returns entity data",
+            data != null && data[0] instanceof Map
+                && ((Map<?, ?>) data[0]).get("id")
+                    .equals(pigId));
+
+        Object[] scan = call(peripheral, "sonicScan");
+        check("sensor sonicScan returns a table", scan != null && scan[0] instanceof Map);
+        Object[] ownBlock = call(peripheral, "sonicScanTarget", 0, 0, 0);
+        check("sensor excludes its own block", ownBlock != null && ownBlock[0] == null);
+
+        Object[] range = call(peripheral, "getRange");
+        check(
+            "sensor reports its range",
+            range != null && Integer.valueOf(5)
+                .equals(range[0]));
+        Object[] changed = call(peripheral, "setRange", 3);
+        check("sensor setRange returns true", changed != null && Boolean.TRUE.equals(changed[0]));
+        Object[] smaller = call(peripheral, "getRange");
+        check(
+            "sensor range is clamped/set to 3",
+            smaller != null && Integer.valueOf(3)
+                .equals(smaller[0]));
+
+        pig.setDead();
+    }
+
 }

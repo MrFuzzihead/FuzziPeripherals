@@ -75,6 +75,11 @@ final class LuaGameChecks {
         GameTestChecks
             .check("Lua furnace class is vanilla", result.contains("class=net.minecraft.tileentity.TileEntityFurnace"));
         GameTestChecks.check("Lua furnace has burn time", burnTime > 0);
+        GameTestChecks.check("Lua sensor type is sensor", result.contains("sensorType=sensor"));
+        GameTestChecks.check("Lua sensor range is readable", result.contains("sensorRange=5"));
+        GameTestChecks.check("Lua sensor getEntityIds returns a table", result.contains("sensorMobIds="));
+        GameTestChecks.check("Lua sensor sonicScan returns blocks", !result.contains("sensorScan=0"));
+        GameTestChecks.check("Lua sensor entity types start with mob", result.contains("sensorHasMob=mob"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -92,7 +97,9 @@ final class LuaGameChecks {
 
     private static void writeStartup(FileSystem fileSystem) throws Exception {
         String[] lines = new String[] { "local name", "for _, n in ipairs(peripheral.getNames()) do",
-            "  if peripheral.hasType(n, \"machine\") then name = n end", "end",
+            "  if peripheral.hasType(n, \"machine\") then name = n end", "end", "local sensorName",
+            "for _, n in ipairs(peripheral.getNames()) do",
+            "  if peripheral.hasType(n, \"sensor\") then sensorName = n end", "end",
             "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")", "if not name then",
             "  out.write(\"have=missing\\n\")", "else", "  local p = peripheral.wrap(name)",
             "  out.write(\"have=machine\\n\")", "  local ok, err = pcall(function()",
@@ -103,8 +110,14 @@ final class LuaGameChecks {
             "    local t = p.getProgressTime()", "    out.write(\"burnTime=\" .. tostring(t.burnTime) .. \"\\n\")",
             "    out.write(\"fuelBurnTime=\" .. tostring(t.fuelBurnTime) .. \"\\n\")", "  end)",
             "  out.write(\"ok=\" .. tostring(ok) .. \"\\n\")",
-            "  if not ok then out.write(\"error=\" .. tostring(err) .. \"\\n\") end", "end", "out.write(\"done=1\\n\")",
-            "out.close()" };
+            "  if not ok then out.write(\"error=\" .. tostring(err) .. \"\\n\") end", "end", "if sensorName then",
+            "  local s = peripheral.wrap(sensorName)",
+            "  out.write(\"sensorType=\" .. tostring(peripheral.getType(s)) .. \"\\n\")",
+            "  out.write(\"sensorRange=\" .. tostring(s.getRange()) .. \"\\n\")",
+            "  local ids = s.getEntityIds(\"mob\")", "  out.write(\"sensorMobIds=\" .. tostring(#ids) .. \"\\n\")",
+            "  local scan = s.sonicScan()", "  out.write(\"sensorScan=\" .. tostring(#scan) .. \"\\n\")",
+            "  local types = s.getEntityTypes()", "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")",
+            "end", "out.write(\"done=1\\n\")", "out.close()" };
         String script = String.join("\n", lines);
 
         IMountedFileNormal file = fileSystem.openForWrite(STARTUP_FILE, false);

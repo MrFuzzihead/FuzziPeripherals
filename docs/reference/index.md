@@ -9,6 +9,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
+| `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
 ## Wrapping and discovery

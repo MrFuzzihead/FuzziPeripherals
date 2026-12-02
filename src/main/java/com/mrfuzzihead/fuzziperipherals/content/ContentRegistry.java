@@ -8,6 +8,8 @@ import net.minecraft.item.Item;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -17,10 +19,21 @@ import cpw.mods.fml.common.registry.GameRegistry;
 public final class ContentRegistry {
 
     public static final String DEBUG_PERIPHERAL_NAME = "debug_peripheral";
+    public static final String SENSOR_NAME = "sensor";
 
     public static Block debugPeripheral;
+    public static Block sensor;
 
     private ContentRegistry() {}
+
+    public static void registerSensor() {
+        if (sensor != null) {
+            return;
+        }
+        sensor = new BlockSensor();
+        GameRegistry.registerBlock(sensor, SENSOR_NAME);
+        GameRegistry.registerTileEntity(TileSensor.class, FuzziPeripherals.MODID + ":" + SENSOR_NAME);
+    }
 
     public static void registerDebugPeripheral() {
         if (debugPeripheral != null) {
@@ -39,6 +52,9 @@ public final class ContentRegistry {
 
         @Override
         public Item getTabIconItem() {
+            if (sensor != null) {
+                return Item.getItemFromBlock(sensor);
+            }
             return debugPeripheral == null ? Items.redstone : Item.getItemFromBlock(debugPeripheral);
         }
     };
