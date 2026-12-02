@@ -28,6 +28,9 @@ public final class Config {
     public static int sensorRange = 5;
     public static int sensorStormRange = 5;
     public static int sensorMaxScanBlocks = 2048;
+    public static boolean sensorEntityEvents = false;
+    public static boolean sensorPlayerEvents = false;
+    public static boolean sensorRedstone = false;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -95,6 +98,22 @@ public final class Config {
             1,
             32768,
             "Maximum blocks considered by sonicScan. Large scans are clamped to this budget.");
+
+        sensorEntityEvents = config.getBoolean(
+            "entityEvents",
+            CATEGORY_SENSOR,
+            sensorEntityEvents,
+            "Queue entity_enter/entity_leave events while a computer is attached.");
+        sensorPlayerEvents = config.getBoolean(
+            "playerEvents",
+            CATEGORY_SENSOR,
+            sensorPlayerEvents,
+            "Queue player_enter/player_leave events while a computer is attached.");
+        sensorRedstone = config.getBoolean(
+            "redstone",
+            CATEGORY_SENSOR,
+            sensorRedstone,
+            "Emit a weak redstone signal while a living entity is in range.");
 
         debugEnabled = config.getBoolean(
             "enabled",

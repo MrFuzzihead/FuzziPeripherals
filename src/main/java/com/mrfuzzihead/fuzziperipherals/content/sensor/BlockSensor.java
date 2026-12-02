@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.sensor;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
@@ -25,5 +26,11 @@ public class BlockSensor extends Block implements net.minecraft.block.ITileEntit
     @Override
     public TileEntity createNewTileEntity(World world, int metadata) {
         return new TileSensor();
+    }
+
+    @Override
+    public int isProvidingWeakPower(IBlockAccess world, int x, int y, int z, int side) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        return tile instanceof TileSensor && ((TileSensor) tile).isTriggered() ? 15 : 0;
     }
 }

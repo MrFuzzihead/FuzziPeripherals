@@ -76,6 +76,7 @@ final class LuaGameChecks {
             .check("Lua furnace class is vanilla", result.contains("class=net.minecraft.tileentity.TileEntityFurnace"));
         GameTestChecks.check("Lua furnace has burn time", burnTime > 0);
         GameTestChecks.check("Lua sensor type is sensor", result.contains("sensorType=sensor"));
+        GameTestChecks.check("Lua sensor has the playerSensor alias", result.contains("sensorAlias=true"));
         GameTestChecks.check("Lua sensor range is readable", result.contains("sensorRange=5"));
         GameTestChecks.check("Lua sensor getEntityIds returns a table", result.contains("sensorMobIds="));
         GameTestChecks.check("Lua sensor sonicScan returns blocks", !result.contains("sensorScan=0"));
@@ -113,6 +114,7 @@ final class LuaGameChecks {
             "  if not ok then out.write(\"error=\" .. tostring(err) .. \"\\n\") end", "end", "if sensorName then",
             "  local s = peripheral.wrap(sensorName)",
             "  out.write(\"sensorType=\" .. tostring(peripheral.getType(s)) .. \"\\n\")",
+            "  out.write(\"sensorAlias=\" .. tostring(peripheral.hasType(sensorName, \"playerSensor\")) .. \"\\n\")",
             "  out.write(\"sensorRange=\" .. tostring(s.getRange()) .. \"\\n\")",
             "  local ids = s.getEntityIds(\"mob\")", "  out.write(\"sensorMobIds=\" .. tostring(#ids) .. \"\\n\")",
             "  local scan = s.sonicScan()", "  out.write(\"sensorScan=\" .. tostring(#scan) .. \"\\n\")",

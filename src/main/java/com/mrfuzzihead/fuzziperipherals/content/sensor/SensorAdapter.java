@@ -3,8 +3,10 @@ package com.mrfuzzihead.fuzziperipherals.content.sensor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.block.Block;
@@ -19,6 +21,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
@@ -33,6 +36,7 @@ import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 
 import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /**
  * The sensor adapter. It scans only loaded chunks, clamps every result to the sensor's effective range, and returns
@@ -53,6 +57,28 @@ public final class SensorAdapter implements IPeripheralAdapter {
         return "fuzziperipherals_sensor";
     }
 
+    @Override
+    public Set<String> getAdditionalTypes() {
+        Set<String> types = new LinkedHashSet<>();
+        types.add("playerSensor");
+        types.add("player_sensor");
+        return types;
+    }
+
+    @Override
+    public void attach(Object target, IComputerAccess computer) {
+        if (target instanceof ISensorEnvironment) {
+            SensorEvents.attach((ISensorEnvironment) target, computer);
+        }
+    }
+
+    @Override
+    public void detach(Object target, IComputerAccess computer) {
+        if (target instanceof ISensorEnvironment) {
+            SensorEvents.detach((ISensorEnvironment) target, computer);
+        }
+    }
+
     @ScriptCallable(
         name = "getEntityIds",
         description = "Get entity ids of one type within the sensor range, nearest first.",
@@ -60,10 +86,18 @@ public final class SensorAdapter implements IPeripheralAdapter {
     public List<Integer> getEntityIds(ISensorEnvironment sensor,
         @Arg(
             name = "type",
-            description = "Entity type: mob, minecart, item, item_frame or painting.") SensorEntityType type) {
+            description = "Entity type: mob, minecart, item, item_frame or painting.") SensorEntityType type,
+        @Optionals @Arg(
+            name = "name",
+            description = "Optional case-insensitive name substring.",
+            isNullable = true) String name) {
         List<Integer> ids = new ArrayList<>();
         for (Entity entity : entities(sensor, type.entityClass, sensor.getSensorRange())) {
-            ids.add(entity.getEntityId());
+            if (name == null || entity.getCommandSenderName()
+                .toLowerCase()
+                .contains(name.toLowerCase())) {
+                ids.add(entity.getEntityId());
+            }
         }
         return ids;
     }
@@ -123,11 +157,57 @@ public final class SensorAdapter implements IPeripheralAdapter {
     }
 
     @ScriptCallable(
+        name = "getClosestEntity",
+        description = "Get the nearest entity of a type, or nil.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getClosestEntity(ISensorEnvironment sensor,
+        @Arg(name = "type", description = "Entity type.") SensorEntityType type) {
+        List<? extends Entity> entities = entities(sensor, type.entityClass, sensor.getSensorRange());
+        return entities.isEmpty() ? null : entityData(sensor, entities.get(0), type);
+    }
+
+    @ScriptCallable(
+        name = "getClosestPlayer",
+        description = "Get the nearest player, or nil.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getClosestPlayer(ISensorEnvironment sensor) throws LuaException {
+        List<EntityPlayer> players = playerList(sensor, sensor.getSensorRange());
+        return players.isEmpty() ? null : playerData(sensor, players.get(0));
+    }
+
+    @ScriptCallable(
+        name = "canSeeEntity",
+        description = "Whether a block line of sight exists to an entity id.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean canSeeEntity(ISensorEnvironment sensor, @Arg(name = "id", description = "Entity id.") int id,
+        @Arg(name = "type", description = "Entity type.") SensorEntityType type) {
+        Entity entity = sensor.getWorld()
+            .getEntityByID(id);
+        return entity != null && type.entityClass.isInstance(entity)
+            && entity.isEntityAlive()
+            && distanceSq(sensor, entity) <= sensor.getSensorRange() * sensor.getSensorRange()
+            && hasLineOfSight(sensor, entity);
+    }
+
+    @ScriptCallable(
+        name = "canSeePlayer",
+        description = "Whether a block line of sight exists to a named player in range.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean canSeePlayer(ISensorEnvironment sensor,
+        @Arg(name = "name", description = "Player username.") String name) {
+        EntityPlayer player = sensor.getWorld()
+            .getPlayerEntityByName(name);
+        return player != null && player.isEntityAlive()
+            && distanceSq(sensor, player) <= sensor.getSensorRange() * sensor.getSensorRange()
+            && hasLineOfSight(sensor, player);
+    }
+
+    @ScriptCallable(
         name = "getMobIds",
         description = "Deprecated alias for getEntityIds(\"mob\").",
         returnTypes = { ReturnType.TABLE })
     public List<Integer> getMobIds(ISensorEnvironment sensor) {
-        return getEntityIds(sensor, SensorEntityType.MOB);
+        return getEntityIds(sensor, SensorEntityType.MOB, null);
     }
 
     @ScriptCallable(
@@ -144,7 +224,7 @@ public final class SensorAdapter implements IPeripheralAdapter {
         description = "Deprecated alias for getEntityIds(\"minecart\").",
         returnTypes = { ReturnType.TABLE })
     public List<Integer> getMinecartIds(ISensorEnvironment sensor) {
-        return getEntityIds(sensor, SensorEntityType.MINECART);
+        return getEntityIds(sensor, SensorEntityType.MINECART, null);
     }
 
     @ScriptCallable(
@@ -485,6 +565,26 @@ public final class SensorAdapter implements IPeripheralAdapter {
             data.put("item", ((EntityItemFrame) entity).getDisplayedItem());
         }
         return data;
+    }
+
+    private static boolean hasLineOfSight(ISensorEnvironment sensor, Entity entity) {
+        Vec3 location = sensor.getLocation();
+        Vec3 start = Vec3.createVectorHelper(location.xCoord + 0.5, location.yCoord + 0.5, location.zCoord + 0.5);
+        Vec3 end = Vec3.createVectorHelper(entity.posX, entity.posY + entity.getEyeHeight(), entity.posZ);
+        Vec3 direction = Vec3
+            .createVectorHelper(end.xCoord - start.xCoord, end.yCoord - start.yCoord, end.zCoord - start.zCoord);
+        double length = direction.lengthVector();
+        if (length <= 1.1D) {
+            return true;
+        }
+        // Start just outside the sensor block; otherwise the ray hits the sensor itself.
+        Vec3 rayStart = start.addVector(
+            direction.xCoord / length * 1.1D,
+            direction.yCoord / length * 1.1D,
+            direction.zCoord / length * 1.1D);
+        MovingObjectPosition hit = sensor.getWorld()
+            .rayTraceBlocks(rayStart, end);
+        return hit == null || hit.hitVec.distanceTo(rayStart) >= end.distanceTo(rayStart) - 0.1D;
     }
 
     private static Entity findEntity(ISensorEnvironment sensor, UUID uuid, String name, double range) {

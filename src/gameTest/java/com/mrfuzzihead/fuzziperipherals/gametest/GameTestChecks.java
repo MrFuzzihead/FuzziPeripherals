@@ -285,6 +285,10 @@ final class GameTestChecks {
             return;
         }
         check("sensor block type is sensor", "sensor".equals(peripheral.getType()));
+        if (peripheral instanceof IMultiTypePeripheral) {
+            List<String> types = java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes());
+            check("sensor reports the playerSensor legacy alias", types.contains("playerSensor"));
+        }
         List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
         check("sensor exposes getEntityIds", methods.contains("getEntityIds"));
         check("sensor exposes getPlayers", methods.contains("getPlayers"));
@@ -305,6 +309,26 @@ final class GameTestChecks {
         check(
             "sensor finds the spawned mob",
             ids != null && ids[0] instanceof Map && ((Map<?, ?>) ids[0]).containsValue(pigId));
+
+        Object[] filtered = call(peripheral, "getEntityIds", "mob", pig.getCommandSenderName());
+        check(
+            "sensor filters entity ids by name",
+            filtered != null && filtered[0] instanceof Map && ((Map<?, ?>) filtered[0]).containsValue(pigId));
+
+        Object[] closest = call(peripheral, "getClosestEntity", "mob");
+        check(
+            "sensor returns the closest entity",
+            closest != null && closest[0] instanceof Map
+                && Integer.valueOf(pigId)
+                    .equals(((Map<?, ?>) closest[0]).get("id")));
+
+        Object[] canSee = call(peripheral, "canSeeEntity", pigId, "mob");
+        check("sensor line of sight reaches the mob", canSee != null && Boolean.TRUE.equals(canSee[0]));
+
+        Object[] closestPlayer = call(peripheral, "getClosestPlayer");
+        check("sensor has no player to return", closestPlayer != null && closestPlayer[0] == null);
+        Object[] canSeePlayer = call(peripheral, "canSeePlayer", "Nobody");
+        check("sensor cannot see an absent player", canSeePlayer != null && Boolean.FALSE.equals(canSeePlayer[0]));
 
         Object[] sense = call(peripheral, "sense");
         boolean senseFound = false;
@@ -370,6 +394,19 @@ final class GameTestChecks {
             smaller != null && Integer.valueOf(3)
                 .equals(smaller[0]));
 
+        if (sensorTile instanceof TileSensor) {
+            boolean oldRedstone = Config.sensorRedstone;
+            try {
+                Config.sensorRedstone = true;
+                ((TileSensor) sensorTile).updateEntity();
+                check(
+                    "sensor emits redstone with a living entity in range",
+                    ContentRegistry.sensor.isProvidingWeakPower(world, x, BASE_Y, BASE_Z, 0) == 15);
+            } finally {
+                Config.sensorRedstone = oldRedstone;
+            }
+        }
+
         pig.setDead();
     }
 
@@ -401,6 +438,8 @@ final class GameTestChecks {
         check("sensor turtle tile is created", tile instanceof TileTurtle);
         if (tile instanceof TileTurtle) {
             TileTurtle turtle = (TileTurtle) tile;
+            turtle.createServerComputer();
+            turtle.updateEntity();
             dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
             access.setUpgrade(TurtleSide.Left, upgrade);
             IPeripheral peripheral = access.getPeripheral(TurtleSide.Left);

@@ -49,6 +49,7 @@ public final class AdapterPeripheral implements IPeripheral, IPeripheralTargeted
     private final String[] methodNames;
     private final List<LuaMethod> methods;
     private final List<MethodDoc> docs;
+    private final List<com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter> adapterInstances;
     private final boolean docsEnabled;
     private final AttachedComputerSet computers = new AttachedComputerSet();
     private final Map<IComputerAccess, String> mounts = new ConcurrentHashMap<>();
@@ -65,12 +66,15 @@ public final class AdapterPeripheral implements IPeripheral, IPeripheralTargeted
         Set<String> extraTypes = new LinkedHashSet<>();
         Map<String, LuaMethod> byName = new LinkedHashMap<>();
         List<MethodDoc> allDocs = new ArrayList<>();
+        List<com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter> adapterInstances = new ArrayList<>();
 
         for (ComposedAdapter adapter : adapters) {
             if (!adapter.getType()
                 .equals(type)) {
                 extraTypes.add(adapter.getType());
             }
+            extraTypes.addAll(adapter.getAdditionalTypes());
+            adapterInstances.add(adapter.getAdapter());
             for (String methodName : adapter.getMethods()
                 .getNames()) {
                 if (DOCS_METHOD.equals(methodName)) {
@@ -113,6 +117,7 @@ public final class AdapterPeripheral implements IPeripheral, IPeripheralTargeted
 
         this.additionalTypes = extraTypes.toArray(new String[0]);
         this.docs = Collections.unmodifiableList(allDocs);
+        this.adapterInstances = Collections.unmodifiableList(adapterInstances);
     }
 
     @Override
@@ -180,6 +185,9 @@ public final class AdapterPeripheral implements IPeripheral, IPeripheralTargeted
 
     @Override
     public void attach(IComputerAccess computer) {
+        for (com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter adapter : adapterInstances) {
+            adapter.attach(target, computer);
+        }
         computers.add(computer);
         if (!docsEnabled) {
             return;
@@ -199,6 +207,9 @@ public final class AdapterPeripheral implements IPeripheral, IPeripheralTargeted
 
     @Override
     public void detach(IComputerAccess computer) {
+        for (com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter adapter : adapterInstances) {
+            adapter.detach(target, computer);
+        }
         String location = mounts.remove(computer);
         if (location != null) {
             try {

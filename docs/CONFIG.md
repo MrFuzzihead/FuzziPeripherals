@@ -102,11 +102,14 @@ which CC version.
     # Cap on blocks scanned by sonicScan (prevents a 31x31x31 scan every tick)
     maxScanBlocks = 2048
 
-    # Queue entity_enter/entity_leave events (costs a scan per tick)
+    # Queue entity_enter/entity_leave events (costs a scan per tick while a computer is attached)
     entityEvents = false
 
     # Queue player_enter/player_leave events
     playerEvents = false
+
+    # Emit a weak redstone signal while a living entity is in range
+    redstone = false
 
     # Include mod-specific entity metadata
     metadata = true

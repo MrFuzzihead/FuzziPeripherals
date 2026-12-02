@@ -102,7 +102,14 @@ public final class MethodComposer {
             throw new AdapterCompositionException("Adapter " + sourceId + " has no @ScriptCallable methods");
         }
 
-        return new ComposedAdapter(adapter, sourceId, type, featureGroup, new IndexedMethodMap(methods), docs);
+        return new ComposedAdapter(
+            adapter,
+            sourceId,
+            type,
+            featureGroup,
+            adapter.getAdditionalTypes(),
+            new IndexedMethodMap(methods),
+            docs);
     }
 
     private static LuaMethod composeMethod(IPeripheralAdapter adapter, Method method, String luaName, String sourceId,

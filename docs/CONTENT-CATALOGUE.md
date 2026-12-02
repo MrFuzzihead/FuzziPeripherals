@@ -138,6 +138,10 @@ isPlayerInRange(range, name)        -> boolean
 getPlayersInCubic(x, y, z)          -> { player, ... }
 isPlayersInCubic(x, y, z)           -> boolean
 getPlayerPos(name, decimals?)       -> { name, uuid, x, y, z, dimension }
+getClosestEntity(type)              -> table or nil
+getClosestPlayer()                  -> table or nil
+canSeeEntity(id, type)              -> boolean
+canSeePlayer(name)                  -> boolean
 getPlayerByName(name)               -> table
 getPlayerByUUID(uuid)               -> table
 getNearbyPlayers(range?)            -> { { player, distance }, ... }   -- PPP alias
@@ -158,6 +162,8 @@ Rules:
 - Entity data includes `name`, `uuid`, `x/y/z`, `health`/`maxHealth` for living entities,
   `id`, `type`, and mod-specific metadata from the metadata registry.
 - `getNearbyPlayers` is sorted nearest-first.
+- `playerSensor` / `player_sensor` are legacy type aliases for `sensor`.
+- `entity_enter` / `entity_leave` and `player_enter` / `player_leave` are config-gated and only scan while a computer is attached.
 
 ### 2.2 Chat Box
 

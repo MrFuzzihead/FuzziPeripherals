@@ -126,7 +126,8 @@ would pull a foreign architecture into a 1.7.10 add-on.
   player range/cubic queries, `getPlayerPos` and richer block metadata.
 - Alive filtering is in place. Spectator filtering is not applicable to 1.7.10 (spectator mode arrived later).
 - The sensor turtle upgrade now reuses the adapter through `ISensorEnvironment` and is tested on a real `TileTurtle`.
-- Optional next-slice additions: events, filters, redstone and environment/time sensors remain.
+- Events, redstone, legacy aliases and closest/line-of-sight helpers are now implemented.
+- Remaining sensor work: environment/time sensors and player-position privacy policy.
 - Environment/time methods belong in the separate environment/time sensors.
 - This file should be consulted when designing new peripherals, modules or mechanics; update it when a new reference
   project is added.

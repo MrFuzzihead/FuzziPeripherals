@@ -4,11 +4,48 @@
 
 A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).
 
-**Methods:** 24
+**Methods:** 28
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_sensor` · feature group `fuzziperipherals-sensor`
+
+### `canSeeEntity(id, type)`
+
+Whether a block line of sight exists to an entity id.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `id` | `number` | no | Entity id. |
+| `type` | `string` | no | Entity type. |
+
+Returns: `boolean`
+
+### `canSeePlayer(name)`
+
+Whether a block line of sight exists to a named player in range.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | no | Player username. |
+
+Returns: `boolean`
+
+### `getClosestEntity(type)`
+
+Get the nearest entity of a type, or nil.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `type` | `string` | no | Entity type. |
+
+Returns: `table`
+
+### `getClosestPlayer()`
+
+Get the nearest player, or nil.
+
+Returns: `table`
 
 ### `getEntityByName(name)`
 
@@ -41,13 +78,14 @@ Get curated data for an entity id returned by getEntityIds().
 
 Returns: `table`
 
-### `getEntityIds(type)`
+### `getEntityIds(type, name?)`
 
 Get entity ids of one type within the sensor range, nearest first.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `type` | `string` | no | Entity type: mob, minecart, item, item_frame or painting. |
+| `name` | `string` | yes | Optional case-insensitive name substring. |
 
 Returns: `table`
 

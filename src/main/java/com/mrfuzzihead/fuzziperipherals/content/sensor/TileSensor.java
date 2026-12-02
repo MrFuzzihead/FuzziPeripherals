@@ -16,6 +16,27 @@ public class TileSensor extends TileEntity implements ISensorEnvironment {
     private static final String NBT_RANGE = "fuzziperipherals:sensor_range";
 
     private int range = Config.sensorRange;
+    private boolean triggered;
+
+    @Override
+    public void updateEntity() {
+        super.updateEntity();
+        if (worldObj == null || worldObj.isRemote) {
+            return;
+        }
+        SensorEvents.tick(this);
+        if (Config.sensorRedstone) {
+            boolean next = SensorEvents.hasLivingEntity(this, false);
+            if (next != triggered) {
+                triggered = next;
+                worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+            }
+        }
+    }
+
+    public boolean isTriggered() {
+        return triggered;
+    }
 
     @Override
     public World getWorld() {

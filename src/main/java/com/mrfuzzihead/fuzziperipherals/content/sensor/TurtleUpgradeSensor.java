@@ -1,6 +1,9 @@
 package com.mrfuzzihead.fuzziperipherals.content.sensor;
 
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
@@ -27,6 +30,7 @@ public final class TurtleUpgradeSensor implements ITurtleUpgrade {
     public static final int UPGRADE_ID = 402;
 
     private static final ComposedAdapter SENSOR = MethodComposer.compose(new SensorAdapter());
+    private final Map<ITurtleAccess, Map<TurtleSide, TurtleSensorEnvironment>> environments = new WeakHashMap<>();
 
     @Override
     public int getUpgradeID() {
@@ -52,7 +56,7 @@ public final class TurtleUpgradeSensor implements ITurtleUpgrade {
     public IPeripheral createPeripheral(ITurtleAccess turtle, TurtleSide side) {
         return new AdapterPeripheral(
             Collections.singletonList(SENSOR),
-            new TurtleSensorEnvironment(turtle, side),
+            environment(turtle, side),
             turtle.getDirection());
     }
 
@@ -68,6 +72,16 @@ public final class TurtleUpgradeSensor implements ITurtleUpgrade {
 
     @Override
     public void update(ITurtleAccess turtle, TurtleSide side) {
-        // The sensor is stateless; the environment reads position and NBT on demand.
+        if (turtle.getWorld() != null && !turtle.getWorld().isRemote) {
+            SensorEvents.tick(environment(turtle, side));
+        }
+    }
+
+    private TurtleSensorEnvironment environment(ITurtleAccess turtle, TurtleSide side) {
+        synchronized (environments) {
+            Map<TurtleSide, TurtleSensorEnvironment> sides = environments
+                .computeIfAbsent(turtle, key -> new EnumMap<>(TurtleSide.class));
+            return sides.computeIfAbsent(side, key -> new TurtleSensorEnvironment(turtle, key));
+        }
     }
 }
