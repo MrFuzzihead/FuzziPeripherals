@@ -32,7 +32,6 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `chat_box` | `chatBox` | PPP |
 | `sensor` | `playerSensor` (player-only methods still available) | PPP |
 | `environment_sensor` | `environmentScanner` | PPP |
-| `time_sensor` | `timeSensor` | PPP |
 | `note_block` | `noteBlock` | PPP |
 | `item_selector` | `openperipheral_selector` | OpenPeripheral Addons |
 | `interactive_sorter` | `interactiveSorter` | PPP |
@@ -83,7 +82,6 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `death` | chat box | `player, killer, damageType` |
 | `player_on` / `player_off` | player interface / PIM | `player, uuid` |
 | `slot_click` | item selector | `slot` (1-based) |
-| `timer` | time sensor | `timerId` |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
 | `teleport` | turtle teleporter | `fromX, fromY, fromZ, toX, toY, toZ` |
@@ -239,11 +237,15 @@ playNote(note, instrument?)                 -> boolean
 playSound(sound, volume?, pitch?)           -> boolean
 ```
 
-### 2.5 Time Sensor
+### 2.5 Time Sensor (dropped — redundant with base ComputerCraft)
+
+**Status: not planned.** ComputerCraft already provides `os.time`, `os.day`, `os.date`,
+`os.epoch` and timers. This block would duplicate them; only a stopwatch-style timer would remain,
+which does not justify a block. The PPP `timeSensor` block is left alone by migration.
 
 | Property | Value |
 |---|---|
-| Block | `time_sensor` |
+| Block | `time_sensor` (not implemented) |
 | Type | `time_sensor` |
 | Priority | P1 |
 | Depends | none |

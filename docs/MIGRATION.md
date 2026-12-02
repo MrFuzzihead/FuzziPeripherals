@@ -38,9 +38,10 @@ Pin an exact version; Postea's API is stable but the mod is a GTNH project and i
 
 ### In scope
 
-- Old **blocks** that have a direct FuzziPeripherals equivalent (sensor, selector, chat box, time
-  sensor, sorter, player interface, resupply station, teleporter, rack, ME bridge, analyzers, RF
-  charger, note block, debug block).
+- Old **blocks** that have a direct FuzziPeripherals equivalent (sensor, environment sensor,
+  selector, chat box, sorter, player interface, resupply station, teleporter, rack, ME bridge,
+  analyzers, RF charger, note block, debug block). The old PPP time sensor is deliberately not
+  mapped: base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers.
 - Old **items** that have a direct equivalent (computer upgrade, tool host, permission card,
   teleporter linker, upgrade items).
 - NBT-bearing blocks where a plain block swap would lose data (peripheral container/rack,
@@ -95,7 +96,6 @@ upstream long ago).
 | `PeripheralsPlusPlus:environmentScanner` | `fuzziperipherals:environment_sensor` | block |
 | `PeripheralsPlusPlus:speaker` | `fuzziperipherals:tts_speaker` when it exists; otherwise leave alone | block |
 | `PeripheralsPlusPlus:noteBlock` | `fuzziperipherals:note_block` | block |
-| `PeripheralsPlusPlus:timeSensor` | `fuzziperipherals:time_sensor` | block |
 | `PeripheralsPlusPlus:interactiveSorter` | `fuzziperipherals:interactive_sorter` | block + NBT |
 | `PeripheralsPlusPlus:playerInterface` | `fuzziperipherals:player_interface` | block + NBT |
 | `PeripheralsPlusPlus:resupplyStation` | `fuzziperipherals:resupply_station` | block + NBT |
@@ -116,6 +116,18 @@ PPP turtle upgrades and pocket upgrades are stored in turtle/pocket NBT, not as 
 turtle or pocket computer carries an old upgrade id, Postea cannot fix it by block replacement.
 Provide an **item NBT transformer** that maps old upgrade ids to new ids, or document that the
 upgrade must be removed and re-crafted. This is a separate migration task from block replacement.
+
+The sensor upgrades need exactly that treatment:
+
+| Old upgrade | Old id | New |
+|---|---|---|
+| OpenPeripheral Addons sensor turtle | `180` | `fuzziperipherals` sensor, id `402` |
+| Peripherals++ player sensor turtle | `102` | `fuzziperipherals` sensor, id `402` |
+| Peripherals++ environment scanner turtle | `108` | `fuzziperipherals` environment sensor, id `410` |
+
+These are NBT id rewrites (`leftUpgrade`/`rightUpgrade`/pocket upgrade fields), not block
+replacements. Until the transformer exists, document that the old upgrade must be removed and
+re-crafted.
 
 ### 3.4 OpenPeripheral Integration (`OpenPeripheralIntegration`)
 
@@ -200,8 +212,8 @@ Block/item replacement cannot fix an upgrade id stored inside a turtle or pocket
 options:
 
 1. **Preferred:** keep the old ids stable where possible. If FuzziPeripherals reuses the old
-   numeric ids, no migration is needed. This conflicts with reserving our own id range; decide per
-   upgrade.
+   numeric ids, no migration is needed. This conflicts with reserving our own id range; the sensor
+   upgrades use our 400/410 ids, so those specifically need a transformer.
 2. **Postea NBT transformer** for the item/tile NBT: map old `leftUpgrade`/`rightUpgrade`/`upgrade`
    shorts to the new ids. Test carefully; a wrong id silently changes a turtle's upgrade.
 
