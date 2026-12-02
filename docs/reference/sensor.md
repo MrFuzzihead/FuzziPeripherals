@@ -2,7 +2,7 @@
 
 # sensor
 
-A block or turtle sensor for entities, players and surrounding blocks.
+A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).
 
 **Methods:** 24
 

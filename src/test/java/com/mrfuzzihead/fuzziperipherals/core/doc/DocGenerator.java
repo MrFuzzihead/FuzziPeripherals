@@ -115,7 +115,7 @@ public final class DocGenerator {
             "sensor.md",
             renderPage(
                 "sensor",
-                "A block or turtle sensor for entities, players and surrounding blocks.",
+                "A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).",
                 null,
                 Collections.singletonList(compose(new SensorAdapter())),
                 Arrays.asList(

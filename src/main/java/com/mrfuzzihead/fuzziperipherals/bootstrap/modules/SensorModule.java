@@ -4,6 +4,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -27,5 +28,6 @@ public final class SensorModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         ContentRegistry.registerSensor();
         AdapterRegistry.register(new SensorAdapter());
+        dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeSensor());
     }
 }

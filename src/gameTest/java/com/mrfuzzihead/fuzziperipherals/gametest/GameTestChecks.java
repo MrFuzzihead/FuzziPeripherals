@@ -6,6 +6,7 @@ import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.Item;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
@@ -18,6 +19,10 @@ import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.peripheral.IMultiTypePeripheral;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralTargeted;
+import dan200.computercraft.api.turtle.ITurtleUpgrade;
+import dan200.computercraft.api.turtle.TurtleSide;
+import dan200.computercraft.api.turtle.TurtleUpgradeType;
+import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /**
  * Server-thread assertions for the three Phase 1 resolution paths.
@@ -50,6 +55,7 @@ final class GameTestChecks {
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);
         checkSensor(world);
+        checkSensorTurtleUpgrade(world);
         return failures;
     }
 
@@ -365,6 +371,49 @@ final class GameTestChecks {
                 .equals(smaller[0]));
 
         pig.setDead();
+    }
+
+    /**
+     * The turtle upgrade is registered under the stable id 402 and uses the sensor block as its crafting item.
+     */
+    private static void checkSensorTurtleUpgrade(World world) {
+        ITurtleUpgrade upgrade = ComputerCraft.getTurtleUpgrade(402);
+        check("sensor turtle upgrade is registered", upgrade != null);
+        if (upgrade == null) {
+            return;
+        }
+        check("sensor turtle upgrade is a peripheral", upgrade.getType() == TurtleUpgradeType.Peripheral);
+        check(
+            "sensor turtle upgrade adjective is set",
+            upgrade.getUnlocalisedAdjective()
+                .contains("sensor"));
+        check("sensor turtle upgrade has a crafting item", upgrade.getCraftingItem() != null);
+        if (upgrade.getCraftingItem() != null && ContentRegistry.sensor != null) {
+            check(
+                "sensor turtle upgrade uses the sensor block",
+                upgrade.getCraftingItem()
+                    .getItem() == Item.getItemFromBlock(ContentRegistry.sensor));
+        }
+
+        int x = BASE_X + 16;
+        world.setBlock(x, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity tile = world.getTileEntity(x, BASE_Y, BASE_Z);
+        check("sensor turtle tile is created", tile instanceof TileTurtle);
+        if (tile instanceof TileTurtle) {
+            TileTurtle turtle = (TileTurtle) tile;
+            dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
+            access.setUpgrade(TurtleSide.Left, upgrade);
+            IPeripheral peripheral = access.getPeripheral(TurtleSide.Left);
+            check("sensor turtle upgrade creates a peripheral", peripheral != null);
+            if (peripheral != null) {
+                check("sensor turtle peripheral type is sensor", "sensor".equals(peripheral.getType()));
+                Object[] range = call(peripheral, "getRange");
+                check(
+                    "sensor turtle range is readable",
+                    range != null && Integer.valueOf(5)
+                        .equals(range[0]));
+            }
+        }
     }
 
 }
