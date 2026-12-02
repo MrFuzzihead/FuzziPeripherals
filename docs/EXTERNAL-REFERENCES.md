@@ -138,3 +138,15 @@ would pull a foreign architecture into a 1.7.10 add-on.
 CC:Tweaked 1.120 has item-to-item `ComputerUpgradeRecipe` and `PocketComputerUpgradeRecipe`
 recipes, but no CCTweaks-style in-place block/turtle upgrade item. Our implementation follows
 CCTweaks for the in-place action and CC:Tweaked's data-preservation intent for the item recipes.
+
+## Tool Host and Manipulator references
+
+- **CCTweaks** is the exact source contract: Gripping Tool Host (id 332) and Manipulative Tool Manipulator (id 333),
+  one `toolHost` item with meta 0/1, and twelve Lua methods. We keep the twelve-method tuple contract and add
+  `getTarget[Up/Down]` as an additive inspection surface.
+- **AdvancedPeripherals** Weak Automata is the closest modern overlap: `digBlock`/`useOnBlock` with the current item,
+  fuel/cooldowns, and target inspection. We borrow the inspection idea and optional policy model, not its Automata
+  framework or fuel system.
+- **Plethora** has a Manipulator block that hosts modules; it is not a turtle tool host. Its useful lesson is
+  capability composition, which we keep internal to `ToolHostPlayer`/the manipulator rather than importing a module
+  framework.

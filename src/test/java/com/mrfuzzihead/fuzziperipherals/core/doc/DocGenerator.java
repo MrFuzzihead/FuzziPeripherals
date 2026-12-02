@@ -141,6 +141,7 @@ public final class DocGenerator {
                         + "print(env.getBiome(), env.getTemp(), env.getWeather())\n"
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
+        pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
         return pages;
     }
@@ -285,6 +286,47 @@ public final class DocGenerator {
             .append("\n\n");
     }
 
+    private static String renderToolManipulatorPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# tool_manipulator\n\n");
+        out.append(
+            "The Manipulative turtle upgrade. It reuses the Tool Host's selected-item fake player but adds a programmable "
+                + "right/left click surface. The first twelve methods are the CCTweaks-compatible contract.\n\n");
+        out.append("**Methods:** 15\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `use(duration?, sneak?)` | `boolean, string...` | Right-click forward. |\n");
+        out.append("| `useUp(duration?, sneak?)` | `boolean, string...` | Right-click upward. |\n");
+        out.append("| `useDown(duration?, sneak?)` | `boolean, string...` | Right-click downward. |\n");
+        out.append("| `canUse()` | `boolean` | Probe the forward target without acting. |\n");
+        out.append("| `canUseUp()` | `boolean` | Probe the upward target without acting. |\n");
+        out.append("| `canUseDown()` | `boolean` | Probe the downward target without acting. |\n");
+        out.append("| `swing(sneak?)` | `boolean, string...` | Left-click forward. |\n");
+        out.append("| `swingUp(sneak?)` | `boolean, string...` | Left-click upward. |\n");
+        out.append("| `swingDown(sneak?)` | `boolean, string...` | Left-click downward. |\n");
+        out.append("| `canSwing()` | `boolean` | Probe the forward target without acting. |\n");
+        out.append("| `canSwingUp()` | `boolean` | Probe the upward target without acting. |\n");
+        out.append("| `canSwingDown()` | `boolean` | Probe the downward target without acting. |\n");
+        out.append(
+            "| `getTarget()` | `table` | Inspect the forward block/entity, including protection and harvestability. |\n");
+        out.append("| `getTargetUp()` | `table` | Inspect the upward target. |\n");
+        out.append("| `getTargetDown()` | `table` | Inspect the downward target. |\n");
+        out.append("\n## Example\n\n");
+        out.append("```lua\n");
+        out.append("local tool = peripheral.wrap(\"right\")\n");
+        out.append("local target = tool.getTarget()\n");
+        out.append("if target.type == \"block\" and not target.protected then\n");
+        out.append("  print(tool.canSwing(), target.name, target.meta)\n");
+        out.append("  print(tool.swing())\n");
+        out.append("end\n");
+        out.append("```\n\n");
+        out.append(
+            "`use` and `swing` return the CCTweaks tuple shape. `getTarget` is an additive inspection method, not a "
+                + "replacement for `canUse`/`canSwing`.\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -302,6 +344,8 @@ public final class DocGenerator {
             "| `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |\n");
         out.append(
             "| `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |\n");
+        out.append(
+            "| `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle\'s selected item. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

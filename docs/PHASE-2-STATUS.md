@@ -16,7 +16,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 | Multi-type merge workaround | `AdapterRegistry` adds method-less modules for extra adapter types, because CC's `GenericCombinedPeripheral` only reports each module's primary type (CC-UPSTREAM §11.1). |
 | Resolution order | Adapter lookup now collects the exact class, the superclass chain and interfaces, de-duplicated by source id. A furnace gets the machine adapter first and the generic inventory adapter second. |
 | Config | `generic.enabled`, `generic.inventory`, `generic.fluid`, `generic.machine`. |
-| Tests | Unit tests for inventory/fluid/furnace adapters and exact+interface resolution; game tests for a decorated chest, a furnace with generic inventory/machine methods, the sensor block and a real turtle tile with the sensor upgrade. A real Lua startup script calls `peripheral.wrap`, furnace async methods and sensor scans through Cobalt. The sensor now also has all-entity `sense()`, entity lookup by name/UUID, player range/cubic queries, position lookup, closest/line-of-sight helpers, legacy `playerSensor` aliases, event tracking and redstone output. Tests also cover item entities, blocked line of sight, range clamping/storm range/NBT, turtle range persistence, environment weather/time/moon/dimension aliases, and the full computer-upgrade state/recipe matrix. The environment sensor block and id-410 turtle upgrade are also landed, along with the computer_upgrade item and its computer/turtle/pocket recipes, including CC:Tweaked-style direct gold recipes. |
+| Tests | Unit tests for inventory/fluid/furnace adapters and exact+interface resolution; game tests for a decorated chest, a furnace with generic inventory/machine methods, the sensor block and a real turtle tile with the sensor upgrade. A real Lua startup script calls `peripheral.wrap`, furnace async methods and sensor scans through Cobalt. The sensor now also has all-entity `sense()`, entity lookup by name/UUID, player range/cubic queries, position lookup, closest/line-of-sight helpers, legacy `playerSensor` aliases, event tracking and redstone output. Tests also cover item entities, blocked line of sight, range clamping/storm range/NBT, turtle range persistence, environment weather/time/moon/dimension aliases, the full computer-upgrade state/recipe matrix, and Tool Host/Manipulator digging, drops, protection, attack, buckets, target probes and recipes. The environment sensor block and id-410 turtle upgrade are also landed, along with the computer_upgrade item and its computer/turtle/pocket recipes, including CC:Tweaked-style direct gold recipes. |
 | Reference docs | `docs/reference/` is generated from `@ScriptCallable`/`@Arg` metadata. `./gradlew verifyDocs` is part of `check`; native ComputerCraft surfaces live in `NativeSurfaces`. |
 
 ## What the game test now covers
@@ -29,16 +29,16 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 | Command | Result |
 |---|---|
-| `./gradlew test` | 62 unit tests |
+| `./gradlew test` | 69 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **273/273 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **303/303 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice
 
 - No `peripheral_proxy` block: deferred. Provider/decorator and wired modem cover the first-release cases.
 - Sensor block/adapter and turtle upgrade landed; entity/player events, redstone, aliases, closest/line-of-sight and real `TileTurtle` checks are covered.
-- No tool host/manipulator or turtle/pocket content beyond the sensor/environment upgrades.
+- Tool Host/Manipulator landed with selected-item fake player, buckets, protection, policy and target probes.
 - Energy adapter not implemented yet; it needs a CoFH/energy interface dependency and a separate decision.
 - The provider still skips `IInventory`/`IFluidHandler`; native tiles are decorated rather than claimed.
 - `fillTank`/`drainTank` validate the tank index but use `IFluidHandler`'s normal side-based transfer, because the interface has no per-tank fill/drain operation.
@@ -46,6 +46,6 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Next non-item work
 
-- `peripheral_proxy` is deferred. Next are optional sensor features (events, filters, closest/line-of-sight), then Tool Host/manipulator.
+- `peripheral_proxy` is deferred. Next are optional sensor features (events, filters, closest/line-of-sight), then the docs/multiperipheral and selftest slices.
 - Energy adapter factory and the rest of the machine adapters.
 - Additional machine targets: brewing stand, then optional mod integrations.

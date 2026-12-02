@@ -95,7 +95,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
-| Tool Host / Manipulator | CCTweaks | Port | `tool_manipulator` | P0 | AT for `durabilityRemainingOnBlock`; buckets; protection. |
+| Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | Defer | turtle interaction | P3 | Optional PortalGun dev dep. |
 | Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
 | Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
@@ -111,8 +111,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 
 | Upgrade | Source | Decision | Target type | Priority | Notes |
 |---|---|---|---|---|---|
-| Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | Tool-type upgrade; dig/attack/use. |
-| Tool Manipulator (Advanced) | CCTweaks | Port | `tool_manipulator` | P0 | 12 Lua methods; peripheral-type upgrade. |
+| Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | ✅ Tool-type upgrade; selected-item dig/attack. |
+| Tool Manipulator (Advanced) | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | ✅ 12 CCTweaks methods plus getTarget probes; peripheral-type upgrade. |
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
 | Chat Box | PPP | Port | `chat_box` | P2 | — |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |

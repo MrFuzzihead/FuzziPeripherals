@@ -12,6 +12,7 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSens
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.ItemToolHost;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.ItemComputerUpgrade;
 
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -29,6 +30,7 @@ public final class ContentRegistry {
     public static Block sensor;
     public static Block environmentSensor;
     public static Item computerUpgrade;
+    public static Item toolHost;
 
     private ContentRegistry() {}
 
@@ -38,6 +40,14 @@ public final class ContentRegistry {
         }
         computerUpgrade = new ItemComputerUpgrade();
         GameRegistry.registerItem(computerUpgrade, "computer_upgrade");
+    }
+
+    public static void registerToolHost() {
+        if (toolHost != null) {
+            return;
+        }
+        toolHost = new ItemToolHost();
+        GameRegistry.registerItem(toolHost, "tool_host");
     }
 
     public static void registerEnvironmentSensor() {

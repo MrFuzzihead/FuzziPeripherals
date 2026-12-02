@@ -14,6 +14,7 @@ public final class Config {
     public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
+    public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
@@ -38,6 +39,16 @@ public final class Config {
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
+
+    public static boolean toolHostEnabled = true;
+    public static boolean toolManipulatorEnabled = true;
+    public static boolean toolHostCrafting = true;
+    public static int toolHostDigFactor = 10;
+    public static boolean toolHostAllowDig = true;
+    public static boolean toolHostAllowAttack = true;
+    public static boolean toolHostAllowUse = true;
+    public static boolean toolHostAllowPlace = true;
+    public static boolean toolHostAllowBucket = true;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -138,6 +149,48 @@ public final class Config {
             CATEGORY_COMPUTER_UPGRADE,
             computerUpgradeCrafting,
             "Enable the computer upgrade recipe.");
+
+        toolHostEnabled = config
+            .getBoolean("enabled", CATEGORY_TOOL_HOST, toolHostEnabled, "Enable the Tool Host turtle upgrade.");
+        toolManipulatorEnabled = config.getBoolean(
+            "manipulator",
+            CATEGORY_TOOL_HOST,
+            toolManipulatorEnabled,
+            "Enable the Tool Manipulator turtle upgrade and its peripheral.");
+        toolHostCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TOOL_HOST,
+            toolHostCrafting,
+            "Enable crafting recipes for the Tool Host and Tool Manipulator.");
+        toolHostDigFactor = config.getInt(
+            "digFactor",
+            CATEGORY_TOOL_HOST,
+            toolHostDigFactor,
+            1,
+            100,
+            "Number of partial dig steps per turtle.dig() call.");
+        toolHostAllowDig = config
+            .getBoolean("allowDig", CATEGORY_TOOL_HOST, toolHostAllowDig, "Allow the Tool Host to dig blocks.");
+        toolHostAllowAttack = config.getBoolean(
+            "allowAttack",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowAttack,
+            "Allow the Tool Host to attack entities.");
+        toolHostAllowUse = config.getBoolean(
+            "allowUse",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowUse,
+            "Allow the Tool Manipulator to use items and interact with blocks/entities.");
+        toolHostAllowPlace = config.getBoolean(
+            "allowPlace",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowPlace,
+            "Allow the Tool Manipulator to place blocks.");
+        toolHostAllowBucket = config.getBoolean(
+            "allowBucket",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowBucket,
+            "Allow the Tool Manipulator to fill and pour buckets.");
 
         debugEnabled = config.getBoolean(
             "enabled",

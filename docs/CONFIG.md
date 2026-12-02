@@ -97,7 +97,31 @@ which CC version.
     crafting = true
 ```
 
-## 5. Sensor
+## 5. Tool Host
+
+```ini
+[tool_host]
+    # Enable the Tool Host (Gripping) upgrade
+    enabled = true
+
+    # Enable the Tool Manipulator (Manipulative) upgrade
+    manipulator = true
+
+    # Enable crafting recipes for both upgrades
+    crafting = true
+
+    # Number of partial dig steps per turtle.dig() call
+    digFactor = 10
+
+    # Safety switches for the tool actions
+    allowDig = true
+    allowAttack = true
+    allowUse = true
+    allowPlace = true
+    allowBucket = true
+```
+
+## 6. Sensor
 
 ```ini
 [environment_sensor]
@@ -130,7 +154,7 @@ which CC version.
     metadata = true
 ```
 
-## 6. Chat and speaker
+## 7. Chat and speaker
 
 ```ini
 [chat]
@@ -166,7 +190,7 @@ which CC version.
     voice = ""
 ```
 
-## 7. Item selector
+## 8. Item selector
 
 ```ini
 [selector]
@@ -179,7 +203,7 @@ which CC version.
     sneakToOpen = false
 ```
 
-## 8. Player interface / PIM
+## 9. Player interface / PIM
 
 ```ini
 [playerInterface]
@@ -198,7 +222,7 @@ which CC version.
     events = true
 ```
 
-## 9. Peripheral proxy (deferred) and rack
+## 10. Peripheral proxy (deferred) and rack
 
 ```ini
 [proxy]
@@ -221,7 +245,7 @@ which CC version.
     flattened = false
 ```
 
-## 10. Teleporter
+## 11. Teleporter
 
 ```ini
 [teleporter]
@@ -241,7 +265,7 @@ which CC version.
     crossDimension = true
 ```
 
-## 11. RF charger
+## 12. RF charger
 
 ```ini
 [rfCharger]
@@ -254,7 +278,7 @@ which CC version.
     maxTransfer = 1000
 ```
 
-## 12. Turtle upgrades
+## 13. Turtle upgrades
 
 ```ini
 [turtle]
@@ -311,7 +335,7 @@ which CC version.
     crafting = true
 ```
 
-## 13. Pocket upgrades
+## 14. Pocket upgrades
 
 ```ini
 [pocket]
@@ -330,7 +354,7 @@ which CC version.
     crafting = true
 ```
 
-## 14. Integrations
+## 15. Integrations
 
 ```ini
 [modules]
@@ -353,7 +377,7 @@ which CC version.
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are
 migrated by `ConfigMigrations` when renamed.
 
-## 15. Migration (Postea)
+## 16. Migration (Postea)
 
 ```ini
 [migration]
@@ -370,7 +394,7 @@ migrated by `ConfigMigrations` when renamed.
 Postea is optional; disabling this section does not affect normal play. See
 [MIGRATION.md](MIGRATION.md).
 
-## 16. Config GUI rules
+## 17. Config GUI rules
 
 - Every key appears in the GUI; `ConfigElementsTest` asserts the category/property coverage.
 - Registration-affecting keys (ids, module toggles) are flagged “requires restart”.
@@ -380,7 +404,7 @@ Postea is optional; disabling this section does not affect normal play. See
 - Client-only classes are loaded through the `@Mod(guiFactory = ...)` string, so a dedicated
   server never touches them.
 
-## 17. Migration of config keys
+## 18. Migration of config keys
 
 - Old keys are renamed with `ConfigMigrations`, never silently dropped.
 - The first launch creates missing categories with defaults and logs one line per new key.

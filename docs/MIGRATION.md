@@ -123,6 +123,8 @@ The sensor upgrades need exactly that treatment:
 |---|---|---|
 | OpenPeripheral Addons sensor turtle | `180` | `fuzziperipherals` sensor, id `402` |
 | Peripherals++ player sensor turtle | `102` | `fuzziperipherals` sensor, id `402` |
+| CCTweaks Tool Host | `332` | `fuzziperipherals` Tool Host, id `400` |
+| CCTweaks Tool Manipulator | `333` | `fuzziperipherals` Tool Manipulator, id `401` |
 | Peripherals++ environment scanner turtle | `108` | `fuzziperipherals` environment sensor, id `410` |
 
 These are NBT id rewrites (`leftUpgrade`/`rightUpgrade`/pocket upgrade fields), not block

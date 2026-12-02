@@ -29,17 +29,22 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.ToolManipulatorPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.CraftingComputerUpgrade;
 import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IMultiTypePeripheral;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralTargeted;
 import dan200.computercraft.api.permissions.ITurtlePermissionProvider;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
+import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleUpgradeType;
+import dan200.computercraft.api.turtle.TurtleVerb;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ComputerFamily;
 import dan200.computercraft.shared.computer.core.ServerComputer;
@@ -47,6 +52,7 @@ import dan200.computercraft.shared.computer.items.ComputerItemFactory;
 import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
 import dan200.computercraft.shared.pocket.items.PocketComputerItemFactory;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
+import dan200.computercraft.shared.turtle.core.InteractDirection;
 import dan200.computercraft.shared.turtle.core.TurtleBrain;
 import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
 import dan200.computercraft.shared.util.Colour;
@@ -88,6 +94,8 @@ final class GameTestChecks {
         checkComputerUpgradeRecipes(world);
         checkComputerUpgradeRegisteredRecipes(world);
         checkComputerUpgradeCraftingConsumption(world);
+        checkToolHost(world);
+        checkToolHostRecipes(world);
         return failures;
     }
 
@@ -1401,6 +1409,284 @@ final class GameTestChecks {
             crafting.setInventorySlotContents(i, stacks[i]);
         }
         return crafting;
+    }
+
+    /**
+     * Tool Host and Tool Manipulator: selected-item digging, drops, protection, attack and policy.
+     */
+    private static void checkToolHost(World world) {
+        ITurtleUpgrade host = ComputerCraft.getTurtleUpgrade(400);
+        ITurtleUpgrade manipulator = ComputerCraft.getTurtleUpgrade(401);
+        check("tool host upgrade is registered", host != null);
+        check("tool manipulator upgrade is registered", manipulator != null);
+        if (host == null || manipulator == null) {
+            return;
+        }
+
+        int x = BASE_X + 34;
+        world.setBlock(x, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity tile = world.getTileEntity(x, BASE_Y, BASE_Z);
+        check("tool host turtle tile exists", tile instanceof TileTurtle);
+        if (!(tile instanceof TileTurtle)) {
+            return;
+        }
+
+        TileTurtle turtle = (TileTurtle) tile;
+        turtle.createServerComputer();
+        turtle.updateEntity();
+        dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
+        access.setDirection(2);
+        access.setSelectedSlot(0);
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(Items.diamond_pickaxe));
+        world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);
+
+        TurtleCommandResult result = null;
+        int calls = 0;
+        while (calls < 80 && !world.isAirBlock(x, BASE_Y, BASE_Z - 1)) {
+            result = host.useTool(access, TurtleSide.Left, TurtleVerb.Dig, 2);
+            calls++;
+        }
+        check("tool host returns a result", result != null);
+        check("tool host digs stone", world.isAirBlock(x, BASE_Y, BASE_Z - 1));
+        check("tool host collects the drop", countItem(access, Item.getItemFromBlock(Blocks.cobblestone)) > 0);
+        ItemStack pickaxe = access.getInventory()
+            .getStackInSlot(0);
+        check("tool host damages the pickaxe", pickaxe != null && pickaxe.getItemDamage() > 0);
+
+        // Protection is checked before any block change.
+        int px = BASE_X + 36;
+        world.setBlock(px, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity protectedTile = world.getTileEntity(px, BASE_Y, BASE_Z);
+        if (protectedTile instanceof TileTurtle) {
+            TileTurtle protectedTurtle = (TileTurtle) protectedTile;
+            protectedTurtle.createServerComputer();
+            protectedTurtle.updateEntity();
+            dan200.computercraft.api.turtle.ITurtleAccess protectedAccess = protectedTurtle.getAccess();
+            protectedAccess.setDirection(2);
+            protectedAccess.setSelectedSlot(0);
+            protectedAccess.getInventory()
+                .setInventorySlotContents(0, new ItemStack(Items.diamond_pickaxe));
+            world.setBlock(px, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);
+            ComputerCraft.registerPermissionProvider(new ITurtlePermissionProvider() {
+
+                @Override
+                public boolean isBlockEditable(World testWorld, int testX, int testY, int testZ) {
+                    return !(testX == px && testY == BASE_Y && testZ == BASE_Z - 1);
+                }
+
+                @Override
+                public boolean isBlockEnterable(World testWorld, int testX, int testY, int testZ) {
+                    return true;
+                }
+            });
+            TurtleCommandResult protectedResult = host.useTool(protectedAccess, TurtleSide.Left, TurtleVerb.Dig, 2);
+            check("tool host refuses a protected block", protectedResult != null && !protectedResult.isSuccess());
+            check("tool host leaves a protected block", world.getBlock(px, BASE_Y - 1, BASE_Z) == Blocks.stone);
+        }
+
+        // Bedrock is refused without damaging it.
+        int bx = BASE_X + 38;
+        world.setBlock(bx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity bedrockTile = world.getTileEntity(bx, BASE_Y, BASE_Z);
+        if (bedrockTile instanceof TileTurtle) {
+            TileTurtle bedrockTurtle = (TileTurtle) bedrockTile;
+            bedrockTurtle.createServerComputer();
+            bedrockTurtle.updateEntity();
+            dan200.computercraft.api.turtle.ITurtleAccess bedrockAccess = bedrockTurtle.getAccess();
+            bedrockAccess.setDirection(2);
+            bedrockAccess.setSelectedSlot(0);
+            bedrockAccess.getInventory()
+                .setInventorySlotContents(0, new ItemStack(Items.diamond_pickaxe));
+            world.setBlock(bx, BASE_Y, BASE_Z - 1, Blocks.bedrock, 0, 3);
+            TurtleCommandResult bedrockResult = host.useTool(bedrockAccess, TurtleSide.Left, TurtleVerb.Dig, 2);
+            check("tool host refuses bedrock", bedrockResult != null && !bedrockResult.isSuccess());
+            check("tool host leaves bedrock", world.getBlock(bx, BASE_Y, BASE_Z - 1) == Blocks.bedrock);
+        }
+
+        // Attack a real entity in front of a turtle.
+        int ax = BASE_X + 40;
+        world.setBlock(ax, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity attackTile = world.getTileEntity(ax, BASE_Y, BASE_Z);
+        if (attackTile instanceof TileTurtle) {
+            TileTurtle attackTurtle = (TileTurtle) attackTile;
+            attackTurtle.createServerComputer();
+            attackTurtle.updateEntity();
+            dan200.computercraft.api.turtle.ITurtleAccess attackAccess = attackTurtle.getAccess();
+            attackAccess.setDirection(2);
+            attackAccess.setSelectedSlot(0);
+            attackAccess.getInventory()
+                .setInventorySlotContents(0, new ItemStack(Items.diamond_sword));
+            EntityPig pig = new EntityPig(world);
+            pig.setPosition(ax + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
+            world.spawnEntityInWorld(pig);
+            float health = pig.getHealth();
+            TurtleCommandResult attackResult = host.useTool(attackAccess, TurtleSide.Left, TurtleVerb.Attack, 2);
+            check("tool host attacks an entity", attackResult != null && attackResult.isSuccess());
+            check("tool host damages the entity", pig.getHealth() < health);
+            pig.setDead();
+        }
+
+        boolean oldDig = Config.toolHostAllowDig;
+        try {
+            Config.toolHostAllowDig = false;
+            int dx = BASE_X + 42;
+            world.setBlock(dx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+            TileEntity disabledTile = world.getTileEntity(dx, BASE_Y, BASE_Z);
+            if (disabledTile instanceof TileTurtle) {
+                TileTurtle disabledTurtle = (TileTurtle) disabledTile;
+                disabledTurtle.createServerComputer();
+                disabledTurtle.updateEntity();
+                dan200.computercraft.api.turtle.ITurtleAccess disabledAccess = disabledTurtle.getAccess();
+                disabledAccess.setDirection(2);
+                disabledAccess.setSelectedSlot(0);
+                disabledAccess.getInventory()
+                    .setInventorySlotContents(0, new ItemStack(Items.diamond_pickaxe));
+                world.setBlock(dx, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);
+                TurtleCommandResult disabledResult = host.useTool(disabledAccess, TurtleSide.Left, TurtleVerb.Dig, 2);
+                check("tool host dig policy is enforced", disabledResult != null && !disabledResult.isSuccess());
+                check("disabled tool host leaves the block", world.getBlock(dx, BASE_Y, BASE_Z - 1) == Blocks.stone);
+            }
+        } finally {
+            Config.toolHostAllowDig = oldDig;
+        }
+
+        IPeripheral manipulatorPeripheral = manipulator.createPeripheral(access, TurtleSide.Right);
+        check("tool manipulator creates a peripheral", manipulatorPeripheral != null);
+        if (manipulatorPeripheral != null) {
+            check(
+                "tool manipulator type is tool_manipulator",
+                "tool_manipulator".equals(manipulatorPeripheral.getType()));
+            check(
+                "tool manipulator exposes twelve CCTweaks methods plus target probes",
+                manipulatorPeripheral.getMethodNames().length == 15);
+            check("tool manipulator is the advanced upgrade", manipulator instanceof TurtleUpgradeToolManipulator);
+            check("tool host is not a peripheral", host.createPeripheral(access, TurtleSide.Left) == null);
+
+            ToolManipulatorPeripheral tool = (ToolManipulatorPeripheral) manipulatorPeripheral;
+            world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);
+            Object[] target = tool.getTarget(InteractDirection.Forward, new Object[0]);
+            check(
+                "tool manipulator target reports a block",
+                target != null && target[0] instanceof Map
+                    && "block".equals(((Map<?, ?>) target[0]).get("type"))
+                    && "minecraft:stone".equals(((Map<?, ?>) target[0]).get("name")));
+            TurtleCommandResult swing = null;
+            try {
+                swing = tool.doSwing(null, 2, false);
+            } catch (LuaException e) {
+                swing = null;
+            }
+            check("tool manipulator swings at stone", swing != null && swing.isSuccess());
+
+            // Right-click an actual block with an empty hand.
+            world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.lever, 0, 3);
+            access.getInventory()
+                .setInventorySlotContents(0, null);
+            Object[] leverResult = null;
+            try {
+                leverResult = tool.doUse(null, 2, false, 0);
+            } catch (LuaException e) {
+                leverResult = null;
+            }
+            check(
+                "tool manipulator interacts with a block",
+                leverResult != null && Boolean.TRUE.equals(leverResult[0]));
+
+            // Bucket fill: source only, replacement container goes back to the turtle.
+            int wx = BASE_X + 44;
+            world.setBlock(wx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+            TileEntity waterTile = world.getTileEntity(wx, BASE_Y, BASE_Z);
+            if (waterTile instanceof TileTurtle) {
+                TileTurtle waterTurtle = (TileTurtle) waterTile;
+                waterTurtle.createServerComputer();
+                waterTurtle.updateEntity();
+                dan200.computercraft.api.turtle.ITurtleAccess waterAccess = waterTurtle.getAccess();
+                waterAccess.setDirection(2);
+                waterAccess.setSelectedSlot(0);
+                waterAccess.getInventory()
+                    .setInventorySlotContents(0, new ItemStack(Items.bucket));
+                world.setBlock(wx, BASE_Y, BASE_Z - 1, Blocks.water, 0, 3);
+                IPeripheral waterPeripheral = manipulator.createPeripheral(waterAccess, TurtleSide.Right);
+                check("bucket manipulator peripheral exists", waterPeripheral instanceof ToolManipulatorPeripheral);
+                if (waterPeripheral instanceof ToolManipulatorPeripheral) {
+                    Object[] bucketResult = null;
+                    try {
+                        bucketResult = ((ToolManipulatorPeripheral) waterPeripheral).doUse(null, 2, false, 0);
+                    } catch (LuaException e) {
+                        bucketResult = null;
+                    }
+                    check(
+                        "tool manipulator fills a bucket",
+                        bucketResult != null && Boolean.TRUE.equals(bucketResult[0]));
+                    check("tool manipulator removes the source", world.isAirBlock(wx, BASE_Y, BASE_Z - 1));
+                    ItemStack held = waterAccess.getInventory()
+                        .getStackInSlot(0);
+                    check(
+                        "tool manipulator returns a water bucket",
+                        held != null && held.getItem() == Items.water_bucket);
+                }
+            }
+        }
+    }
+
+    private static void checkToolHostRecipes(World world) {
+        check("tool host item is registered", ContentRegistry.toolHost != null);
+        if (ContentRegistry.toolHost == null) {
+            return;
+        }
+
+        InventoryCrafting hostGrid = new InventoryCrafting(new Container() {
+
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int i = 0; i < 9; i++) {
+            hostGrid.setInventorySlotContents(
+                i,
+                i % 2 == 0 ? new ItemStack(Items.gold_ingot) : new ItemStack(Items.diamond));
+        }
+        hostGrid.setInventorySlotContents(4, new ItemStack(Blocks.obsidian));
+        ItemStack host = CraftingManager.getInstance()
+            .findMatchingRecipe(hostGrid, world);
+        check(
+            "tool host recipe creates meta 0",
+            host != null && host.getItem() == ContentRegistry.toolHost && host.getItemDamage() == 0);
+
+        InventoryCrafting manipulatorGrid = new InventoryCrafting(new Container() {
+
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int i = 0; i < 9; i++) {
+            manipulatorGrid.setInventorySlotContents(
+                i,
+                i % 2 == 0 ? new ItemStack(Items.gold_ingot) : new ItemStack(Items.diamond));
+        }
+        manipulatorGrid.setInventorySlotContents(4, new ItemStack(ContentRegistry.toolHost, 1, 0));
+        ItemStack manipulator = CraftingManager.getInstance()
+            .findMatchingRecipe(manipulatorGrid, world);
+        check(
+            "tool manipulator recipe creates meta 1",
+            manipulator != null && manipulator.getItem() == ContentRegistry.toolHost
+                && manipulator.getItemDamage() == 1);
+    }
+
+    private static int countItem(dan200.computercraft.api.turtle.ITurtleAccess access, Item item) {
+        int total = 0;
+        for (int i = 0; i < access.getInventory()
+            .getSizeInventory(); i++) {
+            ItemStack stack = access.getInventory()
+                .getStackInSlot(i);
+            if (stack != null && stack.getItem() == item) {
+                total += stack.stackSize;
+            }
+        }
+        return total;
     }
 
 }

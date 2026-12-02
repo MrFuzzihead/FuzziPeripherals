@@ -587,8 +587,8 @@ echo(...)                   -> ...
 | Item | Priority | Purpose |
 |---|---|---|
 | `computer_upgrade` | P0 | Implemented. Sneak-use on a normal computer/turtle; inventory recipes for computer, turtle and pocket; turtle costs 7 gold. |
-| `tool_host` (meta 0) | P0 | Crafting item for the Gripping turtle upgrade. |
-| `tool_host` (meta 1) | P0 | Crafting item for the Manipulative turtle upgrade. |
+| `tool_host` (meta 0) | P0 | Implemented. Crafting item for the Gripping Tool Host. |
+| `tool_host` (meta 1) | P0 | Implemented. Crafting item for the Manipulative Tool Manipulator. |
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
 | `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
@@ -603,8 +603,8 @@ Proposed stable ids (config-overridable, validated at startup):
 
 | Id | Upgrade | Type | Peripheral type | Methods |
 |---|---|---|---|---|
-| 400 | Tool Host (Gripping) | Tool | — | none (tool action only) |
-| 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]` |
+| 400 | Tool Host (Gripping) | Tool | — | ✅ none (tool action only) |
+| 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | ✅ `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]`, `getTarget[Up/Down]` |
 | 402 | Sensor | Peripheral | `sensor` | sensor methods (turtle range) |
 | 403 | Compass | Peripheral | `compass` | `getFacing()` |
 | 404 | XP | Peripheral | `xp` | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |

@@ -5,6 +5,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
 
 /**
  * The built-in module list, in load order.
@@ -19,5 +20,6 @@ public final class Modules {
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());
+        ModuleRegistry.register(new ToolHostModule());
     }
 }
