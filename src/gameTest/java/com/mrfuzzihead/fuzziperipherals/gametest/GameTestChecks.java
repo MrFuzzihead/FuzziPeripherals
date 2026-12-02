@@ -4,21 +4,28 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.ContainerWorkbench;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
@@ -29,16 +36,20 @@ import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.peripheral.IMultiTypePeripheral;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralTargeted;
+import dan200.computercraft.api.permissions.ITurtlePermissionProvider;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleUpgradeType;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ComputerFamily;
+import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.computer.items.ComputerItemFactory;
 import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
 import dan200.computercraft.shared.pocket.items.PocketComputerItemFactory;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
+import dan200.computercraft.shared.turtle.core.TurtleBrain;
 import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
+import dan200.computercraft.shared.util.Colour;
 
 /**
  * Server-thread assertions for the three Phase 1 resolution paths.
@@ -74,7 +85,9 @@ final class GameTestChecks {
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);
-        checkComputerUpgradeRecipes();
+        checkComputerUpgradeRecipes(world);
+        checkComputerUpgradeRegisteredRecipes(world);
+        checkComputerUpgradeCraftingConsumption(world);
         return failures;
     }
 
@@ -266,6 +279,19 @@ final class GameTestChecks {
         }
     }
 
+    private static Object[] callExpectError(IPeripheral peripheral, String method, Object... args) {
+        int index = java.util.Arrays.asList(peripheral.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        try {
+            return peripheral.callMethod(null, null, index, args);
+        } catch (Exception expected) {
+            return null;
+        }
+    }
+
     static void check(String name, boolean ok) {
         checks++;
         if (ok) {
@@ -344,6 +370,38 @@ final class GameTestChecks {
         Object[] canSee = call(peripheral, "canSeeEntity", pigId, "mob");
         check("sensor line of sight reaches the mob", canSee != null && Boolean.TRUE.equals(canSee[0]));
 
+        world.setBlock(x + 1, BASE_Y, BASE_Z, Blocks.stone);
+        Object[] blocked = call(peripheral, "canSeeEntity", pigId, "mob");
+        check("sensor line of sight is blocked by stone", blocked != null && Boolean.FALSE.equals(blocked[0]));
+        world.setBlockToAir(x + 1, BASE_Y, BASE_Z);
+
+        EntityItem itemEntity = new EntityItem(
+            world,
+            x + 1.5D,
+            BASE_Y + 0.5D,
+            BASE_Z + 0.5D,
+            new ItemStack(Items.diamond, 2));
+        world.spawnEntityInWorld(itemEntity);
+        Object[] itemIds = call(peripheral, "getEntityIds", "item");
+        check(
+            "sensor finds the spawned item entity",
+            itemIds != null && itemIds[0] instanceof Map
+                && ((Map<?, ?>) itemIds[0]).containsValue(itemEntity.getEntityId()));
+        Object[] itemData = call(peripheral, "getEntityData", itemEntity.getEntityId(), "item");
+        check(
+            "sensor item data includes the item stack",
+            itemData != null && itemData[0] instanceof Map && ((Map<?, ?>) itemData[0]).get("item") instanceof Map);
+        check(
+            "sensor rejects an entity with the wrong type",
+            callExpectError(peripheral, "getEntityData", pigId, "item") == null);
+
+        Object[] allTypes = call(peripheral, "getEntityTypes");
+        check(
+            "sensor entity types include item and minecart",
+            allTypes != null && allTypes[0] instanceof Map
+                && ((Map<?, ?>) allTypes[0]).containsValue("item")
+                && ((Map<?, ?>) allTypes[0]).containsValue("minecart"));
+
         Object[] closestPlayer = call(peripheral, "getClosestPlayer");
         check("sensor has no player to return", closestPlayer != null && closestPlayer[0] == null);
         Object[] canSeePlayer = call(peripheral, "canSeePlayer", "Nobody");
@@ -395,8 +453,31 @@ final class GameTestChecks {
                 && ((Map<?, ?>) data[0]).get("id")
                     .equals(pigId));
 
+        world.setBlock(x + 1, BASE_Y, BASE_Z, Blocks.stone, 2, 3);
+        Object[] target = call(peripheral, "sonicScanTarget", 1, 0, 0);
+        check(
+            "sensor describes a known block",
+            target != null && target[0] instanceof Map
+                && "SOLID".equals(((Map<?, ?>) target[0]).get("type"))
+                && "minecraft:stone".equals(((Map<?, ?>) target[0]).get("name"))
+                && Integer.valueOf(2)
+                    .equals(((Map<?, ?>) target[0]).get("meta")));
         Object[] scan = call(peripheral, "sonicScan");
-        check("sensor sonicScan returns a table", scan != null && scan[0] instanceof Map);
+        boolean scanHasStone = false;
+        if (scan != null && scan[0] instanceof Map) {
+            for (Object value : ((Map<?, ?>) scan[0]).values()) {
+                if (value instanceof Map && Integer.valueOf(1)
+                    .equals(((Map<?, ?>) value).get("x"))
+                    && Integer.valueOf(0)
+                        .equals(((Map<?, ?>) value).get("y"))
+                    && Integer.valueOf(0)
+                        .equals(((Map<?, ?>) value).get("z"))) {
+                    scanHasStone = true;
+                }
+            }
+        }
+        check("sensor sonicScan includes a nearby block", scanHasStone);
+        world.setBlockToAir(x + 1, BASE_Y, BASE_Z);
         Object[] ownBlock = call(peripheral, "sonicScanTarget", 0, 0, 0);
         check("sensor excludes its own block", ownBlock != null && ownBlock[0] == null);
 
@@ -413,6 +494,80 @@ final class GameTestChecks {
             smaller != null && Integer.valueOf(3)
                 .equals(smaller[0]));
 
+        Object[] clampedLowRequest = call(peripheral, "setRange", 0);
+        check("sensor setRange clamps zero", clampedLowRequest != null && Boolean.TRUE.equals(clampedLowRequest[0]));
+        Object[] clampedLow = call(peripheral, "getRange");
+        check(
+            "sensor range clamps to one",
+            clampedLow != null && Integer.valueOf(1)
+                .equals(clampedLow[0]));
+        Object[] sameLow = call(peripheral, "setRange", 0);
+        check("sensor setRange reports an unchanged range", sameLow != null && Boolean.FALSE.equals(sameLow[0]));
+        check(
+            "sensor rejects entity data outside the current range",
+            callExpectError(peripheral, "getEntityData", pigId, "mob") == null);
+
+        Object[] tooLarge = call(peripheral, "setRange", 999);
+        check("sensor setRange clamps the maximum", tooLarge != null && Boolean.TRUE.equals(tooLarge[0]));
+        Object[] clampedHigh = call(peripheral, "getRange");
+        check(
+            "sensor range clamps to the configured maximum",
+            clampedHigh != null && Integer.valueOf(5)
+                .equals(clampedHigh[0]));
+
+        int oldStormRange = Config.sensorStormRange;
+        boolean oldRaining = world.getWorldInfo()
+            .isRaining();
+        boolean oldThundering = world.getWorldInfo()
+            .isThundering();
+        float oldRainStrength = world.rainingStrength;
+        float oldThunderStrength = world.thunderingStrength;
+        float oldPrevRainStrength = world.prevRainingStrength;
+        float oldPrevThunderStrength = world.prevThunderingStrength;
+        try {
+            Config.sensorStormRange = 3;
+            world.getWorldInfo()
+                .setRaining(true);
+            world.getWorldInfo()
+                .setThundering(true);
+            world.rainingStrength = 1.0F;
+            world.thunderingStrength = 1.0F;
+            world.prevRainingStrength = 1.0F;
+            world.prevThunderingStrength = 1.0F;
+            int stormRange = sensorTile instanceof TileSensor ? ((TileSensor) sensorTile).getSensorRange() : -1;
+            check("sensor uses storm range during a thunderstorm", stormRange == 3);
+        } finally {
+            Config.sensorStormRange = oldStormRange;
+            world.getWorldInfo()
+                .setRaining(oldRaining);
+            world.getWorldInfo()
+                .setThundering(oldThundering);
+            world.rainingStrength = oldRainStrength;
+            world.thunderingStrength = oldThunderStrength;
+            world.prevRainingStrength = oldPrevRainStrength;
+            world.prevThunderingStrength = oldPrevThunderStrength;
+        }
+
+        Object[] invalidPlayers = callExpectError(peripheral, "getPlayersInRange", 0);
+        check("sensor rejects a non-positive player range", invalidPlayers == null);
+        Object[] invalidCubic = callExpectError(peripheral, "getPlayersInCubic", 0, 1, 1);
+        check("sensor rejects a non-positive cubic extent", invalidCubic == null);
+        Object[] missingPlayer = callExpectError(peripheral, "getPlayerPos", "Nobody");
+        check("sensor rejects an absent player position", missingPlayer == null);
+        Object[] missingName = call(peripheral, "getEntityByName", "NoSuchEntity");
+        check("sensor returns nil for an unknown entity name", missingName != null && missingName[0] == null);
+        Object[] missingUuid = call(peripheral, "getEntityByUUID", "00000000-0000-0000-0000-000000000000");
+        check("sensor returns nil for an unknown entity uuid", missingUuid != null && missingUuid[0] == null);
+
+        if (sensorTile instanceof TileSensor) {
+            ((TileSensor) sensorTile).setSensorRange(3);
+            NBTTagCompound sensorNbt = new NBTTagCompound();
+            ((TileSensor) sensorTile).writeToNBT(sensorNbt);
+            TileSensor loaded = new TileSensor();
+            loaded.readFromNBT(sensorNbt);
+            check("sensor range survives NBT round-trip", loaded.getSensorRange() == 3);
+        }
+
         if (sensorTile instanceof TileSensor) {
             boolean oldRedstone = Config.sensorRedstone;
             try {
@@ -427,6 +582,20 @@ final class GameTestChecks {
         }
 
         pig.setDead();
+        itemEntity.setDead();
+
+        if (sensorTile instanceof TileSensor) {
+            boolean oldRedstone = Config.sensorRedstone;
+            try {
+                Config.sensorRedstone = true;
+                ((TileSensor) sensorTile).updateEntity();
+                check(
+                    "sensor stops emitting redstone after the entity leaves",
+                    ContentRegistry.sensor.isProvidingWeakPower(world, x, BASE_Y, BASE_Z, 0) == 0);
+            } finally {
+                Config.sensorRedstone = oldRedstone;
+            }
+        }
     }
 
     /**
@@ -470,6 +639,41 @@ final class GameTestChecks {
                     "sensor turtle range is readable",
                     range != null && Integer.valueOf(5)
                         .equals(range[0]));
+
+                Object[] changed = call(peripheral, "setRange", 3);
+                check("sensor turtle setRange works", changed != null && Boolean.TRUE.equals(changed[0]));
+                Object[] stored = call(peripheral, "getRange");
+                check(
+                    "sensor turtle range persists",
+                    stored != null && Integer.valueOf(3)
+                        .equals(stored[0]));
+                Object[] clamped = call(peripheral, "setRange", 999);
+                check("sensor turtle range clamps high", clamped != null && Boolean.TRUE.equals(clamped[0]));
+                Object[] maximum = call(peripheral, "getRange");
+                check(
+                    "sensor turtle range uses the maximum",
+                    maximum != null && Integer.valueOf(5)
+                        .equals(maximum[0]));
+                check(
+                    "sensor turtle stores its range in upgrade NBT",
+                    access.getUpgradeNBTData(TurtleSide.Left)
+                        .getInteger("fuzziperipherals:sensor_range") == 5);
+
+                EntityPig turtlePig = new EntityPig(world);
+                turtlePig.setPosition(x + 2.5D, BASE_Y + 0.5D, BASE_Z + 0.5D);
+                world.spawnEntityInWorld(turtlePig);
+                Object[] mobs = call(peripheral, "getEntityIds", "mob");
+                check(
+                    "sensor turtle finds a nearby mob",
+                    mobs != null && mobs[0] instanceof Map
+                        && ((Map<?, ?>) mobs[0]).containsValue(turtlePig.getEntityId()));
+                Object[] mobData = call(peripheral, "getEntityData", turtlePig.getEntityId(), "mob");
+                check(
+                    "sensor turtle returns nearby mob data",
+                    mobData != null && mobData[0] instanceof Map
+                        && Integer.valueOf(turtlePig.getEntityId())
+                            .equals(((Map<?, ?>) mobData[0]).get("id")));
+                turtlePig.setDead();
             }
         }
     }
@@ -498,6 +702,16 @@ final class GameTestChecks {
         check("environment sensor exposes getWeather", methods.contains("getWeather"));
         check("environment sensor exposes getSkyLight", methods.contains("getSkyLight"));
         check("environment sensor exposes getDimension", methods.contains("getDimension"));
+        check("environment sensor exposes getBiomeId", methods.contains("getBiomeId"));
+        check("environment sensor exposes getTemperature alias", methods.contains("getTemperature"));
+        check("environment sensor exposes getSkyLightLevel alias", methods.contains("getSkyLightLevel"));
+        check("environment sensor exposes getBlockLightLevel alias", methods.contains("getBlockLightLevel"));
+        check("environment sensor exposes isRaining", methods.contains("isRaining"));
+        check("environment sensor exposes isThunder", methods.contains("isThunder"));
+        check("environment sensor exposes isSunny", methods.contains("isSunny"));
+        check("environment sensor exposes hasSky", methods.contains("hasSky"));
+        check("environment sensor exposes isMoon", methods.contains("isMoon"));
+        check("environment sensor exposes canSleepPlayer", methods.contains("canSleepPlayer"));
         if (peripheral instanceof IMultiTypePeripheral) {
             check(
                 "environment sensor reports the environmentScanner alias",
@@ -550,8 +764,120 @@ final class GameTestChecks {
             "environment sensor lists moon phases",
             phases != null && phases[0] instanceof Map && ((Map<?, ?>) phases[0]).size() == 8);
 
+        Object[] biomeId = call(peripheral, "getBiomeId");
+        check("environment sensor returns a biome id", biomeId != null && ((Number) biomeId[0]).intValue() >= 0);
+        Object[] temperature = call(peripheral, "getTemperature");
+        check(
+            "environment sensor temperature alias agrees",
+            temperature != null && temp != null && temperature[0].equals(temp[0]));
+        Object[] skyAlias = call(peripheral, "getSkyLightLevel");
+        check("environment sensor sky light alias agrees", skyAlias != null && skyAlias[0].equals(sky[0]));
+        Object[] blockAlias = call(peripheral, "getBlockLightLevel");
+        check("environment sensor block light alias agrees", blockAlias != null && blockAlias[0].equals(blockLight[0]));
+        Object[] snow = call(peripheral, "isSnow");
+        check("environment sensor returns snow capability", snow != null && snow[0] instanceof Boolean);
+        Object[] hasSky = call(peripheral, "hasSky");
+        check("environment sensor reports sky availability", hasSky != null && Boolean.TRUE.equals(hasSky[0]));
+        Object[] wrongDimension = call(peripheral, "isDimension", "not-a-dimension");
+        check(
+            "environment sensor rejects a wrong dimension",
+            wrongDimension != null && Boolean.FALSE.equals(wrongDimension[0]));
+        Object[] dimensionByName = call(peripheral, "isDimension", (String) dimensionName[0]);
+        check(
+            "environment sensor matches its dimension by name",
+            dimensionByName != null && Boolean.TRUE.equals(dimensionByName[0]));
+        Object[] sleepPlayer = call(peripheral, "canSleepPlayer", "Nobody");
+        check(
+            "environment sensor rejects an absent sleeping player",
+            sleepPlayer != null && Boolean.FALSE.equals(sleepPlayer[0]));
+
         if (world.getTileEntity(x, BASE_Y, BASE_Z) instanceof TileEnvironmentSensor) {
             check("environment sensor has its tile entity", true);
+            TileEnvironmentSensor environment = (TileEnvironmentSensor) world.getTileEntity(x, BASE_Y, BASE_Z);
+            EnvironmentAdapter adapter = new EnvironmentAdapter();
+            check(
+                "environment adapter and tile agree on biome",
+                adapter.getBiome(environment)
+                    .equals(biome[0]));
+
+            boolean oldRaining = world.getWorldInfo()
+                .isRaining();
+            boolean oldThundering = world.getWorldInfo()
+                .isThundering();
+            float oldRainStrength = world.rainingStrength;
+            float oldThunderStrength = world.thunderingStrength;
+            float oldPrevRainStrength = world.prevRainingStrength;
+            float oldPrevThunderStrength = world.prevThunderingStrength;
+            long oldTime = world.getWorldTime();
+            int oldSkylight = world.skylightSubtracted;
+            try {
+                world.getWorldInfo()
+                    .setRaining(true);
+                world.getWorldInfo()
+                    .setThundering(false);
+                world.rainingStrength = 1.0F;
+                world.prevRainingStrength = 1.0F;
+                world.thunderingStrength = 0.0F;
+                world.prevThunderingStrength = 0.0F;
+                check("environment adapter reports rain", adapter.isRaining(environment));
+                check("environment adapter reports no thunder", !adapter.isThunder(environment));
+                check("environment adapter weather is rain", "rain".equals(adapter.getWeather(environment)));
+                check("environment adapter is not sunny in rain", !adapter.isSunny(environment));
+
+                world.getWorldInfo()
+                    .setThundering(true);
+                world.thunderingStrength = 1.0F;
+                world.prevThunderingStrength = 1.0F;
+                check("environment adapter reports thunder", adapter.isThunder(environment));
+                check("environment adapter weather is thunder", "thunder".equals(adapter.getWeather(environment)));
+                check("environment adapter is not sunny in thunder", !adapter.isSunny(environment));
+
+                world.getWorldInfo()
+                    .setRaining(false);
+                world.getWorldInfo()
+                    .setThundering(false);
+                world.rainingStrength = 0.0F;
+                world.prevRainingStrength = 0.0F;
+                world.thunderingStrength = 0.0F;
+                world.prevThunderingStrength = 0.0F;
+                check("environment adapter weather is clear", "clear".equals(adapter.getWeather(environment)));
+                check("environment adapter is sunny when clear", adapter.isSunny(environment));
+
+                world.setWorldTime(6000L);
+                world.skylightSubtracted = world.calculateSkylightSubtracted(1.0F);
+                check("environment adapter sees daytime", !adapter.canSleepHere(environment));
+                world.setWorldTime(18000L);
+                world.skylightSubtracted = world.calculateSkylightSubtracted(1.0F);
+                check("environment adapter sees night", adapter.canSleepHere(environment));
+                int moonId = adapter.getMoonId(environment);
+                check("environment adapter moon id is valid", moonId >= 0 && moonId <= 7);
+                check("environment adapter moon helper matches", adapter.isMoon(environment, moonId));
+                check(
+                    "environment adapter moon name is non-empty",
+                    !adapter.getMoonName(environment)
+                        .isEmpty());
+                check(
+                    "environment adapter matches its dimension name",
+                    adapter.isDimension(environment, adapter.getDimensionName(environment)));
+                check(
+                    "environment adapter rejects a wrong dimension",
+                    !adapter.isDimension(environment, "not-a-dimension"));
+                check(
+                    "environment adapter lists eight moon phases",
+                    adapter.getMoonPhases(environment)
+                        .size() == 8);
+            } finally {
+                world.getWorldInfo()
+                    .setRaining(oldRaining);
+                world.getWorldInfo()
+                    .setThundering(oldThundering);
+                world.rainingStrength = oldRainStrength;
+                world.prevRainingStrength = oldPrevRainStrength;
+                world.thunderingStrength = oldThunderStrength;
+                world.prevThunderingStrength = oldPrevThunderStrength;
+                world.setWorldTime(oldTime);
+                world.skylightSubtracted = oldSkylight;
+            }
         }
 
         ITurtleUpgrade upgrade = ComputerCraft.getTurtleUpgrade(410);
@@ -583,7 +909,17 @@ final class GameTestChecks {
                 Object[] turtleBiome = call(turtlePeripheral, "getBiome");
                 check(
                     "environment turtle reads a biome",
-                    biome != null && biome[0] instanceof String && !((String) biome[0]).isEmpty());
+                    turtleBiome != null && turtleBiome[0] instanceof String && !((String) turtleBiome[0]).isEmpty());
+                Object[] turtleWeather = call(turtlePeripheral, "getWeather");
+                check(
+                    "environment turtle reads weather",
+                    turtleWeather != null && ("clear".equals(turtleWeather[0]) || "rain".equals(turtleWeather[0])
+                        || "thunder".equals(turtleWeather[0])));
+                Object[] turtleDimension = call(turtlePeripheral, "getDimension");
+                check(
+                    "environment turtle reads its dimension",
+                    turtleDimension != null && Integer.valueOf(0)
+                        .equals(turtleDimension[0]));
             }
         }
     }
@@ -612,8 +948,9 @@ final class GameTestChecks {
             TileComputerBase computerTile = (TileComputerBase) tile;
             computerTile.setComputerID(12345);
             computerTile.setLabel("upgrade-marker");
-            computerTile.createServerComputer()
-                .turnOn();
+            ServerComputer oldServer = computerTile.createServerComputer();
+            oldServer.turnOn();
+            check("computer starts before upgrade", waitForComputerOn(oldServer, 2_000L));
             int oldId = computerTile.getComputer()
                 .getID();
             String oldLabel = computerTile.getComputer()
@@ -633,6 +970,8 @@ final class GameTestChecks {
                 oldLabel != null && oldLabel.equals(
                     computerTile.getComputer()
                         .getLabel()));
+            ServerComputer server = (ServerComputer) computerTile.getComputer();
+            check("computer upgrade leaves a running server computer on", waitForComputerOn(server, 2_000L));
             check(
                 "computer is refused twice",
                 !upgradeItem.onItemUseFirst(
@@ -646,6 +985,84 @@ final class GameTestChecks {
                     0.5F,
                     0.5F,
                     0.5F));
+
+            // A non-creative success consumes exactly one upgrade item.
+            int nx = BASE_X + 25;
+            world.setBlock(nx, BASE_Y, BASE_Z, ComputerCraft.Blocks.computer, 0, 3);
+            player.capabilities.isCreativeMode = false;
+            ItemStack consumed = new ItemStack(upgradeItem, 2);
+            boolean consumedOk = upgradeItem
+                .onItemUseFirst(consumed, player, world, nx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+            check("non-creative computer upgrade applies", consumedOk);
+            check("non-creative computer upgrade consumes one item", consumed.stackSize == 1);
+            player.capabilities.isCreativeMode = true;
+
+            // A creative success must not consume the held upgrade stack.
+            int kx = BASE_X + 27;
+            world.setBlock(kx, BASE_Y, BASE_Z, ComputerCraft.Blocks.computer, 0, 3);
+            ItemStack creativeStack = new ItemStack(upgradeItem, 1);
+            boolean creativeOk = upgradeItem
+                .onItemUseFirst(creativeStack, player, world, kx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+            check("creative computer upgrade applies", creativeOk);
+            check("creative computer upgrade does not consume the item", creativeStack.stackSize == 1);
+
+            // Config-disabled item must be a no-op.
+            int dx = BASE_X + 29;
+            world.setBlock(dx, BASE_Y, BASE_Z, ComputerCraft.Blocks.computer, 0, 3);
+            boolean oldConfig = Config.computerUpgradeEnabled;
+            try {
+                Config.computerUpgradeEnabled = false;
+                check(
+                    "disabled computer upgrade is refused",
+                    !upgradeItem.onItemUseFirst(
+                        new ItemStack(upgradeItem),
+                        player,
+                        world,
+                        dx,
+                        BASE_Y,
+                        BASE_Z,
+                        1,
+                        0.5F,
+                        0.5F,
+                        0.5F));
+                check(
+                    "disabled computer upgrade leaves the computer normal",
+                    ((TileComputerBase) world.getTileEntity(dx, BASE_Y, BASE_Z)).getFamily() == ComputerFamily.Normal);
+            } finally {
+                Config.computerUpgradeEnabled = oldConfig;
+            }
+
+            // A permission provider can veto the target before any state changes.
+            int px = BASE_X + 31;
+            world.setBlock(px, BASE_Y, BASE_Z, ComputerCraft.Blocks.computer, 0, 3);
+            ComputerCraft.registerPermissionProvider(new ITurtlePermissionProvider() {
+
+                @Override
+                public boolean isBlockEditable(World testWorld, int testX, int testY, int testZ) {
+                    return !(testX == px && testY == BASE_Y && testZ == BASE_Z);
+                }
+
+                @Override
+                public boolean isBlockEnterable(World testWorld, int testX, int testY, int testZ) {
+                    return true;
+                }
+            });
+            check(
+                "protected computer upgrade is refused",
+                !upgradeItem.onItemUseFirst(
+                    new ItemStack(upgradeItem),
+                    player,
+                    world,
+                    px,
+                    BASE_Y,
+                    BASE_Z,
+                    1,
+                    0.5F,
+                    0.5F,
+                    0.5F));
+            check(
+                "protected computer remains normal",
+                ((TileComputerBase) world.getTileEntity(px, BASE_Y, BASE_Z)).getFamily() == ComputerFamily.Normal);
         }
 
         // Turtle: creative upgrade; transfer fuel and an installed peripheral upgrade.
@@ -657,10 +1074,18 @@ final class GameTestChecks {
             TileTurtle turtle = (TileTurtle) turtleTile;
             turtle.createServerComputer();
             turtle.updateEntity();
+            turtle.setComputerID(23456);
+            turtle.setLabel("turtle-marker");
+            turtle.setInventorySlotContents(4, new ItemStack(Items.diamond, 3));
             turtle.getAccess()
                 .setFuelLevel(42);
             turtle.getAccess()
                 .setUpgrade(TurtleSide.Left, new TurtleUpgradeSensor());
+            turtle.getAccess()
+                .setDyeColour(Colour.Red.ordinal());
+            ((TurtleBrain) turtle.getAccess()).setOverlay(
+                new ResourceLocation("fuzziperipherals", "test_overlay"),
+                new ResourceLocation("fuzziperipherals", "test_hat"));
 
             boolean used = upgradeItem
                 .onItemUseFirst(new ItemStack(upgradeItem), player, world, tx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
@@ -681,6 +1106,36 @@ final class GameTestChecks {
                     "turtle keeps its peripheral upgrade",
                     upgraded.getAccess()
                         .getUpgrade(TurtleSide.Left) instanceof TurtleUpgradeSensor);
+                check(
+                    "turtle keeps its computer id",
+                    upgraded.getComputer()
+                        .getID() == 23456);
+                check(
+                    "turtle keeps its label",
+                    "turtle-marker".equals(
+                        upgraded.getComputer()
+                            .getLabel()));
+                check(
+                    "turtle keeps its inventory",
+                    upgraded.getStackInSlot(4) != null && upgraded.getStackInSlot(4)
+                        .getItem() == Items.diamond && upgraded.getStackInSlot(4).stackSize == 3);
+                check("turtle keeps its colour", upgraded.getColour() == Colour.Red);
+                check(
+                    "turtle keeps its overlay",
+                    new ResourceLocation("fuzziperipherals", "test_overlay").equals(upgraded.getOverlay()));
+                check(
+                    "advanced turtle is refused twice",
+                    !upgradeItem.onItemUseFirst(
+                        new ItemStack(upgradeItem),
+                        player,
+                        world,
+                        tx,
+                        BASE_Y,
+                        BASE_Z,
+                        1,
+                        0.5F,
+                        0.5F,
+                        0.5F));
             }
         }
 
@@ -724,6 +1179,24 @@ final class GameTestChecks {
         check("computer upgrade leaves the chest alone", world.getBlock(ux, BASE_Y, BASE_Z) == Blocks.chest);
     }
 
+    private static boolean waitForComputerOn(ServerComputer computer, long timeoutMillis) {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            if (computer.isOn()) {
+                return true;
+            }
+            computer.update();
+            try {
+                Thread.sleep(10L);
+            } catch (InterruptedException e) {
+                Thread.currentThread()
+                    .interrupt();
+                return false;
+            }
+        }
+        return computer.isOn();
+    }
+
     private static void clearInventory(FakePlayer player) {
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             player.inventory.setInventorySlotContents(i, null);
@@ -733,7 +1206,7 @@ final class GameTestChecks {
     /**
      * Inventory recipe forms for normal computer, turtle and pocket computer.
      */
-    private static void checkComputerUpgradeRecipes() {
+    private static void checkComputerUpgradeRecipes(World world) {
         CraftingComputerUpgrade recipe = new CraftingComputerUpgrade();
         ItemStack upgrade = new ItemStack(ContentRegistry.computerUpgrade);
 
@@ -802,6 +1275,10 @@ final class GameTestChecks {
         ItemStack pocket = PocketComputerItemFactory.create(77, "recipe-pocket", ComputerFamily.Normal, true);
         pocket.getTagCompound()
             .setInteger("upgrade", 2);
+        NBTTagCompound upgradeData = new NBTTagCompound();
+        upgradeData.setString("marker", "pocket-data");
+        pocket.getTagCompound()
+            .setTag("upgradeData", upgradeData);
         ItemStack craftedPocket = recipe.getCraftingResult(grid(pocket, upgrade));
         check(
             "pocket upgrade recipe creates an advanced pocket computer",
@@ -813,6 +1290,102 @@ final class GameTestChecks {
                 "pocket recipe keeps the upgrade id",
                 ((ItemPocketComputer) craftedPocket.getItem()).getUpgrade(craftedPocket) == 2);
             check("pocket recipe keeps the label", "recipe-pocket".equals(craftedPocket.getDisplayName()));
+            check(
+                "pocket recipe keeps upgradeData",
+                craftedPocket.getTagCompound()
+                    .getCompoundTag("upgradeData")
+                    .getString("marker")
+                    .equals("pocket-data"));
+        }
+
+        ItemStack pocketDirect = PocketComputerItemFactory.create(78, "direct-pocket", ComputerFamily.Normal, false);
+        ItemStack[] directPocketGrid = new ItemStack[8];
+        directPocketGrid[0] = pocketDirect;
+        for (int i = 1; i < 8; i++) {
+            directPocketGrid[i] = new ItemStack(Items.gold_ingot);
+        }
+        ItemStack craftedDirectPocket = recipe.getCraftingResult(grid(directPocketGrid));
+        check(
+            "direct pocket recipe creates an advanced pocket computer",
+            craftedDirectPocket != null
+                && ((dan200.computercraft.shared.computer.items.IComputerItem) craftedDirectPocket.getItem())
+                    .getFamily(craftedDirectPocket) == ComputerFamily.Advanced);
+
+        ItemStack[] missingGoldBlock = new ItemStack[8];
+        missingGoldBlock[0] = TurtleItemFactory
+            .create(57, "no-gold-block", null, ComputerFamily.Normal, null, null, 1, null, null);
+        for (int i = 1; i < 8; i++) {
+            missingGoldBlock[i] = new ItemStack(Items.gold_ingot);
+        }
+        check("direct turtle recipe requires a gold block", recipe.getCraftingResult(grid(missingGoldBlock)) == null);
+    }
+
+    /**
+     * The recipe must be present in the real CraftingManager, not only callable directly.
+     */
+    private static void checkComputerUpgradeRegisteredRecipes(World world) {
+        InventoryCrafting custom = grid(
+            ComputerItemFactory.create(321, "registered", ComputerFamily.Normal),
+            new ItemStack(ContentRegistry.computerUpgrade));
+        ItemStack customResult = CraftingManager.getInstance()
+            .findMatchingRecipe(custom, world);
+        check(
+            "computer upgrade recipe is registered",
+            customResult != null && ((dan200.computercraft.shared.computer.items.IComputerItem) customResult.getItem())
+                .getFamily(customResult) == ComputerFamily.Advanced);
+
+        InventoryCrafting itemRecipe = new InventoryCrafting(new Container() {
+
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int i = 0; i < 9; i++) {
+            itemRecipe.setInventorySlotContents(i, new ItemStack(Items.gold_ingot));
+        }
+        itemRecipe.setInventorySlotContents(4, new ItemStack(Blocks.stone));
+        itemRecipe.setInventorySlotContents(7, new ItemStack(Blocks.stone));
+        ItemStack itemResult = CraftingManager.getInstance()
+            .findMatchingRecipe(itemRecipe, world);
+        check(
+            "computer upgrade item recipe is registered",
+            itemResult != null && itemResult.getItem() == ContentRegistry.computerUpgrade);
+    }
+
+    private static void checkComputerUpgradeCraftingConsumption(World world) {
+        FakePlayer player = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
+        ContainerWorkbench workbench = new ContainerWorkbench(player.inventory, world, 0, 0, 0);
+        workbench.craftMatrix
+            .setInventorySlotContents(0, ComputerItemFactory.create(654, "crafted", ComputerFamily.Normal));
+        workbench.craftMatrix.setInventorySlotContents(1, new ItemStack(ContentRegistry.computerUpgrade));
+        ItemStack result = CraftingManager.getInstance()
+            .findMatchingRecipe(workbench.craftMatrix, world);
+        check("workbench finds the computer upgrade recipe", result != null);
+        if (result != null) {
+            SlotCrafting slot = (SlotCrafting) workbench.inventorySlots.get(0);
+            slot.onPickupFromSlot(player, result);
+            check("workbench consumes the computer input", workbench.craftMatrix.getStackInSlot(0) == null);
+            check("workbench consumes the upgrade input", workbench.craftMatrix.getStackInSlot(1) == null);
+        }
+
+        ContainerWorkbench itemWorkbench = new ContainerWorkbench(player.inventory, world, 0, 0, 0);
+        for (int i = 0; i < 9; i++) {
+            itemWorkbench.craftMatrix.setInventorySlotContents(i, new ItemStack(Items.gold_ingot));
+        }
+        itemWorkbench.craftMatrix.setInventorySlotContents(4, new ItemStack(Blocks.stone));
+        itemWorkbench.craftMatrix.setInventorySlotContents(7, new ItemStack(Blocks.stone));
+        ItemStack itemResult = CraftingManager.getInstance()
+            .findMatchingRecipe(itemWorkbench.craftMatrix, world);
+        check("workbench finds the upgrade item recipe", itemResult != null);
+        if (itemResult != null) {
+            SlotCrafting slot = (SlotCrafting) itemWorkbench.inventorySlots.get(0);
+            slot.onPickupFromSlot(player, itemResult);
+            for (int i = 0; i < 9; i++) {
+                check(
+                    "workbench consumes upgrade item ingredient " + i,
+                    itemWorkbench.craftMatrix.getStackInSlot(i) == null);
+            }
         }
     }
 
