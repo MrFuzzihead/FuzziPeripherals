@@ -128,7 +128,16 @@ Methods:
 ```
 getEntityIds(type)                  -> { id, ... }
 getEntityData(id, type)             -> table (metadata: name, health, position, equipment, ...)
+sense()                             -> { table, ... }   -- all living entities, nearest first
+getEntityByUUID(uuid)               -> table or nil
+getEntityByName(name)               -> table or nil
 getPlayers()                        -> { { name, uuid, distance, x, y, z }, ... }
+getPlayersInRange(range)            -> { player, ... }
+isPlayersInRange(range)             -> boolean
+isPlayerInRange(range, name)        -> boolean
+getPlayersInCubic(x, y, z)          -> { player, ... }
+isPlayersInCubic(x, y, z)           -> boolean
+getPlayerPos(name, decimals?)       -> { name, uuid, x, y, z, dimension }
 getPlayerByName(name)               -> table
 getPlayerByUUID(uuid)               -> table
 getNearbyPlayers(range?)            -> { { player, distance }, ... }   -- PPP alias

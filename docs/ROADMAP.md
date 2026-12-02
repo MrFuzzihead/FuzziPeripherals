@@ -83,7 +83,7 @@ Goal: the features that justify installing the mod.
 |---|---|---|---|
 | 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ❌ deferred (provider/decorator + wired modem cover the first release) |
 | 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid decorator path landed; energy pending; proxy deferred) |
-| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (core block/adapter landed; optional events/filters pending) |
+| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter plus sense, lookup and player region queries landed; events/filters pending) |
 | 2.4 | `sensor` turtle upgrade | M | ⏳ |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ⏳ |

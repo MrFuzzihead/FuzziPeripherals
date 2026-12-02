@@ -9,10 +9,14 @@ import java.util.UUID;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityItemFrame;
+import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.item.EntityPainting;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
@@ -87,6 +91,38 @@ public final class SensorAdapter implements IPeripheralAdapter {
     }
 
     @ScriptCallable(
+        name = "sense",
+        description = "Get every living entity within range, nearest first, with curated data.",
+        returnTypes = { ReturnType.TABLE })
+    public List<Map<Object, Object>> sense(ISensorEnvironment sensor) {
+        List<Map<Object, Object>> result = new ArrayList<>();
+        for (Entity entity : entities(sensor, EntityLiving.class, sensor.getSensorRange())) {
+            result.add(entityData(sensor, entity, SensorEntityType.MOB));
+        }
+        return result;
+    }
+
+    @ScriptCallable(
+        name = "getEntityByUUID",
+        description = "Find one living entity by UUID within range.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getEntityByUUID(ISensorEnvironment sensor,
+        @Arg(name = "uuid", description = "Entity UUID.") UUID uuid) {
+        Entity entity = findEntity(sensor, uuid, null, sensor.getSensorRange());
+        return entity == null ? null : entityData(sensor, entity, typeOf(entity));
+    }
+
+    @ScriptCallable(
+        name = "getEntityByName",
+        description = "Find one living entity by display name within range.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getEntityByName(ISensorEnvironment sensor,
+        @Arg(name = "name", description = "Entity name.") String name) {
+        Entity entity = findEntity(sensor, null, name, sensor.getSensorRange());
+        return entity == null ? null : entityData(sensor, entity, typeOf(entity));
+    }
+
+    @ScriptCallable(
         name = "getMobIds",
         description = "Deprecated alias for getEntityIds(\"mob\").",
         returnTypes = { ReturnType.TABLE })
@@ -143,6 +179,102 @@ public final class SensorAdapter implements IPeripheralAdapter {
             throw new LuaException("range must be positive");
         }
         return playerData(sensor, playerList(sensor, Math.min(effective, sensor.getSensorRange())));
+    }
+
+    @ScriptCallable(
+        name = "getPlayersInRange",
+        description = "Get players within a radius, clamped to the sensor range.",
+        returnTypes = { ReturnType.TABLE })
+    public List<Map<Object, Object>> getPlayersInRange(ISensorEnvironment sensor,
+        @Arg(name = "range", description = "Radius in blocks.") int range) throws LuaException {
+        if (range <= 0) {
+            throw new LuaException("range must be positive");
+        }
+        return playerData(sensor, playerList(sensor, Math.min(range, sensor.getSensorRange())));
+    }
+
+    @ScriptCallable(
+        name = "isPlayersInRange",
+        description = "Whether any player is within a radius.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isPlayersInRange(ISensorEnvironment sensor,
+        @Arg(name = "range", description = "Radius in blocks.") int range) throws LuaException {
+        if (range <= 0) {
+            throw new LuaException("range must be positive");
+        }
+        return !playerList(sensor, Math.min(range, sensor.getSensorRange())).isEmpty();
+    }
+
+    @ScriptCallable(
+        name = "isPlayerInRange",
+        description = "Whether a named player is within a radius.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isPlayerInRange(ISensorEnvironment sensor,
+        @Arg(name = "range", description = "Radius in blocks.") int range,
+        @Arg(name = "name", description = "Player username.") String name) throws LuaException {
+        if (range <= 0) {
+            throw new LuaException("range must be positive");
+        }
+        EntityPlayer player = sensor.getWorld()
+            .getPlayerEntityByName(name);
+        int effective = Math.min(range, sensor.getSensorRange());
+        return player != null && player.isEntityAlive() && distanceSq(sensor, player) <= effective * effective;
+    }
+
+    @ScriptCallable(
+        name = "getPlayersInCubic",
+        description = "Get players inside a box with the given half-extents around the sensor.",
+        returnTypes = { ReturnType.TABLE })
+    public List<Map<Object, Object>> getPlayersInCubic(ISensorEnvironment sensor,
+        @Arg(name = "x", description = "X half-extent in blocks.") int x,
+        @Arg(name = "y", description = "Y half-extent in blocks.") int y,
+        @Arg(name = "z", description = "Z half-extent in blocks.") int z) throws LuaException {
+        return playerData(sensor, playersInCubic(sensor, x, y, z));
+    }
+
+    @ScriptCallable(
+        name = "isPlayersInCubic",
+        description = "Whether any player is inside a box with the given half-extents.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isPlayersInCubic(ISensorEnvironment sensor,
+        @Arg(name = "x", description = "X half-extent in blocks.") int x,
+        @Arg(name = "y", description = "Y half-extent in blocks.") int y,
+        @Arg(name = "z", description = "Z half-extent in blocks.") int z) throws LuaException {
+        return !playersInCubic(sensor, x, y, z).isEmpty();
+    }
+
+    @ScriptCallable(
+        name = "getPlayerPos",
+        description = "Get a player's position by name, rounded to an optional number of decimals.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getPlayerPos(ISensorEnvironment sensor,
+        @Arg(name = "name", description = "Player username.") String name,
+        @Optionals @Arg(
+            name = "decimals",
+            description = "Decimal places, 0-4; defaults to 0.",
+            isNullable = true) Integer decimals)
+        throws LuaException {
+        EntityPlayer player = sensor.getWorld()
+            .getPlayerEntityByName(name);
+        if (player == null || !player.isEntityAlive()) {
+            throw new LuaException("Player not found");
+        }
+        if (distanceSq(sensor, player) > sensor.getSensorRange() * sensor.getSensorRange()) {
+            throw new LuaException("Player is outside the sensor range");
+        }
+        int places = decimals == null ? 0 : Math.max(0, Math.min(4, decimals));
+        double unit = Math.pow(10, places);
+        Map<Object, Object> data = new LinkedHashMap<>();
+        data.put("name", player.getCommandSenderName());
+        data.put(
+            "uuid",
+            player.getUniqueID()
+                .toString());
+        data.put("x", Math.floor(player.posX * unit) / unit);
+        data.put("y", Math.floor(player.posY * unit) / unit);
+        data.put("z", Math.floor(player.posZ * unit) / unit);
+        data.put("dimension", player.dimension);
+        return data;
     }
 
     @ScriptCallable(
@@ -249,6 +381,9 @@ public final class SensorAdapter implements IPeripheralAdapter {
         List<T> result = new ArrayList<>();
         double rangeSq = range * range;
         for (T entity : found) {
+            if (!entity.isEntityAlive()) {
+                continue;
+            }
             if (distanceSq(sensor, entity) <= rangeSq) {
                 result.add(entity);
             }
@@ -261,6 +396,32 @@ public final class SensorAdapter implements IPeripheralAdapter {
         return entities(sensor, EntityPlayer.class, range);
     }
 
+    private static List<EntityPlayer> playersInCubic(ISensorEnvironment sensor, int x, int y, int z)
+        throws LuaException {
+        if (x <= 0 || y <= 0 || z <= 0) {
+            throw new LuaException("half-extents must be positive");
+        }
+        int max = sensor.getSensorRange();
+        int dx = Math.min(x, max);
+        int dy = Math.min(y, max);
+        int dz = Math.min(z, max);
+        Vec3 location = sensor.getLocation();
+        double cx = location.xCoord + 0.5;
+        double cy = location.yCoord + 0.5;
+        double cz = location.zCoord + 0.5;
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(cx - dx, cy - dy, cz - dz, cx + dx, cy + dy, cz + dz);
+        List<EntityPlayer> found = sensor.getWorld()
+            .getEntitiesWithinAABB(EntityPlayer.class, box);
+        List<EntityPlayer> result = new ArrayList<>();
+        for (EntityPlayer player : found) {
+            if (player.isEntityAlive()) {
+                result.add(player);
+            }
+        }
+        result.sort(Comparator.comparingDouble(player -> distanceSq(sensor, player)));
+        return result;
+    }
+
     private static List<Map<Object, Object>> playerData(ISensorEnvironment sensor, List<EntityPlayer> players)
         throws LuaException {
         List<Map<Object, Object>> result = new ArrayList<>(players.size());
@@ -271,7 +432,7 @@ public final class SensorAdapter implements IPeripheralAdapter {
     }
 
     private static Map<Object, Object> playerData(ISensorEnvironment sensor, EntityPlayer player) throws LuaException {
-        if (player == null) {
+        if (player == null || !player.isEntityAlive()) {
             throw new LuaException("Player not found");
         }
         if (distanceSq(sensor, player) > sensor.getSensorRange() * sensor.getSensorRange()) {
@@ -310,6 +471,7 @@ public final class SensorAdapter implements IPeripheralAdapter {
         data.put("y", entity.posY);
         data.put("z", entity.posZ);
         data.put("distance", Math.sqrt(distanceSq(sensor, entity)));
+        data.put("player", entity instanceof EntityPlayer);
         if (entity instanceof EntityLivingBase) {
             EntityLivingBase living = (EntityLivingBase) entity;
             data.put("health", living.getHealth());
@@ -323,6 +485,35 @@ public final class SensorAdapter implements IPeripheralAdapter {
             data.put("item", ((EntityItemFrame) entity).getDisplayedItem());
         }
         return data;
+    }
+
+    private static Entity findEntity(ISensorEnvironment sensor, UUID uuid, String name, double range) {
+        for (Entity entity : entities(sensor, Entity.class, range)) {
+            if (uuid != null && !uuid.equals(entity.getUniqueID())) {
+                continue;
+            }
+            if (name != null && !name.equalsIgnoreCase(entity.getCommandSenderName())) {
+                continue;
+            }
+            return entity;
+        }
+        return null;
+    }
+
+    private static SensorEntityType typeOf(Entity entity) {
+        if (entity instanceof EntityMinecart) {
+            return SensorEntityType.MINECART;
+        }
+        if (entity instanceof EntityItem) {
+            return SensorEntityType.ITEM;
+        }
+        if (entity instanceof EntityItemFrame) {
+            return SensorEntityType.ITEM_FRAME;
+        }
+        if (entity instanceof EntityPainting) {
+            return SensorEntityType.PAINTING;
+        }
+        return SensorEntityType.MOB;
     }
 
     private static Map<Object, Object> describeBlock(World world, int sx, int sy, int sz, int dx, int dy, int dz) {
@@ -342,6 +533,12 @@ public final class SensorAdapter implements IPeripheralAdapter {
         String name = Block.blockRegistry.getNameForObject(block);
         data.put("name", name == null ? "" : name);
         data.put("meta", world.getBlockMetadata(x, y, z));
+        TileEntity tile = world.getTileEntity(x, y, z);
+        data.put(
+            "tile",
+            tile == null ? null
+                : tile.getClass()
+                    .getName());
         return data;
     }
 

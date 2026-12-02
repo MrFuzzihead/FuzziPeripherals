@@ -16,7 +16,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 | Multi-type merge workaround | `AdapterRegistry` adds method-less modules for extra adapter types, because CC's `GenericCombinedPeripheral` only reports each module's primary type (CC-UPSTREAM §11.1). |
 | Resolution order | Adapter lookup now collects the exact class, the superclass chain and interfaces, de-duplicated by source id. A furnace gets the machine adapter first and the generic inventory adapter second. |
 | Config | `generic.enabled`, `generic.inventory`, `generic.fluid`, `generic.machine`. |
-| Tests | Unit tests for inventory/fluid/furnace adapters and exact+interface resolution; game tests for a decorated chest, a furnace with generic inventory/machine methods, and the sensor. A real Lua startup script calls `peripheral.wrap`, furnace async methods and sensor scans through Cobalt. |
+| Tests | Unit tests for inventory/fluid/furnace adapters and exact+interface resolution; game tests for a decorated chest, a furnace with generic inventory/machine methods, and the sensor. A real Lua startup script calls `peripheral.wrap`, furnace async methods and sensor scans through Cobalt. The sensor now also has all-entity `sense()`, entity lookup by name/UUID, player range/cubic queries and position lookup. |
 | Reference docs | `docs/reference/` is generated from `@ScriptCallable`/`@Arg` metadata. `./gradlew verifyDocs` is part of `check`; native ComputerCraft surfaces live in `NativeSurfaces`. |
 
 ## What the game test now covers
@@ -31,7 +31,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 |---|---|
 | `./gradlew test` | 45 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **85/85 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **91/91 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice

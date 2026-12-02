@@ -4,11 +4,31 @@
 
 A block or turtle sensor for entities, players and surrounding blocks.
 
-**Methods:** 15
+**Methods:** 24
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_sensor` · feature group `fuzziperipherals-sensor`
+
+### `getEntityByName(name)`
+
+Find one living entity by display name within range.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | no | Entity name. |
+
+Returns: `table`
+
+### `getEntityByUUID(uuid)`
+
+Find one living entity by UUID within range.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `uuid` | `string` | no | Entity UUID. |
+
+Returns: `table`
 
 ### `getEntityData(id, type)`
 
@@ -99,9 +119,42 @@ Get one player's data by UUID if they are in range.
 
 Returns: `table`
 
+### `getPlayerPos(name, decimals?)`
+
+Get a player's position by name, rounded to an optional number of decimals.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | no | Player username. |
+| `decimals` | `number` | yes | Decimal places, 0-4; defaults to 0. |
+
+Returns: `table`
+
 ### `getPlayers()`
 
 Get players within range, nearest first.
+
+Returns: `table`
+
+### `getPlayersInCubic(x, y, z)`
+
+Get players inside a box with the given half-extents around the sensor.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | X half-extent in blocks. |
+| `y` | `number` | no | Y half-extent in blocks. |
+| `z` | `number` | no | Z half-extent in blocks. |
+
+Returns: `table`
+
+### `getPlayersInRange(range)`
+
+Get players within a radius, clamped to the sensor range.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `range` | `number` | no | Radius in blocks. |
 
 Returns: `table`
 
@@ -110,6 +163,45 @@ Returns: `table`
 Get the sensor's effective range in blocks.
 
 Returns: `number`
+
+### `isPlayerInRange(range, name)`
+
+Whether a named player is within a radius.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `range` | `number` | no | Radius in blocks. |
+| `name` | `string` | no | Player username. |
+
+Returns: `boolean`
+
+### `isPlayersInCubic(x, y, z)`
+
+Whether any player is inside a box with the given half-extents.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | X half-extent in blocks. |
+| `y` | `number` | no | Y half-extent in blocks. |
+| `z` | `number` | no | Z half-extent in blocks. |
+
+Returns: `boolean`
+
+### `isPlayersInRange(range)`
+
+Whether any player is within a radius.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `range` | `number` | no | Radius in blocks. |
+
+Returns: `boolean`
+
+### `sense()`
+
+Get every living entity within range, nearest first, with curated data.
+
+Returns: `table`
 
 ### `setRange(range)`
 

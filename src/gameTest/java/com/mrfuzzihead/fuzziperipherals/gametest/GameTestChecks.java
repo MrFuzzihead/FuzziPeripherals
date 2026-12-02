@@ -300,6 +300,45 @@ final class GameTestChecks {
             "sensor finds the spawned mob",
             ids != null && ids[0] instanceof Map && ((Map<?, ?>) ids[0]).containsValue(pigId));
 
+        Object[] sense = call(peripheral, "sense");
+        boolean senseFound = false;
+        if (sense != null && sense[0] instanceof Map) {
+            for (Object value : ((Map<?, ?>) sense[0]).values()) {
+                if (value instanceof Map && Integer.valueOf(pigId)
+                    .equals(((Map<?, ?>) value).get("id"))) {
+                    senseFound = true;
+                }
+            }
+        }
+        check("sensor sense includes the spawned mob", senseFound);
+
+        Object[] byName = call(peripheral, "getEntityByName", pig.getCommandSenderName());
+        check(
+            "sensor finds an entity by name",
+            byName != null && byName[0] instanceof Map
+                && Integer.valueOf(pigId)
+                    .equals(((Map<?, ?>) byName[0]).get("id")));
+
+        Object[] byUuid = call(
+            peripheral,
+            "getEntityByUUID",
+            pig.getUniqueID()
+                .toString());
+        check(
+            "sensor finds an entity by UUID",
+            byUuid != null && byUuid[0] instanceof Map
+                && Integer.valueOf(pigId)
+                    .equals(((Map<?, ?>) byUuid[0]).get("id")));
+
+        Object[] players = call(peripheral, "getPlayersInRange", 5);
+        check("sensor getPlayersInRange returns a table", players != null && players[0] instanceof Map);
+        Object[] anyPlayer = call(peripheral, "isPlayersInRange", 5);
+        check(
+            "sensor isPlayersInRange is false with no players",
+            anyPlayer != null && Boolean.FALSE.equals(anyPlayer[0]));
+        Object[] cubic = call(peripheral, "getPlayersInCubic", 2, 2, 2);
+        check("sensor getPlayersInCubic returns a table", cubic != null && cubic[0] instanceof Map);
+
         Object[] data = call(peripheral, "getEntityData", pigId, "mob");
         check(
             "sensor returns entity data",
