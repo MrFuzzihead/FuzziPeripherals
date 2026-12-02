@@ -9,6 +9,10 @@ This is the evidence base for [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
 
 Paths are relative to the workspace root (`../CCTweaks-Legacy`, etc.).
 
+> **Additional modern references:** [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) records Plethora (MIT) and
+> AdvancedPeripherals (Apache-2.0) as behavioural references for sensor, player/environment and peripheral-owner
+> mechanics. They are not dependencies and no code is copied by default.
+
 ---
 
 ## 1. CCTweaks-Legacy

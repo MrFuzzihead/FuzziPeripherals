@@ -39,6 +39,7 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Mod integration matrix |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phased milestones and acceptance criteria |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, game, smoke and in-world test strategy |
+| [docs/EXTERNAL-REFERENCES.md](docs/EXTERNAL-REFERENCES.md) | Plethora and AdvancedPeripherals as behavioural references |
 | [docs/PHASE-1-STATUS.md](docs/PHASE-1-STATUS.md) | What Phase 1 landed, what the game test covers, CC gaps |
 | [docs/PHASE-2-STATUS.md](docs/PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
 | [docs/reference/index.md](docs/reference/index.md) | Generated Lua reference: native and FuzziPeripherals methods |

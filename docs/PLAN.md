@@ -29,7 +29,7 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 | # | Goal |
 |---|---|
 | G1 | One jar, one config, one creative tab, one docs system — not four overlapping mods. |
-| G2 | Generic adapters for vanilla and modded blocks, plus a proxy block that solves ComputerCraft's provider-shadowing problem. |
+| G2 | Generic adapters for vanilla and modded blocks, merged through ComputerCraft's provider/decorator. The proxy block is deferred; a wired modem handles remote access. |
 | G3 | Reimplement the genuinely unique content: CCTweaks Tool Host/Manipulator, OpenPeripheral sensor/metadata/selector/proxy, Peripherals++ automation and turtle upgrades. |
 | G4 | Keep the public surface small and stable: a documented adapter API, turtle/pocket upgrade registry, and a separate API package. |
 | G5 | Work on a dedicated server with no client-only classes loaded; all rendering stays behind `@SideOnly(Side.CLIENT)`. |
@@ -43,7 +43,7 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 |---|---|---|
 | N1 | Reimplement ComputerCraft's wired network, modems, cables, monitors, printers or disk drives. | CC 3.x already provides them better than the old CCTweaks network graph. |
 | N2 | OpenComputers support. | Out of scope; a pack that needs OC can keep OpenPeripheral. |
-| N3 | Replace ComputerCraft's `inventory`, `fluid_storage` or `energy_storage` types. | They are native and other mods rely on them. Extend through a proxy instead. |
+| N3 | Replace ComputerCraft's `inventory`, `fluid_storage` or `energy_storage` types. | They are native and other mods rely on them. Extend through the decorator instead. |
 | N4 | Copy Peripherals++ source or textures. | GPLv2 license incompatibility; see §9. |
 | N5 | AI chat in the first release. | External service, dead/unreliable API, privacy and rate-limit problems; deferred. |
 | N6 | TTS in the first release. | Deferred; when it returns it will be offline synthesis and disabled by default. |
@@ -475,6 +475,8 @@ assert that only the documented deferred features are absent.
 | OpenPeripheral-Integration | MIT | Yes, with copyright notice | Yes, with notice |
 | Peripherals++ | **GPLv2** | **No**, not into an MIT project | **No** |
 | ComputerCraft-Legacy | CC Public License | Only within its terms; use the API | No |
+| Plethora | MIT | Reference only by policy; a verbatim utility needs its header and NOTICE | No |
+| AdvancedPeripherals | Apache-2.0 | Reference only by policy; a verbatim utility needs its header and NOTICE | No |
 
 **Policy:** keep FuzziPeripherals MIT and treat **every** source mod as a **specification**.
 Reimplement the behaviour from the documented method lists in
@@ -552,5 +554,6 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-11-28 | Build the add-on on CC's `IPeripheralDecorator` + `GenericCombinedPeripheral` instead of a bespoke `CompositePeripheral` | Both landed in CC (`feature/addon-peripheral-api`): the decorator reaches peripherals no provider can, and the merge primitive already forwards `getTarget()`, reports every type and has the `equals` semantics `Computer.setPeripheral` needs. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) | Accepted |
 | 2026-12-01 | Raise the declared minimum to ComputerCraft-Legacy 3.4.0 and use `required-after:ComputerCraft@[3.4.0,)` | Phase 1 uses the decorator on the normal resolution path; a hard version bound makes an old install fail loudly rather than degrade silently. | Accepted |
 | 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
+| 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
 
 Update this table whenever a decision is made or reversed.
