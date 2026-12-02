@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
@@ -127,6 +128,18 @@ public final class DocGenerator {
                         + "for _, block in ipairs(sensor.sonicScan()) do\n"
                         + "  print(block.x, block.y, block.z, block.type, block.color)\n"
                         + "end")));
+
+        pages.put(
+            "environment_sensor.md",
+            renderPage(
+                "environment_sensor",
+                "Biome, weather, light, dimension, moon and sleep information. The same adapter backs turtle upgrade 410.",
+                null,
+                Collections.singletonList(compose(new EnvironmentAdapter())),
+                Arrays.asList(
+                    "local env = peripheral.wrap(\"right\")\n"
+                        + "print(env.getBiome(), env.getTemp(), env.getWeather())\n"
+                        + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
         pages.put("index.md", renderIndex(pages));
         return pages;
@@ -287,6 +300,8 @@ public final class DocGenerator {
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(
             "| `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |\n");
+        out.append(
+            "| `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

@@ -81,6 +81,12 @@ final class LuaGameChecks {
         GameTestChecks.check("Lua sensor getEntityIds returns a table", result.contains("sensorMobIds="));
         GameTestChecks.check("Lua sensor sonicScan returns blocks", !result.contains("sensorScan=0"));
         GameTestChecks.check("Lua sensor entity types start with mob", result.contains("sensorHasMob=mob"));
+        GameTestChecks.check(
+            "Lua environment sensor type is environment_sensor",
+            result.contains("environmentType=environment_sensor"));
+        GameTestChecks.check("Lua environment sensor has a biome", result.contains("environmentBiome="));
+        GameTestChecks.check("Lua environment sensor has weather", result.contains("environmentWeather="));
+        GameTestChecks.check("Lua environment sensor has a dimension", result.contains("environmentDimension=0"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -119,7 +125,14 @@ final class LuaGameChecks {
             "  local ids = s.getEntityIds(\"mob\")", "  out.write(\"sensorMobIds=\" .. tostring(#ids) .. \"\\n\")",
             "  local scan = s.sonicScan()", "  out.write(\"sensorScan=\" .. tostring(#scan) .. \"\\n\")",
             "  local types = s.getEntityTypes()", "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")",
-            "end", "out.write(\"done=1\\n\")", "out.close()" };
+            "end", "local environmentName", "for _, n in ipairs(peripheral.getNames()) do",
+            "  if peripheral.hasType(n, \"environment_sensor\") then environmentName = n end", "end",
+            "if environmentName then", "  local e = peripheral.wrap(environmentName)",
+            "  out.write(\"environmentType=\" .. tostring(peripheral.getType(e)) .. \"\\n\")",
+            "  out.write(\"environmentBiome=\" .. tostring(e.getBiome()) .. \"\\n\")",
+            "  out.write(\"environmentWeather=\" .. tostring(e.getWeather()) .. \"\\n\")",
+            "  out.write(\"environmentDimension=\" .. tostring(e.getDimension()) .. \"\\n\")", "end",
+            "out.write(\"done=1\\n\")", "out.close()" };
         String script = String.join("\n", lines);
 
         IMountedFileNormal file = fileSystem.openForWrite(STARTUP_FILE, false);

@@ -268,22 +268,31 @@ Event: `timer` with `timerId`.
 | Property | Value |
 |---|---|
 | Block | `environment_sensor` |
-| Type | `environment_sensor` (alias of `sensor` where practical) |
+| Type | `environment_sensor` (legacy alias `environmentScanner`) |
 | Priority | P1 |
 | Depends | none |
-| Turtle | yes |
+| Turtle | yes (id 410) |
 
 Methods:
 
 ```
-isRaining() / isThundering()
-getBiome()                  -> { name, id, temperature, rainfall }
-getTemperature() / getTemp()
-getRainfall()
-isSnow()
-getLight()                  -> { block, sky, sun }
-getDimension()              -> id/name
+getBiome()                  -> string
+getBiomeId()                -> number
+getTemp() / getTemperature()-> COLD, MEDIUM or WARM
+isSnow()                    -> boolean
+isRaining() / isThunder() / isSunny() / getWeather()
+hasSky()                    -> boolean
+getSkyLight() / getSkyLightLevel()
+getBlockLight() / getBlockLightLevel()
+getDayLightLevel()          -> number
+getDimension() / getDimensionName() / isDimension(nameOrId)
+getMoonId() / getMoonName() / isMoon(id) / getMoonPhases()
+isSlimeChunk()              -> boolean
+canSleepHere() / canSleepPlayer(name)
 ```
+
+World time and calendar methods are deliberately omitted: ComputerCraft's `os.time`, `os.day`,
+`os.date` and `os.epoch` already provide them. Entity scanning belongs to `sensor`.
 
 ### 2.7 Item Selector
 

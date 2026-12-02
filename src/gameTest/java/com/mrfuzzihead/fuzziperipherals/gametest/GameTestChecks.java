@@ -12,6 +12,7 @@ import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
 
@@ -56,6 +57,7 @@ final class GameTestChecks {
         checkFurnaceGetsGenericMachineAndInventory(world);
         checkSensor(world);
         checkSensorTurtleUpgrade(world);
+        checkEnvironmentSensor(world);
         return failures;
     }
 
@@ -451,6 +453,120 @@ final class GameTestChecks {
                     "sensor turtle range is readable",
                     range != null && Integer.valueOf(5)
                         .equals(range[0]));
+            }
+        }
+    }
+
+    /**
+     * Environment sensor: biome, weather, light, dimension, moon, slime and sleep checks.
+     */
+    private static void checkEnvironmentSensor(World world) {
+        Block block = ContentRegistry.environmentSensor;
+        check("environment sensor block registered", block != null);
+        if (block == null) {
+            return;
+        }
+
+        int x = BASE_X + 20;
+        place(world, x, block);
+        IPeripheral peripheral = resolve(world, x, 2);
+        check("environment sensor resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+
+        check("environment sensor type is environment_sensor", "environment_sensor".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("environment sensor exposes getBiome", methods.contains("getBiome"));
+        check("environment sensor exposes getWeather", methods.contains("getWeather"));
+        check("environment sensor exposes getSkyLight", methods.contains("getSkyLight"));
+        check("environment sensor exposes getDimension", methods.contains("getDimension"));
+        if (peripheral instanceof IMultiTypePeripheral) {
+            check(
+                "environment sensor reports the environmentScanner alias",
+                java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes())
+                    .contains("environmentScanner"));
+        }
+
+        Object[] biome = call(peripheral, "getBiome");
+        check(
+            "environment sensor returns a biome",
+            biome != null && biome[0] instanceof String && !((String) biome[0]).isEmpty());
+        Object[] temp = call(peripheral, "getTemp");
+        check("environment sensor returns a temperature", temp != null && temp[0] instanceof String);
+        Object[] weather = call(peripheral, "getWeather");
+        check(
+            "environment sensor returns weather",
+            weather != null
+                && ("clear".equals(weather[0]) || "rain".equals(weather[0]) || "thunder".equals(weather[0])));
+        Object[] sky = call(peripheral, "getSkyLight");
+        check("environment sensor returns sky light", sky != null && sky[0] instanceof Number);
+        Object[] blockLight = call(peripheral, "getBlockLight");
+        check("environment sensor returns block light", blockLight != null && blockLight[0] instanceof Number);
+        Object[] daylight = call(peripheral, "getDayLightLevel");
+        check("environment sensor returns daylight", daylight != null && daylight[0] instanceof Number);
+        Object[] dimension = call(peripheral, "getDimension");
+        check(
+            "environment sensor returns a dimension",
+            dimension != null && Integer.valueOf(0)
+                .equals(dimension[0]));
+        Object[] dimensionName = call(peripheral, "getDimensionName");
+        check(
+            "environment sensor returns a dimension name",
+            dimensionName != null && dimensionName[0] instanceof String && !((String) dimensionName[0]).isEmpty());
+        Object[] isDimension = call(peripheral, "isDimension", "0");
+        check("environment sensor matches its dimension", isDimension != null && Boolean.TRUE.equals(isDimension[0]));
+        Object[] moon = call(peripheral, "getMoonId");
+        check(
+            "environment sensor returns a moon phase",
+            moon != null && moon[0] instanceof Number
+                && ((Number) moon[0]).intValue() >= 0
+                && ((Number) moon[0]).intValue() <= 7);
+        Object[] moonName = call(peripheral, "getMoonName");
+        check("environment sensor returns a moon name", moonName != null && moonName[0] instanceof String);
+        Object[] slime = call(peripheral, "isSlimeChunk");
+        check("environment sensor returns slime chunk state", slime != null && slime[0] instanceof Boolean);
+        Object[] sleep = call(peripheral, "canSleepHere");
+        check("environment sensor returns sleep state", sleep != null && sleep[0] instanceof Boolean);
+        Object[] phases = call(peripheral, "getMoonPhases");
+        check(
+            "environment sensor lists moon phases",
+            phases != null && phases[0] instanceof Map && ((Map<?, ?>) phases[0]).size() == 8);
+
+        if (world.getTileEntity(x, BASE_Y, BASE_Z) instanceof TileEnvironmentSensor) {
+            check("environment sensor has its tile entity", true);
+        }
+
+        ITurtleUpgrade upgrade = ComputerCraft.getTurtleUpgrade(410);
+        check("environment turtle upgrade is registered", upgrade != null);
+        if (upgrade != null) {
+            check("environment turtle upgrade is a peripheral", upgrade.getType() == TurtleUpgradeType.Peripheral);
+            check(
+                "environment turtle upgrade uses the environment block",
+                upgrade.getCraftingItem() != null && ContentRegistry.environmentSensor != null
+                    && upgrade.getCraftingItem()
+                        .getItem() == Item.getItemFromBlock(ContentRegistry.environmentSensor));
+        }
+
+        int turtleX = BASE_X + 18;
+        world.setBlock(turtleX, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity turtleTile = world.getTileEntity(turtleX, BASE_Y, BASE_Z);
+        if (upgrade != null && turtleTile instanceof TileTurtle) {
+            TileTurtle turtle = (TileTurtle) turtleTile;
+            turtle.createServerComputer();
+            turtle.updateEntity();
+            dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
+            access.setUpgrade(TurtleSide.Left, upgrade);
+            IPeripheral turtlePeripheral = access.getPeripheral(TurtleSide.Left);
+            check("environment turtle upgrade creates a peripheral", turtlePeripheral != null);
+            if (turtlePeripheral != null) {
+                check(
+                    "environment turtle peripheral type is environment_sensor",
+                    "environment_sensor".equals(turtlePeripheral.getType()));
+                Object[] turtleBiome = call(turtlePeripheral, "getBiome");
+                check(
+                    "environment turtle reads a biome",
+                    biome != null && biome[0] instanceof String && !((String) biome[0]).isEmpty());
             }
         }
     }

@@ -79,9 +79,9 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
 | Iron Note Block | PPP | Port | `note_block` | P1 | `playNote`, `playSound`; no vanilla noteblock needed. |
 | Note Block turtle | PPP | Port | `note_block` (turtle) | P2 | — |
-| Time Sensor | PPP | Port | `time_sensor` | P1 | `getDate`, `getTime`, `startTimer`, `stopTimer`. |
-| Environment Scanner | PPP | Merge into `sensor` | `sensor` / `environment_sensor` | P1 | Keep a small `environment_sensor` alias for old programs. |
-| Environment turtle | PPP | Port | `environment_sensor` (turtle) | P2 | — |
+| Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
+| Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
+| Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
 | Item Selector | OpenPeripheral-Addons | Port | `item_selector` | P1 | 9 slots, GUI, click events. |
 | Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
@@ -121,7 +121,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
 | Ore Dictionary | PPP | Port | `ore_dictionary` | P1 | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch`. |
 | Shears | PPP | Port | tool | P2 | Tool-type upgrade. |
-| Environment Scanner | PPP | Port | `environment_sensor` | P2 | — |
+| Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
 | Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |

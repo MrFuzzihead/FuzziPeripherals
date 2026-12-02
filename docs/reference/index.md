@@ -10,6 +10,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
+| `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
 ## Wrapping and discovery

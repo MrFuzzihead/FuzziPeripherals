@@ -127,7 +127,8 @@ would pull a foreign architecture into a 1.7.10 add-on.
 - Alive filtering is in place. Spectator filtering is not applicable to 1.7.10 (spectator mode arrived later).
 - The sensor turtle upgrade now reuses the adapter through `ISensorEnvironment` and is tested on a real `TileTurtle`.
 - Events, redstone, legacy aliases and closest/line-of-sight helpers are now implemented.
-- Remaining sensor work: environment/time sensors and player-position privacy policy.
+- Environment sensor implemented with the AdvancedPeripherals/Plethora environment ideas; time methods were omitted because base CC already provides `os.time`/`os.day`/`os.date`/`os.epoch`.
+- Remaining sensor work: player-position privacy policy and any optional event/filter polish.
 - Environment/time methods belong in the separate environment/time sensors.
 - This file should be consulted when designing new peripherals, modules or mechanics; update it when a new reference
   project is added.

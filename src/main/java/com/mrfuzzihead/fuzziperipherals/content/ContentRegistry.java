@@ -8,6 +8,8 @@ import net.minecraft.item.Item;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 
@@ -20,11 +22,23 @@ public final class ContentRegistry {
 
     public static final String DEBUG_PERIPHERAL_NAME = "debug_peripheral";
     public static final String SENSOR_NAME = "sensor";
+    public static final String ENVIRONMENT_SENSOR_NAME = "environment_sensor";
 
     public static Block debugPeripheral;
     public static Block sensor;
+    public static Block environmentSensor;
 
     private ContentRegistry() {}
+
+    public static void registerEnvironmentSensor() {
+        if (environmentSensor != null) {
+            return;
+        }
+        environmentSensor = new BlockEnvironmentSensor();
+        GameRegistry.registerBlock(environmentSensor, ENVIRONMENT_SENSOR_NAME);
+        GameRegistry
+            .registerTileEntity(TileEnvironmentSensor.class, FuzziPeripherals.MODID + ":" + ENVIRONMENT_SENSOR_NAME);
+    }
 
     public static void registerSensor() {
         if (sensor != null) {

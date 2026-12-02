@@ -89,6 +89,10 @@ which CC version.
 ## 4. Sensor
 
 ```ini
+[environment_sensor]
+    # Enable the environment_sensor block and turtle upgrade
+    enabled = true
+
 [sensor]
     # Enable the sensor block and peripheral
     enabled = true

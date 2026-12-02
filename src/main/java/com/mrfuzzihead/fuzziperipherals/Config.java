@@ -12,6 +12,7 @@ public final class Config {
     public static final String CATEGORY_CORE = "core";
     public static final String CATEGORY_GENERIC = "generic";
     public static final String CATEGORY_SENSOR = "sensor";
+    public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
@@ -31,6 +32,8 @@ public final class Config {
     public static boolean sensorEntityEvents = false;
     public static boolean sensorPlayerEvents = false;
     public static boolean sensorRedstone = false;
+
+    public static boolean environmentSensorEnabled = true;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -114,6 +117,12 @@ public final class Config {
             CATEGORY_SENSOR,
             sensorRedstone,
             "Emit a weak redstone signal while a living entity is in range.");
+
+        environmentSensorEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_ENVIRONMENT,
+            environmentSensorEnabled,
+            "Enable the environment_sensor block and turtle upgrade.");
 
         debugEnabled = config.getBoolean(
             "enabled",

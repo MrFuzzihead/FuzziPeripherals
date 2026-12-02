@@ -115,8 +115,8 @@ upgraded in place. The proxy is not part of the slice; the decorator handles the
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 3.1 | Enhanced `chat_box` + events + rate limit | M | ⏳ |
-| 3.2 | `time_sensor` | S | ⏳ |
-| 3.3 | `environment_sensor` (+ turtle) | S | ⏳ |
+| 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
+| 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | `note_block` (+ turtle) | S | ⏳ |
 | 3.5 | `item_selector` + GUI + click events | M | ⏳ |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
