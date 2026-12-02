@@ -5,15 +5,24 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
+import com.mrfuzzihead.fuzziperipherals.content.upgrade.CraftingComputerUpgrade;
 import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
 
 import dan200.computercraft.ComputerCraft;
@@ -23,7 +32,13 @@ import dan200.computercraft.api.peripheral.IPeripheralTargeted;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.api.turtle.TurtleUpgradeType;
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.computer.core.ComputerFamily;
+import dan200.computercraft.shared.computer.items.ComputerItemFactory;
+import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
+import dan200.computercraft.shared.pocket.items.PocketComputerItemFactory;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
+import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
 
 /**
  * Server-thread assertions for the three Phase 1 resolution paths.
@@ -58,6 +73,8 @@ final class GameTestChecks {
         checkSensor(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
+        checkComputerUpgrade(world);
+        checkComputerUpgradeRecipes();
         return failures;
     }
 
@@ -569,6 +586,248 @@ final class GameTestChecks {
                     biome != null && biome[0] instanceof String && !((String) biome[0]).isEmpty());
             }
         }
+    }
+
+    /**
+     * Computer Upgrade item: in-place computer family change, turtle replacement, gold cost and rollback.
+     */
+    private static void checkComputerUpgrade(World world) {
+        Item upgradeItem = ContentRegistry.computerUpgrade;
+        check("computer upgrade item registered", upgradeItem != null);
+        if (upgradeItem == null) {
+            return;
+        }
+
+        FakePlayer player = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
+        player.setSneaking(true);
+        player.capabilities.isCreativeMode = true;
+        clearInventory(player);
+
+        // Computer: same tile, same ID/label/on-state, family changes in place.
+        int cx = BASE_X + 24;
+        world.setBlock(cx, BASE_Y, BASE_Z, ComputerCraft.Blocks.computer, 0, 3);
+        TileEntity tile = world.getTileEntity(cx, BASE_Y, BASE_Z);
+        check("upgrade computer tile exists", tile instanceof TileComputerBase);
+        if (tile instanceof TileComputerBase) {
+            TileComputerBase computerTile = (TileComputerBase) tile;
+            computerTile.setComputerID(12345);
+            computerTile.setLabel("upgrade-marker");
+            computerTile.createServerComputer()
+                .turnOn();
+            int oldId = computerTile.getComputer()
+                .getID();
+            String oldLabel = computerTile.getComputer()
+                .getLabel();
+
+            boolean used = upgradeItem
+                .onItemUseFirst(new ItemStack(upgradeItem), player, world, cx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+            check("computer upgrade applies", used);
+            check("computer family becomes advanced", computerTile.getFamily() == ComputerFamily.Advanced);
+            check("computer upgrade keeps the tile", world.getTileEntity(cx, BASE_Y, BASE_Z) == computerTile);
+            check(
+                "computer upgrade keeps the id",
+                computerTile.getComputer()
+                    .getID() == oldId);
+            check(
+                "computer upgrade keeps the label",
+                oldLabel != null && oldLabel.equals(
+                    computerTile.getComputer()
+                        .getLabel()));
+            check(
+                "computer is refused twice",
+                !upgradeItem.onItemUseFirst(
+                    new ItemStack(upgradeItem),
+                    player,
+                    world,
+                    cx,
+                    BASE_Y,
+                    BASE_Z,
+                    1,
+                    0.5F,
+                    0.5F,
+                    0.5F));
+        }
+
+        // Turtle: creative upgrade; transfer fuel and an installed peripheral upgrade.
+        int tx = BASE_X + 26;
+        world.setBlock(tx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        TileEntity turtleTile = world.getTileEntity(tx, BASE_Y, BASE_Z);
+        check("upgrade turtle tile exists", turtleTile instanceof TileTurtle);
+        if (turtleTile instanceof TileTurtle) {
+            TileTurtle turtle = (TileTurtle) turtleTile;
+            turtle.createServerComputer();
+            turtle.updateEntity();
+            turtle.getAccess()
+                .setFuelLevel(42);
+            turtle.getAccess()
+                .setUpgrade(TurtleSide.Left, new TurtleUpgradeSensor());
+
+            boolean used = upgradeItem
+                .onItemUseFirst(new ItemStack(upgradeItem), player, world, tx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+            check("turtle upgrade applies", used);
+            check(
+                "turtle block becomes advanced",
+                world.getBlock(tx, BASE_Y, BASE_Z) == ComputerCraft.Blocks.turtleAdvanced);
+            TileEntity upgradedTile = world.getTileEntity(tx, BASE_Y, BASE_Z);
+            check("upgraded turtle tile exists", upgradedTile instanceof TileTurtle);
+            if (upgradedTile instanceof TileTurtle) {
+                TileTurtle upgraded = (TileTurtle) upgradedTile;
+                check("turtle family becomes advanced", upgraded.getFamily() == ComputerFamily.Advanced);
+                check(
+                    "turtle keeps fuel",
+                    upgraded.getAccess()
+                        .getFuelLevel() == 42);
+                check(
+                    "turtle keeps its peripheral upgrade",
+                    upgraded.getAccess()
+                        .getUpgrade(TurtleSide.Left) instanceof TurtleUpgradeSensor);
+            }
+        }
+
+        // Gold path: refused without seven ingots, accepted with seven, gold consumed.
+        int gx = BASE_X + 28;
+        world.setBlock(gx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
+        player.capabilities.isCreativeMode = false;
+        clearInventory(player);
+        boolean refused = upgradeItem
+            .onItemUseFirst(new ItemStack(upgradeItem), player, world, gx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+        check("turtle upgrade refuses without gold", !refused);
+        check(
+            "refused turtle upgrade does not replace the block",
+            world.getBlock(gx, BASE_Y, BASE_Z) == ComputerCraft.Blocks.turtle);
+
+        for (int i = 0; i < 7; i++) {
+            player.inventory.setInventorySlotContents(i, new ItemStack(Items.gold_ingot));
+        }
+        boolean paid = upgradeItem
+            .onItemUseFirst(new ItemStack(upgradeItem), player, world, gx, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+        check("turtle upgrade applies with gold", paid);
+        check(
+            "paid turtle becomes advanced",
+            world.getBlock(gx, BASE_Y, BASE_Z) == ComputerCraft.Blocks.turtleAdvanced);
+        int gold = 0;
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
+            ItemStack stack = player.inventory.getStackInSlot(i);
+            if (stack != null && stack.getItem() == Items.gold_ingot) {
+                gold += stack.stackSize;
+            }
+        }
+        check("turtle upgrade consumes seven gold", gold == 0);
+
+        // Unsupported target: a chest is not touched.
+        int ux = BASE_X + 30;
+        world.setBlock(ux, BASE_Y, BASE_Z, Blocks.chest, 0, 3);
+        player.capabilities.isCreativeMode = true;
+        boolean unsupported = upgradeItem
+            .onItemUseFirst(new ItemStack(upgradeItem), player, world, ux, BASE_Y, BASE_Z, 1, 0.5F, 0.5F, 0.5F);
+        check("computer upgrade refuses a chest", !unsupported);
+        check("computer upgrade leaves the chest alone", world.getBlock(ux, BASE_Y, BASE_Z) == Blocks.chest);
+    }
+
+    private static void clearInventory(FakePlayer player) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
+            player.inventory.setInventorySlotContents(i, null);
+        }
+    }
+
+    /**
+     * Inventory recipe forms for normal computer, turtle and pocket computer.
+     */
+    private static void checkComputerUpgradeRecipes() {
+        CraftingComputerUpgrade recipe = new CraftingComputerUpgrade();
+        ItemStack upgrade = new ItemStack(ContentRegistry.computerUpgrade);
+
+        ItemStack computer = ComputerItemFactory.create(123, "recipe-computer", ComputerFamily.Normal);
+        ItemStack craftedComputer = recipe.getCraftingResult(grid(computer, upgrade));
+        check(
+            "computer upgrade recipe creates an advanced computer",
+            craftedComputer != null
+                && ((dan200.computercraft.shared.computer.items.IComputerItem) craftedComputer.getItem())
+                    .getFamily(craftedComputer) == ComputerFamily.Advanced);
+        if (craftedComputer != null) {
+            check(
+                "computer recipe keeps the id",
+                ((dan200.computercraft.shared.computer.items.IComputerItem) craftedComputer.getItem())
+                    .getComputerID(craftedComputer) == 123);
+            check("computer recipe keeps the label", "recipe-computer".equals(craftedComputer.getDisplayName()));
+        }
+
+        ItemStack turtle = TurtleItemFactory
+            .create(55, "recipe-turtle", null, ComputerFamily.Normal, null, null, 12, null, null);
+        ItemStack[] turtleGrid = new ItemStack[9];
+        turtleGrid[0] = turtle;
+        turtleGrid[1] = upgrade;
+        for (int i = 2; i < 9; i++) {
+            turtleGrid[i] = new ItemStack(Items.gold_ingot);
+        }
+        ItemStack craftedTurtle = recipe.getCraftingResult(grid(turtleGrid));
+        check(
+            "turtle upgrade recipe creates an advanced turtle",
+            craftedTurtle != null
+                && ((dan200.computercraft.shared.computer.items.IComputerItem) craftedTurtle.getItem())
+                    .getFamily(craftedTurtle) == ComputerFamily.Advanced);
+        if (craftedTurtle != null) {
+            check(
+                "turtle recipe keeps the fuel",
+                ((dan200.computercraft.shared.turtle.items.ITurtleItem) craftedTurtle.getItem())
+                    .getFuelLevel(craftedTurtle) == 12);
+        }
+
+        // CC:Tweaked-style direct forms (no upgrade item).
+        ItemStack[] directComputerGrid = new ItemStack[8];
+        directComputerGrid[0] = ComputerItemFactory.create(124, "direct-computer", ComputerFamily.Normal);
+        for (int i = 1; i < 8; i++) {
+            directComputerGrid[i] = new ItemStack(Items.gold_ingot);
+        }
+        ItemStack directComputer = recipe.getCraftingResult(grid(directComputerGrid));
+        check(
+            "direct computer recipe creates an advanced computer",
+            directComputer != null
+                && ((dan200.computercraft.shared.computer.items.IComputerItem) directComputer.getItem())
+                    .getFamily(directComputer) == ComputerFamily.Advanced);
+
+        ItemStack[] directTurtleGrid = new ItemStack[9];
+        directTurtleGrid[0] = TurtleItemFactory
+            .create(56, "direct-turtle", null, ComputerFamily.Normal, null, null, 9, null, null);
+        for (int i = 1; i < 8; i++) {
+            directTurtleGrid[i] = new ItemStack(Items.gold_ingot);
+        }
+        directTurtleGrid[8] = new ItemStack(Blocks.gold_block);
+        ItemStack directTurtle = recipe.getCraftingResult(grid(directTurtleGrid));
+        check(
+            "direct turtle recipe creates an advanced turtle",
+            directTurtle != null && ((dan200.computercraft.shared.computer.items.IComputerItem) directTurtle.getItem())
+                .getFamily(directTurtle) == ComputerFamily.Advanced);
+
+        ItemStack pocket = PocketComputerItemFactory.create(77, "recipe-pocket", ComputerFamily.Normal, true);
+        pocket.getTagCompound()
+            .setInteger("upgrade", 2);
+        ItemStack craftedPocket = recipe.getCraftingResult(grid(pocket, upgrade));
+        check(
+            "pocket upgrade recipe creates an advanced pocket computer",
+            craftedPocket != null
+                && ((dan200.computercraft.shared.computer.items.IComputerItem) craftedPocket.getItem())
+                    .getFamily(craftedPocket) == ComputerFamily.Advanced);
+        if (craftedPocket != null) {
+            check(
+                "pocket recipe keeps the upgrade id",
+                ((ItemPocketComputer) craftedPocket.getItem()).getUpgrade(craftedPocket) == 2);
+            check("pocket recipe keeps the label", "recipe-pocket".equals(craftedPocket.getDisplayName()));
+        }
+    }
+
+    private static InventoryCrafting grid(ItemStack... stacks) {
+        InventoryCrafting crafting = new InventoryCrafting(new Container() {
+
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+        }, 3, 3);
+        for (int i = 0; i < stacks.length && i < 9; i++) {
+            crafting.setInventorySlotContents(i, stacks[i]);
+        }
+        return crafting;
     }
 
 }

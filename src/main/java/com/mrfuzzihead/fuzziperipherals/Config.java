@@ -13,6 +13,7 @@ public final class Config {
     public static final String CATEGORY_GENERIC = "generic";
     public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
+    public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
@@ -34,6 +35,9 @@ public final class Config {
     public static boolean sensorRedstone = false;
 
     public static boolean environmentSensorEnabled = true;
+
+    public static boolean computerUpgradeEnabled = true;
+    public static boolean computerUpgradeCrafting = true;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -123,6 +127,17 @@ public final class Config {
             CATEGORY_ENVIRONMENT,
             environmentSensorEnabled,
             "Enable the environment_sensor block and turtle upgrade.");
+
+        computerUpgradeEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_COMPUTER_UPGRADE,
+            computerUpgradeEnabled,
+            "Enable the computer_upgrade item.");
+        computerUpgradeCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_COMPUTER_UPGRADE,
+            computerUpgradeCrafting,
+            "Enable the computer upgrade recipe.");
 
         debugEnabled = config.getBoolean(
             "enabled",

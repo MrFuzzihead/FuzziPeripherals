@@ -132,3 +132,9 @@ would pull a foreign architecture into a 1.7.10 add-on.
 - Environment/time methods belong in the separate environment/time sensors.
 - This file should be consulted when designing new peripherals, modules or mechanics; update it when a new reference
   project is added.
+
+## Computer Upgrade reference note
+
+CC:Tweaked 1.120 has item-to-item `ComputerUpgradeRecipe` and `PocketComputerUpgradeRecipe`
+recipes, but no CCTweaks-style in-place block/turtle upgrade item. Our implementation follows
+CCTweaks for the in-place action and CC:Tweaked's data-preservation intent for the item recipes.

@@ -86,7 +86,18 @@ which CC version.
     maxMethods = 256
 ```
 
-## 4. Sensor
+## 4. Computer upgrade
+
+```ini
+[computer_upgrade]
+    # Enable the computer_upgrade item
+    enabled = true
+
+    # Enable the crafting recipe
+    crafting = true
+```
+
+## 5. Sensor
 
 ```ini
 [environment_sensor]
@@ -119,7 +130,7 @@ which CC version.
     metadata = true
 ```
 
-## 5. Chat and speaker
+## 6. Chat and speaker
 
 ```ini
 [chat]
@@ -155,7 +166,7 @@ which CC version.
     voice = ""
 ```
 
-## 6. Item selector
+## 7. Item selector
 
 ```ini
 [selector]
@@ -168,7 +179,7 @@ which CC version.
     sneakToOpen = false
 ```
 
-## 7. Player interface / PIM
+## 8. Player interface / PIM
 
 ```ini
 [playerInterface]
@@ -187,7 +198,7 @@ which CC version.
     events = true
 ```
 
-## 8. Peripheral proxy (deferred) and rack
+## 9. Peripheral proxy (deferred) and rack
 
 ```ini
 [proxy]
@@ -210,7 +221,7 @@ which CC version.
     flattened = false
 ```
 
-## 9. Teleporter
+## 10. Teleporter
 
 ```ini
 [teleporter]
@@ -230,7 +241,7 @@ which CC version.
     crossDimension = true
 ```
 
-## 10. RF charger
+## 11. RF charger
 
 ```ini
 [rfCharger]
@@ -243,7 +254,7 @@ which CC version.
     maxTransfer = 1000
 ```
 
-## 11. Turtle upgrades
+## 12. Turtle upgrades
 
 ```ini
 [turtle]
@@ -300,7 +311,7 @@ which CC version.
     crafting = true
 ```
 
-## 12. Pocket upgrades
+## 13. Pocket upgrades
 
 ```ini
 [pocket]
@@ -319,7 +330,7 @@ which CC version.
     crafting = true
 ```
 
-## 13. Integrations
+## 14. Integrations
 
 ```ini
 [modules]
@@ -342,7 +353,7 @@ which CC version.
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are
 migrated by `ConfigMigrations` when renamed.
 
-## 14. Migration (Postea)
+## 15. Migration (Postea)
 
 ```ini
 [migration]
@@ -359,7 +370,7 @@ migrated by `ConfigMigrations` when renamed.
 Postea is optional; disabling this section does not affect normal play. See
 [MIGRATION.md](MIGRATION.md).
 
-## 15. Config GUI rules
+## 16. Config GUI rules
 
 - Every key appears in the GUI; `ConfigElementsTest` asserts the category/property coverage.
 - Registration-affecting keys (ids, module toggles) are flagged “requires restart”.
@@ -369,7 +380,7 @@ Postea is optional; disabling this section does not affect normal play. See
 - Client-only classes are loaded through the `@Mod(guiFactory = ...)` string, so a dedicated
   server never touches them.
 
-## 16. Migration of config keys
+## 17. Migration of config keys
 
 - Old keys are renamed with `ConfigMigrations`, never silently dropped.
 - The first launch creates missing categories with defaults and logs one line per new key.

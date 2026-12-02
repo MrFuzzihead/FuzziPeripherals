@@ -87,10 +87,10 @@ Goal: the features that justify installing the mod.
 | 2.4 | `sensor` turtle upgrade | M | ✅ (id 402, sensor block crafting item, shared adapter and NBT range) |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ⏳ |
-| 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
+| 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ✅ (in-place computer/turtle upgrade, inventory recipes, gold rollback) |
 | 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | 🚧 (mount and generated reference landed; docs/multiperipheral programs pending) |
 | 2.9 | `multiperipheral` program | S | ⏳ |
-| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | 🚧 (generic inventory/machine, sensor and Lua dispatch landed) |
+| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | 🚧 (generic inventory/machine, sensor, computer upgrade and Lua dispatch landed) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
 | 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | 🚧 (vanilla furnace landed; brewing and provider claim pending) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |

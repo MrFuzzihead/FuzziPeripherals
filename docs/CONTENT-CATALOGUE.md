@@ -586,7 +586,7 @@ echo(...)                   -> ...
 
 | Item | Priority | Purpose |
 |---|---|---|
-| `computer_upgrade` | P0 | Normal → Advanced computer/turtle in place; pocket recipes. |
+| `computer_upgrade` | P0 | Implemented. Sneak-use on a normal computer/turtle; inventory recipes for computer, turtle and pocket; turtle costs 7 gold. |
 | `tool_host` (meta 0) | P0 | Crafting item for the Gripping turtle upgrade. |
 | `tool_host` (meta 1) | P0 | Crafting item for the Manipulative turtle upgrade. |
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
@@ -741,7 +741,7 @@ stop loops on `Ctrl+T`).
 - Recipes are shaped/shapeless Forge recipes, config-disableable per feature.
 - No recipe depends on a mod that is not present; integration recipes are registered by the
   integration module only.
-- Computer upgrade keeps CCTweaks' recipe shape (gold + stone) but under our namespace.
+- Computer upgrade keeps CCTweaks' recipe shape (gold + stone) but under our namespace; CC:Tweaked-style direct gold recipes are accepted too.
 - Turtle upgrades use a consistent “upgrade + peripheral ingredient” pattern; exact recipes are
   decided during implementation.
 

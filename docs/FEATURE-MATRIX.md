@@ -94,7 +94,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
 | Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
-| Computer Upgrade item | CCTweaks | Port | item | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes. |
+| Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | Port | `tool_manipulator` | P0 | AT for `durabilityRemainingOnBlock`; buckets; protection. |
 | Portal Gun turtle interaction | CCTweaks | Defer | turtle interaction | P3 | Optional PortalGun dev dep. |
 | Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |

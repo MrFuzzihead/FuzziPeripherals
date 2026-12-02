@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
@@ -14,6 +15,7 @@ public final class Modules {
 
     public static void registerBuiltins() {
         ModuleRegistry.register(new CoreModule());
+        ModuleRegistry.register(new ComputerUpgradeModule());
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

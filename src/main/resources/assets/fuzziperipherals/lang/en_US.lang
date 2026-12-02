@@ -4,3 +4,5 @@ tile.fuzziperipherals.sensor.name=Sensor
 upgrade.fuzziperipherals.sensor.adjective=Sensory
 tile.fuzziperipherals.environment_sensor.name=Environment Sensor
 upgrade.fuzziperipherals.environment_sensor.adjective=Environmental
+item.fuzziperipherals.computer_upgrade.name=Computer Upgrade
+gui.tooltip.fuzziperipherals.computer_upgrade=Sneak-use on a normal computer or turtle to upgrade it to advanced.
