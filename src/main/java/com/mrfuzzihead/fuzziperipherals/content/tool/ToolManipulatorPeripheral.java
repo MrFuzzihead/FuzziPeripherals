@@ -11,6 +11,7 @@ import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
@@ -266,9 +267,17 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                 return new Object[] { false };
             }
         } finally {
+            closeFakeContainer();
             player.unload(access);
         }
         return new Object[] { false };
+    }
+
+    private void closeFakeContainer() {
+        FakePlayer fake = player.asPlayer();
+        if (fake != null && fake.openContainer != null && fake.openContainer != fake.inventoryContainer) {
+            fake.closeScreen();
+        }
     }
 
     public Object[] tryUseOnBlock(World world, MovingObjectPosition hit, ItemStack stack, int side) {

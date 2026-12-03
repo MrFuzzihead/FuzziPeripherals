@@ -8,6 +8,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -1635,6 +1636,7 @@ final class GameTestChecks {
                     && Integer.valueOf(targetPig.getEntityId())
                         .equals(((Map<?, ?>) entityTarget[0]).get("id")));
             targetPig.setDead();
+            world.removeEntity(targetPig);
 
             EntitySkeleton skeleton = new EntitySkeleton(world);
             skeleton.setPosition(x + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
@@ -1652,6 +1654,29 @@ final class GameTestChecks {
                     && ((Map<?, ?>) skeletonTarget[0]).get("class") instanceof String
                     && ((String) ((Map<?, ?>) skeletonTarget[0]).get("class")).endsWith("EntitySkeleton"));
             skeleton.setDead();
+            world.removeEntity(skeleton);
+
+            EntityVillager villager = new EntityVillager(world);
+            villager.setPosition(x + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
+            world.spawnEntityInWorld(villager);
+            access.getInventory()
+                .setInventorySlotContents(0, null);
+            boolean oldEmptyHand = Config.toolHostAllowEmptyHandEntity;
+            Object[] villagerResult = null;
+            try {
+                Config.toolHostAllowEmptyHandEntity = true;
+                villagerResult = tool.doUse(null, 2, false, 0);
+            } catch (LuaException e) {
+                villagerResult = null;
+            } finally {
+                Config.toolHostAllowEmptyHandEntity = oldEmptyHand;
+            }
+            check(
+                "tool manipulator interacts with a villager",
+                villagerResult != null && Boolean.TRUE.equals(villagerResult[0]));
+            check("tool manipulator closes the villager trade", !villager.isTrading());
+            villager.setDead();
+            world.removeEntity(villager);
 
             // Right-click an actual block with an empty hand.
             world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.lever, 0, 3);

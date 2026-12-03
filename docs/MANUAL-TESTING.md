@@ -54,7 +54,9 @@ Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew ru
 - [ ] `use()` right-clicks a lever/button/container.
 - [ ] `use()` with a block item places against the target.
 - [ ] `use()` with an empty hand interacts with a tile entity.
-- [ ] Empty-hand right-click a horse/villager/item frame; with the default `allowEmptyHandEntity=true`, verify the expected interaction.
+- [ ] With the default `allowEmptyHandEntity=true`, empty-hand right-click a villager; verify the trade session closes and a real player can immediately trade normally.
+- [ ] Empty-hand right-click a tamed horse while sneaking; verify its inventory does not remain open or locked to the turtle.
+- [ ] Empty-hand right-click an item frame; verify the rotation interaction and that no GUI is left open.
 - [ ] Set `allowEmptyHandEntity=false`; empty-hand entity interaction is refused.
 - [ ] Verify `EntityInteractEvent` cancellation by a protection mod prevents the interaction.
 - [ ] Keep `allowEmptyHandEntityPlayers=false`; an empty-hand player target is refused.
