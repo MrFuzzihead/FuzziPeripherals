@@ -105,6 +105,11 @@ Change each key in `config/fuzziperipherals.cfg` under `[tool_host]`, then reloa
 
 ## 8. Client-only checks
 
+- [ ] Tooltip on `debug_peripheral`.
+- [ ] Tooltip on `sensor`.
+- [ ] Tooltip on `environment_sensor`.
+- [ ] Tooltip on `computer_upgrade`.
+- [ ] Tooltip on `tool_host` meta 0 and meta 1.
 - [ ] Inventory icon for meta 0 and meta 1.
 - [ ] Correct display names and tooltips.
 - [ ] Turtle side icon for Tool Host and Tool Manipulator.

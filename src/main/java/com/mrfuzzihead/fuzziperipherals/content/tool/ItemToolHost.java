@@ -4,9 +4,11 @@ import java.util.List;
 
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
+import net.minecraft.util.StatCollector;
 
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
@@ -50,5 +52,15 @@ public class ItemToolHost extends Item {
     @SideOnly(Side.CLIENT)
     public IIcon getIconFromDamage(int metadata) {
         return metadata == 1 ? advanced : itemIcon;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
+        list.add(
+            StatCollector.translateToLocal(
+                stack.getItemDamage() == 1 ? "item.fuzziperipherals.tool_host.advanced.tooltip"
+                    : "item.fuzziperipherals.tool_host.tooltip"));
     }
 }

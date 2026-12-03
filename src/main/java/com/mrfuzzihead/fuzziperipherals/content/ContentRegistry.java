@@ -55,7 +55,7 @@ public final class ContentRegistry {
             return;
         }
         environmentSensor = new BlockEnvironmentSensor();
-        GameRegistry.registerBlock(environmentSensor, ENVIRONMENT_SENSOR_NAME);
+        GameRegistry.registerBlock(environmentSensor, ItemBlockTooltip.class, ENVIRONMENT_SENSOR_NAME);
         GameRegistry
             .registerTileEntity(TileEnvironmentSensor.class, FuzziPeripherals.MODID + ":" + ENVIRONMENT_SENSOR_NAME);
     }
@@ -65,7 +65,7 @@ public final class ContentRegistry {
             return;
         }
         sensor = new BlockSensor();
-        GameRegistry.registerBlock(sensor, SENSOR_NAME);
+        GameRegistry.registerBlock(sensor, ItemBlockTooltip.class, SENSOR_NAME);
         GameRegistry.registerTileEntity(TileSensor.class, FuzziPeripherals.MODID + ":" + SENSOR_NAME);
     }
 
@@ -74,7 +74,7 @@ public final class ContentRegistry {
             return;
         }
         debugPeripheral = new BlockDebugPeripheral();
-        GameRegistry.registerBlock(debugPeripheral, DEBUG_PERIPHERAL_NAME);
+        GameRegistry.registerBlock(debugPeripheral, ItemBlockTooltip.class, DEBUG_PERIPHERAL_NAME);
         GameRegistry
             .registerTileEntity(TileDebugPeripheral.class, FuzziPeripherals.MODID + ":" + DEBUG_PERIPHERAL_NAME);
     }

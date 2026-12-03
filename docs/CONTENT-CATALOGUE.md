@@ -105,6 +105,21 @@ fuzziperipherals:upgrade
 Short keys are acceptable inside our own item NBT (e.g. `fuzziperipherals:computer_upgrade`),
 but never reuse a key another mod already owns.
 
+
+### 1.5 Tooltips
+
+Every block and item added by FuzziPeripherals must have a short, one-line tooltip. The tooltip
+should say what the thing does, not repeat its name or recipe.
+
+| Kind | Key | Implementation |
+|---|---|---|
+| Block item | `tile.<block unlocalized name>.tooltip` | Register the block with `ItemBlockTooltip` |
+| Item | `item.<item unlocalized name>.tooltip` | Override `addInformation` |
+| Meta variant | `item.<name>.<variant>.tooltip` | Branch on `ItemStack#getItemDamage` |
+
+Keep it concise: one sentence, no control codes, no recipe details. For turtle/pocket upgrades,
+mention both what the upgrade does and its stable upgrade id where useful.
+
 ---
 
 ## 2. Blocks
