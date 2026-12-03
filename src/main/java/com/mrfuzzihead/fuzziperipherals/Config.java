@@ -49,6 +49,8 @@ public final class Config {
     public static boolean toolHostAllowUse = true;
     public static boolean toolHostAllowPlace = true;
     public static boolean toolHostAllowBucket = true;
+    public static boolean toolHostAllowEmptyHandEntity = false;
+    public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -191,6 +193,16 @@ public final class Config {
             CATEGORY_TOOL_HOST,
             toolHostAllowBucket,
             "Allow the Tool Manipulator to fill and pour buckets.");
+        toolHostAllowEmptyHandEntity = config.getBoolean(
+            "allowEmptyHandEntity",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowEmptyHandEntity,
+            "Allow empty-hand entity interaction. Opt-in; player targets remain separately gated.");
+        toolHostAllowEmptyHandEntityPlayers = config.getBoolean(
+            "allowEmptyHandEntityPlayers",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowEmptyHandEntityPlayers,
+            "Allow empty-hand interaction with EntityPlayer targets. Requires allowEmptyHandEntity.");
 
         debugEnabled = config.getBoolean(
             "enabled",

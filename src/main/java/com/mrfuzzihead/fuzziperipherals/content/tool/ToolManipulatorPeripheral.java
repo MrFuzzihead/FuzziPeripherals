@@ -236,7 +236,7 @@ public class ToolManipulatorPeripheral implements IPeripheral {
             if (hit != null) {
                 switch (hit.typeOfHit) {
                     case ENTITY:
-                        if (stack != null && player.interactWith(hit.entityHit)) {
+                        if (canInteractWithEntity(hit.entityHit, stack) && player.interactWith(hit.entityHit)) {
                             return new Object[] { true, "entity", "interact" };
                         }
                         break;
@@ -445,7 +445,8 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                     }
                     switch (hit.typeOfHit) {
                         case ENTITY:
-                            return new Object[] { stack != null && hit.entityHit != null };
+                            return new Object[] {
+                                hit.entityHit != null && canInteractWithEntity(hit.entityHit, stack) };
                         case BLOCK:
                             return new Object[] { canUseOnBlock(hit, stack, resolveSide(hit)) };
                         default:
@@ -500,6 +501,19 @@ public class ToolManipulatorPeripheral implements IPeripheral {
             return block.hasTileEntity(metadata);
         }
         return false;
+    }
+
+    static boolean canInteractWithEntity(net.minecraft.entity.Entity entity, ItemStack stack) {
+        if (entity == null) {
+            return false;
+        }
+        if (stack != null) {
+            return true;
+        }
+        if (!Config.toolHostAllowEmptyHandEntity) {
+            return false;
+        }
+        return !(entity instanceof EntityPlayer) || Config.toolHostAllowEmptyHandEntityPlayers;
     }
 
     static boolean hasRightClickBehaviour(ItemStack stack) {

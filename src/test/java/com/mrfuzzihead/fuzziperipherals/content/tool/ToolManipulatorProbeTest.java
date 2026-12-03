@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
@@ -16,6 +18,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.Config;
 
 import dan200.computercraft.api.lua.ILuaTask;
 import dan200.computercraft.api.lua.MethodResult;
@@ -58,6 +62,30 @@ class ToolManipulatorProbeTest {
         MethodResult result = fixture.peripheral
             .canSwing(fixture.computer, fixture.context, InteractDirection.Forward, new Object[0]);
         assertEquals(Boolean.TRUE, result.getResults()[0]);
+    }
+
+    @Test
+    void emptyHandEntityInteractionIsOptInAndPlayerGated() {
+        Entity entity = mock(Entity.class);
+        EntityPlayer player = mock(EntityPlayer.class);
+        boolean oldEntity = Config.toolHostAllowEmptyHandEntity;
+        boolean oldPlayers = Config.toolHostAllowEmptyHandEntityPlayers;
+        try {
+            Config.toolHostAllowEmptyHandEntity = false;
+            Config.toolHostAllowEmptyHandEntityPlayers = false;
+            assertFalse(ToolManipulatorPeripheral.canInteractWithEntity(entity, null));
+            assertTrue(ToolManipulatorPeripheral.canInteractWithEntity(entity, new ItemStack(new TestItem())));
+
+            Config.toolHostAllowEmptyHandEntity = true;
+            assertTrue(ToolManipulatorPeripheral.canInteractWithEntity(entity, null));
+            assertFalse(ToolManipulatorPeripheral.canInteractWithEntity(player, null));
+
+            Config.toolHostAllowEmptyHandEntityPlayers = true;
+            assertTrue(ToolManipulatorPeripheral.canInteractWithEntity(player, null));
+        } finally {
+            Config.toolHostAllowEmptyHandEntity = oldEntity;
+            Config.toolHostAllowEmptyHandEntityPlayers = oldPlayers;
+        }
     }
 
     @Test

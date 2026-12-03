@@ -119,6 +119,12 @@ which CC version.
     allowUse = true
     allowPlace = true
     allowBucket = true
+
+    # Opt-in: allow empty-hand right-clicking of entities
+    allowEmptyHandEntity = false
+
+    # Requires allowEmptyHandEntity; still off by default for player targets
+    allowEmptyHandEntityPlayers = false
 ```
 
 ## 6. Sensor

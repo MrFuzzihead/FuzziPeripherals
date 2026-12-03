@@ -54,6 +54,11 @@ Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew ru
 - [ ] `use()` right-clicks a lever/button/container.
 - [ ] `use()` with a block item places against the target.
 - [ ] `use()` with an empty hand interacts with a tile entity.
+- [ ] `use()` with an empty hand does **not** interact with entities while `allowEmptyHandEntity=false`.
+- [ ] Enable `allowEmptyHandEntity=true`; empty-hand right-click a horse/villager/item frame and verify the expected interaction.
+- [ ] Verify `EntityInteractEvent` cancellation by a protection mod prevents the interaction.
+- [ ] Keep `allowEmptyHandEntityPlayers=false`; an empty-hand player target is refused.
+- [ ] Enable `allowEmptyHandEntityPlayers=true`; player-target interaction is allowed only when both switches are on and the protection event permits it.
 - [ ] `getTarget()` reports `protected=true` for a protected block and `canHarvest=false` for an unsuitable tool.
 - [ ] Rename a skeleton to `Robert`; `getTarget()` reports `entityType="minecraft:skeleton"`, `mod="minecraft"`, `entityName="Skeleton"`, `displayName="Robert"`, `customName=true`, and the full `class` path.
 - [ ] Rename a modded entity; verify its `mod` namespace and `entityType` are stable.
