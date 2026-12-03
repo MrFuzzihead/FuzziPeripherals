@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayer;
@@ -1524,6 +1525,16 @@ final class GameTestChecks {
             TurtleCommandResult attackResult = host.useTool(attackAccess, TurtleSide.Left, TurtleVerb.Attack, 2);
             check("tool host attacks an entity", attackResult != null && attackResult.isSuccess());
             check("tool host damages the entity", pig.getHealth() < health);
+            float afterAttack = pig.getHealth();
+            boolean oldAttack = Config.toolHostAllowAttack;
+            try {
+                Config.toolHostAllowAttack = false;
+                TurtleCommandResult blockedAttack = host.useTool(attackAccess, TurtleSide.Left, TurtleVerb.Attack, 2);
+                check("tool host attack policy is enforced", blockedAttack != null && !blockedAttack.isSuccess());
+                check("disabled tool host does not damage the entity", pig.getHealth() == afterAttack);
+            } finally {
+                Config.toolHostAllowAttack = oldAttack;
+            }
             pig.setDead();
         }
 
@@ -1579,6 +1590,19 @@ final class GameTestChecks {
             }
             check("tool manipulator swings at stone", swing != null && swing.isSuccess());
 
+            world.setBlockToAir(x, BASE_Y, BASE_Z - 1);
+            EntityPig targetPig = new EntityPig(world);
+            targetPig.setPosition(x + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
+            world.spawnEntityInWorld(targetPig);
+            Object[] entityTarget = tool.getTarget(InteractDirection.Forward, new Object[0]);
+            check(
+                "tool manipulator target reports an entity",
+                entityTarget != null && entityTarget[0] instanceof Map
+                    && "entity".equals(((Map<?, ?>) entityTarget[0]).get("type"))
+                    && Integer.valueOf(targetPig.getEntityId())
+                        .equals(((Map<?, ?>) entityTarget[0]).get("id")));
+            targetPig.setDead();
+
             // Right-click an actual block with an empty hand.
             world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.lever, 0, 3);
             access.getInventory()
@@ -1592,6 +1616,22 @@ final class GameTestChecks {
             check(
                 "tool manipulator interacts with a block",
                 leverResult != null && Boolean.TRUE.equals(leverResult[0]));
+
+            boolean oldUse = Config.toolHostAllowUse;
+            try {
+                Config.toolHostAllowUse = false;
+                Object[] blockedUse = null;
+                try {
+                    blockedUse = tool.doUse(null, 2, false, 0);
+                } catch (LuaException e) {
+                    blockedUse = null;
+                }
+                check(
+                    "tool manipulator use policy is enforced",
+                    blockedUse != null && Boolean.FALSE.equals(blockedUse[0]));
+            } finally {
+                Config.toolHostAllowUse = oldUse;
+            }
 
             // Bucket fill: source only, replacement container goes back to the turtle.
             int wx = BASE_X + 44;
@@ -1610,6 +1650,21 @@ final class GameTestChecks {
                 IPeripheral waterPeripheral = manipulator.createPeripheral(waterAccess, TurtleSide.Right);
                 check("bucket manipulator peripheral exists", waterPeripheral instanceof ToolManipulatorPeripheral);
                 if (waterPeripheral instanceof ToolManipulatorPeripheral) {
+                    boolean oldBucket = Config.toolHostAllowBucket;
+                    try {
+                        Config.toolHostAllowBucket = false;
+                        Object[] blockedBucket = null;
+                        try {
+                            blockedBucket = ((ToolManipulatorPeripheral) waterPeripheral).doUse(null, 2, false, 0);
+                        } catch (LuaException e) {
+                            blockedBucket = null;
+                        }
+                        check(
+                            "tool manipulator bucket policy is enforced",
+                            blockedBucket != null && Boolean.FALSE.equals(blockedBucket[0]));
+                    } finally {
+                        Config.toolHostAllowBucket = oldBucket;
+                    }
                     Object[] bucketResult = null;
                     try {
                         bucketResult = ((ToolManipulatorPeripheral) waterPeripheral).doUse(null, 2, false, 0);
@@ -1625,6 +1680,20 @@ final class GameTestChecks {
                     check(
                         "tool manipulator returns a water bucket",
                         held != null && held.getItem() == Items.water_bucket);
+
+                    // Pour the filled bucket into the supported air cell in front.
+                    world.setBlock(wx, BASE_Y - 1, BASE_Z - 1, Blocks.stone, 0, 3);
+                    Object[] pourResult = null;
+                    try {
+                        pourResult = ((ToolManipulatorPeripheral) waterPeripheral).doUse(null, 2, false, 0);
+                    } catch (LuaException e) {
+                        pourResult = null;
+                    }
+                    check("tool manipulator pours a bucket", pourResult != null && Boolean.TRUE.equals(pourResult[0]));
+                    check(
+                        "tool manipulator places the fluid",
+                        world.getBlock(wx, BASE_Y, BASE_Z - 1)
+                            .getMaterial() == Material.water);
                 }
             }
         }
@@ -1674,6 +1743,23 @@ final class GameTestChecks {
             "tool manipulator recipe creates meta 1",
             manipulator != null && manipulator.getItem() == ContentRegistry.toolHost
                 && manipulator.getItemDamage() == 1);
+
+        FakePlayer player = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
+        ContainerWorkbench workbench = new ContainerWorkbench(player.inventory, world, 0, 0, 0);
+        for (int i = 0; i < 9; i++) {
+            workbench.craftMatrix.setInventorySlotContents(
+                i,
+                i % 2 == 0 ? new ItemStack(Items.gold_ingot) : new ItemStack(Items.diamond));
+        }
+        workbench.craftMatrix.setInventorySlotContents(4, new ItemStack(Blocks.obsidian));
+        ItemStack result = CraftingManager.getInstance()
+            .findMatchingRecipe(workbench.craftMatrix, world);
+        if (result != null) {
+            ((SlotCrafting) workbench.inventorySlots.get(0)).onPickupFromSlot(player, result);
+            for (int i = 0; i < 9; i++) {
+                check("tool host recipe consumes ingredient " + i, workbench.craftMatrix.getStackInSlot(i) == null);
+            }
+        }
     }
 
     private static int countItem(dan200.computercraft.api.turtle.ITurtleAccess access, Item item) {

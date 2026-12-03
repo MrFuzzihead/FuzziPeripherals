@@ -128,15 +128,30 @@ final class ToolBucketInteraction {
         if (stack == null || stack.getItem() == null) {
             return false;
         }
-        return stack.getItem() == Items.bucket || stack.getItem() == Items.water_bucket
-            || stack.getItem() == Items.lava_bucket
-            || FluidContainerRegistry.isEmptyContainer(stack)
-            || FluidContainerRegistry.isFilledContainer(stack);
+        if (stack.getItem() == Items.bucket || stack.getItem() == Items.water_bucket
+            || stack.getItem() == Items.lava_bucket) {
+            return true;
+        }
+        try {
+            return FluidContainerRegistry.isEmptyContainer(stack) || FluidContainerRegistry.isFilledContainer(stack);
+        } catch (ExceptionInInitializerError | NoClassDefFoundError unavailable) {
+            // Unit tests do not bootstrap Forge's fluid registry; in game the registry is present.
+            return false;
+        }
     }
 
     private static boolean isFilled(ItemStack stack) {
-        return stack != null && (stack.getItem() == Items.water_bucket || stack.getItem() == Items.lava_bucket
-            || FluidContainerRegistry.isFilledContainer(stack));
+        if (stack == null || stack.getItem() == null) {
+            return false;
+        }
+        if (stack.getItem() == Items.water_bucket || stack.getItem() == Items.lava_bucket) {
+            return true;
+        }
+        try {
+            return FluidContainerRegistry.isFilledContainer(stack);
+        } catch (ExceptionInInitializerError | NoClassDefFoundError unavailable) {
+            return false;
+        }
     }
 
     private static boolean isBlockHit(MovingObjectPosition hit) {
