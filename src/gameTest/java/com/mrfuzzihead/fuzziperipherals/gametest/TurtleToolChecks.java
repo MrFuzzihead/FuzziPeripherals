@@ -29,6 +29,7 @@ final class TurtleToolChecks {
         world = serverWorld;
         serverWorld.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         serverWorld.setBlock(X, Y, Z - 1, Blocks.stone, 0, 3);
+        GameTestChecks.check("tool turtle front block prepared", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);
 
         TileEntity tile = serverWorld.getTileEntity(X, Y, Z);
         if (!(tile instanceof TileTurtle)) {

@@ -37,6 +37,7 @@ import com.mrfuzzihead.fuzziperipherals.content.tool.ToolManipulatorPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.CraftingComputerUpgrade;
 import com.mrfuzzihead.fuzziperipherals.core.doc.NativeSurfaces;
+import com.mrfuzzihead.fuzziperipherals.core.selftest.Selftest;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.LuaException;
@@ -99,6 +100,7 @@ final class GameTestChecks {
         checkComputerUpgradeRegisteredRecipes(world);
         checkComputerUpgradeCraftingConsumption(world);
         checkToolHost(world);
+        checkSelftest(world);
         checkToolHostRecipes(world);
         return failures;
     }
@@ -1850,6 +1852,18 @@ final class GameTestChecks {
             for (int i = 0; i < 9; i++) {
                 check("tool host recipe consumes ingredient " + i, workbench.craftMatrix.getStackInSlot(i) == null);
             }
+        }
+    }
+
+    private static void checkSelftest(World world) {
+        Selftest.Result result = Selftest.runAt((net.minecraft.world.WorldServer) world, BASE_X + 64, BASE_Y, BASE_Z);
+        check("selftest has checks", result.getPassed() > 0);
+        check(
+            "selftest has no failures",
+            result.getFailures()
+                .isEmpty());
+        for (String failure : result.getFailures()) {
+            check("selftest failure: " + failure, false);
         }
     }
 

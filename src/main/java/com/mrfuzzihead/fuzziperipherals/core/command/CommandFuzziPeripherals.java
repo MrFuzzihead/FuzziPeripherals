@@ -14,6 +14,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.doc.DocRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.selftest.Selftest;
 
 /**
  * {@code /fuzziperipherals modules|config|dump|docs}. The first two are the Phase 1 diagnostic surface; dump and docs
@@ -30,7 +31,7 @@ public final class CommandFuzziPeripherals extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/fuzziperipherals <modules|config|dump|docs>";
+        return "/fuzziperipherals <modules|config|dump|docs|selftest>";
     }
 
     @Override
@@ -53,6 +54,9 @@ public final class CommandFuzziPeripherals extends CommandBase {
                 break;
             case "docs":
                 docs(sender, args.length > 1 ? args[1] : null);
+                break;
+            case "selftest":
+                selftest(sender);
                 break;
             default:
                 sender.addChatMessage(new net.minecraft.util.ChatComponentText(PREFIX + getCommandUsage(sender)));
@@ -116,6 +120,15 @@ public final class CommandFuzziPeripherals extends CommandBase {
         }
     }
 
+    private void selftest(ICommandSender sender) {
+        if (!(sender.getEntityWorld() instanceof net.minecraft.world.WorldServer)) {
+            sender.addChatMessage(
+                new net.minecraft.util.ChatComponentText(PREFIX + "selftest needs a loaded server world"));
+            return;
+        }
+        Selftest.atSpawn((net.minecraft.world.WorldServer) sender.getEntityWorld(), sender);
+    }
+
     private void docs(ICommandSender sender, String filter) {
         boolean found = false;
         for (Class<?> target : AdapterRegistry.getTargetClasses()) {
@@ -143,7 +156,7 @@ public final class CommandFuzziPeripherals extends CommandBase {
     @SuppressWarnings("rawtypes")
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
         if (args.length == 1) {
-            return getListOfStringsMatchingLastWord(args, "modules", "config", "dump", "docs");
+            return getListOfStringsMatchingLastWord(args, "modules", "config", "dump", "docs", "selftest");
         }
         if (args.length == 2 && "docs".equalsIgnoreCase(args[0])) {
             List<String> types = new ArrayList<>();

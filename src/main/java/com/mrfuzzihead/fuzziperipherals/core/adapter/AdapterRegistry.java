@@ -150,6 +150,10 @@ public final class AdapterRegistry {
         return Collections.unmodifiableCollection(BY_SOURCE.values());
     }
 
+    public static boolean isRegistered(String sourceId) {
+        return sourceId != null && BY_SOURCE.containsKey(sourceId);
+    }
+
     public static String getAdapterSource(Object target) {
         if (target == null) {
             return null;

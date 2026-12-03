@@ -31,7 +31,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 |---|---|
 | `./gradlew test` | 78 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **344/344 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **348/348 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice
@@ -46,6 +46,6 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Next non-item work
 
-- `peripheral_proxy` is deferred. Next are optional sensor features (events, filters, closest/line-of-sight), then the docs/multiperipheral and selftest slices.
+- `peripheral_proxy` is deferred. The docs/multiperipheral and selftest slices are landed. Next are the brewing machine/provider claim and the energy adapter.
 - Energy adapter factory and the rest of the machine adapters.
 - Additional machine targets: brewing stand, then optional mod integrations.

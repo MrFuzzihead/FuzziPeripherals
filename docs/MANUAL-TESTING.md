@@ -1,59 +1,56 @@
 # Manual Testing — Current Slice
 
-> **Living file.** Rewrite this file at the start of each slice. Keep completed evidence in the
+> **Living file.** Rewrite this checklist at the start of each slice. Keep completed evidence in the
 > relevant status/commit, then clear it for the next slice.
 
-Current slice: **`/fuzzip` docs mount, `docs`, `multiperipheral`**  
+Current slice: **`/fuzziperipherals selftest`**  
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew runServer -PsmokeTest`
 
-## 0. Mount
+## 0. Setup
 
-Start a computer and check:
+- [ ] Use a dedicated server with the normal config.
+- [ ] Ensure the command sender is op level 2, or set `debug.commandsRequireOp=false`.
+- [ ] Note the blocks/tiles around world spawn so you can confirm restoration.
 
-- [ ] `/fuzzip/README` exists and explains the mount.
-- [ ] `/fuzzip/docs` exists and is executable/readable.
-- [ ] `/fuzzip/multiperipheral` exists.
-- [ ] `/fuzzip/examples/sensor.lua` exists.
-- [ ] `fs.list("/fuzzip")` shows the expected entries.
-- [ ] `fs.list("/fuzzip/examples")` shows `sensor.lua`.
-- [ ] The mount is read-only: `fs.open("/fuzzip/test","w")` fails.
-- [ ] Rebooting a computer remounts `/fuzzip` once, without duplicate entries.
-- [ ] Disabling `core.docs` prevents the mount.
+## 1. Command
 
-## 1. `docs` program
+- [ ] `/fuzziperipherals selftest` is listed in tab completion.
+- [ ] `/fuzziperipherals selftest` emits a start line, PASS lines, a RESULT line and `33 passed, 0 failed`.
+- [ ] Running it twice in a row gives the same result.
+- [ ] Running it from a player and from the server console both work.
+- [ ] With `commandsRequireOp=true`, a non-op cannot run it.
+- [ ] With a deliberately disabled module, the corresponding check is skipped or reported honestly.
+- [ ] No exception escapes to the server log.
 
-- [ ] `docs` with no arguments prints usage.
-- [ ] `docs missing_side` reports no peripheral.
-- [ ] `docs <side>` lists methods for a decorated/native peripheral.
-- [ ] `docs <side> <method>` prints description, source, returns and arguments.
-- [ ] Optional and vararg arguments display as `name?` and `name...`.
-- [ ] Unknown method prints a clear message.
-- [ ] A peripheral without `getAdvancedMethodsData` reports that clearly.
-- [ ] The program does not crash on malformed documentation or an unavailable side.
+## 2. Content checks
 
-## 2. `multiperipheral`
+- [ ] Core, generic, sensor, environment, docs, tool host and computer-upgrade modules report loaded.
+- [ ] Sensor and environment adapters are registered.
+- [ ] Sensor and environment blocks exist and resolve to the expected peripheral types.
+- [ ] Sensor range is readable; environment sensor returns a biome.
+- [ ] A chest keeps native inventory methods and gains generic `find`.
+- [ ] The computer upgrade target is found; applying the upgrade changes the family and keeps the tile.
+- [ ] Upgrade IDs 400, 401, 402 and 410 are present.
+- [ ] `/fuzzip` README, docs and multiperipheral resources are packaged.
 
-- [ ] `os.loadAPI("/fuzzip/multiperipheral")` returns true.
-- [ ] `multiperipheral.new()` returns an object.
-- [ ] `wrap("left","right")` and `getNames()` work.
-- [ ] `types("sensor")` wraps every sensor.
-- [ ] `multi:getEntityIds("mob")` dispatches and returns one result per target.
-- [ ] A target without the requested method is skipped, not an error.
-- [ ] Safe mode `new({safe=true})` returns `{ok=true,value=...}` / `{ok=false,error=...}`.
-- [ ] One failing target does not abort the other safe-mode targets.
-- [ ] `getNames()` returns a copy; mutating it does not change the wrapper.
-- [ ] Wrapping the same target twice does not duplicate it.
-- [ ] `tostring(multi)` includes the wrapped names.
-- [ ] No target returns an empty result table.
+## 3. Restore
 
-## 3. Compatibility
+- [ ] Mark the scratch area with a distinctive block before running.
+- [ ] After the run, the block is back in its original position.
+- [ ] Existing chests/other tile inventories and NBT are unchanged.
+- [ ] Air blocks remain air; no scratch platforms or test tiles are left behind.
+- [ ] No items, entities, computers or turtles are left in the area.
+- [ ] Neighbouring blocks outside the scratch area are unchanged.
 
-- [ ] OpenPeripheral-style scripts can switch `/openp/multiperipheral` to `/fuzzip/multiperipheral`.
-- [ ] The 12-method Tool Manipulator surface is unchanged.
-- [ ] `/fuzzip/docs` agrees with `docs/reference` for adapted peripherals.
-- [ ] `getAdvancedMethodsData()` remains the single source of method metadata.
+## 4. Dedicated-server smoke
 
-## 4. Evidence
+- [ ] Start a dedicated server with the test build.
+- [ ] Run `/fuzziperipherals selftest`.
+- [ ] Confirm the log marker `FUZZIP-SELFTEST RESULT 33 passed, 0 failed`.
+- [ ] Reconnect a client and verify no visible leftover blocks.
+- [ ] Stop and restart the server; the scratch area is still clean.
 
-Record commit, MC/Forge/CC versions, mod list, exact Lua and any failures. For the next slice,
-replace this checklist.
+## 5. Evidence
+
+Record commit, MC/Forge/CC versions, mod list, command output, any failures and screenshots of the
+restored area. Replace this file when the next slice begins.
