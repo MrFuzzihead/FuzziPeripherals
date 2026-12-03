@@ -1472,6 +1472,19 @@ final class GameTestChecks {
                 && access.getInventory()
                     .getStackInSlot(0).stackSize == 1);
 
+        // Vanilla item callbacks expect remaining use ticks, not elapsed ticks.
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(DurationProbeItem.INSTANCE));
+        ToolHostPlayer durationPlayer = new ToolHostPlayer(access);
+        durationPlayer.load(access, 2, false);
+        durationPlayer.setItemInUse(new ItemStack(DurationProbeItem.INSTANCE), 72_000);
+        durationPlayer.finishUseItem(1);
+        check("item use passes the remaining duration for 1 tick", DurationProbeItem.lastDuration == 71_999);
+        durationPlayer.setItemInUse(new ItemStack(DurationProbeItem.INSTANCE), 72_000);
+        durationPlayer.finishUseItem(20);
+        check("item use passes the remaining duration for 20 ticks", DurationProbeItem.lastDuration == 71_980);
+        durationPlayer.unload(access);
+
         // Protection is checked before any block change.
         int px = BASE_X + 36;
         world.setBlock(px, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
@@ -1650,6 +1663,22 @@ final class GameTestChecks {
                 Config.toolHostAllowUse = oldUse;
             }
 
+            access.getInventory()
+                .setInventorySlotContents(0, new ItemStack(Items.cooked_chicken, 2));
+            Object[] eaten = null;
+            try {
+                eaten = tool.doUse(null, 2, false, 32);
+            } catch (LuaException e) {
+                eaten = null;
+            }
+            check("tool manipulator eats food", eaten != null && Boolean.TRUE.equals(eaten[0]));
+            check(
+                "tool manipulator consumes food",
+                access.getInventory()
+                    .getStackInSlot(0) != null
+                    && access.getInventory()
+                        .getStackInSlot(0).stackSize == 1);
+
             // Bucket fill: source only, replacement container goes back to the turtle.
             int wx = BASE_X + 44;
             world.setBlock(wx, BASE_Y, BASE_Z, ComputerCraft.Blocks.turtle, 0, 3);
@@ -1790,6 +1819,27 @@ final class GameTestChecks {
             }
         }
         return total;
+    }
+
+    private static final class DurationProbeItem extends Item {
+
+        private static final DurationProbeItem INSTANCE = new DurationProbeItem();
+        private static int lastDuration = -1;
+
+        private DurationProbeItem() {
+            setMaxStackSize(1);
+        }
+
+        @Override
+        public int getMaxItemUseDuration(ItemStack stack) {
+            return 72_000;
+        }
+
+        @Override
+        public void onPlayerStoppedUsing(ItemStack stack, World world, net.minecraft.entity.player.EntityPlayer player,
+            int duration) {
+            lastDuration = duration;
+        }
     }
 
 }

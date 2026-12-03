@@ -427,3 +427,18 @@ Requested change: route `PeripheralWrapper.call` through `ArgumentDelegator.dele
 documentation already promises. This is additive for existing peripherals because `callMethodResult` defaults to
 `callMethod`.
 
+
+## Known CC-Legacy gap: the delayed-task queue
+
+ComputerCraft-Legacy 3.4.0 ticks `MainThread.executePendingTasks()` and the server computer
+registry, but not `DelayedTasks.update()`. `LuaEnvironment.issueTask`/`sleep` queue into
+`DelayedTasks`, so a `MethodResult` waiting for `cctweaks_task` never resumes. CCTweaks 3.3.0 had
+the same workaround in `FmlEvents.onServerTick`; its source comment explicitly says it is the only
+caller and must be removed if CC starts ticking the queue.
+
+FuzziPeripherals currently works around this with `ToolHostTickHandler`. This is not something a
+downstream add-on should have to pump: the delayed-task queue is CC engine state, and `os.sleep` or
+any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
+`DelayedTasks.update()` once per server tick (or move delayed tasks onto the new
+`MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
+When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.

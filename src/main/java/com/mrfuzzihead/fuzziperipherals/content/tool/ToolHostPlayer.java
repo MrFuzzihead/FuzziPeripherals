@@ -5,6 +5,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.management.ItemInWorldManager;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.Facing;
@@ -47,6 +48,15 @@ public class ToolHostPlayer extends TurtlePlayer implements IToolHostPlayer {
     public ToolHostPlayer(ITurtleAccess turtle) {
         super((WorldServer) turtle.getWorld());
         this.playerNetServerHandler = new ToolHostNetHandler(this);
+
+        // FakePlayer starts with a full food bar, so ItemFood.canEat would refuse everything.
+        // Only the fake host's food state is affected; the turtle/player food is untouched.
+        NBTTagCompound food = new NBTTagCompound();
+        food.setInteger("foodLevel", 6);
+        food.setInteger("foodTickTimer", 0);
+        food.setFloat("foodSaturationLevel", 0.0F);
+        food.setFloat("foodExhaustionLevel", 0.0F);
+        getFoodStats().readNBT(food);
     }
 
     public ToolHostEvents.IDropConsumer getConsumer(final ITurtleAccess turtle) {
@@ -123,8 +133,12 @@ public class ToolHostPlayer extends TurtlePlayer implements IToolHostPlayer {
             if (duration >= maxDuration) {
                 // Food/drink complete through onItemUseFinish, not onPlayerStoppedUsing.
                 onItemUseFinish();
-            } else if (!ForgeEventFactory.onUseItemStop(this, inUse, duration)) {
-                inUse.onPlayerStoppedUsing(worldObj, this, duration);
+            } else {
+                // Vanilla's argument is the remaining use time, not elapsed time.
+                int remaining = Math.max(0, maxDuration - duration);
+                if (!ForgeEventFactory.onUseItemStop(this, inUse, remaining)) {
+                    inUse.onPlayerStoppedUsing(worldObj, this, remaining);
+                }
             }
             clearItemInUse();
         }
