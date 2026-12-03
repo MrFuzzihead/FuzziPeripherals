@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.IMerchant;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -268,6 +269,7 @@ public class ToolManipulatorPeripheral implements IPeripheral {
             }
         } finally {
             closeFakeContainer();
+            resetMerchant(hit);
             player.unload(access);
         }
         return new Object[] { false };
@@ -277,6 +279,20 @@ public class ToolManipulatorPeripheral implements IPeripheral {
         FakePlayer fake = player.asPlayer();
         if (fake != null && fake.openContainer != null && fake.openContainer != fake.inventoryContainer) {
             fake.closeScreen();
+        }
+    }
+
+    /**
+     * Some modded merchants do not use ContainerMerchant's close hook. Clear the fake customer
+     * defensively so a merchant cannot stay locked to the turtle.
+     */
+    private void resetMerchant(MovingObjectPosition hit) {
+        if (hit == null || !(hit.entityHit instanceof IMerchant)) {
+            return;
+        }
+        IMerchant merchant = (IMerchant) hit.entityHit;
+        if (merchant.getCustomer() == player.asPlayer()) {
+            merchant.setCustomer(null);
         }
     }
 

@@ -57,6 +57,9 @@ Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew ru
 - [ ] With the default `allowEmptyHandEntity=true`, empty-hand right-click a villager; verify the trade session closes and a real player can immediately trade normally.
 - [ ] Empty-hand right-click a tamed horse while sneaking; verify its inventory does not remain open or locked to the turtle.
 - [ ] Empty-hand right-click an item frame; verify the rotation interaction and that no GUI is left open.
+- [ ] Empty-hand right-click a chest, furnace, hopper, crafting table, enchanting table, anvil, beacon and modded container; verify the GUI closes and the block is not left with a fake occupant.
+- [ ] Empty-hand right-click a chest minecart/donkey/mule inventory; verify it does not stay open or locked.
+- [ ] Empty-hand right-click a modded merchant; verify it does not remain locked to the turtle (the generic `IMerchant` reset handles this when the mod uses Forge's merchant interface).
 - [ ] Set `allowEmptyHandEntity=false`; empty-hand entity interaction is refused.
 - [ ] Verify `EntityInteractEvent` cancellation by a protection mod prevents the interaction.
 - [ ] Keep `allowEmptyHandEntityPlayers=false`; an empty-hand player target is refused.
