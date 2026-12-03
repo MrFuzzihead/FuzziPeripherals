@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import net.minecraft.block.Block;
@@ -57,6 +58,16 @@ class ToolManipulatorProbeTest {
         MethodResult result = fixture.peripheral
             .canSwing(fixture.computer, fixture.context, InteractDirection.Forward, new Object[0]);
         assertEquals(Boolean.TRUE, result.getResults()[0]);
+    }
+
+    @Test
+    void getTargetRunsOnTheMainThread() throws Exception {
+        ToolFixture fixture = fixture(null, null);
+        MethodResult result = fixture.peripheral
+            .getTarget(fixture.computer, fixture.context, InteractDirection.Forward, new Object[0]);
+        assertTrue(result.isImmediate());
+        assertEquals("none", ((java.util.Map<?, ?>) result.getResults()[0]).get("type"));
+        verify(fixture.context).executeMainThreadTask(any(ILuaTask.class));
     }
 
     @Test

@@ -6,6 +6,7 @@ import java.util.Map;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -1606,12 +1607,14 @@ final class GameTestChecks {
 
             ToolManipulatorPeripheral tool = (ToolManipulatorPeripheral) manipulatorPeripheral;
             world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);
-            Object[] target = tool.getTarget(InteractDirection.Forward, new Object[0]);
+            Object[] target = tool.getTargetNow(InteractDirection.Forward);
             check(
                 "tool manipulator target reports a block",
                 target != null && target[0] instanceof Map
                     && "block".equals(((Map<?, ?>) target[0]).get("type"))
-                    && "minecraft:stone".equals(((Map<?, ?>) target[0]).get("name")));
+                    && "minecraft:stone".equals(((Map<?, ?>) target[0]).get("name"))
+                    && "minecraft".equals(((Map<?, ?>) target[0]).get("mod"))
+                    && "Stone".equals(((Map<?, ?>) target[0]).get("displayName")));
             TurtleCommandResult swing = null;
             try {
                 swing = tool.doSwing(null, 2, false);
@@ -1624,7 +1627,7 @@ final class GameTestChecks {
             EntityPig targetPig = new EntityPig(world);
             targetPig.setPosition(x + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
             world.spawnEntityInWorld(targetPig);
-            Object[] entityTarget = tool.getTarget(InteractDirection.Forward, new Object[0]);
+            Object[] entityTarget = tool.getTargetNow(InteractDirection.Forward);
             check(
                 "tool manipulator target reports an entity",
                 entityTarget != null && entityTarget[0] instanceof Map
@@ -1632,6 +1635,23 @@ final class GameTestChecks {
                     && Integer.valueOf(targetPig.getEntityId())
                         .equals(((Map<?, ?>) entityTarget[0]).get("id")));
             targetPig.setDead();
+
+            EntitySkeleton skeleton = new EntitySkeleton(world);
+            skeleton.setPosition(x + 0.5D, BASE_Y + 0.5D, BASE_Z - 1.5D);
+            skeleton.setCustomNameTag("Robert");
+            world.spawnEntityInWorld(skeleton);
+            Object[] skeletonTarget = tool.getTargetNow(InteractDirection.Forward);
+            check(
+                "tool manipulator target reports a renamed entity type",
+                skeletonTarget != null && skeletonTarget[0] instanceof Map
+                    && "minecraft:skeleton".equals(((Map<?, ?>) skeletonTarget[0]).get("entityType"))
+                    && "minecraft".equals(((Map<?, ?>) skeletonTarget[0]).get("mod"))
+                    && "Skeleton".equals(((Map<?, ?>) skeletonTarget[0]).get("entityName"))
+                    && "Robert".equals(((Map<?, ?>) skeletonTarget[0]).get("displayName"))
+                    && Boolean.TRUE.equals(((Map<?, ?>) skeletonTarget[0]).get("customName"))
+                    && ((Map<?, ?>) skeletonTarget[0]).get("class") instanceof String
+                    && ((String) ((Map<?, ?>) skeletonTarget[0]).get("class")).endsWith("EntitySkeleton"));
+            skeleton.setDead();
 
             // Right-click an actual block with an empty hand.
             world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.lever, 0, 3);

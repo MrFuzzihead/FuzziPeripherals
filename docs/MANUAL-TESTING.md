@@ -55,6 +55,9 @@ Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew ru
 - [ ] `use()` with a block item places against the target.
 - [ ] `use()` with an empty hand interacts with a tile entity.
 - [ ] `getTarget()` reports `protected=true` for a protected block and `canHarvest=false` for an unsuitable tool.
+- [ ] Rename a skeleton to `Robert`; `getTarget()` reports `entityType="minecraft:skeleton"`, `mod="minecraft"`, `entityName="Skeleton"`, `displayName="Robert"`, `customName=true`, and the full `class` path.
+- [ ] Rename a modded entity; verify its `mod` namespace and `entityType` are stable.
+- [ ] Watch the log while calling `getTarget()`: there must be no `ServerThreadLongHashMap` off-thread warning.
 
 ## 4. Manipulator — duration and item use (regression)
 

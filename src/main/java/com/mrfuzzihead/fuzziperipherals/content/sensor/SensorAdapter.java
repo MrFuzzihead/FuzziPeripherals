@@ -34,6 +34,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.core.util.EntityNames;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -552,6 +553,7 @@ public final class SensorAdapter implements IPeripheralAdapter {
         data.put("z", entity.posZ);
         data.put("distance", Math.sqrt(distanceSq(sensor, entity)));
         data.put("player", entity instanceof EntityPlayer);
+        EntityNames.putEntity(data, entity);
         if (entity instanceof EntityLivingBase) {
             EntityLivingBase living = (EntityLivingBase) entity;
             data.put("health", living.getHealth());
@@ -632,6 +634,7 @@ public final class SensorAdapter implements IPeripheralAdapter {
         data.put("color", SensorColors.bitmask(block, world, x, y, z));
         String name = Block.blockRegistry.getNameForObject(block);
         data.put("name", name == null ? "" : name);
+        EntityNames.putBlock(data, block);
         data.put("meta", world.getBlockMetadata(x, y, z));
         TileEntity tile = world.getTileEntity(x, y, z);
         data.put(

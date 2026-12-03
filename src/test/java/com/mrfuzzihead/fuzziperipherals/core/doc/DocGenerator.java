@@ -312,6 +312,8 @@ public final class DocGenerator {
             "| `getTarget()` | `table` | Inspect the forward block/entity, including protection and harvestability. |\n");
         out.append("| `getTargetUp()` | `table` | Inspect the upward target. |\n");
         out.append("| `getTargetDown()` | `table` | Inspect the downward target. |\n");
+        out.append(
+            "\nEntity targets add `entityType` (for example `minecraft:skeleton`), `mod`, `entityName` (the default type name), `displayName` (the current custom name), `customName`, and the full `class`. Block targets add `block`, `mod` and `displayName`.\n");
         out.append("\n## Example\n\n");
         out.append("```lua\n");
         out.append("local tool = peripheral.wrap(\"right\")\n");

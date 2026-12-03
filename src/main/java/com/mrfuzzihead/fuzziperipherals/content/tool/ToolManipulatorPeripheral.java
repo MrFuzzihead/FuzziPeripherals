@@ -17,6 +17,7 @@ import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.core.util.EntityNames;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaContext;
@@ -114,11 +115,11 @@ public class ToolManipulatorPeripheral implements IPeripheral {
             case 11:
                 return ToolLuaResults.wrap(canSwing(computer, context, InteractDirection.Down, args));
             case 12:
-                return getTarget(InteractDirection.Forward, args);
+                return ToolLuaResults.wrap(getTarget(computer, context, InteractDirection.Forward, args));
             case 13:
-                return getTarget(InteractDirection.Up, args);
+                return ToolLuaResults.wrap(getTarget(computer, context, InteractDirection.Up, args));
             case 14:
-                return getTarget(InteractDirection.Down, args);
+                return ToolLuaResults.wrap(getTarget(computer, context, InteractDirection.Down, args));
             default:
                 throw new LuaException("No such method " + method);
         }
@@ -558,7 +559,19 @@ public class ToolManipulatorPeripheral implements IPeripheral {
      * twelve-method surface: programs can inspect what they are about to act on before changing
      * the world.
      */
-    public Object[] getTarget(InteractDirection direction, Object[] args) {
+    public MethodResult getTarget(final IComputerAccess computer, ILuaContext context,
+        final InteractDirection direction, Object[] args) throws LuaException, InterruptedException {
+        return context.executeMainThreadTask(new ILuaTask() {
+
+            @Override
+            public Object[] execute() {
+                return getTargetNow(direction);
+            }
+        });
+    }
+
+    /** Synchronous target snapshot; callers must already be on the server thread. */
+    public Object[] getTargetNow(InteractDirection direction) {
         int dir = direction.toWorldDir(access);
         player.load(access, dir, false);
         try {
@@ -578,10 +591,7 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                     "uuid",
                     hit.entityHit.getUniqueID()
                         .toString());
-                result.put(
-                    "class",
-                    hit.entityHit.getClass()
-                        .getName());
+                EntityNames.putEntity(result, hit.entityHit);
                 result.put("distance", hit.entityHit.getDistanceToEntity(player.asPlayer()));
                 return new Object[] { result };
             }
@@ -594,11 +604,10 @@ public class ToolManipulatorPeripheral implements IPeripheral {
             result.put("dy", hit.blockY - (int) Math.floor(player.getY()));
             result.put("dz", hit.blockZ - (int) Math.floor(player.getZ()));
             result.put("side", hit.sideHit);
-            result.put(
-                "name",
-                Block.blockRegistry.getNameForObject(
-                    access.getWorld()
-                        .getBlock(hit.blockX, hit.blockY, hit.blockZ)));
+            Block hitBlock = access.getWorld()
+                .getBlock(hit.blockX, hit.blockY, hit.blockZ);
+            result.put("name", Block.blockRegistry.getNameForObject(hitBlock));
+            EntityNames.putBlock(result, hitBlock);
             result.put(
                 "meta",
                 access.getWorld()

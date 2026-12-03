@@ -26,6 +26,8 @@ The Manipulative turtle upgrade. It reuses the Tool Host's selected-item fake pl
 | `getTargetUp()` | `table` | Inspect the upward target. |
 | `getTargetDown()` | `table` | Inspect the downward target. |
 
+Entity targets add `entityType` (for example `minecraft:skeleton`), `mod`, `entityName` (the default type name), `displayName` (the current custom name), `customName`, and the full `class`. Block targets add `block`, `mod` and `displayName`.
+
 ## Example
 
 ```lua

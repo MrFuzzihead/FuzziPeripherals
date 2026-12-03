@@ -442,3 +442,11 @@ any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
 `DelayedTasks.update()` once per server tick (or move delayed tasks onto the new
 `MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
 When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.
+
+### Peripheral provider NPE during turtle destruction
+
+`DefaultPeripheralProvider` calls `TileTurtle.createServerComputer()` while a turtle is being removed.
+`TileComputerBase.getFamily()` then dereferences a null `getBlock()`, producing the
+`TileComputerBase.getFamily ... getBlock() is null` NPE. This is CC-owned code, not FuzziPeripherals;
+the provider should guard `getBlock()`/`hasMoved()` or skip turtle resolution during destruction.
+It can be reported independently of any add-on change.
