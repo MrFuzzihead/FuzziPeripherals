@@ -66,6 +66,8 @@ final class ComputerChecks {
                 computer.turnOn();
             }
         }
+
+        TurtleToolChecks.prepare(serverWorld);
     }
 
     static void keepAlive() {
@@ -142,6 +144,7 @@ final class ComputerChecks {
         // Run a real Lua startup script on the same computer. This exercises peripheral.wrap, adapter dispatch and
         // the async MethodResult path that a direct Java callMethod does not.
         LuaGameChecks.run(computer, 30_000L);
+        TurtleToolChecks.run(30_000L);
 
         // Shutdown detaches exactly once. The adapter peripheral's detach does not call getAttachmentName(), which
         // would throw once the computer is gone.

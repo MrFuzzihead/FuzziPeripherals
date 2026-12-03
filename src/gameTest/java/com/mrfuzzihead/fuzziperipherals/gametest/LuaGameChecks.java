@@ -19,6 +19,7 @@ import dan200.computercraft.shared.computer.core.ServerComputer;
 final class LuaGameChecks {
 
     private static final String RESULT_FILE = "/fuzzi_lua_result";
+    private static final String TOOL_RESULT_FILE = "/tool_lua_result";
     private static final String STARTUP_FILE = "/startup.lua";
 
     private LuaGameChecks() {}
@@ -171,11 +172,76 @@ final class LuaGameChecks {
         file.close();
     }
 
+    static void runTool(ServerComputer computer, long timeoutMillis) {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        FileSystem fileSystem = waitForFileSystem(computer, deadline);
+        GameTestChecks.check("tool Lua computer has a filesystem", fileSystem != null);
+        if (fileSystem == null) {
+            return;
+        }
+        try {
+            writeToolStartup(fileSystem);
+        } catch (Exception e) {
+            GameTestChecks.check("tool Lua startup writes", false);
+            System.out.println(GameTestMod.PREFIX + " FAIL writing tool startup: " + e);
+            return;
+        }
+        computer.reboot();
+        FileSystem afterReboot = waitForFileSystem(computer, deadline);
+        String result = afterReboot == null ? null
+            : waitForResult(afterReboot, deadline, TOOL_RESULT_FILE, "toolrun=2");
+        GameTestChecks.check("tool Lua produced a result", result != null);
+        if (result == null) {
+            return;
+        }
+        GameTestChecks
+            .check("tool Lua found its manipulator", result.contains("side=") && !result.contains("side=nil"));
+        GameTestChecks.check("tool Lua reports a block target", result.contains("target=block"));
+        GameTestChecks.check("tool Lua canSwing rejects the chicken", result.contains("canSwing=false"));
+        GameTestChecks.check("tool Lua use(32) completes", result.contains("use=true"));
+        GameTestChecks.check("tool Lua consumes one chicken", result.contains("chicken=1"));
+        GameTestChecks.check("tool Lua canSwing sees the pickaxe", result.contains("canSwingPick=true"));
+        GameTestChecks
+            .check("tool Lua swings break the stone", result.contains("swings=") && result.contains("front=false"));
+        System.out.println(GameTestMod.PREFIX + " tool Lua result: " + result.replace('\n', ' '));
+    }
+
+    private static void writeToolStartup(FileSystem fileSystem) throws Exception {
+        String[] lines = new String[] { "local side", "for _, n in ipairs(peripheral.getNames()) do",
+            "  if peripheral.getType(n) == \"tool_manipulator\" then side = n end", "end",
+            "local out = fs.open(\"" + TOOL_RESULT_FILE + "\", \"w\")", "out.write(\"toolrun=2\\n\")",
+            "out.write(\"side=\" .. tostring(side) .. \"\\n\")", "if side then", "  local t = peripheral.wrap(side)",
+            "  out.write(\"target=\" .. tostring(t.getTarget().type) .. \"\\n\")",
+            "  out.write(\"canSwing=\" .. tostring(t.canSwing()) .. \"\\n\")", "  local ok = t.use(32)",
+            "  out.write(\"use=\" .. tostring(ok) .. \"\\n\")",
+            "  out.write(\"chicken=\" .. tostring(turtle.getItemCount(1)) .. \"\\n\")", "  turtle.select(2)",
+            "  out.write(\"canSwingPick=\" .. tostring(t.canSwing()) .. \"\\n\")", "  local swings = 0",
+            "  while turtle.detect() and swings < 20 do", "    local swing = t.swing()",
+            "    if not swing then break end", "    swings = swings + 1", "  end",
+            "  out.write(\"swings=\" .. tostring(swings) .. \"\\n\")",
+            "  out.write(\"front=\" .. tostring(turtle.detect()) .. \"\\n\")", "end", "out.write(\"done=1\\n\")",
+            "out.close()" };
+        String script = String.join("\n", lines);
+
+        IMountedFileNormal file = fileSystem.openForWrite(STARTUP_FILE, false);
+        if (file == null) {
+            throw new IllegalStateException("Could not open " + STARTUP_FILE);
+        }
+        byte[] data = script.getBytes(StandardCharsets.UTF_8);
+        file.write(data, 0, data.length, false);
+        file.flush();
+        file.close();
+    }
+
     private static String waitForResult(FileSystem fileSystem, long deadline) {
+        return waitForResult(fileSystem, deadline, RESULT_FILE, "run=2");
+    }
+
+    private static String waitForResult(FileSystem fileSystem, long deadline, String path, String marker) {
         while (System.currentTimeMillis() < deadline) {
             try {
-                String result = readResult(fileSystem);
-                if (result != null && result.contains("run=2") && result.contains("done=1")) {
+                String result = readResult(fileSystem, path);
+                if (result != null && result.contains(marker) && result.contains("done=1")) {
                     return result;
                 }
             } catch (Exception ignored) {
@@ -184,7 +250,7 @@ final class LuaGameChecks {
             sleep(100);
         }
         try {
-            String partial = readResult(fileSystem);
+            String partial = readResult(fileSystem, path);
             if (partial != null) {
                 System.out.println(GameTestMod.PREFIX + " partial Lua result: " + partial.replace('\n', ' '));
             }
@@ -192,11 +258,11 @@ final class LuaGameChecks {
         return null;
     }
 
-    private static String readResult(FileSystem fileSystem) throws Exception {
-        if (!fileSystem.exists(RESULT_FILE)) {
+    private static String readResult(FileSystem fileSystem, String path) throws Exception {
+        if (!fileSystem.exists(path)) {
             return null;
         }
-        IMountedFileNormal file = fileSystem.openForRead(RESULT_FILE);
+        IMountedFileNormal file = fileSystem.openForRead(path);
         if (file == null) {
             return null;
         }
