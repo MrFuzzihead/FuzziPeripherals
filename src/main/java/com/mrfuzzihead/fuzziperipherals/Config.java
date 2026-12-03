@@ -49,7 +49,7 @@ public final class Config {
     public static boolean toolHostAllowUse = true;
     public static boolean toolHostAllowPlace = true;
     public static boolean toolHostAllowBucket = true;
-    public static boolean toolHostAllowEmptyHandEntity = false;
+    public static boolean toolHostAllowEmptyHandEntity = true;
     public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
     public static boolean debugEnabled = false;
@@ -197,7 +197,7 @@ public final class Config {
             "allowEmptyHandEntity",
             CATEGORY_TOOL_HOST,
             toolHostAllowEmptyHandEntity,
-            "Allow empty-hand entity interaction. Opt-in; player targets remain separately gated.");
+            "Allow empty-hand entity interaction. Opt-out; player targets remain separately gated.");
         toolHostAllowEmptyHandEntityPlayers = config.getBoolean(
             "allowEmptyHandEntityPlayers",
             CATEGORY_TOOL_HOST,

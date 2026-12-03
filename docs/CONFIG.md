@@ -120,8 +120,8 @@ which CC version.
     allowPlace = true
     allowBucket = true
 
-    # Opt-in: allow empty-hand right-clicking of entities
-    allowEmptyHandEntity = false
+    # Opt-out: allow empty-hand right-clicking of entities
+    allowEmptyHandEntity = true
 
     # Requires allowEmptyHandEntity; still off by default for player targets
     allowEmptyHandEntityPlayers = false

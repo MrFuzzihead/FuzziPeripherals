@@ -65,7 +65,13 @@ class ToolManipulatorProbeTest {
     }
 
     @Test
-    void emptyHandEntityInteractionIsOptInAndPlayerGated() {
+    void emptyHandEntityInteractionIsEnabledByDefault() {
+        assertTrue(Config.toolHostAllowEmptyHandEntity);
+        assertFalse(Config.toolHostAllowEmptyHandEntityPlayers);
+    }
+
+    @Test
+    void emptyHandEntityInteractionIsOptOutAndPlayerGated() {
         Entity entity = mock(Entity.class);
         EntityPlayer player = mock(EntityPlayer.class);
         boolean oldEntity = Config.toolHostAllowEmptyHandEntity;
