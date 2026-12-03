@@ -233,8 +233,7 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 | `skull` | `TileEntitySkull` | `getType`, `getPlayer` |
 | `flower_pot` | `TileEntityFlowerPot` | `getContents` |
 
-Furnace/brewing/beacon are inventories; their adapters only appear through a proxy. The others
-can attach directly.
+Furnace and brewing stand are inventories: the provider claims them with CC's native `InventoryPeripheral` base plus the machine and generic inventory adapters. Beacon and other native inventories are extended through the decorator, not claimed.
 
 ### 5.6 Inventory/fluid/energy extensions (add-on composite only)
 

@@ -4,6 +4,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.generic.BrewingStandAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
@@ -32,6 +33,7 @@ public final class GenericModule implements IModule {
         // interface contributes its extra methods. The registry also adds method-less type modules for the union.
         if (Config.genericMachine) {
             AdapterRegistry.register(new FurnaceAdapter());
+            AdapterRegistry.register(new BrewingStandAdapter());
         }
         if (Config.genericInventory) {
             AdapterRegistry.register(new InventoryAdapter());

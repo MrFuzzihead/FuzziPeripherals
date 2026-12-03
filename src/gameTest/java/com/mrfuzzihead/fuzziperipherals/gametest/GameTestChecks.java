@@ -21,6 +21,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityBrewingStand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.FakePlayer;
@@ -92,6 +93,7 @@ final class GameTestChecks {
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);
+        checkBrewingStandGetsMachineAndInventory(world);
         checkSensor(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
@@ -269,6 +271,72 @@ final class GameTestChecks {
             machineType != null && "vanilla_furnace".equals(machineType[0]));
 
         check("furnace did not gain the chest-only method", !methods.contains("getChestTag"));
+    }
+
+    private static void checkBrewingStandGetsMachineAndInventory(World world) {
+        int x = BASE_X + 54;
+        world.setBlock(x, BASE_Y, BASE_Z, Blocks.brewing_stand, 0, 3);
+        TileEntity tile = world.getTileEntity(x, BASE_Y, BASE_Z);
+        check("brewing stand tile exists", tile instanceof TileEntityBrewingStand);
+        if (!(tile instanceof TileEntityBrewingStand)) {
+            return;
+        }
+        TileEntityBrewingStand stand = (TileEntityBrewingStand) tile;
+        try {
+            java.lang.reflect.Field field = TileEntityBrewingStand.class.getDeclaredField("brewTime");
+            field.setAccessible(true);
+            field.setInt(stand, 200);
+        } catch (Exception e) {
+            check("brewing stand progress fixture", false);
+            return;
+        }
+
+        IPeripheral peripheral = resolve(world, x, 2);
+        check("brewing stand resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+        check("brewing stand keeps inventory primary", "inventory".equals(peripheral.getType()));
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("brewing stand keeps size()", methods.contains("size"));
+        check("brewing stand gains machine isRunning()", methods.contains("isRunning"));
+        check("brewing stand gains machine getBrewTime()", methods.contains("getBrewTime"));
+        check("brewing stand gains machine getProgress()", methods.contains("getProgress"));
+        check("brewing stand gains machine getProgressTime()", methods.contains("getProgressTime"));
+        check("brewing stand gains machine getMachineType()", methods.contains("getMachineType"));
+        if (peripheral instanceof IMultiTypePeripheral) {
+            List<String> types = java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes());
+            check(
+                "brewing stand reports inventory and machine",
+                types.contains("inventory") && types.contains("machine"));
+        }
+
+        Object[] running = call(peripheral, "isRunning");
+        check("brewing stand isRunning is true", running != null && Boolean.TRUE.equals(running[0]));
+        Object[] brewTime = call(peripheral, "getBrewTime");
+        check(
+            "brewing stand raw brew time is 200",
+            brewTime != null && Integer.valueOf(200)
+                .equals(brewTime[0]));
+        Object[] progress = call(peripheral, "getProgress");
+        check(
+            "brewing stand progress is 50",
+            progress != null && Integer.valueOf(50)
+                .equals(progress[0]));
+        Object[] progressTime = call(peripheral, "getProgressTime");
+        check(
+            "brewing stand progress time is elapsed/total",
+            progressTime != null && progressTime[0] instanceof Map
+                && Integer.valueOf(200)
+                    .equals(((Map<?, ?>) progressTime[0]).get("current"))
+                && Integer.valueOf(400)
+                    .equals(((Map<?, ?>) progressTime[0]).get("total"))
+                && Integer.valueOf(200)
+                    .equals(((Map<?, ?>) progressTime[0]).get("brewTime")));
+        Object[] machineType = call(peripheral, "getMachineType");
+        check(
+            "brewing stand machine type is vanilla_brewing_stand",
+            machineType != null && "vanilla_brewing_stand".equals(machineType[0]));
     }
 
     private static void place(World world, int x, Block block) {

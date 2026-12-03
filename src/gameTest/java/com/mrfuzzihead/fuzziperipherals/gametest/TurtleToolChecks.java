@@ -16,9 +16,9 @@ import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 /** Real turtle + real Lua coroutine coverage for the Manipulator. */
 final class TurtleToolChecks {
 
-    private static final int X = 6;
+    private static final int X = 100;
     private static final int Y = 120;
-    private static final int Z = 2;
+    private static final int Z = 100;
 
     private static WorldServer world;
     private static ServerComputer computer;
@@ -37,6 +37,8 @@ final class TurtleToolChecks {
         }
 
         TileTurtle turtle = (TileTurtle) tile;
+        // Use a fresh ID so a prior test run's startup.lua cannot boot and dig the fixture.
+        turtle.setComputerID(20000 + (int) (System.currentTimeMillis() % 10000));
         dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
         access.setDirection(2);
         access.setSelectedSlot(0);
@@ -57,6 +59,8 @@ final class TurtleToolChecks {
             GameTestChecks.check("tool turtle computer was created", false);
             return;
         }
+        GameTestChecks
+            .check("tool turtle front block survives preparation", world.getBlock(X, Y, Z - 1) == Blocks.stone);
         LuaGameChecks.runTool(computer, timeoutMillis);
     }
 }
