@@ -30,6 +30,7 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.ToolHostPlayer;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ToolManipulatorPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.CraftingComputerUpgrade;
@@ -1454,6 +1455,22 @@ final class GameTestChecks {
         ItemStack pickaxe = access.getInventory()
             .getStackInSlot(0);
         check("tool host damages the pickaxe", pickaxe != null && pickaxe.getItemDamage() > 0);
+
+        // Food completes through onItemUseFinish rather than stopping with no effect.
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(Items.cooked_chicken, 2));
+        ToolHostPlayer foodPlayer = new ToolHostPlayer(access);
+        foodPlayer.load(access, 2, false);
+        foodPlayer.setItemInUse(new ItemStack(Items.cooked_chicken, 2), 32);
+        boolean ate = foodPlayer.finishUseItem(32);
+        foodPlayer.unload(access);
+        check("tool host finishes a food item", ate);
+        check(
+            "tool host consumes one food item",
+            access.getInventory()
+                .getStackInSlot(0) != null
+                && access.getInventory()
+                    .getStackInSlot(0).stackSize == 1);
 
         // Protection is checked before any block change.
         int px = BASE_X + 36;

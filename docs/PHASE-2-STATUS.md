@@ -31,7 +31,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 |---|---|
 | `./gradlew test` | 73 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **319/319 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **321/321 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice

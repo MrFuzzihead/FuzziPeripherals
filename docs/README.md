@@ -32,6 +32,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
 | [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
+| [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
 
 ## Status legend
 

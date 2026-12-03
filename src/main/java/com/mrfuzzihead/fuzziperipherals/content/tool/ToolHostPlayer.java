@@ -118,8 +118,14 @@ public class ToolHostPlayer extends TurtlePlayer implements IToolHostPlayer {
     public boolean finishUseItem(int duration) {
         boolean using = isUsingItem();
         ItemStack inUse = getHeldItem();
-        if (using && inUse != null && !ForgeEventFactory.onUseItemStop(this, inUse, duration)) {
-            inUse.onPlayerStoppedUsing(worldObj, this, duration);
+        if (using && inUse != null) {
+            int maxDuration = inUse.getMaxItemUseDuration();
+            if (duration >= maxDuration) {
+                // Food/drink complete through onItemUseFinish, not onPlayerStoppedUsing.
+                onItemUseFinish();
+            } else if (!ForgeEventFactory.onUseItemStop(this, inUse, duration)) {
+                inUse.onPlayerStoppedUsing(worldObj, this, duration);
+            }
             clearItemInUse();
         }
         return using;
