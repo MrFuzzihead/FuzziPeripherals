@@ -87,6 +87,14 @@ final class LuaGameChecks {
         GameTestChecks.check("Lua environment sensor has a biome", result.contains("environmentBiome="));
         GameTestChecks.check("Lua environment sensor has weather", result.contains("environmentWeather="));
         GameTestChecks.check("Lua environment sensor has a dimension", result.contains("environmentDimension=0"));
+        GameTestChecks.check("Lua /fuzzip README is mounted", result.contains("fuzzipReadme=true"));
+        GameTestChecks.check("Lua /fuzzip docs program is mounted", result.contains("fuzzipDocs=true"));
+        GameTestChecks.check("Lua /fuzzip multiperipheral is mounted", result.contains("fuzzipMulti=true"));
+        GameTestChecks.check("Lua multiperipheral loads", result.contains("fuzzipMultiLoad=true"));
+        GameTestChecks.check("Lua multiperipheral dispatches", result.contains("fuzzipMultiResults="));
+
+        GameTestChecks.check("Lua multiperipheral safe mode", result.contains("fuzzipMultiSafe=true"));
+        GameTestChecks.check("Lua docs program runs", result.contains("fuzzipDocsRun=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -107,8 +115,11 @@ final class LuaGameChecks {
             "  if peripheral.hasType(n, \"machine\") then name = n end", "end", "local sensorName",
             "for _, n in ipairs(peripheral.getNames()) do",
             "  if peripheral.hasType(n, \"sensor\") then sensorName = n end", "end",
-            "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")", "if not name then",
-            "  out.write(\"have=missing\\n\")", "else", "  local p = peripheral.wrap(name)",
+            "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")", "out.write(\"run=2\\n\")",
+            "out.write(\"fuzzipReadme=\" .. tostring(fs.exists(\"/fuzzip/README\")) .. \"\\n\")",
+            "out.write(\"fuzzipDocs=\" .. tostring(fs.exists(\"/fuzzip/docs\")) .. \"\\n\")",
+            "out.write(\"fuzzipMulti=\" .. tostring(fs.exists(\"/fuzzip/multiperipheral\")) .. \"\\n\")",
+            "if not name then", "  out.write(\"have=missing\\n\")", "else", "  local p = peripheral.wrap(name)",
             "  out.write(\"have=machine\\n\")", "  local ok, err = pcall(function()",
             "    out.write(\"machineType=\" .. tostring(p.getMachineType()) .. \"\\n\")",
             "    out.write(\"running=\" .. tostring(p.isRunning()) .. \"\\n\")",
@@ -124,8 +135,23 @@ final class LuaGameChecks {
             "  out.write(\"sensorRange=\" .. tostring(s.getRange()) .. \"\\n\")",
             "  local ids = s.getEntityIds(\"mob\")", "  out.write(\"sensorMobIds=\" .. tostring(#ids) .. \"\\n\")",
             "  local scan = s.sonicScan()", "  out.write(\"sensorScan=\" .. tostring(#scan) .. \"\\n\")",
-            "  local types = s.getEntityTypes()", "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")",
-            "end", "local environmentName", "for _, n in ipairs(peripheral.getNames()) do",
+            "  local loaded = os.loadAPI(\"/fuzzip/multiperipheral\")",
+            "  out.write(\"fuzzipMultiLoad=\" .. tostring(loaded) .. \"\\n\")",
+            "  local multiOk, multiErr = pcall(function()", "    local multi = multiperipheral.new()",
+            "    out.write(\"fuzzipMultiNew=\" .. tostring(type(multi)) .. \"\\n\")", "    multi:wrap(sensorName)",
+            "    out.write(\"fuzzipMultiNames=\" .. tostring(#multi:getNames()) .. \"\\n\")",
+            "    local multiIds = multi:getEntityIds(\"mob\")",
+            "    out.write(\"fuzzipMultiResults=\" .. tostring(#multiIds) .. \"\\n\")",
+
+            "    local safeMulti = multiperipheral.new({ safe = true }):wrap(sensorName)",
+            "    local safeIds = safeMulti:getEntityIds(\"mob\")",
+            "    out.write(\"fuzzipMultiSafe=\" .. tostring(safeIds[1] ~= nil and safeIds[1].ok == true) .. \"\\n\")",
+            "  end)", "  out.write(\"fuzzipMultiOk=\" .. tostring(multiOk) .. \"\\n\")",
+            "  if not multiOk then out.write(\"fuzzipMultiError=\" .. tostring(multiErr) .. \"\\n\") end",
+            "  local docsOk = pcall(function() shell.run(\"/fuzzip/docs\", sensorName) end)",
+            "  out.write(\"fuzzipDocsRun=\" .. tostring(docsOk) .. \"\\n\")", "  local types = s.getEntityTypes()",
+            "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")", "end", "local environmentName",
+            "for _, n in ipairs(peripheral.getNames()) do",
             "  if peripheral.hasType(n, \"environment_sensor\") then environmentName = n end", "end",
             "if environmentName then", "  local e = peripheral.wrap(environmentName)",
             "  out.write(\"environmentType=\" .. tostring(peripheral.getType(e)) .. \"\\n\")",
@@ -149,7 +175,7 @@ final class LuaGameChecks {
         while (System.currentTimeMillis() < deadline) {
             try {
                 String result = readResult(fileSystem);
-                if (result != null && result.contains("done=1")) {
+                if (result != null && result.contains("run=2") && result.contains("done=1")) {
                     return result;
                 }
             } catch (Exception ignored) {

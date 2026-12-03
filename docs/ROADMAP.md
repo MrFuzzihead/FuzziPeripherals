@@ -88,9 +88,9 @@ Goal: the features that justify installing the mod.
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ✅ (ids 400/401, 15-method manipulator, target probes) |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ✅ (fake player, drops, buckets, protection and policy) |
 | 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ✅ (in-place computer/turtle upgrade, inventory recipes, gold rollback) |
-| 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | 🚧 (mount and generated reference landed; docs/multiperipheral programs pending) |
-| 2.9 | `multiperipheral` program | S | ⏳ |
-| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | 🚧 (generic inventory/machine, sensor, computer upgrade, tool host/manipulator and Lua dispatch landed) |
+| 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | ✅ |
+| 2.9 | `multiperipheral` program | S | ✅ |
+| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | 🚧 (generic inventory/machine, sensor, computer upgrade, tool host/manipulator, docs/multiperipheral and Lua dispatch landed) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
 | 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | 🚧 (vanilla furnace landed; brewing and provider claim pending) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |

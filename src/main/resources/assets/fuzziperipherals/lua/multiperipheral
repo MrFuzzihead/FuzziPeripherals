@@ -1,0 +1,117 @@
+-- Combine several ComputerCraft peripherals behind one object.
+--
+--   os.loadAPI("/fuzzip/multiperipheral")
+--   local multi = multiperipheral.new()
+--   multi:wrap("left", "right")
+--   local results = multi:getEntityIds("mob")
+--
+-- Use multiperipheral.new({ safe = true }) to receive per-target
+-- { ok = true, value = ... } or { ok = false, error = ... } entries.
+
+local multiperipheral = {}
+
+local function has_method(name, method)
+    local methods = peripheral.getMethods(name)
+    if not methods then
+        return false
+    end
+    for _, candidate in ipairs(methods) do
+        if candidate == method then
+            return true
+        end
+    end
+    return false
+end
+
+function new(options)
+    local safe = false
+    if type(options) == "boolean" then
+        safe = options
+    elseif type(options) == "table" then
+        safe = options.safe == true
+    end
+    return setmetatable({
+        names = {},
+        targets = {},
+        methods = {},
+        safe = safe
+    }, {
+        __index = function(self, key)
+            if multiperipheral[key] ~= nil then
+                return multiperipheral[key]
+            end
+            if not self.methods[key] then
+                return nil
+            end
+            return function(first, ...)
+                -- Support both multi:method(...) and multi.method(...).
+                local target = first
+                local args = { ... }
+                if type(first) ~= "table" or first.names ~= self.names then
+                    target = self
+                    args = { first, ... }
+                end
+
+                local results = {}
+                for _, name in ipairs(target.names) do
+                    if has_method(name, key) then
+                        if target.safe then
+                            local ok, value = pcall(peripheral.call, name, key, unpack(args))
+                            if ok then
+                                table.insert(results, { ok = true, value = value })
+                            else
+                                table.insert(results, { ok = false, error = value })
+                            end
+                        else
+                            table.insert(results, peripheral.call(name, key, unpack(args)))
+                        end
+                    end
+                end
+                return results
+            end
+        end,
+        __tostring = function(self)
+            return "multiperipheral(" .. table.concat(self.names, ",") .. ")"
+        end
+    })
+end
+
+function multiperipheral:wrap(...)
+    for _, name in ipairs({ ... }) do
+        if type(name) == "string" and not self.targets[name] then
+            self.targets[name] = true
+            table.insert(self.names, name)
+            for _, method in ipairs(peripheral.getMethods(name) or {}) do
+                self.methods[method] = true
+            end
+        end
+    end
+    return self
+end
+
+function multiperipheral:types(...)
+    local wanted = {}
+    for _, expected in ipairs({ ... }) do
+        wanted[expected] = true
+    end
+    for _, name in ipairs(peripheral.getNames()) do
+        if wanted[peripheral.getType(name)] then
+            self:wrap(name)
+        end
+    end
+    return self
+end
+
+function multiperipheral:wrapByType(...)
+    return self:types(...)
+end
+
+function multiperipheral:getNames()
+    local result = {}
+    for index, name in ipairs(self.names) do
+        result[index] = name
+    end
+    return result
+end
+
+return { new = new }

@@ -1,31 +1,82 @@
--- /fuzzip/docs
--- Lists the methods a peripheral exposes, with argument and return metadata from getAdvancedMethodsData().
+-- /fuzzip/docs: inspect runtime peripheral documentation.
+local args = ...
 
-local args = { ... }
-local side = args[1] or "left"
-local p = peripheral.wrap(side)
-if not p then
-  print("No peripheral on " .. side)
-  return
+local function lower(value)
+    if type(value) == "string" then
+        return value:lower()
+    end
+    return tostring(value or "?")
 end
 
-print("Types: " .. table.concat({ peripheral.getType(side) }, ", "))
-local methods = peripheral.getMethods(side) or {}
-local docs = p.getAdvancedMethodsData and p.getAdvancedMethodsData() or {}
+local function arg_name(arg)
+    local name = arg.name or "?"
+    if arg.vararg then
+        return name .. "..."
+    elseif arg.optional then
+        return name .. "?"
+    end
+    return name
+end
 
-for _, name in ipairs(methods) do
-  local doc = docs[name]
-  if doc then
-    local params = {}
-    for argName, arg in pairs(doc.args or {}) do
-      params[#params + 1] = argName .. ":" .. tostring(arg[2]) .. (arg[3] and "?" or "")
+local function sorted_keys(values)
+    local keys = {}
+    for key in pairs(values or {}) do
+        table.insert(keys, key)
     end
-    local returns = doc.returnTypes and #doc.returnTypes > 0 and (" -> " .. table.concat(doc.returnTypes, ", ")) or ""
-    print(name .. "(" .. table.concat(params, ", ") .. ")" .. returns)
-    if doc.description and doc.description ~= "" then
-      print("  " .. doc.description)
+    table.sort(keys)
+    return keys
+end
+
+if #args == 0 then
+    print("usage: docs <side> [method]")
+    return
+end
+
+local side = args[1]
+local p = peripheral.wrap(side)
+if not p then
+    print("No peripheral on '" .. tostring(side) .. "'")
+    return
+end
+
+if type(p.getAdvancedMethodsData) ~= "function" then
+    print("Peripheral '" .. tostring(peripheral.getType(side) or "unknown") .. "' has no runtime docs")
+    return
+end
+
+local ok, info = pcall(p.getAdvancedMethodsData)
+if not ok or type(info) ~= "table" then
+    print("Could not read runtime docs: " .. tostring(info))
+    return
+end
+
+if #args == 1 then
+    for _, name in ipairs(sorted_keys(info)) do
+        local data = info[name] or {}
+        local parts = {}
+        for _, arg in ipairs(data.args or {}) do
+            table.insert(parts, arg_name(arg))
+        end
+        print(name .. "(" .. table.concat(parts, ",") .. ")")
     end
-  else
-    print(name)
-  end
+    return
+end
+
+local wanted = lower(args[2])
+local found = false
+for _, name in ipairs(sorted_keys(info)) do
+    if lower(name) == wanted then
+        found = true
+        local data = info[name] or {}
+        print(name .. ": " .. tostring(data.description or ""))
+        print("source: " .. tostring(data.source or "?"))
+        print("returns: " .. lower(data.returnTypes))
+        for _, arg in ipairs(data.args or {}) do
+            print(" - (" .. lower(arg.type) .. ") " .. arg_name(arg) .. ": " .. tostring(arg.description or ""))
+        end
+    end
+end
+
+if not found then
+    print("No function named '" .. tostring(args[2]) .. "'")
 end
