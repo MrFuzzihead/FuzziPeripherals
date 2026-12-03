@@ -26,6 +26,7 @@ public final class Config {
     public static boolean genericInventory = true;
     public static boolean genericFluid = true;
     public static boolean genericMachine = true;
+    public static boolean genericEnergy = true;
 
     public static boolean sensorEnabled = true;
     public static int sensorRange = 5;

@@ -3,55 +3,59 @@
 > **Living file.** Rewrite this checklist at the start of each slice. Keep completed evidence in the
 > relevant status/commit, then clear it for the next slice.
 
-Current slice: **brewing stand adapter + provider claim**  
+Current slice: **energy adapter / CoFH RF extras**  
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew runServer -PsmokeTest`
+
+This slice is **not yet validated in a CoFH/Thermal Expansion game session**.
 
 ## 0. Setup
 
-- [ ] Dedicated server with a computer next to a furnace and a brewing stand.
-- [ ] Confirm `generic.enabled=true` and `generic.machine=true`.
-- [ ] Confirm the computer can wrap both blocks.
+- [ ] Install CoFH Core and Thermal Expansion (or another RF machine) in a test client/server.
+- [ ] Confirm `generic.enabled=true` and `generic.energy=true`.
+- [ ] Put a computer next to an RF machine and an RF energy cell.
+- [ ] Confirm `peripheral.wrap(side)` reports the native `energy_storage` type.
 
-## 1. Native surface preservation
+## 1. Native compatibility
 
-- [ ] Furnace still reports primary type `inventory`.
-- [ ] Brewing stand still reports primary type `inventory`.
-- [ ] `size`, `list`, `getItemDetail`, `getItemLimit`, `pushItems` and `pullItems` still work on both.
-- [ ] The machine type is also discoverable through `peripheral.find("machine")`.
+- [ ] Native `getEnergy()` still returns the stored RF.
+- [ ] Native `getEnergyCapacity()` still returns the capacity.
+- [ ] The machine/cell is not claimed by FuzziPeripherals in a way that loses native methods.
+- [ ] A non-energy inventory is unchanged.
 - [ ] No duplicate method-name error appears in the log.
 
-## 2. Furnace
+## 2. Side-aware methods
 
-- [ ] `isRunning()` is true while burning and false when idle.
-- [ ] `getProgress()` is 0-100 and rises as cooking advances.
-- [ ] `getProgressTime()` exposes `current`, `total`, `burnTime` and `fuelBurnTime`.
-- [ ] `getMachineType()` is `vanilla_furnace`.
-- [ ] `getMachineClass()` names the concrete tile class.
-- [ ] Native inventory methods still work with items in the furnace.
+- [ ] `getEnergyStored()` works with no side.
+- [ ] `getEnergyStored(side)` works for all six valid sides.
+- [ ] `getMaxEnergyStored()` and `getMaxEnergyStored(side)` work.
+- [ ] An invalid side falls back consistently rather than crashing.
+- [ ] Values change after the machine receives or extracts RF.
 
-## 3. Brewing stand
+## 3. Per-tick information
 
-- [ ] Put a potion in a bottle slot and a valid ingredient in slot 4.
-- [ ] Let it brew; `getBrewTime()` counts down from 400.
-- [ ] `isRunning()` is true only while brewing.
-- [ ] `getProgress()` is 0 at the start and approaches 100 at completion.
-- [ ] `getProgressTime()` reports elapsed `current`, `total=400` and raw `brewTime`.
-- [ ] `getMachineType()` is `vanilla_brewing_stand`.
-- [ ] `getMachineClass()` names the concrete tile class.
-- [ ] Native inventory methods still see bottles and the ingredient.
-- [ ] Removing the ingredient stops the brew and the reported state clears.
-- [ ] At completion the potion changes and the ingredient is consumed correctly.
+- [ ] On an `IEnergyInfo` machine, `getEnergyPerTick()` returns the current rate.
+- [ ] `getMaxEnergyPerTick()` returns the configured maximum.
+- [ ] On a storage-only block without `IEnergyInfo`, both return `0` rather than throwing.
+- [ ] The values update while the machine is running and idle.
+- [ ] Per-tick methods do not perturb the machine state.
 
-## 4. Provider claim
+## 4. Optional dependency and config
 
-- [ ] Break and replace the furnace/brewing stand; both still resolve after the neighbour update.
-- [ ] Add/remove an adjacent chest; no duplicate inventory methods or lost machine methods.
-- [ ] A plain chest remains decorated and never reports `machine`.
-- [ ] A furnace/brewing stand with `generic.machine=false` falls back to inventory-only resolution.
-- [ ] `/fuzziperipherals selftest` still passes with the new claim path.
-- [ ] `/fuzziperipherals dump` shows the machine adapter for both tiles.
+- [ ] Without CoFH Core, the mod starts normally and no energy adapter is registered.
+- [ ] With `generic.energy=false`, the extra methods disappear; native `energy_storage` still works.
+- [ ] Toggling the config after restart behaves as documented.
+- [ ] `/fuzziperipherals dump` lists the CoFH adapter only when CoFH is present.
+- [ ] `/fuzziperipherals selftest` still passes with and without CoFH.
 
-## 5. Evidence
+## 5. Integration checks
 
-Record commit, versions, mod list, Lua output and any claim/merge failures. Replace this file when
-the next slice begins.
+- [ ] Thermal Expansion machine: storage, capacity, side query and per-tick info.
+- [ ] Thermal Expansion energy cell: storage/capacity and side query.
+- [ ] A machine with an inventory also keeps `inventory` methods.
+- [ ] A machine with fluid handling keeps `fluid_storage` methods.
+- [ ] Breaking/replacing the machine does not cause stale energy values or attach/detach churn.
+
+## 6. Evidence
+
+Record commit, MC/Forge/CC/CoFH/TE versions, mod list, Lua output and any failures. Replace this
+file when the next slice begins.

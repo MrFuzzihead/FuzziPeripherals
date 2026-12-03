@@ -5,6 +5,7 @@ import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BrewingStandAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
@@ -40,6 +41,14 @@ public final class GenericModule implements IModule {
         }
         if (Config.genericFluid) {
             AdapterRegistry.register(new FluidAdapter());
+        }
+        if (Config.genericEnergy && cpw.mods.fml.common.Loader.isModLoaded("CoFHCore")) {
+            try {
+                Class.forName("cofh.api.energy.IEnergyHandler");
+                AdapterRegistry.register(new CoFHEnergyAdapter());
+            } catch (Throwable ignored) {
+                // CoFH is optional; never fail startup if its API is absent or half-loaded.
+            }
         }
         FuzziPeripherals.LOG.info(
             "Generic module registered {} adapters",

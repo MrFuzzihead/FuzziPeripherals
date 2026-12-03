@@ -85,7 +85,7 @@ These exist in CC 3.3.1 and must not be replaced:
 |---|---|---|
 | `inventory` | `IInventory` / `ISidedInventory` | `size`, `list`, `getItemDetail`, `getItemLimit`, `pushItems`, `pullItems` |
 | `fluid_storage` | `IFluidHandler` | `tanks`, `pushFluid`, `pullFluid` |
-| `energy_storage` | RF/energy adapter | `getEnergy`, `getEnergyCapacity` |
+| `energy_storage` | RF/energy adapter | `getEnergy`, `getEnergyCapacity`; optional CoFH extras below |
 | `redstone_relay` | CC redstone relay block | CC's redstone API methods |
 | `monitor`, `printer`, `drive`, `modem`, `command`, `chatbox`, `speaker` | CC blocks | CC-specific |
 
@@ -235,7 +235,21 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 
 Furnace and brewing stand are inventories: the provider claims them with CC's native `InventoryPeripheral` base plus the machine and generic inventory adapters. Beacon and other native inventories are extended through the decorator, not claimed.
 
-### 5.6 Inventory/fluid/energy extensions (add-on composite only)
+### 5.6 CoFH energy extras
+
+When CoFH Core is installed, the optional adapter adds:
+
+```
+getEnergyStored(side?)      -> number
+getMaxEnergyStored(side?)   -> number
+getEnergyPerTick()          -> number
+getMaxEnergyPerTick()       -> number
+```
+
+The first two are side-aware CoFH aliases. The per-tick pair returns 0 unless the tile implements
+`IEnergyInfo`. CC's native `energy_storage` base (`getEnergy`/`getEnergyCapacity`) is retained.
+
+### 5.7 Inventory/fluid/energy extensions (add-on composite only)
 
 These are **not** proposed to CC (see §4.2) and are not a reason to register a second `inventory`
 type: they ride on the composite/proxy that already carries the native methods.

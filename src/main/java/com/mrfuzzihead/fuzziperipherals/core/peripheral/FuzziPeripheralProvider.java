@@ -71,7 +71,21 @@ public final class FuzziPeripheralProvider implements IPeripheralProvider {
 
     /** Native CC capability modules are preserved by claiming the machine with an explicit inventory module. */
     static boolean hasNativeGenericCapability(TileEntity tile) {
-        return tile instanceof IInventory || tile instanceof IFluidHandler;
+        return tile instanceof IInventory || tile instanceof IFluidHandler || hasNativeEnergyCapability(tile);
+    }
+
+    private static boolean hasNativeEnergyCapability(TileEntity tile) {
+        try {
+            for (dan200.computercraft.api.peripheral.generic.IEnergyAdapterFactory factory : dan200.computercraft.ComputerCraft
+                .getEnergyAdapterFactories()) {
+                if (factory.tryAdapt(tile) != null) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // An energy API may be absent or not initialized yet; leave the tile to the normal provider path.
+        }
+        return false;
     }
 
     private static boolean isClaimedMachine(TileEntity tile) {

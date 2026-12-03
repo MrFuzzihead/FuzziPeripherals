@@ -76,6 +76,7 @@ which CC version.
     inventory = true
     fluid = true
     machine = true
+    energy = true
     blockReader = false
     redstoneIo = false
 

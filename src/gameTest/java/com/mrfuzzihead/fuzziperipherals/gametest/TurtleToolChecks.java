@@ -10,15 +10,17 @@ import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulato
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.turtle.TurtleSide;
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.computer.core.IComputer;
 import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /** Real turtle + real Lua coroutine coverage for the Manipulator. */
 final class TurtleToolChecks {
 
-    private static final int X = 100;
+    private static int X = 100;
     private static final int Y = 120;
-    private static final int Z = 100;
+    private static int Z = 100;
 
     private static WorldServer world;
     private static ServerComputer computer;
@@ -27,6 +29,16 @@ final class TurtleToolChecks {
 
     static void prepare(WorldServer serverWorld) {
         world = serverWorld;
+        // Stop and replace any turtle left by a previous run so its old ServerComputer/startup script cannot boot and
+        // dig.
+        TileEntity previous = serverWorld.getTileEntity(X, Y, Z);
+        if (previous instanceof TileComputerBase) {
+            IComputer oldComputer = ((TileComputerBase) previous).getComputer();
+            if (oldComputer != null) {
+                oldComputer.shutdown();
+            }
+        }
+        serverWorld.setBlockToAir(X, Y, Z);
         serverWorld.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         serverWorld.setBlock(X, Y, Z - 1, Blocks.stone, 0, 3);
         GameTestChecks.check("tool turtle front block prepared", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);
@@ -38,7 +50,9 @@ final class TurtleToolChecks {
 
         TileTurtle turtle = (TileTurtle) tile;
         // Use a fresh ID so a prior test run's startup.lua cannot boot and dig the fixture.
-        turtle.setComputerID(20000 + (int) (System.currentTimeMillis() % 10000));
+        turtle.setComputerID(
+            30000 + java.util.concurrent.ThreadLocalRandom.current()
+                .nextInt(50000));
         dan200.computercraft.api.turtle.ITurtleAccess access = turtle.getAccess();
         access.setDirection(2);
         access.setSelectedSlot(0);
@@ -49,8 +63,10 @@ final class TurtleToolChecks {
         access.setUpgrade(TurtleSide.Left, new TurtleUpgradeToolManipulator());
         computer = turtle.createServerComputer();
         turtle.updateEntity();
+        GameTestChecks
+            .check("tool turtle front block survives update", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);
         if (computer != null) {
-            computer.turnOn();
+            LuaGameChecks.prepareToolStartup(computer);
         }
     }
 
@@ -59,8 +75,6 @@ final class TurtleToolChecks {
             GameTestChecks.check("tool turtle computer was created", false);
             return;
         }
-        GameTestChecks
-            .check("tool turtle front block survives preparation", world.getBlock(X, Y, Z - 1) == Blocks.stone);
         LuaGameChecks.runTool(computer, timeoutMillis);
     }
 }

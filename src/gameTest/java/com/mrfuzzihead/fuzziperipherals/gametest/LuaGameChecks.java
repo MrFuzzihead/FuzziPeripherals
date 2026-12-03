@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 import net.minecraft.init.Blocks;
@@ -7,6 +8,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 
+import dan200.computercraft.api.filesystem.IWritableMount;
 import dan200.computercraft.core.filesystem.FileSystem;
 import dan200.computercraft.core.filesystem.IMountedFileNormal;
 import dan200.computercraft.shared.computer.core.ServerComputer;
@@ -172,6 +174,21 @@ final class LuaGameChecks {
         file.close();
     }
 
+    static void prepareToolStartup(ServerComputer computer) {
+        try {
+            IWritableMount root = computer.getRootMount();
+            if (root == null) {
+                GameTestChecks.check("tool Lua computer has a root mount", false);
+                return;
+            }
+            writeToolStartup(root);
+            computer.turnOn();
+        } catch (Exception e) {
+            GameTestChecks.check("tool Lua startup writes", false);
+            System.out.println(GameTestMod.PREFIX + " FAIL writing tool startup: " + e);
+        }
+    }
+
     static void runTool(ServerComputer computer, long timeoutMillis) {
         long deadline = System.currentTimeMillis() + timeoutMillis;
         FileSystem fileSystem = waitForFileSystem(computer, deadline);
@@ -204,6 +221,36 @@ final class LuaGameChecks {
         GameTestChecks
             .check("tool Lua swings break the stone", result.contains("swings=") && result.contains("front=false"));
         System.out.println(GameTestMod.PREFIX + " tool Lua result: " + result.replace('\n', ' '));
+    }
+
+    private static void writeToolStartup(IWritableMount root) throws Exception {
+        String script = toolStartupScript();
+        OutputStream file = root.openForWrite("startup.lua");
+        if (file == null) {
+            throw new IllegalStateException("Could not open startup.lua");
+        }
+        byte[] data = script.getBytes(StandardCharsets.UTF_8);
+        file.write(data);
+        file.flush();
+        file.close();
+    }
+
+    private static String toolStartupScript() {
+        String[] lines = new String[] { "local side", "for _, n in ipairs(peripheral.getNames()) do",
+            "  if peripheral.getType(n) == \"tool_manipulator\" then side = n end", "end",
+            "local out = fs.open(\"" + TOOL_RESULT_FILE + "\", \"w\")", "out.write(\"toolrun=2\\n\")",
+            "out.write(\"side=\" .. tostring(side) .. \"\\n\")", "if side then", "  local t = peripheral.wrap(side)",
+            "  out.write(\"target=\" .. tostring(t.getTarget().type) .. \"\\n\")",
+            "  out.write(\"canSwing=\" .. tostring(t.canSwing()) .. \"\\n\")", "  local ok = t.use(32)",
+            "  out.write(\"use=\" .. tostring(ok) .. \"\\n\")",
+            "  out.write(\"chicken=\" .. tostring(turtle.getItemCount(1)) .. \"\\n\")", "  turtle.select(2)",
+            "  out.write(\"canSwingPick=\" .. tostring(t.canSwing()) .. \"\\n\")", "  local swings = 0",
+            "  while turtle.detect() and swings < 20 do", "    local swing = t.swing()",
+            "    if not swing then break end", "    swings = swings + 1", "  end",
+            "  out.write(\"swings=\" .. tostring(swings) .. \"\\n\")",
+            "  out.write(\"front=\" .. tostring(turtle.detect()) .. \"\\n\")", "end", "out.write(\"done=1\\n\")",
+            "out.close()" };
+        return String.join("\n", lines);
     }
 
     private static void writeToolStartup(FileSystem fileSystem) throws Exception {
