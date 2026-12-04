@@ -179,7 +179,11 @@ Rules:
 - `playerSensor` / `player_sensor` are legacy type aliases for `sensor`.
 - `entity_enter` / `entity_leave` and `player_enter` / `player_leave` are config-gated and only scan while a computer is attached.
 
-### 2.2 Chat Box
+### 2.2 Chat Box (not a separate add-on block)
+
+**Status: not planned as a separate block.** CC-Legacy 3.4 already ships the `chatbox` block,
+turtle and pocket with `say`/`tell`, range, label and chat/command/death events. The missing policy
+is recorded in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block).
 
 | Property | Value |
 |---|---|
@@ -236,7 +240,12 @@ Rules:
   audio surface; this block only adds TTS.
 - Rate-limited and range-clamped.
 
-### 2.4 Iron Note Block
+### 2.4 Iron Note Block (reassess)
+
+**Status: reassess.** CC's `speaker` already provides `playNote`/`playSound`, and Plethora and
+AdvancedPeripherals both extend the vanilla note block instead of adding a new iron block. A new
+block only makes sense if we want a stateful note/instrument API or a cosmetic identity; otherwise
+use CC's speaker or a vanilla note-block adapter. See [CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api).
 
 | Property | Value |
 |---|---|
@@ -249,7 +258,8 @@ Rules:
 Methods:
 
 ```
-playNote(note, instrument?)                 -> boolean
+-- PPP reference signature (historical proposal)
+playNote(instrument, note)                  -> boolean
 playSound(sound, volume?, pitch?)           -> boolean
 ```
 
@@ -636,7 +646,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 413 | Chunk Loader | Peripheral | `chunk_loader` | no methods; radius config |
 | 414 | Resupply | Peripheral | `resupply` | `link`, `resupply` |
 | 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
-| 416 | Chat Box | Peripheral | `chat_box` | `say`, `tell` |
+| 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
 | 418 | Gardening | Peripheral | `gardener` | `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
 | 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
@@ -660,7 +670,7 @@ Every upgrade:
 | 20 | Peripheral Container | `peripheral_container` | `getContainedPeripherals`, `wrapPeripheral` |
 | 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
 | 22 | Sensor | `sensor` | sensor methods (P3) |
-| 23 | Chat Box | `chat_box` | `say`, `tell` (P3) |
+| 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |
 
 Ids 24–29 stay free. CC reserves < 7.
 

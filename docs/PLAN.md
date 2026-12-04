@@ -102,7 +102,7 @@ com.mrfuzzihead.fuzziperipherals
 ├── content/
 │   ├── base/                     BlockBase, TileBase, ItemBase, creative tab
 │   ├── sensor/                   sensor block + turtle upgrade
-│   ├── chat/                     enhanced chat box + turtle/pocket variants
+│   ├── chat/                     (not planned as an add-on block; see CC-UPSTREAM §3.6)
 │   ├── speaker/                  speaker/TTS (optional)
 │   ├── selector/                 item selector
 │   ├── rack/                     peripheral rack/container

@@ -72,13 +72,13 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Sensor turtle upgrade | OpenPeripheral-Addons | Port | `sensor` (turtle) | P0 | Same adapter, turtle position/range. |
 | Player sensor block | PPP | Merge into `sensor` | `sensor` | P1 | `getPlayers` / `getNearbyPlayers` aliases; nearest-first. |
 | Player sensor turtle | PPP | Merge into `sensor` | `sensor` (turtle) | P1 | — |
-| Enhanced Chat Box | PPP / CC | ♻️ Rework | `chat_box` | P1 | Range/label/events + rate limit; CC's `chatbox` stays untouched. |
-| Chat Box turtle | PPP | Port | `chat_box` (turtle) | P2 | — |
+| Enhanced Chat Box | PPP / CC | ❌ Drop separate block | `chatbox` (CC) | P1 | CC 3.4 already has say/tell, range, label and chat/command/death events. Upstream only the missing policy: rate limit, event read range, unlimitedY, logCoords, persistent label/range. |
+| Chat Box turtle | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
 | Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
 | TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
-| Iron Note Block | PPP | Port | `note_block` | P1 | `playNote`, `playSound`; no vanilla noteblock needed. |
-| Note Block turtle | PPP | Port | `note_block` (turtle) | P2 | — |
+| Iron Note Block | PPP | ⏳ Reassess | `note_block` | P1 | CC speaker already has `playNote`/`playSound`; Plethora/AP extend the vanilla note block. Prefer a vanilla note-block adapter unless a stateful or cosmetic iron block is justified. |
+| Note Block turtle | PPP | ⏳ Reassess | `note_block` (turtle) | P2 | CC speaker already has a turtle upgrade; only consider if the block itself is justified. |
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
@@ -114,7 +114,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | ✅ Tool-type upgrade; selected-item dig/attack. |
 | Tool Manipulator (Advanced) | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | ✅ 12 CCTweaks methods plus getTarget probes; peripheral-type upgrade. |
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
-| Chat Box | PPP | Port | `chat_box` | P2 | — |
+| Chat Box | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
 | Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
 | XP | PPP | Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`. |

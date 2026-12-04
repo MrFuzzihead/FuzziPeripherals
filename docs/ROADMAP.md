@@ -114,10 +114,10 @@ upgraded in place. The decorator handles local composition and the full-block wi
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 3.1 | Enhanced `chat_box` + events + rate limit | M | ⏳ |
+| 3.1 | Enhanced `chat_box` + events + rate limit | M | ❌ not planned as a separate block; CC already ships the chat box. Upstream the missing policy in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block) |
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
-| 3.4 | `note_block` (+ turtle) | S | ⏳ |
+| 3.4 | `note_block` (+ turtle) | S | ⏳ reassess: CC's speaker already has `playNote`/`playSound`; prefer a vanilla note-block adapter over a new iron block ([CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api)) |
 | 3.5 | `item_selector` + GUI + click events | M | ⏳ |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
 | 3.7 | `interactive_sorter` + GUI | M | ⏳ |

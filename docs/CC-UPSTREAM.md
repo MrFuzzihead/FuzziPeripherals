@@ -225,10 +225,99 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 
 | Item | Why |
 |---|---|
-| `api/peripheral/AttachedComputerSet` + `NotAttachedException` | Upstream `api` classes. `sensor`, `chat_box` and `peripheral_rack` all need "track attached computers safely"; today every add-on hand-rolls it and hits `getAttachmentName()` throwing after detach. |
+| `api/peripheral/AttachedComputerSet` + `NotAttachedException` | Upstream `api` classes. `sensor`, `peripheral_rack` and future chat/event peripherals all need "track attached computers safely"; today every add-on hand-rolls it and hits `getAttachmentName()` throwing after detach. |
 | `IPeripheral.getAdditionalTypes()` (default `Set<String>`) | 1.120 API. `IMultiTypePeripheral` is our fork's shape; a 1.120-authored add-on calls `getAdditionalTypes()` and will not compile. Union both in `PeripheralAPI`/`TileCable`. |
 | Public `IPeripheralTile` (or `registerTilePeripheral(Class, factory)`) | Our own tile can be an `IInventory` **and** have a custom type. Today that needs an internal interface or an AT. |
 | `ComputerCraftAPI.getPeripheralAt(world, x, y, z, side)` | The proxy needs it; today it reaches `ComputerCraft.getPeripheralAt` directly, which is the mod class, not the API. |
+
+### 3.6 Chat box: upstream the missing policy, do not add a block
+
+CC-Legacy 3.4 already ships a `chatbox` block, turtle upgrade and pocket upgrade with
+`say`/`tell`, range and label arguments, `chat`/`command`/`death` events, CustomNPCs forwarding and a
+global `chatbox_max_range` cap. A separate FuzziPeripherals `chat_box` block would duplicate almost
+all of that, and its proposed `say(text, range, unlimitedY, label)` argument order conflicts with
+CC's existing `say(text, range, label)`.
+
+The old enhanced-chat-box proposal adds these things that CC 3.4 does **not** have:
+
+| Missing from CC | Why it matters | Upstream? |
+|---|---|---|
+| Per-box `sayRate` limiting | CC has no throttle; a Lua loop can flood chat at server tick speed | **Yes** |
+| Event read range | CC's `ChatBoxManager` dispatches every chat/command/death event to every registered receiver, regardless of distance | **Yes** |
+| `unlimitedY` range mode | CC only does a three-dimensional distance check; a vertical-only exemption is useful for towers and shaft bases | **Yes** |
+| Coordinate logging (`logCoords`) | A server operator can identify the sending box; when enabled it should replace, not append to, the label | **Yes** |
+| Persistent per-box label/range state (`getLabel`, `setLabel`, `getRange`, `setRange`) | CC stores neither; label/range are per-call arguments | **Maybe**, only with a real requirement |
+| Boolean success return | CC's `say`/`tell` return nothing | No, not worth an API break |
+
+The missing policy cannot be added correctly through the decorator: `say` and `tell` already exist, and
+CC's decorator/merge path rejects duplicate method names. Rate limiting and event filtering must wrap
+the existing implementation, which means changing CC itself. Do **not** add a second chat-box block.
+
+#### Plethora chat recorder
+
+Checked against Plethora's `MethodsChat` / `ChatListener` (`minecraft-1.12` branch). Plethora uses a
+module attached to a neural interface or manipulator, not a chat-box block:
+
+- `say(message)` broadcasts globally; `tell(message)` sends to the operator.
+- `capture(pattern)`, `uncapture(pattern)` and `clearCaptures()` use Lua patterns to intercept
+  matching chat, cancel the original `ServerChatEvent`, and emit `chat_capture`.
+- `chat_message` and `chat_capture` events include sender display name, message, and UUID.
+- It posts through `ServerChatEvent`, so other mods can observe or cancel the message.
+- It supports fake-player identity/owner binding, message length limits, optional formatting codes,
+  mob senders, and offline owner profiles.
+
+The genuinely distinct Plethora features are **capture/cancel** and **identity binding**. Capture is
+powerful and easy to abuse; it should not be copied into CC without an explicit permission model.
+
+#### AdvancedPeripherals chat box
+
+Checked against AdvancedPeripherals' `ChatBoxPeripheral` and `ChatBoxEntity` (current 1.21 source).
+It exposes a different method family rather than `say`/`tell`:
+
+- `sendMessage` and `sendFormattedMessage`, plus `sendMessageToPlayer` and
+  `sendFormattedMessageToPlayer`.
+- `sendToastToPlayer` and `sendFormattedToastToPlayer` (client toast packets).
+- Optional prefix, bracket pair, bracket colour, range, and UTF-8 byte-string handling.
+- A `chat` event carrying username, message, UUID, hidden flag, and UTF-8 byte string.
+- Block, turtle and pocket variants; message-size, range, multi-dimensional and operation-cost
+  configuration.
+
+AdvancedPeripherals is the richest formatting/toast surface, but it is not a drop-in extension of
+CC's `chatbox` API. JSON components, UTF-8 mode and toasts are separate API design choices, not
+missing CC policy. They should not be used as a reason to add another chat-box block.
+
+**Decision:** no separate `chat_box` block. If the missing policy is wanted, add rate limiting,
+optional event read range, `unlimitedY`, `logCoords` and optionally persistent label/range to CC's
+existing chat box and keep the `chatbox` type compatible.
+
+### 3.7 Note block: the speaker already covers the sound API
+
+CC-Legacy 3.4 already ships a `speaker` block, turtle upgrade and pocket upgrade with:
+
+```lua
+playNote(instrument, volume?, pitch?)   -> boolean
+playSound(sound, volume?, pitch?)       -> boolean
+playAudio(audio, volume?)               -> boolean
+stop()                                  -> boolean
+```
+
+That is the same Lua surface an "iron note block" would provide. The speaker supports note
+instruments, arbitrary sound names, volume/pitch validation, per-tick note limits, and block/turtle/
+pocket forms. A separate `note_block` with `playNote`/`playSound` would duplicate it.
+
+Checked against the same reference implementations:
+
+| Implementation | Target | Distinct behaviour |
+|---|---|---|
+| CC 3.4 `speaker` | speaker block/turtle/pocket | `playNote`, `playSound`, `playAudio`, `stop`; block/turtle/pocket already covered |
+| Plethora `MethodsNoteblock` | vanilla note block module | `playNote(instrument, pitch, volume)` and `playSound(sound, pitch, volume)`; validates instruments/pitch/volume, plays the note particle, runs on the next tick |
+| AdvancedPeripherals `NoteBlockIntegration` | vanilla note block integration | `changeNote()`, `changeNoteBy(note)`, `getNote()`, `playNote()` using the vanilla block's instrument; no arbitrary sound method |
+
+Plethora and AdvancedPeripherals both extend the **vanilla note block** rather than adding an iron
+note block. The only plausible reasons for a new iron block are cosmetic/identity reasons or a
+stateful note/instrument API. If state is wanted, the right target is the vanilla
+`TileEntityNote`/`BlockNote` adapter in the Phase 4 vanilla module, not a new block. A separate iron
+note block should not be added just to repeat `playNote`/`playSound`.
 
 ---
 
@@ -241,7 +330,7 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 | Vanilla adapters (sign, furnace, beacon, …) | Content adapters, not capability types. CC can take them later if it wants them. |
 | `peripheral_proxy` | Closed by design: the provider/decorator covers local composition and CC's full-block wired modem covers remote access. |
 | `peripheral_rack` | Gameplay/UX feature. |
-| `chat_box`, `tts_speaker` | Gameplay/content. |
+| A separate `chat_box` block | CC already ships the chat box; the missing policy is upstream work (§3.6). `tts_speaker` remains gameplay/content and is still deferred. |
 | Inventory/fluid/energy **helper methods** (§3.4) | Not upstream surface; would become a CC compatibility burden. |
 | Provider **priority parameter** | Does not solve "extend the resolved peripheral"; ordering already reachable (§2.2). |
 | `getAdvancedMethodsData` / `IPeripheralDocProvider` | Per-peripheral documentation is add-on territory; we ship our own and drive `/fuzzip/docs` + NEI from it. |
