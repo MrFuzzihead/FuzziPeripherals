@@ -315,6 +315,8 @@ release because it changes the behaviour of every chest on the server.
 
 - Peripheral methods run on the computer thread. Reading a `TileEntity` or changing the world
   must happen on the server thread.
+- `IPeripheralProvider`/`IPeripheralDecorator` may also run on a Computer Worker thread. They must
+  be thread-safe, must not mutate the world or load chunks, and should cache expensive per-tile work.
 - `ILuaContext.executeMainThreadTask(task)` returns a `MethodResult`; the Lua call suspends and
   resumes when `task_complete` arrives.
 - `issueMainThreadTask(task)` is fire-and-forget; use it for effects that do not need a result.
@@ -523,7 +525,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | D8 | World migration | **Postea** (optional compatibility module) for like-block/item migration; no bespoke converter. | Locked |
 | D9 | API artifact | Same jar first; split a `-api` artifact only when a third party needs it. | Open |
 | D10 | Mixins | None until a concrete feature requires one. One AT for the Tool Host. | Locked |
-| D11 | Minimum CC | ComputerCraft-Legacy **3.4.0**. The mod declares `required-after:ComputerCraft@[3.4.0,)` because the decorator and the generic-provider-last ordering are part of the foundation; a 3.3.1 install fails at load time instead of silently losing the decorator. | Locked |
+| D11 | Minimum CC | ComputerCraft-Legacy **3.5.0**. The mod declares `required-after:ComputerCraft@[3.5.0,)` because the decorator, generic-provider-last ordering, registry snapshot, coalesced peripheral sync, delayed-task pump and watchdog fixes are part of the foundation. | Locked |
 | D12 | Java | Jabel, Java 8 bytecode (matches CC 3.x). | Locked |
 | D13 | Generic peripheral split | Keep CC-native types in CC; addon owns richer/multi-mod/feature peripherals. See [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md). | Locked |
 | D14 | Upstream policy | Propose platform APIs to CC first — in order: publish the generic peripheral modules, decorator (CC-owned wrapper), energy adapter registration, then the small parity items. **Do not** ask CC for helper methods (`find`/`count`/`sort`/`getTank`/…), provider priority or a docs API; those stay add-on-only. Keep fallbacks and do not block on review. See [CC-UPSTREAM.md](CC-UPSTREAM.md). | Locked |
@@ -548,7 +550,8 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-11-28 | Ask CC to publish the generic peripheral modules before the decorator API | Publishing the modules (inventory/fluid/energy + merge point) solves the common case with no new call sites, and is what upstream already exposes as `GenericSource`/`GenericPeripheralProvider`. The decorator is second | Accepted |
 | 2026-11-28 | Do not upstream the inventory/fluid/energy helper methods | CC:Tweaked 1.120 has no such methods; adding them would invent a compatibility surface the fork would have to keep. They stay in the add-on composite | Accepted |
 | 2026-11-28 | Build the add-on on CC's `IPeripheralDecorator` + `GenericCombinedPeripheral` instead of a bespoke `CompositePeripheral` | Both landed in CC (`feature/addon-peripheral-api`): the decorator reaches peripherals no provider can, and the merge primitive already forwards `getTarget()`, reports every type and has the `equals` semantics `Computer.setPeripheral` needs. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) | Accepted |
-| 2026-12-01 | Raise the declared minimum to ComputerCraft-Legacy 3.4.0 and use `required-after:ComputerCraft@[3.4.0,)` | Phase 1 uses the decorator on the normal resolution path; a hard version bound makes an old install fail loudly rather than degrade silently. | Accepted |
+| 2026-12-01 | Raise the declared minimum to ComputerCraft-Legacy 3.4.0 and use `required-after:ComputerCraft@[3.4.0,)` | Phase 1 uses the decorator on the normal resolution path; a hard version bound makes an old install fail loudly rather than degrade silently. | Superseded by 3.5.0 |
+| 2026-12-04 | Require ComputerCraft-Legacy 3.5.0 and remove the registry/delayed-task workarounds | 3.5.0 snapshots the registry, coalesces owned peripheral sync, resolves wired-modem local peripherals on the server thread, pumps delayed tasks, and hardens the watchdog. Keeping the old workarounds would double-pump delayed tasks and touch a now-final registry map. | Accepted |
 | 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
 | 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
 | 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |

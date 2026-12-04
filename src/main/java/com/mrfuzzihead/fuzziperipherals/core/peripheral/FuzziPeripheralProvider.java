@@ -1,12 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.core.peripheral;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import net.minecraft.inventory.IInventory;
 import net.minecraft.tileentity.TileEntity;
@@ -20,7 +15,6 @@ import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralProvider;
-import dan200.computercraft.api.peripheral.PeripheralTypes;
 import dan200.computercraft.api.peripheral.generic.GenericCombinedPeripheral;
 
 /**
@@ -36,8 +30,6 @@ import dan200.computercraft.api.peripheral.generic.GenericCombinedPeripheral;
 public final class FuzziPeripheralProvider implements IPeripheralProvider {
 
     private final ClaimedTargets claimedTargets = new ClaimedTargets();
-    private final Map<TileEntity, CachedPeripheral[]> cache = Collections
-        .synchronizedMap(new WeakHashMap<TileEntity, CachedPeripheral[]>());
 
     @Override
     public IPeripheral getPeripheral(World world, int x, int y, int z, int side) {
@@ -66,39 +58,7 @@ public final class FuzziPeripheralProvider implements IPeripheralProvider {
         }
 
         claimedTargets.add(tile);
-        return cached(tile, side, GenericCombinedPeripheral.create(modules, tile));
-    }
-
-    private IPeripheral cached(TileEntity tile, int side, IPeripheral peripheral) {
-        String signature = signature(peripheral);
-        CachedPeripheral[] sides = cache.computeIfAbsent(tile, key -> new CachedPeripheral[6]);
-        if (side >= 0 && side < sides.length) {
-            CachedPeripheral previous = sides[side];
-            if (previous != null && previous.signature.equals(signature)) {
-                IPeripheral cachedPeripheral = previous.peripheral.get();
-                if (cachedPeripheral != null) {
-                    return cachedPeripheral;
-                }
-            }
-            sides[side] = new CachedPeripheral(signature, peripheral);
-        }
-        return peripheral;
-    }
-
-    private static String signature(IPeripheral peripheral) {
-        return Arrays.toString(PeripheralTypes.typesOf(peripheral)) + "|"
-            + Arrays.toString(peripheral.getMethodNames());
-    }
-
-    private static final class CachedPeripheral {
-
-        private final String signature;
-        private final WeakReference<IPeripheral> peripheral;
-
-        private CachedPeripheral(String signature, IPeripheral peripheral) {
-            this.signature = signature;
-            this.peripheral = new WeakReference<>(peripheral);
-        }
+        return GenericCombinedPeripheral.create(modules, tile);
     }
 
     boolean isClaimed(TileEntity tile) {

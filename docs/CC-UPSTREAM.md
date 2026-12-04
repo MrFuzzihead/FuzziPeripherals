@@ -9,6 +9,11 @@ FuzziPeripherals on upstream review.
 > important corrections: **provider order is a load-order property, not a fixed fact** (§2.2), and
 > the highest-value CC change is **publishing the generic peripheral modules**, not the decorator
 > API (§3.1, §3.2).
+>
+> **3.5.0 adoption (2026-12-04):** the upstream PRs landed the registry snapshot, owned/coalesced
+> peripheral sync, server-thread wired-modem local resolution, delayed-task pump and watchdog fixes.
+> FuzziPeripherals requires 3.5.0 and has removed its temporary registry and delayed-task pumps.
+> The remaining historical notes in §11 are marked with their 3.5.0 status.
 
 ---
 
@@ -30,8 +35,8 @@ Why not serialize:
 - Building FuzziPeripherals first **proves the API requirements** with a real consumer instead of
   guessing in the abstract.
 - CC review may change or reject a proposal; a blocked add-on is worse than the provider/decorator fallback.
-- A custom CC fork must not become a hidden dependency. FuzziPeripherals must work on stock
-  CC-Legacy 3.3.1+.
+- A custom CC fork must not become a hidden dependency. FuzziPeripherals now requires the public
+  CC-Legacy 3.5.0 release, which contains the fixes it needs.
 
 ---
 
@@ -367,7 +372,7 @@ is not planned.
 
 ## 6. Feature detection and fallback
 
-FuzziPeripherals must work on stock CC-Legacy 3.3.1+. Do not compile against a custom branch.
+FuzziPeripherals requires ComputerCraft-Legacy 3.5.0 or newer. Do not compile against a custom branch.
 
 | CC capability | Detection | FuzziPeripherals behaviour |
 |---|---|---|
@@ -479,17 +484,17 @@ now be written against a supported surface instead of `shared.*` internals or th
 - `CompositePeripheral` should be **`GenericCombinedPeripheral`**, not a reimplementation: it already forwards
   `getTarget()`, reports every type, and has the `equals`-changes-with-the-method-set behaviour that
   `Computer.setPeripheral` requires. The adapter engine still decides which methods to add; the merge is CC's.
-- The `CcCompat` layer collapses to one probe: does `ComputerCraftAPI.registerPeripheralDecorator` exist? If yes, use
-  it; if not (stock 3.3.1), use the `preInit` provider path. The energy adapter and module probes become unnecessary
-  for the common case.
+- The `CcCompat` layer remains one probe: does `ComputerCraftAPI.registerPeripheralDecorator` exist? 3.5.0 is now
+  required and provides it, but the probe keeps a repackaged runtime from failing after registration. The pre-init
+  provider remains the path for tiles the decorator cannot see.
 - `peripheral_rack` still needs its own `IComputerAccess` per inner peripheral; `AttachedComputerSet` covers the outer
   bookkeeping.
 ---
 
 ## 11. Gaps found while implementing Phase 1
 
-These are observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation. They are
-recorded here rather than worked around with reflection.
+These were observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation. The
+3.5.0 status is recorded with each item; the remaining open items still need upstream work.
 
 ### 11.1 `GenericCombinedPeripheral` drops additional types
 
@@ -518,72 +523,44 @@ documentation already promises. This is additive for existing peripherals becaus
 `callMethod`.
 
 
-## Known CC-Legacy gap: the delayed-task queue
+## Resolved in 3.5.0: the delayed-task queue
 
-ComputerCraft-Legacy 3.4.0 ticks `MainThread.executePendingTasks()` and the server computer
-registry, but not `DelayedTasks.update()`. `LuaEnvironment.issueTask`/`sleep` queue into
-`DelayedTasks`, so a `MethodResult` waiting for `cctweaks_task` never resumes. CCTweaks 3.3.0 had
-the same workaround in `FmlEvents.onServerTick`; its source comment explicitly says it is the only
-caller and must be removed if CC starts ticking the queue.
+ComputerCraft-Legacy **3.5.0** pumps `DelayedTasks.update()` once per server tick from
+`tickServer()`, after `MainThread.executePendingTasks()`. Its failure events also use the shared
+`ILuaEnvironment.EVENT_NAME`, and the queue has a guarded doubly-linked implementation.
 
-FuzziPeripherals currently works around this with `ToolHostTickHandler`. This is not something a
-downstream add-on should have to pump: the delayed-task queue is CC engine state, and `os.sleep` or
-any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
-`DelayedTasks.update()` once per server tick (or move delayed tasks onto the new
-`MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
-When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.
+FuzziPeripherals removed `ToolHostTickHandler` and its test. Keeping the old pump would run every
+delayed task twice per tick. The remaining integration point is the existing `ToolManipulator`
+`use(duration)` path, which waits for `ILuaEnvironment.EVENT_NAME`.
 
-### ServerComputerRegistry concurrent modification during world load
+## Resolved in 3.5.0: ServerComputerRegistry concurrent modification
 
-`ServerComputerRegistry.update()` iterates the live `values()` view of a `HashMap`. A wired-modem/computer
-attach can add or remove a registry entry from another thread during that same server tick, producing a
-`ConcurrentModificationException` while the world is loading. The observed stack is entirely CC-owned
-(`ServerComputerRegistry.update` -> `ComputerCraftProxyCommon.onServerTick`); it is a race, not an adapter
-composition failure.
+**3.5.0** synchronizes every registry operation, returns a snapshot from `getComputers()`, uses a
+`LinkedHashMap` for deterministic order, and removes expired computers through the base registry.
+FuzziPeripherals removed its `ConcurrentSkipListMap` reflection workaround; the backing field is now
+final and must not be touched.
 
-Requested CC fix: snapshot the computer collection before iterating, and remove timed-out computers through
-the registry instead of the live iterator. Until that lands, FuzziPeripherals replaces the registry's backing
-map with a concurrent ordered map during `preInit`. The replacement preserves the registry API and supports
-the iterator's `remove()` call; remove this workaround when CC fixes the registry.
+## Resolved in 3.5.0: watchdog and Cobalt abort
 
-### The watchdog does not stop a tight Lua loop
+**3.5.0** lets `Computer.abort()` deliver whenever a machine exists, protects the watchdog loop from
+throwing task owners, logs hard aborts at WARN, and fixes `CobaltCallback` clearing the hard-abort flag.
+`CobaltMachineAbortTest` covers `while true do end`, a printing loop, a `pcall` loop and a native
+string-search loop. The soft abort remains intentionally silent when `timeoutError=false`; the
+hard-abort escalation is the fatal path.
 
-Observed with `computerThreadTimeout=7000` and `timeoutError=false`: a saved `startup.lua` containing
-`while true do print("Hi!") end` keeps a worker lane busy, floods terminal output, and contributes to the
-server falling behind. No `Too long without yielding` / hard-abort path is visible in the log.
+## Resolved in 3.5.0: PeripheralAPI attach/detach scheduling
 
-The intended ladder is: soft abort at the timeout, hard abort 1.5s later, then an interrupt. There are two
-problems to investigate in CC:
+**3.5.0** records the desired side state, queues at most one reconciliation keyed to the owning computer,
+and detaches a replaced wrapper before attaching its successor. `peripheral`/`peripheral_detach` events
+remain ordered, but a burst of changes runs one attach for the final state. The default-lane starvation and
+the dropped-peripheral failure mode are gone.
 
-- `CobaltMachine.softAbort` only throws when `timeoutError=true`; with the default `false` it only sets a flag.
-- The subsequent `hardAbort` should always be fatal, but the loop is not observably stopped. Cobalt's interrupt
-  handler must be reached inside a native/instruction loop, and the abort/close path should log the hard abort so
-  this is diagnosable.
+## Resolved in 3.5.0: TileCable off-thread world reads
 
-Requested CC tests: a Lua `while true do end`, a `while true do print("Hi!") end`, and a `pcall` loop against the
-soft abort. The hard-abort path must terminate the machine regardless of `timeoutError`, and the queue lane must be
-released.
-
-### `PeripheralAPI` queues attach/detach work on the shared default lane
-
-`PeripheralAPI.onPeripheralChanged` calls `ComputerThread.queueTask(..., null)` for both the detach and attach
-tasks. The task's `getOwner()` returns the correct computer, but the queue key is `null`, so every computer's
-peripheral churn lands in the global default lane (capacity 256) and can starve unrelated computers. A busy or
-repeatedly-changing computer then produces the observed `dropped N task(s)` warnings and server stall while the
-server thread keeps queuing attach/detach work.
-
-Requested CC fix: pass `m_environment.getComputer()` as the lane owner, and coalesce duplicate attach/detach
-requests for the same computer/side. Until that lands, the server-side symptom is a CC queue-policy problem, not
-an adapter method being slow.
-
-### `TileCable` reads block metadata from the computer worker thread
-
-`TileCable.Peripheral.attach` -> `getLocalPeripheralName` -> `TileCable.getDirection` -> `TileGeneric.getMetadata`
-reaches `World.getBlockMetadata` on the ComputerCraft worker thread. Hodgepodge logs the off-thread read and serves
-a snapshot; on a cold chunk this path can also trigger chunk lookup while the server tick is mutating the computer
-registry. Requested CC fix: cache the cable direction from the tile's server-side metadata, or resolve the local
-peripheral name on the server thread before attach. The wired modem should never read world metadata from the
-computer worker.
+**3.5.0** refreshes the wired modem's local peripheral and cached direction once per server tick. The
+worker-facing getters read fields only; `TileCableLocalPeripheralCacheTest` covers the path. Providers and
+decorators may still be called from a Computer Worker (the public API now says so), so they must remain
+thread-safe and must not mutate the world or load chunks.
 
 ### Peripheral provider NPE during turtle destruction
 

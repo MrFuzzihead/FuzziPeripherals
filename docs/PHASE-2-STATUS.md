@@ -1,6 +1,6 @@
 # Phase 2 status — generic composition
 
-Branch: `feature/phase-2-foundation`. Target: ComputerCraft-Legacy **3.4.0**.
+Branch: `feature/phase-2-foundation`. Target: ComputerCraft-Legacy **3.5.0**.
 
 **Status:** Phase 2 implementation is complete. CoFH/IC2 in-game validation is tracked in
 [MANUAL-TESTING.md](MANUAL-TESTING.md).
@@ -35,7 +35,7 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 
 | Command | Result |
 |---|---|
-| `./gradlew test` | 94 unit tests |
+| `./gradlew test` | 93 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
 | `./gradlew gameTestServer` | **391/391 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |

@@ -52,7 +52,7 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 |---|---|
 | Minecraft | 1.7.10 |
 | Minecraft Forge | 10.13.4.1614 |
-| ComputerCraft-Legacy | `[3.4.0, )` |
+| ComputerCraft-Legacy | `[3.5.0, )` |
 | lwjgl3ify | Required by ComputerCraft 3.x at runtime (Java 17+) |
 | Postea | Optional, for migrating worlds that used the old mods |
 
