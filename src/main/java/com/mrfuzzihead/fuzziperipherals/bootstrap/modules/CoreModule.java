@@ -35,6 +35,7 @@ public final class CoreModule implements IModule {
 
     @Override
     public void preInit(FMLPreInitializationEvent event) {
+        CcCompat.hardenComputerRegistry();
         if (Config.adaptersEnabled) {
             if (Config.debugEnabled) {
                 AdapterRegistry.register(new DebugAdapter());

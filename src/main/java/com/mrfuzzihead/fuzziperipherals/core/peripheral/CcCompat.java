@@ -1,9 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.core.peripheral;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.concurrent.ConcurrentSkipListMap;
 
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 
+import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.ComputerCraftAPI;
 import dan200.computercraft.api.peripheral.IPeripheralDecorator;
 
@@ -56,4 +59,33 @@ public final class CcCompat {
             return false;
         }
     }
+
+    /**
+     * CC 3.4.0 iterates the live values view of a {@link java.util.HashMap} in
+     * {@code ServerComputerRegistry.update()}. A wired-modem/computer attach can add or remove a registry entry
+     * from another thread while that tick is running, producing a {@link java.util.ConcurrentModificationException}
+     * during world load. Replace only the backing map with a concurrent ordered map; the registry API and timeout
+     * iteration semantics stay the same, and its iterator supports {@code remove()}.
+     *
+     * <p>
+     * This is a narrow compatibility workaround for a CC-owned race. Remove it when ComputerCraft fixes the
+     * registry itself.
+     * </p>
+     */
+    public static void hardenComputerRegistry() {
+        try {
+            Class<?> registryClass = Class.forName("dan200.computercraft.shared.computer.core.ComputerRegistry");
+            Field computers = registryClass.getDeclaredField("m_computers");
+            computers.setAccessible(true);
+            Object current = computers.get(ComputerCraft.serverComputerRegistry);
+            if (current instanceof ConcurrentSkipListMap) {
+                return;
+            }
+            computers.set(ComputerCraft.serverComputerRegistry, new ConcurrentSkipListMap<Integer, Object>());
+            FuzziPeripherals.LOG.info("Hardened the ComputerCraft server computer registry against tick/attach races");
+        } catch (Throwable t) {
+            FuzziPeripherals.LOG.warn("Could not harden the ComputerCraft server computer registry", t);
+        }
+    }
+
 }

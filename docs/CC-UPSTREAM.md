@@ -533,6 +533,19 @@ any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
 `MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
 When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.
 
+### ServerComputerRegistry concurrent modification during world load
+
+`ServerComputerRegistry.update()` iterates the live `values()` view of a `HashMap`. A wired-modem/computer
+attach can add or remove a registry entry from another thread during that same server tick, producing a
+`ConcurrentModificationException` while the world is loading. The observed stack is entirely CC-owned
+(`ServerComputerRegistry.update` -> `ComputerCraftProxyCommon.onServerTick`); it is a race, not an adapter
+composition failure.
+
+Requested CC fix: snapshot the computer collection before iterating, and remove timed-out computers through
+the registry instead of the live iterator. Until that lands, FuzziPeripherals replaces the registry's backing
+map with a concurrent ordered map during `preInit`. The replacement preserves the registry API and supports
+the iterator's `remove()` call; remove this workaround when CC fixes the registry.
+
 ### Peripheral provider NPE during turtle destruction
 
 `DefaultPeripheralProvider` calls `TileTurtle.createServerComputer()` while a turtle is being removed.
