@@ -77,8 +77,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
 | Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
 | TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
-| Iron Note Block | PPP | ⏳ Reassess | `note_block` | P1 | CC speaker already has `playNote`/`playSound`; Plethora/AP extend the vanilla note block. Prefer a vanilla note-block adapter unless a stateful or cosmetic iron block is justified. |
-| Note Block turtle | PPP | ⏳ Reassess | `note_block` (turtle) | P2 | CC speaker already has a turtle upgrade; only consider if the block itself is justified. |
+| Iron Note Block | PPP | ✅ Vanilla adapter | `note_block` (`TileEntityNote`) | P1 | Stateful note/instrument methods on the vanilla block; no new iron block. CC speaker keeps the arbitrary-sound API. |
+| Note Block turtle | PPP | ❌ Drop | CC `speaker` turtle | P2 | CC already has a speaker turtle; no separate note-block turtle is needed. |
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |

@@ -27,6 +27,7 @@ public final class Config {
     public static boolean genericFluid = true;
     public static boolean genericMachine = true;
     public static boolean genericEnergy = true;
+    public static boolean genericNoteBlock = true;
 
     public static boolean sensorEnabled = true;
     public static int sensorRange = 5;
@@ -111,6 +112,11 @@ public final class Config {
             CATEGORY_GENERIC,
             genericEnergy,
             "Add optional CoFH RF and IC2 EU energy methods to energy peripherals.");
+        genericNoteBlock = config.getBoolean(
+            "noteBlock",
+            CATEGORY_GENERIC,
+            genericNoteBlock,
+            "Add stateful note/instrument methods to vanilla note blocks.");
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");

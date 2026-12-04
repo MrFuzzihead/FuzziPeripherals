@@ -117,7 +117,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.1 | Enhanced `chat_box` + events + rate limit | M | ❌ not planned as a separate block; CC already ships the chat box. Upstream the missing policy in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block) |
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
-| 3.4 | `note_block` (+ turtle) | S | ⏳ reassess: CC's speaker already has `playNote`/`playSound`; prefer a vanilla note-block adapter over a new iron block ([CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api)) |
+| 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
 | 3.5 | `item_selector` + GUI + click events | M | ⏳ |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
 | 3.7 | `interactive_sorter` + GUI | M | ⏳ |
@@ -136,7 +136,7 @@ example, and game tests cover the block interaction paths.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ⏳ |
+| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | 🚧 (note-block adapter landed; remaining vanilla adapters pending) |
 | 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
 | 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |

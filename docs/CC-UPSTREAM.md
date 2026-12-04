@@ -314,10 +314,11 @@ Checked against the same reference implementations:
 | AdvancedPeripherals `NoteBlockIntegration` | vanilla note block integration | `changeNote()`, `changeNoteBy(note)`, `getNote()`, `playNote()` using the vanilla block's instrument; no arbitrary sound method |
 
 Plethora and AdvancedPeripherals both extend the **vanilla note block** rather than adding an iron
-note block. The only plausible reasons for a new iron block are cosmetic/identity reasons or a
-stateful note/instrument API. If state is wanted, the right target is the vanilla
-`TileEntityNote`/`BlockNote` adapter in the Phase 4 vanilla module, not a new block. A separate iron
-note block should not be added just to repeat `playNote`/`playSound`.
+note block. FuzziPeripherals follows that model: `NoteBlockAdapter` targets `TileEntityNote` and
+exposes `getNote`, `setNote`, `changeNote`, `getInstrument`, `getInstrumentId` and `playNote`, with
+OpenPeripheral-compatible `setPitch`/`incrementPitch`/`triggerNote` aliases. There is no new block and
+no duplicate `playSound`; CC's speaker remains the arbitrary-sound surface. A separate iron note block
+is not planned.
 
 ---
 

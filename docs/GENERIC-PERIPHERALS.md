@@ -223,7 +223,7 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 | Type | Target | Methods |
 |---|---|---|
 | `sign` | `TileEntitySign` | `getLine`, `setLine`, `getLines`, `setLines`, `getText`, `setText` |
-| `note_block` | `TileEntityNote` | `getNote`, `setNote`, `incrementNote`, `playNote`, `playSound` |
+| `note_block` | `TileEntityNote` | `getNote`, `setNote`, `changeNote`, `getInstrument`, `getInstrumentId`, `playNote`; `setPitch`/`incrementPitch`/`triggerNote` aliases |
 | `jukebox` | `TileEntityJukebox` | `getRecord`, `play`, `stop` |
 | `beacon` | `TileEntityBeacon` | `getPrimaryEffect`, `getSecondaryEffect`, `getLevels` |
 | `furnace` | `TileEntityFurnace` | `isBurning`, `getBurnTime`, `getCookTime`, `getCurrentItemBurnTime` |
@@ -234,7 +234,7 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 | `skull` | `TileEntitySkull` | `getType`, `getPlayer` |
 | `flower_pot` | `TileEntityFlowerPot` | `getContents` |
 
-Furnace and brewing stand are inventories: the provider claims them with CC's native `InventoryPeripheral` base plus the machine and generic inventory adapters. Beacon and other native inventories are extended through the decorator, not claimed.
+Furnace and brewing stand are inventories: the provider claims them with CC's native `InventoryPeripheral` base plus the machine and generic inventory adapters. Beacon and other native inventories are extended through the decorator, not claimed. The note-block adapter is stateful (note + block-derived instrument) and intentionally does not duplicate CC's `speaker` sound API.
 
 ### 5.6 Energy adapters (CoFH RF and IC2 EU)
 

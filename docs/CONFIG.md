@@ -78,6 +78,8 @@ which CC version.
     machine = true
     # CoFH RF extras and IC2 EU extras; each registers only when its mod is present
     energy = true
+    # Stateful note/instrument methods on vanilla note blocks
+    noteBlock = true
     blockReader = false
     redstoneIo = false
 

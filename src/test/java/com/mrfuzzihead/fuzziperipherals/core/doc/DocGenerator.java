@@ -26,6 +26,7 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.NoteBlockAdapter;
 
 /**
  * Generates the Markdown reference from the same adapter metadata used by {@code getAdvancedMethodsData()}.
@@ -112,6 +113,18 @@ public final class DocGenerator {
                         + "local mfe = peripheral.wrap(\"right\")\n"
                         + "print(mfe.getEUStored(), mfe.getEUCapacity())\n"
                         + "print(mfe.getEUOutputPerTick())")));
+
+        pages.put(
+            "note_block.md",
+            renderPage(
+                "note_block",
+                "Stateful access to the vanilla note block: stored note, block-derived instrument and vanilla playback. CC's speaker remains the arbitrary-sound surface.",
+                null,
+                Collections.singletonList(compose(new NoteBlockAdapter())),
+                Arrays.asList(
+                    "local note = peripheral.wrap(\"left\")\n" + "print(note.getInstrument(), note.getNote())\n"
+                        + "note.setNote(12)\n"
+                        + "print(note.playNote())")));
 
         pages.put(
             "machine.md",
@@ -366,6 +379,8 @@ public final class DocGenerator {
             "| `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |\n");
         out.append(
             "| `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |\n");
+        out.append(
+            "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(

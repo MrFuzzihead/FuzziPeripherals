@@ -240,28 +240,43 @@ Rules:
   audio surface; this block only adds TTS.
 - Rate-limited and range-clamped.
 
-### 2.4 Iron Note Block (reassess)
+### 2.4 Vanilla Note Block adapter (no new block)
 
-**Status: reassess.** CC's `speaker` already provides `playNote`/`playSound`, and Plethora and
-AdvancedPeripherals both extend the vanilla note block instead of adding a new iron block. A new
-block only makes sense if we want a stateful note/instrument API or a cosmetic identity; otherwise
-use CC's speaker or a vanilla note-block adapter. See [CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api).
+**Status: implemented as a stateful adapter on `TileEntityNote`.** CC's `speaker` already provides
+`playNote`/`playSound`/`playAudio`/`stop`, and Plethora and AdvancedPeripherals both extend the
+vanilla note block instead of adding an iron block. The adapter uses the vanilla note and
+block-derived instrument, not a duplicate sound API. See [CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api).
 
 | Property | Value |
 |---|---|
-| Block | `note_block` |
-| Type | `note_block` |
+| Target | `TileEntityNote` |
+| Type | `note_block` (legacy alias `noteBlock`) |
 | Priority | P1 |
 | Depends | none |
-| Turtle | yes |
+| Block | none |
 
 Methods:
 
 ```
--- PPP reference signature (historical proposal)
-playNote(instrument, note)                  -> boolean
-playSound(sound, volume?, pitch?)           -> boolean
+getNote()                   -> number (0..24)
+setNote(note)               -> boolean
+changeNote()                -> number (wraps after 24)
+getInstrument()             -> string
+getInstrumentId()           -> number (0..4)
+playNote()                  -> boolean
+-- OpenPeripheral compatibility aliases
+setPitch(note)              -> boolean
+incrementPitch()            -> number
+triggerNote()               -> boolean
 ```
+
+Rules:
+
+- `setNote` validates 0..24 and posts `ForgeHooks.onNoteChange`; a cancelled event returns false.
+- `getInstrument`/`getInstrumentId` derive from the block below, exactly like vanilla: harp,
+  basedrum, snare, hat or bass.
+- `playNote` refuses when the block above is not air, matching vanilla's playback rule.
+- There is no `playSound`; use CC's `speaker` for arbitrary sounds and audio streaming.
 
 ### 2.5 Time Sensor (dropped — redundant with base ComputerCraft)
 

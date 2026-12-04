@@ -13,6 +13,7 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.NoteBlockAdapter;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
@@ -45,6 +46,9 @@ public final class GenericModule implements IModule {
         }
         if (Config.genericFluid) {
             AdapterRegistry.register(new FluidAdapter());
+        }
+        if (Config.genericNoteBlock) {
+            AdapterRegistry.register(new NoteBlockAdapter());
         }
         if (Config.genericEnergy) {
             registerCoFH();
