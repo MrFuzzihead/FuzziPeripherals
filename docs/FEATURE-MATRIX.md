@@ -51,11 +51,11 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Peripheral provider | OpenPeripheral | ♻️ Rework | `FuzziPeripheralProvider` | P0 | Registered from **`preInit`**, so it is consulted before CC's generic modules; claims only tiles it has an adapter for. |
 | Composite peripheral | OpenPeripheral | ♻️ Rework | CC's `api.peripheral.generic.GenericCombinedPeripheral` | P0 | **Do not reimplement.** CC publishes the merge primitive: target forwarding, every module's type, attach/detach fan-out, duplicate-method rejection and an `equals` that moves with the method set. Our adapter engine only decides *which* methods to add. |
 | Legacy type aliases | PPP / OP Addons | ♻️ Rework | `IMultiTypePeripheral.getTypes()` | P1 | Primary `snake_case` + old camelCase/OP names; keeps old Lua programs working. |
-| Peripheral Proxy block | OpenPeripheral-Addons | ♻️ Rework | `peripheral_proxy` | P2 | Fallback, not load-bearing: covers tiles another provider claims and peripherals we did not build. The `preInit` provider handles the common case. Merges adapters onto the target and must forward `IPeripheralTargeted.getTarget()`. |
+| Peripheral Proxy block | OpenPeripheral-Addons | ❌ Close | — | — | Closed by design. The provider/decorator covers local composition and CC's full-block wired modem covers remote access. Revisit only for a concrete per-block opt-in or provider/decorator conflict. |
 | Peripheral Rack / Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | N modules; `list`, `wrap`; no static tile hacks. |
 | Inventory adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `inventory`; merge CC's module and add `find`, `count`, `sort`. Not proposed to CC. |
 | Fluid adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `fluid_storage`; merge CC's module and add tank/compare/fill helpers. Not proposed to CC. |
-| Energy adapter (extra methods) | OpenPeripheral / CoFH | ♻️ Rework | composite | P1 | CC has `energy_storage` (CoFH RF only); add `getEnergyPerTick`, side info when the adapter exposes it. EU/MJ tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. |
+| Energy adapter (extra methods) | OpenPeripheral / CoFH / IC2 | ♻️ Rework | composite | P1 | CC has `energy_storage` for CoFH RF only; add side-aware/per-tick RF extras and the IC2 EU storage, sink, source and conductor methods. EU tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. MJ remains deferred. |
 | Machine adapter | OpenPeripheral-Integration | ♻️ Rework | `machine` methods | P1 | Generic `isRunning`, `getProgress`, `getOwner`, side config. |
 | World inventory adapter | OpenPeripheral-Integration | Port | `world_inventory` | P2 | Push/pull into adjacent inventories; useful with proxy. |
 | Item metadata | OpenPeripheral-Integration | Port | `core/meta/item` | P1 | Enchantments, ore dict, burn time, fluid container, tool/armor/sword. |
@@ -79,9 +79,9 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
 | Iron Note Block | PPP | Port | `note_block` | P1 | `playNote`, `playSound`; no vanilla noteblock needed. |
 | Note Block turtle | PPP | Port | `note_block` (turtle) | P2 | — |
-| Time Sensor | PPP | Port | `time_sensor` | P1 | `getDate`, `getTime`, `startTimer`, `stopTimer`. |
-| Environment Scanner | PPP | Merge into `sensor` | `sensor` / `environment_sensor` | P1 | Keep a small `environment_sensor` alias for old programs. |
-| Environment turtle | PPP | Port | `environment_sensor` (turtle) | P2 | — |
+| Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
+| Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
+| Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
 | Item Selector | OpenPeripheral-Addons | Port | `item_selector` | P1 | 9 slots, GUI, click events. |
 | Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
@@ -94,8 +94,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
 | Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
-| Computer Upgrade item | CCTweaks | Port | item | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes. |
-| Tool Host / Manipulator | CCTweaks | Port | `tool_manipulator` | P0 | AT for `durabilityRemainingOnBlock`; buckets; protection. |
+| Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
+| Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | Defer | turtle interaction | P3 | Optional PortalGun dev dep. |
 | Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
 | Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
@@ -111,8 +111,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 
 | Upgrade | Source | Decision | Target type | Priority | Notes |
 |---|---|---|---|---|---|
-| Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | Tool-type upgrade; dig/attack/use. |
-| Tool Manipulator (Advanced) | CCTweaks | Port | `tool_manipulator` | P0 | 12 Lua methods; peripheral-type upgrade. |
+| Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | ✅ Tool-type upgrade; selected-item dig/attack. |
+| Tool Manipulator (Advanced) | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | ✅ 12 CCTweaks methods plus getTarget probes; peripheral-type upgrade. |
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
 | Chat Box | PPP | Port | `chat_box` | P2 | — |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
@@ -121,7 +121,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
 | Ore Dictionary | PPP | Port | `ore_dictionary` | P1 | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch`. |
 | Shears | PPP | Port | tool | P2 | Tool-type upgrade. |
-| Environment Scanner | PPP | Port | `environment_sensor` | P2 | — |
+| Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
 | Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |

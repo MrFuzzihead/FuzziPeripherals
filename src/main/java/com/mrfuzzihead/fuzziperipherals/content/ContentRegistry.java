@@ -8,6 +8,12 @@ import net.minecraft.item.Item;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.ItemToolHost;
+import com.mrfuzzihead.fuzziperipherals.content.upgrade.ItemComputerUpgrade;
 
 import cpw.mods.fml.common.registry.GameRegistry;
 
@@ -17,17 +23,58 @@ import cpw.mods.fml.common.registry.GameRegistry;
 public final class ContentRegistry {
 
     public static final String DEBUG_PERIPHERAL_NAME = "debug_peripheral";
+    public static final String SENSOR_NAME = "sensor";
+    public static final String ENVIRONMENT_SENSOR_NAME = "environment_sensor";
 
     public static Block debugPeripheral;
+    public static Block sensor;
+    public static Block environmentSensor;
+    public static Item computerUpgrade;
+    public static Item toolHost;
 
     private ContentRegistry() {}
+
+    public static void registerComputerUpgrade() {
+        if (computerUpgrade != null) {
+            return;
+        }
+        computerUpgrade = new ItemComputerUpgrade();
+        GameRegistry.registerItem(computerUpgrade, "computer_upgrade");
+    }
+
+    public static void registerToolHost() {
+        if (toolHost != null) {
+            return;
+        }
+        toolHost = new ItemToolHost();
+        GameRegistry.registerItem(toolHost, "tool_host");
+    }
+
+    public static void registerEnvironmentSensor() {
+        if (environmentSensor != null) {
+            return;
+        }
+        environmentSensor = new BlockEnvironmentSensor();
+        GameRegistry.registerBlock(environmentSensor, ItemBlockTooltip.class, ENVIRONMENT_SENSOR_NAME);
+        GameRegistry
+            .registerTileEntity(TileEnvironmentSensor.class, FuzziPeripherals.MODID + ":" + ENVIRONMENT_SENSOR_NAME);
+    }
+
+    public static void registerSensor() {
+        if (sensor != null) {
+            return;
+        }
+        sensor = new BlockSensor();
+        GameRegistry.registerBlock(sensor, ItemBlockTooltip.class, SENSOR_NAME);
+        GameRegistry.registerTileEntity(TileSensor.class, FuzziPeripherals.MODID + ":" + SENSOR_NAME);
+    }
 
     public static void registerDebugPeripheral() {
         if (debugPeripheral != null) {
             return;
         }
         debugPeripheral = new BlockDebugPeripheral();
-        GameRegistry.registerBlock(debugPeripheral, DEBUG_PERIPHERAL_NAME);
+        GameRegistry.registerBlock(debugPeripheral, ItemBlockTooltip.class, DEBUG_PERIPHERAL_NAME);
         GameRegistry
             .registerTileEntity(TileDebugPeripheral.class, FuzziPeripherals.MODID + ":" + DEBUG_PERIPHERAL_NAME);
     }
@@ -39,6 +86,9 @@ public final class ContentRegistry {
 
         @Override
         public Item getTabIconItem() {
+            if (sensor != null) {
+                return Item.getItemFromBlock(sensor);
+            }
             return debugPeripheral == null ? Items.redstone : Item.getItemFromBlock(debugPeripheral);
         }
     };

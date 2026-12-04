@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityFurnace;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
 
@@ -100,4 +103,36 @@ class AdapterRegistryTest {
                 .size());
         assertEquals(Collections.singleton(BaseTile.class), AdapterRegistry.getTargetClasses());
     }
+
+    @Test
+    void exactAndInterfaceAdaptersAreBothResolvedInSpecificityOrder() {
+        AdapterRegistry.register(new FurnaceAdapter());
+        AdapterRegistry.register(new InventoryAdapter());
+
+        List<ComposedAdapter> adapters = AdapterRegistry.adaptersFor(TileEntityFurnace.class);
+        assertEquals(2, adapters.size());
+        assertEquals(
+            "fuzziperipherals_generic_machine_vanilla",
+            adapters.get(0)
+                .getSourceId());
+        assertEquals(
+            "fuzziperipherals_generic_inventory",
+            adapters.get(1)
+                .getSourceId());
+
+        List<IPeripheral> modules = AdapterRegistry.modulesFor(new TileEntityFurnace(), 0);
+        assertEquals(2, modules.size());
+        assertEquals(
+            "machine",
+            modules.get(0)
+                .getType());
+        assertEquals(
+            "inventory",
+            modules.get(1)
+                .getType());
+        assertTrue(
+            modules.get(1)
+                .getMethodNames().length == 0);
+    }
+
 }

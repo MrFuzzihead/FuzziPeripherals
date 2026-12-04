@@ -37,3 +37,16 @@ runtime compatibility API for world migration. It is not bundled.
 
 Other mods referenced by the integration modules are the property of their respective authors;
 their APIs are used at runtime and are not bundled.
+
+Additional behavioural references (no code or assets copied):
+
+  Plethora
+  Copyright (c) 2016-2018 SquidDev
+  https://github.com/squiddev-cc/plethora
+  MIT licensed. Consulted for sensor/scanner contracts and metadata-provider ideas.
+
+  AdvancedPeripherals
+  Copyright (c) IntelligenceModding contributors
+  https://github.com/IntelligenceModding/AdvancedPeripherals
+  Apache-2.0 licensed. Consulted for player/environment detector contracts, privacy options
+  and owner/plugin abstractions. No source is copied into this MIT project.

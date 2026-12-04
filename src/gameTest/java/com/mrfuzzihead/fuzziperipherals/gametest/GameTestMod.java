@@ -51,6 +51,7 @@ public class GameTestMod {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             ComputerChecks.keepAlive();
+            SensorEventChecks.tick();
         }
     }
 
@@ -76,6 +77,10 @@ public class GameTestMod {
                 .getCommandManager()
                 .executeCommand(MinecraftServer.getServer(), "fuzziperipherals modules");
             GameTestChecks.check("/fuzziperipherals modules runs", commandResult > 0);
+            int selftestResult = MinecraftServer.getServer()
+                .getCommandManager()
+                .executeCommand(MinecraftServer.getServer(), "fuzziperipherals selftest");
+            GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
             ComputerChecks.prepare(overworld);
         } catch (Throwable t) {
             t.printStackTrace();

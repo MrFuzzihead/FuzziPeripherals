@@ -1,5 +1,16 @@
-# FuzziPeripherals docs mount
+FuzziPeripherals Lua support
+============================
 
-This directory is mounted at `/fuzzip` on a computer attached to an adapted peripheral.
+This mount is read-only.
 
-- `/fuzzip/docs [side]` — list the peripheral's methods, arguments and return types.
+  /fuzzip/docs <side> [method]
+      Show runtime method metadata for a peripheral.
+
+  /fuzzip/multiperipheral
+      Load with os.loadAPI("/fuzzip/multiperipheral").
+      Use multiperipheral.new() to combine several peripherals.
+
+  /fuzzip/examples/
+      Small example programs.
+
+The generated static reference is under docs/reference in the mod sources.

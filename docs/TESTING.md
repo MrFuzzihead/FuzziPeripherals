@@ -85,6 +85,7 @@ peripheral.
 |---|---|
 | Block/item registration | Every block/item exists, has a registry name, creative tab entry, recipe if enabled |
 | Provider | A placed block returns the expected `getType()`; a non-peripheral returns `nil` |
+| Lua dispatch | A startup script calls `peripheral.wrap`, async adapter methods and `MethodResult` suspension through Cobalt |
 | Proxy | Place proxy next to a chest; `inventory` methods still work; adapter method present; `getProxyInfo()` correct; break/place target refreshes |
 | Sensor | Spawn a mob/player; `getEntityIds("mob")`, `getEntityData`, `getPlayers`, `sonicScan`; range clamp; own block excluded |
 | Chat box | `say` reaches a fake player; range clamp; rate limit raises; event fires |
@@ -171,6 +172,7 @@ Postea is optional, so the migration test lives in its own game-test profile:
 |---|---|---|
 | Build + unit tests | `./gradlew build` | yes |
 | Coverage | `./gradlew jacocoTestReport` | yes (report only) |
+| Generated reference | `./gradlew verifyDocs` | yes |
 | Game tests | `./gradlew gameTestServer` | yes |
 | Server smoke | `./gradlew runServer25 -PsmokeTest` | yes |
 | Removal test | boot with CCTweaks/OP/OPA/OPI/P++ removed; assert only documented deferred features are absent | yes (Phase 7) |
@@ -188,6 +190,8 @@ lwjgl3ify at runtime, so the run tasks must use the `*25` variants.
 A feature is done when:
 
 - [ ] It has a unit test for its argument/return contract.
+- [ ] `./gradlew generateDocs` has been run and the changed `docs/reference` pages are committed.
+- [ ] Every `@ScriptCallable` and `@Arg` has a non-empty description.
 - [ ] It has a game test if it touches a world, tile, turtle or pocket.
 - [ ] It has a `/fuzzip/docs` entry and (if user-facing) an example.
 - [ ] It has a config flag and a lang key.

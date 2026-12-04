@@ -1,6 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
 
 /**
  * The built-in module list, in load order.
@@ -11,5 +17,11 @@ public final class Modules {
 
     public static void registerBuiltins() {
         ModuleRegistry.register(new CoreModule());
+        ModuleRegistry.register(new ComputerUpgradeModule());
+        ModuleRegistry.register(new GenericModule());
+        ModuleRegistry.register(new DocsModule());
+        ModuleRegistry.register(new SensorModule());
+        ModuleRegistry.register(new EnvironmentModule());
+        ModuleRegistry.register(new ToolHostModule());
     }
 }

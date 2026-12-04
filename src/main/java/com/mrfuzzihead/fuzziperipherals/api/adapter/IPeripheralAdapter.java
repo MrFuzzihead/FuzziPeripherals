@@ -1,5 +1,10 @@
 package com.mrfuzzihead.fuzziperipherals.api.adapter;
 
+import java.util.Collections;
+import java.util.Set;
+
+import dan200.computercraft.api.peripheral.IComputerAccess;
+
 /**
  * An adapter for external targets such as tile entities.
  *
@@ -10,4 +15,15 @@ package com.mrfuzzihead.fuzziperipherals.api.adapter;
  * </p>
  */
 public interface IPeripheralAdapter extends IAdapter {
+
+    /** Extra type names this adapter contributes, such as legacy aliases. */
+    default Set<String> getAdditionalTypes() {
+        return Collections.emptySet();
+    }
+
+    /** Called when the composite peripheral is attached to a computer. */
+    default void attach(Object target, IComputerAccess computer) {}
+
+    /** Called when the composite peripheral is detached from a computer. */
+    default void detach(Object target, IComputerAccess computer) {}
 }

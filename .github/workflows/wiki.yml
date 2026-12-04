@@ -1,0 +1,52 @@
+name: Publish Lua reference to wiki
+
+# The main repository is canonical: ./gradlew verifyDocs runs in normal CI, and this workflow only
+# mirrors the already-reviewed generated pages into the wiki. It needs a WIKI_TOKEN secret (a PAT
+# with repo scope) because the wiki is a separate Git repository. It also requires the wiki to have
+# been created once in GitHub's UI.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'docs/reference/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+    steps:
+      - if: env.WIKI_TOKEN != ''
+        uses: actions/checkout@v4
+
+      - if: env.WIKI_TOKEN != ''
+        name: Clone the wiki
+        run: |
+          git clone "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+
+      - if: env.WIKI_TOKEN != ''
+        name: Copy the generated reference
+        run: |
+          cp docs/reference/*.md wiki/
+          mv wiki/index.md wiki/Home.md
+          # Wiki page links use the page name, not a .md suffix.
+          sed -i -E 's/\]\(([^)]*)\.md\)/](\1)/g' wiki/*.md
+
+      - if: env.WIKI_TOKEN != ''
+        name: Commit and push
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          if git diff --cached --quiet; then
+            echo "No wiki changes"
+          else
+            git commit -m "docs: sync Lua reference"
+            git push
+          fi

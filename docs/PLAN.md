@@ -29,8 +29,8 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 | # | Goal |
 |---|---|
 | G1 | One jar, one config, one creative tab, one docs system — not four overlapping mods. |
-| G2 | Generic adapters for vanilla and modded blocks, plus a proxy block that solves ComputerCraft's provider-shadowing problem. |
-| G3 | Reimplement the genuinely unique content: CCTweaks Tool Host/Manipulator, OpenPeripheral sensor/metadata/selector/proxy, Peripherals++ automation and turtle upgrades. |
+| G2 | Generic adapters for vanilla and modded blocks, merged through ComputerCraft's provider/decorator. The proxy block is closed by design; CC's full-block wired modem handles remote access. |
+| G3 | Reimplement the genuinely unique content: CCTweaks Tool Host/Manipulator, OpenPeripheral sensor/metadata/selector, Peripherals++ automation and turtle upgrades. |
 | G4 | Keep the public surface small and stable: a documented adapter API, turtle/pocket upgrade registry, and a separate API package. |
 | G5 | Work on a dedicated server with no client-only classes loaded; all rendering stays behind `@SideOnly(Side.CLIENT)`. |
 | G6 | Be safe by default: block protection respected, rate limits on chat/speaker, no unbounded scans, no world access off the main thread. |
@@ -43,7 +43,7 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 |---|---|---|
 | N1 | Reimplement ComputerCraft's wired network, modems, cables, monitors, printers or disk drives. | CC 3.x already provides them better than the old CCTweaks network graph. |
 | N2 | OpenComputers support. | Out of scope; a pack that needs OC can keep OpenPeripheral. |
-| N3 | Replace ComputerCraft's `inventory`, `fluid_storage` or `energy_storage` types. | They are native and other mods rely on them. Extend through a proxy instead. |
+| N3 | Replace ComputerCraft's `inventory`, `fluid_storage` or `energy_storage` types. | They are native and other mods rely on them. Extend through the decorator instead. |
 | N4 | Copy Peripherals++ source or textures. | GPLv2 license incompatibility; see §9. |
 | N5 | AI chat in the first release. | External service, dead/unreliable API, privacy and rate-limit problems; deferred. |
 | N6 | TTS in the first release. | Deferred; when it returns it will be offline synthesis and disabled by default. |
@@ -91,7 +91,7 @@ com.mrfuzzihead.fuzziperipherals
 │   ├── adapter/                  annotation scanning, method composition, execution
 │   ├── converter/                Lua <-> Java type conversion (ItemStack, FluidStack, UUID, ...)
 │   ├── meta/                     item/entity metadata providers
-│   ├── peripheral/               provider (claim tiles), decorator (extend resolved ones), proxy, container, docs
+│   ├── peripheral/               provider (claim tiles), decorator (extend resolved ones), container, docs
 │   ├── turtle/                   TurtleUpgradeBase, TurtlePeripheralBase, registry
 │   ├── pocket/                   PocketUpgradeBase, registry
 │   ├── config/                   categories, validation, config GUI factory
@@ -105,7 +105,6 @@ com.mrfuzzihead.fuzziperipherals
 │   ├── chat/                     enhanced chat box + turtle/pocket variants
 │   ├── speaker/                  speaker/TTS (optional)
 │   ├── selector/                 item selector
-│   ├── proxy/                    peripheral proxy block
 │   ├── rack/                     peripheral rack/container
 │   ├── player/                   player interface / PIM
 │   ├── sorter/                   interactive sorter
@@ -197,37 +196,29 @@ nullable; otherwise it raises a Lua error naming the argument.
 |---|---|---|
 | **Specific** | A block/turtle/pocket peripheral with a hand-written adapter class and a stable type name | `sensor`, `item_selector`, `tool_manipulator`, `chat_box` |
 | **Generic** | An adapter registered against an interface/class; the provider builds a composite on demand | `IInventory`, `IFluidHandler`, `IEnergyHandler`, `IReactor`, `IBeeHousing` |
-| **Proxy** | A block that wraps an adjacent peripheral and merges generic adapter methods onto it | `peripheral_proxy` |
+| **Proxy (closed by design)** | A block that would wrap an adjacent peripheral and merge adapter methods locally. The provider/decorator covers local composition and CC's full-block wired modem covers remote access, so no block is built. | — |
 | **Rack** | A block that stores several peripheral modules and exposes them as Lua objects | `peripheral_rack` |
 | **Integration** | An adapter module registered only when a mod is present | `ae2_network`, `ic2_reactor`, `railcraft_boiler` |
 
 The crucial rule: **generic adapters do not invent a new type when CC already has one.** A chest
 is still `inventory`; a tank is still `fluid_storage`; an RF cell is still `energy_storage`. The
-proxy adds methods to those objects rather than replacing them.
+decorator adds methods to those objects rather than replacing them.
 
 Composite peripherals also implement CC's `IMultiTypePeripheral`, so a single peripheral can answer
 to its new `snake_case` type **and** the old Peripherals++/OpenPeripheral type names. That is how
 existing Lua programs survive the migration; see
 [CONTENT-CATALOGUE.md § Legacy type aliases](CONTENT-CATALOGUE.md#111-legacy-type-aliases).
 
-### 5.3 The Peripheral Proxy is the fallback
+### 5.3 The Peripheral Proxy is closed by design
 
-`peripheral_proxy` is **not** the primary route any more: the `preInit` provider (§6.1) reaches the
-same tiles without a block. Keep the proxy for the cases the provider cannot cover — a peripheral
-another mod's provider returned, a tile whose adapters must be merged onto a peripheral we did not
-build, and packs that want the behaviour opt-in per block. It:
+The proxy was the pre-3.4 workaround for a provider that could not see or extend an inventory tile. ComputerCraft 3.4
+changed that: the provider and decorator compose the adapter methods onto the native peripheral, and CC's full-block
+wired modem transports that resolved peripheral over the network. A proxy would duplicate local composition and add no
+reach, so it is not planned.
 
-1. finds the target block in front of it;
-2. obtains the target's CC peripheral (`ComputerCraft.getPeripheralAt` or the provider chain);
-3. finds generic adapters for the target tile's class;
-4. builds a composite: target methods first, adapter methods second;
-5. caches the result and refreshes on neighbour/te changes;
-6. forwards `attach`/`detach`, `IPeripheralTargeted.getTarget()` and reports a stable `equals`.
-
-Step 6 is not cosmetic: `pushItems`/`pullItems`/`pushFluid`/`pullFluid` resolve the peer through
-`getTarget()`, so a composite that drops the target silently breaks transfer between peripherals.
-Method collisions are resolved in favour of the target by default (`compat.proxyCollision =
-target`), with `adapter` and `error` modes available. Every collision is logged once.
+A future per-block opt-in remains a policy feature, not a missing capability. Revisit only if a concrete requirement or
+a third-party provider/decorator conflict appears; the proxy-specific collision and refresh code is not part of this
+project.
 
 ### 5.4 Turtle and pocket upgrades
 
@@ -299,18 +290,18 @@ Consequences:
   tile: CC has already wrapped it. That is the bug this section used to encode as a law.
 - Claiming an `IInventory` tile means we must also produce CC's `inventory` module, because CC's
   provider is not consulted for it. Until CC publishes those modules
-  ([CC-UPSTREAM.md §3.1](CC-UPSTREAM.md)), the only ways to do that are the `peripheral_proxy` block
-  or calling the `shared.peripheral.inventory`/`generic` classes directly and re-verifying them each
-  CC release.
+  ([CC-UPSTREAM.md §3.1](CC-UPSTREAM.md)), the supported route is to leave the tile to ComputerCraft's
+  generic provider and extend the resolved `inventory` with the decorator. The old proxy workaround is
+  closed by design; calling the `shared.peripheral.inventory` classes directly is not supported.
 - This is why OpenPeripheral's vanilla inventory/fluid adapters are shadowed on CC 3.3.1+, and why
   many OpenPeripheral-Integration machine adapters only work on the OC path.
 - Our own custom tiles must **not** implement `IInventory`/`IFluidHandler` on the tile if they need
   a custom peripheral type. Put the inventory in a non-tile holder, or accept being `inventory`.
   CC's internal `IPeripheralTile` is an escape hatch (CC's provider checks it first), but it is
   not public API; we ask CC to publish it ([CC-UPSTREAM.md §3.5](CC-UPSTREAM.md)).
-- Foreign machines that are `IInventory` (most of them) are reachable two ways: claimed by our
-  `preInit` provider (preferred), or through a **proxy block** (fallback for tiles another mod's
-  provider claims, and for foreign providers' peripherals).
+- Foreign machines that are `IInventory` (most of them) are reached in two ways: the decorator extends
+the peripheral CC already resolved, or the `preInit` provider claims a non-native tile. The full-block
+wired modem handles remote access; no proxy block is built.
 
 Do **not** try to register a provider before CC by declaring `before:ComputerCraft`; it would
 conflict with the hard dependency and force CC class initialisation before its config exists.
@@ -426,8 +417,6 @@ disabled group, and expose the list through `/fuzziperipherals compat`. Config:
 [compat]
     autoDisableOverlaps = true
     forceEnableOverlaps = false
-    proxyCollision = target   # target | adapter | error
-    proxyAdvertiseTargetType = true
 ```
 
 `forceEnableOverlaps` is for pack authors who have removed the old mod's recipes but still need
@@ -482,6 +471,8 @@ assert that only the documented deferred features are absent.
 | OpenPeripheral-Integration | MIT | Yes, with copyright notice | Yes, with notice |
 | Peripherals++ | **GPLv2** | **No**, not into an MIT project | **No** |
 | ComputerCraft-Legacy | CC Public License | Only within its terms; use the API | No |
+| Plethora | MIT | Reference only by policy; a verbatim utility needs its header and NOTICE | No |
+| AdvancedPeripherals | Apache-2.0 | Reference only by policy; a verbatim utility needs its header and NOTICE | No |
 
 **Policy:** keep FuzziPeripherals MIT and treat **every** source mod as a **specification**.
 Reimplement the behaviour from the documented method lists in
@@ -504,11 +495,11 @@ A first playable release is successful when:
    dependencies, no OpenPeripheral family, no Peripherals++) and logs no errors;
    `/fuzziperipherals selftest` passes.
 2. A computer can `peripheral.find("sensor")`, read entities/players/blocks, and see the same
-   data through a proxy on a chest.
+   data through a full-block wired modem on a chest.
 3. A turtle with the Manipulator upgrade can `use()` a tool and `dig` through the fake player,
    respecting block protection.
-4. A chest + proxy exposes `inventory` methods **and** adapter methods, with no duplicate method
-   names and no attach/detach churn.
+4. A chest + decorator exposes `inventory` methods **and** adapter methods, with no duplicate method
+   names and no attach/detach churn; the same methods remain visible over a full-block wired modem.
 5. Every registered peripheral has a `/fuzzip/docs` entry with args and return types.
 6. Turtle/pocket upgrade ids survive a save/load round-trip; no id collisions in a pack with the
    old mods installed.
@@ -525,7 +516,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | D1 | License posture | **MIT only.** Behaviour from GPLv2 Peripherals++ is reimplemented clean-room; no code/assets copied. | Locked |
 | D2 | Target audience | **Standalone ComputerCraft add-on.** GTNH is a supported pack, not a dependency or design constraint. | Locked |
 | D3 | OpenPeripheral relationship | **Standalone engine.** No dependency on OP/OP Addons/OP Integration/OpenModsLib. The goal is that all five old mods can be removed. | Locked |
-| D4 | Rich provider mode | **`preInit` provider, scoped**: claim only tiles we have an adapter for and return `null` otherwise, so unclaimed blocks behave exactly as stock. The proxy remains the fallback for tiles another provider claims. Re-confirmed 2026-11-28: the old "deferred until the proxy proves insufficient" framing assumed `init`-only registration, which is wrong (§6.1). | Locked |
+| D4 | Rich provider mode | **`preInit` provider, scoped**: claim only tiles we have an adapter for and return `null` otherwise, so unclaimed blocks behave exactly as stock. No proxy block: the decorator extends CC-resolved tiles, the preInit provider claims non-native ones, and the full-block wired modem handles remote access. Re-confirmed 2026-11-28: the old "deferred until the proxy proves insufficient" framing assumed `init`-only registration, which is wrong (§6.1). | Locked |
 | D5 | Wearables | **Deferred.** Glasses/keyboard/bridge/smart helmet/nano bots are a later module. | Locked |
 | D6 | TTS | **Deferred.** When it returns: offline synthesis only, disabled by default. | Locked |
 | D7 | AI chat | **Deferred.** Not part of the first release; no external service dependency. | Locked |
@@ -558,5 +549,8 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-11-28 | Do not upstream the inventory/fluid/energy helper methods | CC:Tweaked 1.120 has no such methods; adding them would invent a compatibility surface the fork would have to keep. They stay in the add-on composite | Accepted |
 | 2026-11-28 | Build the add-on on CC's `IPeripheralDecorator` + `GenericCombinedPeripheral` instead of a bespoke `CompositePeripheral` | Both landed in CC (`feature/addon-peripheral-api`): the decorator reaches peripherals no provider can, and the merge primitive already forwards `getTarget()`, reports every type and has the `equals` semantics `Computer.setPeripheral` needs. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) | Accepted |
 | 2026-12-01 | Raise the declared minimum to ComputerCraft-Legacy 3.4.0 and use `required-after:ComputerCraft@[3.4.0,)` | Phase 1 uses the decorator on the normal resolution path; a hard version bound makes an old install fail loudly rather than degrade silently. | Accepted |
+| 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
+| 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
+| 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |
 
 Update this table whenever a decision is made or reversed.

@@ -36,7 +36,7 @@ Goal: a mod that boots, registers a provider, exposes one trivial peripheral, an
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 1.1.1 | Add the access transformer (`fuzziperipherals_at.cfg`) and set `accessTransformersFile` | S | ⏳ |
+| 1.1.1 | Add the access transformer (`fuzziperipherals_at.cfg`) and set `accessTransformersFile` | S | ✅ |
 | 1.1.2 | Add JUnit 5 + Mockito test dependencies and a `src/test/java` tree | S | ✅ |
 | 1.1.3 | Add a `gameTest` source set + `gameTestServer` task (GTNH convention) | M | ✅ |
 | 1.1.4 | Add a smoke-test hook (`-PsmokeTest`) that exits after FML load complete | S | ✅ |
@@ -75,33 +75,33 @@ game test that calls it from Lua.
 
 ---
 
-## Phase 2 — First playable vertical slice (P0)
+## Phase 2 — First playable vertical slice (P0) — ✅ implementation complete
 
 Goal: the features that justify installing the mod.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ⏳ |
-| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | ⏳ |
-| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ⏳ |
-| 2.4 | `sensor` turtle upgrade | M | ⏳ |
-| 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ⏳ |
-| 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ⏳ |
-| 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ⏳ |
-| 2.8 | `/fuzzip` docs mount + `docs` program | M | ⏳ |
-| 2.9 | `multiperipheral` program | S | ⏳ |
-| 2.10 | Game tests: proxy on a chest, sensor scan, manipulator dig/use, computer upgrade | L | ⏳ |
-| 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ⏳ |
-| 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | ⏳ |
+| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ✅ closed by design — CC's full-block wired modem supersedes it; no proxy block will be built |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider and decorator | M | ✅ (inventory/fluid/CoFH RF/IC2 EU adapters landed; no proxy block) |
+| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter, lookups, player regions, name filtering and enter/leave events landed; two real computers sharing one sensor receive both events in the game test) |
+| 2.4 | `sensor` turtle upgrade | M | ✅ (id 402, sensor block crafting item, shared adapter and NBT range) |
+| 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ✅ (ids 400/401, 15-method manipulator, target probes) |
+| 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ✅ (fake player, drops, buckets, protection and policy) |
+| 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ✅ (in-place computer/turtle upgrade, inventory recipes, gold rollback) |
+| 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | ✅ |
+| 2.9 | `multiperipheral` program | S | ✅ |
+| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | ✅ (generic inventory/machine, sensor, two-computer sensor event fan-out, computer upgrade, tool host/manipulator, docs/multiperipheral and real turtle Lua dispatch) |
+| 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ✅ (33 checks, scratch-area restore, command and direct invocation) |
+| 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | ✅ (furnace + brewing, native inventory preserved) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
 
-**Vertical slice:** a computer with a proxy on a chest and a sensor; a turtle with the Manipulator;
-a normal computer upgraded in place.
+**Vertical slice:** a computer with a chest and a sensor; a turtle with the Manipulator; a normal computer
+upgraded in place. The decorator handles local composition and the full-block wired modem handles remote access; no proxy block is part of the slice.
 
 **Done when:**
 
-- A chest + proxy exposes `inventory` methods and at least one adapter method, with no duplicate
-  method names.
+- A chest directly attached (and over a wired modem) keeps `inventory` methods and gains at least one
+  adapter method, with no duplicate method names.
 - Sensor `getPlayers()`/`getEntityIds("mob")`/`sonicScan()` work through a real computer.
 - Manipulator `use()`/`dig()` respects block protection and returns the documented tuples.
 - Computer upgrade keeps ID/label/on-state and works on a turtle with 7 gold.
@@ -115,8 +115,8 @@ a normal computer upgraded in place.
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 3.1 | Enhanced `chat_box` + events + rate limit | M | ⏳ |
-| 3.2 | `time_sensor` | S | ⏳ |
-| 3.3 | `environment_sensor` (+ turtle) | S | ⏳ |
+| 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
+| 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | `note_block` (+ turtle) | S | ⏳ |
 | 3.5 | `item_selector` + GUI + click events | M | ⏳ |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
@@ -139,11 +139,11 @@ example, and game tests cover the block interaction paths.
 | 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ⏳ |
 | 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
 | 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
-| 4.4 | IC2 module (machines, energy, reactor, crops) | L | ⏳ |
+| 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |
 | 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
-| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ⏳ |
+| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |
 | 4.9 | Integration game tests, one per mod | XL | ⏳ |
 
 **Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state
@@ -214,7 +214,7 @@ the coexistence path is documented.
 These apply to every feature:
 
 - [ ] Adapter/hand-written peripheral has `@ScriptCallable` metadata.
-- [ ] `/fuzzip/docs` entry exists.
+- [ ] `/fuzzip/docs` entry exists and `./gradlew verifyDocs` passes.
 - [ ] Config flag + lang key exist.
 - [ ] Unit test for argument/return behaviour.
 - [ ] Game test for real world/computer behaviour (if it touches the world).
@@ -234,13 +234,13 @@ These apply to every feature:
 
 | Risk | Mitigation |
 |---|---|
-| CC provider shadowing breaks integration adapters | Prevented: the provider registers in `preInit` and claims only adapted tiles ([CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). Proxy remains the fallback for third-party claims; game test every adapter both ways. |
+| CC provider shadowing breaks integration adapters | Prevented: the provider registers in `preInit` and claims only adapted tiles ([CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). CC-resolved tiles are extended by the decorator; the full-block wired modem handles remote access. No proxy block; game test every adapter both ways. |
 | Adapter engine scope creep | Ship the OP-compatible subset only; add annotations when an adapter needs them. |
 | Turtle/pocket id collisions | Config range + startup validation + `/fuzziperipherals compat`; never renumber. |
 | GPL contamination | Clean-room PPP; record the decision; review every ported file. |
 | Wearables take over the project | Phase 6 is explicitly after a playable release; gate behind a config module. |
 | Integration APIs are unstable | Optional deps, reflection only at the boundary, module-level `canLoad`, game tests. |
 | Sensor scans lag the server | Range caps, cached results per tick, config to disable events. |
-| Proxy attach/detach churn | Stable `equals`, cached target, refresh only on neighbour/te change. |
+| Proxy attach/detach churn | Deferred with the proxy; apply stable `equals` and target forwarding if it returns. |
 | World migration data loss | Postea mappings never delete an unconvertible block; coexistence first; test on a world copy. |
 | CC rejects/changes upstream API | Keep the proxy + adapter engine as the default path; feature-detect the CC API and never depend on a fork. |

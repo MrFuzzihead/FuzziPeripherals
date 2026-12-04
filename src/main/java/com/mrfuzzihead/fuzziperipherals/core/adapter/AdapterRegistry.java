@@ -73,61 +73,85 @@ public final class AdapterRegistry {
         if (adapters.isEmpty()) {
             return Collections.emptyList();
         }
-        return Collections.<IPeripheral>singletonList(new AdapterPeripheral(adapters, tile, side));
+
+        AdapterPeripheral main = new AdapterPeripheral(adapters, tile, side);
+        List<IPeripheral> modules = new ArrayList<>(
+            1 + main.getAdditionalTypes()
+                .size());
+        modules.add(main);
+        // GenericCombinedPeripheral only copies getType() from each module (CC-UPSTREAM gap 11.1). Add a tiny
+        // method-less module for each extra type so inventory + fluid + machine remains discoverable together.
+        for (String type : main.getAdditionalTypes()) {
+            if (!type.equals(main.getType())) {
+                modules.add(new TypeOnlyPeripheral(type, tile));
+            }
+        }
+        return modules;
     }
 
     /**
      * Resolve adapters for a target class, including adapters registered for a superclass or interface.
+     *
+     * <p>
+     * Order is exact class first, then the superclass chain, then interfaces. That makes a class-specific machine
+     * adapter the primary type while the generic inventory adapter still contributes its methods.
+     * </p>
      */
     public static List<ComposedAdapter> adaptersFor(Class<?> targetClass) {
-        List<ComposedAdapter> exact = BY_TARGET.get(targetClass);
-        if (exact != null) {
-            return exact;
-        }
-
         List<ComposedAdapter> cached = RESOLUTION_CACHE.get(targetClass);
         if (cached != null) {
             return cached;
         }
 
         List<ComposedAdapter> resolved = new ArrayList<>();
-        Class<?> current = targetClass.getSuperclass();
-        while (current != null && resolved.isEmpty()) {
-            List<ComposedAdapter> found = BY_TARGET.get(current);
-            if (found != null) {
-                resolved.addAll(found);
-            }
-            current = current.getSuperclass();
-        }
-        if (resolved.isEmpty()) {
-            collectInterfaces(targetClass, resolved);
-        }
+        java.util.Set<String> seenSources = new java.util.HashSet<>();
+        collectClass(targetClass, resolved, seenSources);
 
         List<ComposedAdapter> immutable = Collections.unmodifiableList(resolved);
         RESOLUTION_CACHE.put(targetClass, immutable);
         return immutable;
     }
 
-    private static void collectInterfaces(Class<?> type, List<ComposedAdapter> result) {
-        if (type == null) {
+    private static void collectClass(Class<?> type, List<ComposedAdapter> result, java.util.Set<String> seenSources) {
+        if (type == null || type == Object.class) {
             return;
         }
+        addAll(BY_TARGET.get(type), result, seenSources);
+        collectClass(type.getSuperclass(), result, seenSources);
         for (Class<?> iface : type.getInterfaces()) {
-            List<ComposedAdapter> found = BY_TARGET.get(iface);
-            if (found != null) {
-                result.addAll(found);
-            }
-            if (result.isEmpty()) {
-                collectInterfaces(iface, result);
-            }
+            collectInterface(iface, result, seenSources);
         }
-        if (result.isEmpty()) {
-            collectInterfaces(type.getSuperclass(), result);
+    }
+
+    private static void collectInterface(Class<?> iface, List<ComposedAdapter> result,
+        java.util.Set<String> seenSources) {
+        if (iface == null) {
+            return;
+        }
+        addAll(BY_TARGET.get(iface), result, seenSources);
+        for (Class<?> parent : iface.getInterfaces()) {
+            collectInterface(parent, result, seenSources);
+        }
+    }
+
+    private static void addAll(List<ComposedAdapter> found, List<ComposedAdapter> result,
+        java.util.Set<String> seenSources) {
+        if (found == null) {
+            return;
+        }
+        for (ComposedAdapter adapter : found) {
+            if (seenSources.add(adapter.getSourceId())) {
+                result.add(adapter);
+            }
         }
     }
 
     public static Collection<IPeripheralAdapter> getRegisteredAdapters() {
         return Collections.unmodifiableCollection(BY_SOURCE.values());
+    }
+
+    public static boolean isRegistered(String sourceId) {
+        return sourceId != null && BY_SOURCE.containsKey(sourceId);
     }
 
     public static String getAdapterSource(Object target) {
@@ -155,4 +179,56 @@ public final class AdapterRegistry {
         BY_SOURCE.clear();
         RESOLUTION_CACHE.clear();
     }
+
+    /**
+     * A module that contributes only a type, not methods. Used to work around CC's merge primitive reporting only
+     * each module's primary type; an empty module adds no method names and therefore cannot collide.
+     */
+    private static final class TypeOnlyPeripheral
+        implements IPeripheral, dan200.computercraft.api.peripheral.IPeripheralTargeted {
+
+        private static final String[] NO_METHODS = new String[0];
+
+        private final String type;
+        private final Object target;
+
+        private TypeOnlyPeripheral(String type, Object target) {
+            this.type = type;
+            this.target = target;
+        }
+
+        @Override
+        public String getType() {
+            return type;
+        }
+
+        @Override
+        public String[] getMethodNames() {
+            return NO_METHODS;
+        }
+
+        @Override
+        public Object[] callMethod(dan200.computercraft.api.peripheral.IComputerAccess computer,
+            dan200.computercraft.api.lua.ILuaContext context, int method, Object[] args) {
+            return NO_METHODS;
+        }
+
+        @Override
+        public void attach(dan200.computercraft.api.peripheral.IComputerAccess computer) {}
+
+        @Override
+        public void detach(dan200.computercraft.api.peripheral.IComputerAccess computer) {}
+
+        @Override
+        public boolean equals(IPeripheral other) {
+            return other instanceof TypeOnlyPeripheral && ((TypeOnlyPeripheral) other).type.equals(type)
+                && ((TypeOnlyPeripheral) other).target == target;
+        }
+
+        @Override
+        public Object getTarget() {
+            return target;
+        }
+    }
+
 }

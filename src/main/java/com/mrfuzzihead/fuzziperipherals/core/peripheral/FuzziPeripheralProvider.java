@@ -1,13 +1,17 @@
 package com.mrfuzzihead.fuzziperipherals.core.peripheral;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.inventory.IInventory;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityBrewingStand;
+import net.minecraft.tileentity.TileEntityFurnace;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.IFluidHandler;
 
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralProvider;
@@ -37,14 +41,19 @@ public final class FuzziPeripheralProvider implements IPeripheralProvider {
             return null;
         }
 
-        // Leave CC-native generic capabilities (and anything with them) to ComputerCraft's provider, so its exact
-        // inventory/fluid/energy method surface survives and our decorator can extend it.
-        if (hasNativeGenericCapability(tile)) {
+        // A native inventory is left to CC unless it is one of the machine tiles we deliberately claim below.
+        // Calling CC's resolver from our provider would recurse; instead we preserve its native inventory module
+        // explicitly in the claimed composite.
+        if (hasNativeGenericCapability(tile) && !isClaimedMachine(tile)) {
             return null;
         }
 
-        List<IPeripheral> modules = AdapterRegistry.modulesFor(tile, side);
-        if (modules.isEmpty()) {
+        List<IPeripheral> modules = new ArrayList<>();
+        if (tile instanceof IInventory && isClaimedMachine(tile)) {
+            modules.add(new dan200.computercraft.shared.peripheral.inventory.InventoryPeripheral(tile));
+        }
+        modules.addAll(AdapterRegistry.modulesFor(tile, side));
+        if (modules.isEmpty() || (modules.size() == 1 && tile instanceof IInventory)) {
             return null;
         }
 
@@ -60,12 +69,35 @@ public final class FuzziPeripheralProvider implements IPeripheralProvider {
         claimedTargets.remove(tile);
     }
 
-    /**
-     * CC resolves these tiles with a native module. Phase 2 will add inventory-preserving modules for machines that
-     * need a custom type; until then, the decorator is the safe route.
-     */
+    /** Native CC capability modules are preserved by claiming the machine with an explicit inventory module. */
     static boolean hasNativeGenericCapability(TileEntity tile) {
-        return tile instanceof IInventory || tile instanceof IFluidHandler;
+        return tile instanceof IInventory || tile instanceof IFluidHandler || hasNativeEnergyCapability(tile);
+    }
+
+    private static boolean hasNativeEnergyCapability(TileEntity tile) {
+        try {
+            for (dan200.computercraft.api.peripheral.generic.IEnergyAdapterFactory factory : dan200.computercraft.ComputerCraft
+                .getEnergyAdapterFactories()) {
+                if (factory.tryAdapt(tile) != null) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // An energy API may be absent or not initialized yet; leave the tile to the normal provider path.
+        }
+        return false;
+    }
+
+    private static boolean isClaimedMachine(TileEntity tile) {
+        if (!(tile instanceof TileEntityFurnace) && !(tile instanceof TileEntityBrewingStand)) {
+            return false;
+        }
+        for (ComposedAdapter adapter : AdapterRegistry.adaptersFor(tile.getClass())) {
+            if ("machine".equals(adapter.getType())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Exposed for the game test: whether a tile would be claimed without actually building a peripheral. */

@@ -32,7 +32,6 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `chat_box` | `chatBox` | PPP |
 | `sensor` | `playerSensor` (player-only methods still available) | PPP |
 | `environment_sensor` | `environmentScanner` | PPP |
-| `time_sensor` | `timeSensor` | PPP |
 | `note_block` | `noteBlock` | PPP |
 | `item_selector` | `openperipheral_selector` | OpenPeripheral Addons |
 | `interactive_sorter` | `interactiveSorter` | PPP |
@@ -53,9 +52,9 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `resupply` | `resupply` | PPP |
 | `gardener` | `gardener` | PPP |
 
-The proxy adds two more types: `peripheral_proxy` and the target's own type (e.g. `inventory`).
-This is what lets `peripheral.find("inventory")` keep finding a proxied chest while
-`peripheral.find("peripheral_proxy")` finds the proxy itself.
+The decorator adds adapter types alongside the target's own type. This is what lets
+`peripheral.find("inventory")` keep finding a decorated chest while `peripheral.find("machine")`
+also matches it. The proxy's separate `peripheral_proxy` type is not built: the block is closed by design.
 
 ### 1.2 Methods
 
@@ -83,7 +82,6 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `death` | chat box | `player, killer, damageType` |
 | `player_on` / `player_off` | player interface / PIM | `player, uuid` |
 | `slot_click` | item selector | `slot` (1-based) |
-| `timer` | time sensor | `timerId` |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
 | `teleport` | turtle teleporter | `fromX, fromY, fromZ, toX, toY, toZ` |
@@ -107,6 +105,21 @@ fuzziperipherals:upgrade
 Short keys are acceptable inside our own item NBT (e.g. `fuzziperipherals:computer_upgrade`),
 but never reuse a key another mod already owns.
 
+
+### 1.5 Tooltips
+
+Every block and item added by FuzziPeripherals must have a short, one-line tooltip. The tooltip
+should say what the thing does, not repeat its name or recipe.
+
+| Kind | Key | Implementation |
+|---|---|---|
+| Block item | `tile.<block unlocalized name>.tooltip` | Register the block with `ItemBlockTooltip` |
+| Item | `item.<item unlocalized name>.tooltip` | Override `addInformation` |
+| Meta variant | `item.<name>.<variant>.tooltip` | Branch on `ItemStack#getItemDamage` |
+
+Keep it concise: one sentence, no control codes, no recipe details. For turtle/pocket upgrades,
+mention both what the upgrade does and its stable upgrade id where useful.
+
 ---
 
 ## 2. Blocks
@@ -126,9 +139,22 @@ but never reuse a key another mod already owns.
 Methods:
 
 ```
-getEntityIds(type)                  -> { id, ... }
+getEntityIds(type, name?)            -> { id, ... }
 getEntityData(id, type)             -> table (metadata: name, health, position, equipment, ...)
+sense()                             -> { table, ... }   -- all living entities, nearest first
+getEntityByUUID(uuid)               -> table or nil
+getEntityByName(name)               -> table or nil
 getPlayers()                        -> { { name, uuid, distance, x, y, z }, ... }
+getPlayersInRange(range)            -> { player, ... }
+isPlayersInRange(range)             -> boolean
+isPlayerInRange(range, name)        -> boolean
+getPlayersInCubic(x, y, z)          -> { player, ... }
+isPlayersInCubic(x, y, z)           -> boolean
+getPlayerPos(name, decimals?)       -> { name, uuid, x, y, z, dimension }
+getClosestEntity(type)              -> table or nil
+getClosestPlayer()                  -> table or nil
+canSeeEntity(id, type)              -> boolean
+canSeePlayer(name)                  -> boolean
 getPlayerByName(name)               -> table
 getPlayerByUUID(uuid)               -> table
 getNearbyPlayers(range?)            -> { { player, distance }, ... }   -- PPP alias
@@ -144,11 +170,14 @@ getEntityTypes()                    -> { "mob", "minecart", "item", "item_frame"
 Rules:
 
 - `type` is one of `mob`, `minecart`, `item`, `item_frame`, `painting` (case-insensitive).
+- The optional `name` filters entity ids by a case-insensitive display-name substring.
 - The sensor's own block is excluded from scans.
 - `sonicScan` range is `1 + range/2`, capped by config (`maxScanBlocks`).
 - Entity data includes `name`, `uuid`, `x/y/z`, `health`/`maxHealth` for living entities,
   `id`, `type`, and mod-specific metadata from the metadata registry.
 - `getNearbyPlayers` is sorted nearest-first.
+- `playerSensor` / `player_sensor` are legacy type aliases for `sensor`.
+- `entity_enter` / `entity_leave` and `player_enter` / `player_leave` are config-gated and only scan while a computer is attached.
 
 ### 2.2 Chat Box
 
@@ -224,11 +253,15 @@ playNote(note, instrument?)                 -> boolean
 playSound(sound, volume?, pitch?)           -> boolean
 ```
 
-### 2.5 Time Sensor
+### 2.5 Time Sensor (dropped — redundant with base ComputerCraft)
+
+**Status: not planned.** ComputerCraft already provides `os.time`, `os.day`, `os.date`,
+`os.epoch` and timers. This block would duplicate them; only a stopwatch-style timer would remain,
+which does not justify a block. The PPP `timeSensor` block is left alone by migration.
 
 | Property | Value |
 |---|---|
-| Block | `time_sensor` |
+| Block | `time_sensor` (not implemented) |
 | Type | `time_sensor` |
 | Priority | P1 |
 | Depends | none |
@@ -253,22 +286,31 @@ Event: `timer` with `timerId`.
 | Property | Value |
 |---|---|
 | Block | `environment_sensor` |
-| Type | `environment_sensor` (alias of `sensor` where practical) |
+| Type | `environment_sensor` (legacy alias `environmentScanner`) |
 | Priority | P1 |
 | Depends | none |
-| Turtle | yes |
+| Turtle | yes (id 410) |
 
 Methods:
 
 ```
-isRaining() / isThundering()
-getBiome()                  -> { name, id, temperature, rainfall }
-getTemperature() / getTemp()
-getRainfall()
-isSnow()
-getLight()                  -> { block, sky, sun }
-getDimension()              -> id/name
+getBiome()                  -> string
+getBiomeId()                -> number
+getTemp() / getTemperature()-> COLD, MEDIUM or WARM
+isSnow()                    -> boolean
+isRaining() / isThunder() / isSunny() / getWeather()
+hasSky()                    -> boolean
+getSkyLight() / getSkyLightLevel()
+getBlockLight() / getBlockLightLevel()
+getDayLightLevel()          -> number
+getDimension() / getDimensionName() / isDimension(nameOrId)
+getMoonId() / getMoonName() / isMoon(id) / getMoonPhases()
+isSlimeChunk()              -> boolean
+canSleepHere() / canSleepPlayer(name)
 ```
+
+World time and calendar methods are deliberately omitted: ComputerCraft's `os.time`, `os.day`,
+`os.date` and `os.epoch` already provide them. Entity scanning belongs to `sensor`.
 
 ### 2.7 Item Selector
 
@@ -294,13 +336,17 @@ clear()                     -> boolean
 
 Event: `slot_click` with the 1-based slot when a player clicks a displayed item.
 
-### 2.8 Peripheral Proxy
+### 2.8 Peripheral Proxy (closed by design)
+
+**Status: closed.** Not planned. The provider/decorator handles local method composition and CC's full-block
+wired modem handles remote access. Keep this specification only as historical reference for a future per-block
+opt-in case.
 
 | Property | Value |
 |---|---|
 | Block | `peripheral_proxy` |
 | Type | target type (or `peripheral_proxy` if no target) |
-| Priority | P2 — fallback only; the `preInit` provider (or a CC decorator) handles the common case |
+| Priority | Deferred; no first-release priority |
 | Depends | none |
 | GUI | none; right-click opens a small info GUI? optional |
 | Textures | directional face with a cable/plug |
@@ -557,9 +603,9 @@ echo(...)                   -> ...
 
 | Item | Priority | Purpose |
 |---|---|---|
-| `computer_upgrade` | P0 | Normal → Advanced computer/turtle in place; pocket recipes. |
-| `tool_host` (meta 0) | P0 | Crafting item for the Gripping turtle upgrade. |
-| `tool_host` (meta 1) | P0 | Crafting item for the Manipulative turtle upgrade. |
+| `computer_upgrade` | P0 | Implemented. Sneak-use on a normal computer/turtle; inventory recipes for computer, turtle and pocket; turtle costs 7 gold. |
+| `tool_host` (meta 0) | P0 | Implemented. Crafting item for the Gripping Tool Host. |
+| `tool_host` (meta 1) | P0 | Implemented. Crafting item for the Manipulative Tool Manipulator. |
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
 | `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
@@ -574,8 +620,8 @@ Proposed stable ids (config-overridable, validated at startup):
 
 | Id | Upgrade | Type | Peripheral type | Methods |
 |---|---|---|---|---|
-| 400 | Tool Host (Gripping) | Tool | — | none (tool action only) |
-| 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]` |
+| 400 | Tool Host (Gripping) | Tool | — | ✅ none (tool action only) |
+| 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | ✅ `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]`, `getTarget[Up/Down]` |
 | 402 | Sensor | Peripheral | `sensor` | sensor methods (turtle range) |
 | 403 | Compass | Peripheral | `compass` | `getFacing()` |
 | 404 | XP | Peripheral | `xp` | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |
@@ -712,7 +758,7 @@ stop loops on `Ctrl+T`).
 - Recipes are shaped/shapeless Forge recipes, config-disableable per feature.
 - No recipe depends on a mod that is not present; integration recipes are registered by the
   integration module only.
-- Computer upgrade keeps CCTweaks' recipe shape (gold + stone) but under our namespace.
+- Computer upgrade keeps CCTweaks' recipe shape (gold + stone) but under our namespace; CC:Tweaked-style direct gold recipes are accepted too.
 - Turtle upgrades use a consistent “upgrade + peripheral ingredient” pattern; exact recipes are
   decided during implementation.
 

@@ -9,6 +9,10 @@ This is the evidence base for [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
 
 Paths are relative to the workspace root (`../CCTweaks-Legacy`, etc.).
 
+> **Additional modern references:** [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) records Plethora (MIT) and
+> AdvancedPeripherals (Apache-2.0) as behavioural references for sensor, player/environment and peripheral-owner
+> mechanics. They are not dependencies and no code is copied by default.
+
 ---
 
 ## 1. CCTweaks-Legacy
@@ -316,7 +320,8 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 ### 4.4 Limitations
 
 - The **CC provider shadows** most inventory/fluid machine adapters; the OC path is where many
-  of them actually attach. On CC, a proxy block is required.
+  of them actually attach. On CC 3.4, the provider/decorator extends those tiles directly; no proxy
+  block is required.
 - Version-specific Mystcraft handling (v1 vs v2) uses `ModAPIManager`/`IMC`; keep the version
   table if Mystcraft is supported.
 - Some adapters use `Object` targets and reflection (`ReflectionTargets`), which is fragile.

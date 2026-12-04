@@ -10,12 +10,48 @@ import net.minecraftforge.common.config.Configuration;
 public final class Config {
 
     public static final String CATEGORY_CORE = "core";
+    public static final String CATEGORY_GENERIC = "generic";
+    public static final String CATEGORY_SENSOR = "sensor";
+    public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
+    public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
+    public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
     public static boolean docsEnabled = true;
     public static boolean verboseAdapterLog = false;
+
+    public static boolean genericEnabled = true;
+    public static boolean genericInventory = true;
+    public static boolean genericFluid = true;
+    public static boolean genericMachine = true;
+    public static boolean genericEnergy = true;
+
+    public static boolean sensorEnabled = true;
+    public static int sensorRange = 5;
+    public static int sensorStormRange = 5;
+    public static int sensorMaxScanBlocks = 2048;
+    public static boolean sensorEntityEvents = false;
+    public static boolean sensorPlayerEvents = false;
+    public static boolean sensorRedstone = false;
+
+    public static boolean environmentSensorEnabled = true;
+
+    public static boolean computerUpgradeEnabled = true;
+    public static boolean computerUpgradeCrafting = true;
+
+    public static boolean toolHostEnabled = true;
+    public static boolean toolManipulatorEnabled = true;
+    public static boolean toolHostCrafting = true;
+    public static int toolHostDigFactor = 10;
+    public static boolean toolHostAllowDig = true;
+    public static boolean toolHostAllowAttack = true;
+    public static boolean toolHostAllowUse = true;
+    public static boolean toolHostAllowPlace = true;
+    public static boolean toolHostAllowBucket = true;
+    public static boolean toolHostAllowEmptyHandEntity = true;
+    public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
     public static boolean debugEnabled = false;
     public static boolean commandsRequireOp = true;
@@ -49,6 +85,130 @@ public final class Config {
             CATEGORY_CORE,
             verboseAdapterLog,
             "Log adapter registration and composition at INFO.");
+
+        genericEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_GENERIC,
+            genericEnabled,
+            "Enable generic adapters that add methods to existing blocks.");
+        genericInventory = config.getBoolean(
+            "inventory",
+            CATEGORY_GENERIC,
+            genericInventory,
+            "Add find/count/sort/transfer and item metadata to IInventory peripherals.");
+        genericFluid = config.getBoolean(
+            "fluid",
+            CATEGORY_GENERIC,
+            genericFluid,
+            "Add tank/fill/drain helpers to IFluidHandler peripherals.");
+        genericMachine = config.getBoolean(
+            "machine",
+            CATEGORY_GENERIC,
+            genericMachine,
+            "Add a machine adapter for vanilla furnace state.");
+        genericEnergy = config.getBoolean(
+            "energy",
+            CATEGORY_GENERIC,
+            genericEnergy,
+            "Add optional CoFH RF and IC2 EU energy methods to energy peripherals.");
+
+        sensorEnabled = config
+            .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");
+        sensorRange = config.getInt("range", CATEGORY_SENSOR, sensorRange, 1, 64, "Normal sensor range in blocks.");
+        sensorStormRange = config
+            .getInt("stormRange", CATEGORY_SENSOR, sensorStormRange, 1, 64, "Sensor range during rain or thunder.");
+        sensorMaxScanBlocks = config.getInt(
+            "maxScanBlocks",
+            CATEGORY_SENSOR,
+            sensorMaxScanBlocks,
+            1,
+            32768,
+            "Maximum blocks considered by sonicScan. Large scans are clamped to this budget.");
+
+        sensorEntityEvents = config.getBoolean(
+            "entityEvents",
+            CATEGORY_SENSOR,
+            sensorEntityEvents,
+            "Queue entity_enter/entity_leave events while a computer is attached.");
+        sensorPlayerEvents = config.getBoolean(
+            "playerEvents",
+            CATEGORY_SENSOR,
+            sensorPlayerEvents,
+            "Queue player_enter/player_leave events while a computer is attached.");
+        sensorRedstone = config.getBoolean(
+            "redstone",
+            CATEGORY_SENSOR,
+            sensorRedstone,
+            "Emit a weak redstone signal while a living entity is in range.");
+
+        environmentSensorEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_ENVIRONMENT,
+            environmentSensorEnabled,
+            "Enable the environment_sensor block and turtle upgrade.");
+
+        computerUpgradeEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_COMPUTER_UPGRADE,
+            computerUpgradeEnabled,
+            "Enable the computer_upgrade item.");
+        computerUpgradeCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_COMPUTER_UPGRADE,
+            computerUpgradeCrafting,
+            "Enable the computer upgrade recipe.");
+
+        toolHostEnabled = config
+            .getBoolean("enabled", CATEGORY_TOOL_HOST, toolHostEnabled, "Enable the Tool Host turtle upgrade.");
+        toolManipulatorEnabled = config.getBoolean(
+            "manipulator",
+            CATEGORY_TOOL_HOST,
+            toolManipulatorEnabled,
+            "Enable the Tool Manipulator turtle upgrade and its peripheral.");
+        toolHostCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TOOL_HOST,
+            toolHostCrafting,
+            "Enable crafting recipes for the Tool Host and Tool Manipulator.");
+        toolHostDigFactor = config.getInt(
+            "digFactor",
+            CATEGORY_TOOL_HOST,
+            toolHostDigFactor,
+            1,
+            100,
+            "Number of partial dig steps per turtle.dig() call.");
+        toolHostAllowDig = config
+            .getBoolean("allowDig", CATEGORY_TOOL_HOST, toolHostAllowDig, "Allow the Tool Host to dig blocks.");
+        toolHostAllowAttack = config.getBoolean(
+            "allowAttack",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowAttack,
+            "Allow the Tool Host to attack entities.");
+        toolHostAllowUse = config.getBoolean(
+            "allowUse",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowUse,
+            "Allow the Tool Manipulator to use items and interact with blocks/entities.");
+        toolHostAllowPlace = config.getBoolean(
+            "allowPlace",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowPlace,
+            "Allow the Tool Manipulator to place blocks.");
+        toolHostAllowBucket = config.getBoolean(
+            "allowBucket",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowBucket,
+            "Allow the Tool Manipulator to fill and pour buckets.");
+        toolHostAllowEmptyHandEntity = config.getBoolean(
+            "allowEmptyHandEntity",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowEmptyHandEntity,
+            "Allow empty-hand entity interaction. Opt-out; player targets remain separately gated.");
+        toolHostAllowEmptyHandEntityPlayers = config.getBoolean(
+            "allowEmptyHandEntityPlayers",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowEmptyHandEntityPlayers,
+            "Allow empty-hand interaction with EntityPlayer targets. Requires allowEmptyHandEntity.");
 
         debugEnabled = config.getBoolean(
             "enabled",

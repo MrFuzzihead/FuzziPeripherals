@@ -73,7 +73,11 @@ which CC version.
     proxyAdapters = true
 
     # Generic capability types (see docs/GENERIC-PERIPHERALS.md)
+    inventory = true
+    fluid = true
     machine = true
+    # CoFH RF extras and IC2 EU extras; each registers only when its mod is present
+    energy = true
     blockReader = false
     redstoneIo = false
 
@@ -84,10 +88,58 @@ which CC version.
     maxMethods = 256
 ```
 
-## 4. Sensor
+## 4. Computer upgrade
 
 ```ini
+[computer_upgrade]
+    # Enable the computer_upgrade item
+    enabled = true
+
+    # Enable the crafting recipe
+    crafting = true
+```
+
+## 5. Tool Host
+
+```ini
+[tool_host]
+    # Enable the Tool Host (Gripping) upgrade
+    enabled = true
+
+    # Enable the Tool Manipulator (Manipulative) upgrade
+    manipulator = true
+
+    # Enable crafting recipes for both upgrades
+    crafting = true
+
+    # Number of partial dig steps per turtle.dig() call
+    digFactor = 10
+
+    # Safety switches for the tool actions
+    allowDig = true
+    allowAttack = true
+    allowUse = true
+    allowPlace = true
+    allowBucket = true
+
+    # Opt-out: allow empty-hand right-clicking of entities
+    allowEmptyHandEntity = true
+
+    # Requires allowEmptyHandEntity; still off by default for player targets
+    allowEmptyHandEntityPlayers = false
+```
+
+## 6. Sensor
+
+```ini
+[environment_sensor]
+    # Enable the environment_sensor block and turtle upgrade
+    enabled = true
+
 [sensor]
+    # Enable the sensor block and peripheral
+    enabled = true
+
     # Normal range in blocks
     range = 5
 
@@ -97,17 +149,20 @@ which CC version.
     # Cap on blocks scanned by sonicScan (prevents a 31x31x31 scan every tick)
     maxScanBlocks = 2048
 
-    # Queue entity_enter/entity_leave events (costs a scan per tick)
+    # Queue entity_enter/entity_leave events (costs a scan per tick while a computer is attached)
     entityEvents = false
 
     # Queue player_enter/player_leave events
     playerEvents = false
 
+    # Emit a weak redstone signal while a living entity is in range
+    redstone = false
+
     # Include mod-specific entity metadata
     metadata = true
 ```
 
-## 5. Chat and speaker
+## 7. Chat and speaker
 
 ```ini
 [chat]
@@ -143,7 +198,7 @@ which CC version.
     voice = ""
 ```
 
-## 6. Item selector
+## 8. Item selector
 
 ```ini
 [selector]
@@ -156,7 +211,7 @@ which CC version.
     sneakToOpen = false
 ```
 
-## 7. Player interface / PIM
+## 9. Player interface / PIM
 
 ```ini
 [playerInterface]
@@ -175,11 +230,12 @@ which CC version.
     events = true
 ```
 
-## 8. Peripheral proxy and rack
+## 10. Peripheral proxy (deferred) and rack
 
 ```ini
 [proxy]
-    enabled = true
+    # Deferred; provider + decorator cover the first release
+    enabled = false
 
     # Re-resolve the target every N ticks (0 = only on neighbour change)
     refreshInterval = 0
@@ -197,7 +253,7 @@ which CC version.
     flattened = false
 ```
 
-## 9. Teleporter
+## 11. Teleporter
 
 ```ini
 [teleporter]
@@ -217,7 +273,7 @@ which CC version.
     crossDimension = true
 ```
 
-## 10. RF charger
+## 12. RF charger
 
 ```ini
 [rfCharger]
@@ -230,7 +286,7 @@ which CC version.
     maxTransfer = 1000
 ```
 
-## 11. Turtle upgrades
+## 13. Turtle upgrades
 
 ```ini
 [turtle]
@@ -287,7 +343,7 @@ which CC version.
     crafting = true
 ```
 
-## 12. Pocket upgrades
+## 14. Pocket upgrades
 
 ```ini
 [pocket]
@@ -306,7 +362,7 @@ which CC version.
     crafting = true
 ```
 
-## 13. Integrations
+## 15. Integrations
 
 ```ini
 [modules]
@@ -329,7 +385,7 @@ which CC version.
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are
 migrated by `ConfigMigrations` when renamed.
 
-## 14. Migration (Postea)
+## 16. Migration (Postea)
 
 ```ini
 [migration]
@@ -346,7 +402,7 @@ migrated by `ConfigMigrations` when renamed.
 Postea is optional; disabling this section does not affect normal play. See
 [MIGRATION.md](MIGRATION.md).
 
-## 15. Config GUI rules
+## 17. Config GUI rules
 
 - Every key appears in the GUI; `ConfigElementsTest` asserts the category/property coverage.
 - Registration-affecting keys (ids, module toggles) are flagged “requires restart”.
@@ -356,7 +412,7 @@ Postea is optional; disabling this section does not affect normal play. See
 - Client-only classes are loaded through the `@Mod(guiFactory = ...)` string, so a dedicated
   server never touches them.
 
-## 16. Migration of config keys
+## 18. Migration of config keys
 
 - Old keys are renamed with `ConfigMigrations`, never silently dropped.
 - The first launch creates missing categories with defaults and logs one line per new key.

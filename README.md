@@ -8,8 +8,9 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 [OpenPeripheral](https://github.com/MrFuzzihead/OpenPeripheral) (+ Addons and Integration) and
 [Peripherals++](https://github.com/MrFuzzihead/PeripheralsPlusPlus):
 
-- **Generic peripherals** for inventories, fluids, energy and machines, plus a proxy block that
-  works around ComputerCraft's peripheral-provider shadowing.
+- **Generic peripherals** for inventories, fluids, energy and machines, merged onto ComputerCraft's
+  native peripherals through the provider and decorator. The proxy block is closed by design;
+  CC's full-block wired modem supersedes it for remote access.
 - **Specific peripherals** for the jobs CC does not cover: sensors, chat, item selection, player
   access, sorting, teleporting turtles, RF charging and more.
 - **Turtle and pocket upgrades** for tools, sensors, fluids, XP, ore dictionaries, farming,
@@ -18,10 +19,12 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
   BuildCraft, MineFactory Reloaded, EnderStorage and Mystcraft.
 - **In-game docs** (`/fuzzip/docs`), examples and a `/fuzziperipherals` diagnostic command.
 
-> **Status: Phase 1 foundation implemented** on `feature/phase-1-foundation`. The mod boots on a
-> dedicated server, registers a provider and a decorator, exposes a `debug_peripheral` through the
-> adapter engine, and has unit, game and smoke tests. Gameplay content starts in Phase 2. See
-> [`docs/PHASE-1-STATUS.md`](docs/PHASE-1-STATUS.md).
+> **Status: Phase 2 in progress** on `feature/phase-2-foundation`. Phase 1 landed the provider,
+> decorator, adapter engine and test harness. The current Phase 2 slice adds generic inventory,
+> fluid, vanilla-furnace machine, CoFH RF and IC2 EU methods to existing peripherals without adding
+> blocks or items.
+> See [`docs/PHASE-1-STATUS.md`](docs/PHASE-1-STATUS.md) and
+> [`docs/PHASE-2-STATUS.md`](docs/PHASE-2-STATUS.md).
 
 ## Read the plan
 
@@ -38,7 +41,10 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Mod integration matrix |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phased milestones and acceptance criteria |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, game, smoke and in-world test strategy |
+| [docs/EXTERNAL-REFERENCES.md](docs/EXTERNAL-REFERENCES.md) | Plethora and AdvancedPeripherals as behavioural references |
 | [docs/PHASE-1-STATUS.md](docs/PHASE-1-STATUS.md) | What Phase 1 landed, what the game test covers, CC gaps |
+| [docs/PHASE-2-STATUS.md](docs/PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
+| [docs/reference/index.md](docs/reference/index.md) | Generated Lua reference: native and FuzziPeripherals methods |
 
 ## Requirements
 

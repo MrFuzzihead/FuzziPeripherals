@@ -19,17 +19,17 @@ architecture. Everything else is optional polish.**
 
 | Do first | Do in parallel | Do not block on |
 |---|---|---|
-| Prove the `preInit` provider + `GenericCombinedPeripheral` merge on stock CC | FuzziPeripherals Phase 1 (engine, proxy, debug) | CC review/merge latency |
+| Prove the `preInit` provider + `GenericCombinedPeripheral` merge on stock CC | FuzziPeripherals Phase 1 (engine, decorator, debug) | CC review/merge latency |
 | Write the API proposals below against that finding | FuzziPeripherals Phase 2 (sensor, Tool Manipulator, computer upgrade) | A custom CC fork becoming the minimum version |
 | Prototype the generic-module publication in a CC branch | FuzziPeripherals Phase 3/4 content and integrations | Upstream accepting every helper |
 
 Why not serialize:
 
-- The **proxy is still needed** for tiles a third party claims and for composite method merging,
-  but it is no longer the only route (see §2.2). A CC API can reduce its use, not eliminate it.
+- A **proxy block is not required**: the decorator extends tiles a third party already claimed, and
+  the pre-init provider handles non-native tiles (see §2.2). CC's full-block wired modem covers remote access.
 - Building FuzziPeripherals first **proves the API requirements** with a real consumer instead of
   guessing in the abstract.
-- CC review may change or reject a proposal; a blocked add-on is worse than a proxy fallback.
+- CC review may change or reject a proposal; a blocked add-on is worse than the provider/decorator fallback.
 - A custom CC fork must not become a hidden dependency. FuzziPeripherals must work on stock
   CC-Legacy 3.3.1+.
 
@@ -239,7 +239,7 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 | `machine` | No common 1.7.10 machine interface; needs CoFH/IC2/RC/MFR/BC integration. CC would become an integration hub. |
 | `sensor` | New block/turtle upgrade; gameplay, range, permissions, performance policy. |
 | Vanilla adapters (sign, furnace, beacon, …) | Content adapters, not capability types. CC can take them later if it wants them. |
-| `peripheral_proxy` | With §2.2 + §3.1 the block is a fallback, not a platform feature. |
+| `peripheral_proxy` | Closed by design: the provider/decorator covers local composition and CC's full-block wired modem covers remote access. |
 | `peripheral_rack` | Gameplay/UX feature. |
 | `chat_box`, `tts_speaker` | Gameplay/content. |
 | Inventory/fluid/energy **helper methods** (§3.4) | Not upstream surface; would become a CC compatibility burden. |
@@ -269,9 +269,9 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 5. **File small PRs**: (a) log provider exceptions; (b) module publication; (c) generic provider
    last + config flag; (d) energy adapter registration; (e) decorator; (f) §3.5 parity items.
    Each independently useful, backwards compatible, with tests and docs.
-6. **Keep FuzziPeripherals moving**: the proxy and the adapter engine are Phase 1/2 work either way.
+6. **Keep FuzziPeripherals moving**: the provider/decorator and the adapter engine are Phase 1/2 work either way.
 7. **Switch when available**: `CcNativeModulesStrategy` / `CcNativeDecoratorStrategy` behind feature
-   detection; keep the proxy as the default until the API is in the minimum supported CC version.
+   detection; keep the provider/decorator as the default until the API is in the minimum supported CC version.
 
 ---
 
@@ -281,11 +281,11 @@ FuzziPeripherals must work on stock CC-Legacy 3.3.1+. Do not compile against a c
 
 | CC capability | Detection | FuzziPeripherals behaviour |
 |---|---|---|
-| `preInit` provider ordering | none needed — it is a stock behaviour | Claim tiles that have adapters; use the merge helper where available, the proxy where not |
+| `preInit` provider ordering | none needed — it is a stock behaviour | Claim tiles that have adapters; use the merge helper where available, the provider/decorator where not |
 | Published generic modules (§3.1) | Reflective lookup of the factory entry point / a marker class | Merge CC's modules natively; otherwise proxy or reimplement the six `inventory` methods |
 | Generic provider registered last (§3.1) | Probe order at runtime (cheap: resolve one chest once, log which provider won) | Log the detected order at startup; it changes which fallback is needed |
-| Decorator API (§3.2) | Reflective lookup of `ComputerCraftAPI.registerPeripheralDecorator` | Use native decoration; otherwise `peripheral_proxy` |
-| Public energy adapter API (§3.3) | Reflective lookup of `registerEnergyAdapterFactory` | Register EU/MJ adapters; otherwise proxy methods |
+| Decorator API (§3.2) | Reflective lookup of `ComputerCraftAPI.registerPeripheralDecorator` | Use native decoration; otherwise the pre-init provider. No proxy block. |
+| Public energy adapter API (§3.3) | Reflective lookup of `registerEnergyAdapterFactory` | Register EU/MJ adapters; otherwise use add-on energy methods |
 | `AttachedComputerSet` (§3.5) | Class presence | Use it; otherwise our own tracker |
 | `getAdditionalTypes()` (§3.5) | Method presence on `IPeripheral` | Implement both it and `IMultiTypePeripheral` |
 | `IMultiTypePeripheral` (already present) | `instanceof` | Always use it for aliases |
@@ -300,14 +300,14 @@ and one log line per missing capability.
 | Question | Answer |
 |---|---|
 | Do CC work first? | **A one-day spike first; not a full CC-first phase.** |
-| Block FuzziPeripherals on CC? | **No.** Proxy and adapter engine proceed in parallel. |
+| Block FuzziPeripherals on CC? | **No.** Provider/decorator and adapter engine proceed in parallel. |
 | Do we register our provider in `init` or `preInit`? | **`preInit`**, scoped to tiles we have adapters for. (§2.2) |
 | Highest-value CC change? | **Publish the generic peripheral modules** (§3.1), plus stop swallowing provider exceptions. |
 | Second? | **Peripheral decorator with a CC-owned wrapper** (§3.2). |
 | Third? | **Public energy adapter registration** (§3.3), then the §3.5 parity items. |
 | Not asked for at all? | Helper methods, provider priority, per-peripheral docs. (§3.4, §4) |
-| If CC rejects them? | FuzziPeripherals ships the `preInit` provider + proxy fallbacks and remains standalone. |
-| If CC accepts them? | FuzziPeripherals detects and uses them; the proxy remains for third-party providers. |
+| If CC rejects them? | FuzziPeripherals ships the `preInit` provider + decorator fallbacks and remains standalone. |
+| If CC accepts them? | FuzziPeripherals detects and uses them; the decorator covers tiles already claimed by third-party providers. |
 
 ---
 
@@ -384,8 +384,8 @@ now be written against a supported surface instead of `shared.*` internals or th
 
 **What this means for the plan**
 
-- `peripheral_proxy` is now optional for the core case: register a provider (any phase), or a decorator if the tile is
-  already claimed. Keep the block for third-party-provider cases and for packs that want it opt-in.
+- `peripheral_proxy` is closed by design: register the pre-init provider for non-native tiles, or use the decorator
+  if CC already claims the tile. The full-block wired modem covers remote access; no block is built.
 - `CompositePeripheral` should be **`GenericCombinedPeripheral`**, not a reimplementation: it already forwards
   `getTarget()`, reports every type, and has the `equals`-changes-with-the-method-set behaviour that
   `Computer.setPeripheral` requires. The adapter engine still decides which methods to add; the merge is CC's.
@@ -427,3 +427,26 @@ Requested change: route `PeripheralWrapper.call` through `ArgumentDelegator.dele
 documentation already promises. This is additive for existing peripherals because `callMethodResult` defaults to
 `callMethod`.
 
+
+## Known CC-Legacy gap: the delayed-task queue
+
+ComputerCraft-Legacy 3.4.0 ticks `MainThread.executePendingTasks()` and the server computer
+registry, but not `DelayedTasks.update()`. `LuaEnvironment.issueTask`/`sleep` queue into
+`DelayedTasks`, so a `MethodResult` waiting for `cctweaks_task` never resumes. CCTweaks 3.3.0 had
+the same workaround in `FmlEvents.onServerTick`; its source comment explicitly says it is the only
+caller and must be removed if CC starts ticking the queue.
+
+FuzziPeripherals currently works around this with `ToolHostTickHandler`. This is not something a
+downstream add-on should have to pump: the delayed-task queue is CC engine state, and `os.sleep` or
+any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
+`DelayedTasks.update()` once per server tick (or move delayed tasks onto the new
+`MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
+When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.
+
+### Peripheral provider NPE during turtle destruction
+
+`DefaultPeripheralProvider` calls `TileTurtle.createServerComputer()` while a turtle is being removed.
+`TileComputerBase.getFamily()` then dereferences a null `getBlock()`, producing the
+`TileComputerBase.getFamily ... getBlock() is null` NPE. This is CC-owned code, not FuzziPeripherals;
+the provider should guard `getBlock()`/`hasMoved()` or skip turtle resolution during destruction.
+It can be reported independently of any add-on change.

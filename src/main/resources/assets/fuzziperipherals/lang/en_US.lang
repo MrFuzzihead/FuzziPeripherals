@@ -1,2 +1,17 @@
 tile.fuzziperipherals.debug_peripheral.name=Debug Peripheral
 itemGroup.fuzziperipherals=FuzziPeripherals
+tile.fuzziperipherals.sensor.name=Sensor
+upgrade.fuzziperipherals.sensor.adjective=Sensory
+tile.fuzziperipherals.environment_sensor.name=Environment Sensor
+upgrade.fuzziperipherals.environment_sensor.adjective=Environmental
+item.fuzziperipherals.computer_upgrade.name=Computer Upgrade
+gui.tooltip.fuzziperipherals.computer_upgrade=Sneak-use on a normal computer or turtle to upgrade it to advanced.
+item.fuzziperipherals.tool_host.name=Tool Host
+item.fuzziperipherals.tool_host.advanced.name=Tool Manipulator
+upgrade.fuzziperipherals.tool_host.adjective=Gripping
+upgrade.fuzziperipherals.tool_manipulator.adjective=Manipulative
+tile.fuzziperipherals.debug_peripheral.tooltip=Development peripheral for provider and adapter debugging.
+tile.fuzziperipherals.sensor.tooltip=Scans entities, players and nearby blocks. Also available as turtle upgrade 402.
+tile.fuzziperipherals.environment_sensor.tooltip=Reads biome, weather, light, dimension, moon and sleep state.
+item.fuzziperipherals.tool_host.tooltip=Gripping turtle upgrade: turtle.dig and turtle.attack use the selected item.
+item.fuzziperipherals.tool_host.advanced.tooltip=Manipulative turtle upgrade: programmable use/swing and target inspection.
