@@ -17,6 +17,7 @@ import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheralDecorator;
 import dan200.computercraft.api.peripheral.PeripheralTypes;
 import dan200.computercraft.api.peripheral.generic.GenericCombinedPeripheral;
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 
 /**
  * Extends a peripheral ComputerCraft already resolved.
@@ -48,7 +49,7 @@ public final class FuzziPeripheralDecorator implements IPeripheralDecorator {
             return base;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile == null || provider.isClaimed(tile)) {
+        if (tile == null || tile instanceof TileComputerBase || provider.isClaimed(tile)) {
             return base;
         }
 
