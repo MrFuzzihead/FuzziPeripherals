@@ -546,6 +546,24 @@ the registry instead of the live iterator. Until that lands, FuzziPeripherals re
 map with a concurrent ordered map during `preInit`. The replacement preserves the registry API and supports
 the iterator's `remove()` call; remove this workaround when CC fixes the registry.
 
+### The watchdog does not stop a tight Lua loop
+
+Observed with `computerThreadTimeout=7000` and `timeoutError=false`: a saved `startup.lua` containing
+`while true do print("Hi!") end` keeps a worker lane busy, floods terminal output, and contributes to the
+server falling behind. No `Too long without yielding` / hard-abort path is visible in the log.
+
+The intended ladder is: soft abort at the timeout, hard abort 1.5s later, then an interrupt. There are two
+problems to investigate in CC:
+
+- `CobaltMachine.softAbort` only throws when `timeoutError=true`; with the default `false` it only sets a flag.
+- The subsequent `hardAbort` should always be fatal, but the loop is not observably stopped. Cobalt's interrupt
+  handler must be reached inside a native/instruction loop, and the abort/close path should log the hard abort so
+  this is diagnosable.
+
+Requested CC tests: a Lua `while true do end`, a `while true do print("Hi!") end`, and a `pcall` loop against the
+soft abort. The hard-abort path must terminate the machine regardless of `timeoutError`, and the queue lane must be
+released.
+
 ### `PeripheralAPI` queues attach/detach work on the shared default lane
 
 `PeripheralAPI.onPeripheralChanged` calls `ComputerThread.queueTask(..., null)` for both the detach and attach
