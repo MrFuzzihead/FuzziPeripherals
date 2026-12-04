@@ -96,6 +96,8 @@ final class GameTestChecks {
         checkBrewingStandGetsMachineAndInventory(world);
         checkSensor(world);
         checkNoteBlockAdapter(world);
+        CoFHIntegrationChecks.run(world);
+        IC2IntegrationChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);
