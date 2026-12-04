@@ -1,22 +1,33 @@
-# Manual Testing — Current Slice
+# Manual Testing — Current Validation Queue
 
-> **Living file.** Rewrite this checklist at the start of each slice. Keep completed evidence in the
-> relevant status/commit, then clear it for the next slice.
+> **Living file.** This contains only checks that the automated suite cannot prove on its own.
+> Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current slice: **energy adapters / CoFH RF + IC2 EU**
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew runServer -PsmokeTest`
+Current validation queue: **CoFH RF + IC2 EU energy adapters** and the **vanilla note-block adapter**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **93 unit tests**, **391/391 game checks**
 
-This slice is **not yet validated in a CoFH/Thermal Expansion or IC2 game session**.
+Neither slice is considered fully validated until this checklist has been run in a real game session.
 
 ## 0. Setup
 
 - [ ] Install CoFH Core and Thermal Expansion (or another RF machine) in a test client/server.
 - [ ] Install IC2 with at least one generator, one electric machine, one EU storage block and one cable.
-- [ ] Confirm `generic.enabled=true` and `generic.energy=true`.
+- [ ] Confirm `generic.enabled=true`, `generic.energy=true` and `generic.noteBlock=true`.
 - [ ] Put a computer next to an RF machine and an RF energy cell.
 - [ ] Put a computer next to an IC2 generator, machine, storage block and cable (one at a time).
+- [ ] Place a vanilla note block next to a computer, with **air above it**.
+- [ ] Put a block below the note block to select an instrument: stone, sand, glass, wood, or something else.
 - [ ] Confirm `peripheral.wrap(side)` reports `energy_storage` for the RF cell.
 - [ ] For IC2, confirm `peripheral.hasType(side, "energy_storage")` or that the EU methods below are present.
+- [ ] For the note block, confirm `peripheral.getType(side) == "note_block"` and `peripheral.hasType(side, "noteBlock")`.
+
+Useful shell check:
+
+```lua
+for _, name in ipairs(peripheral.getNames()) do
+  print(name, peripheral.getType(name))
+end
+```
 
 ## 1. Native compatibility (RF)
 
@@ -52,16 +63,52 @@ This slice is **not yet validated in a CoFH/Thermal Expansion or IC2 game sessio
 - [ ] An IC2 machine that is also an inventory keeps `size`/`list`/`getItemDetail` alongside the EU methods.
 - [ ] `/fuzziperipherals dump` lists the four IC2 adapter source ids when IC2 is present.
 
-## 4. Optional dependency and config
+## 4. Vanilla note-block adapter
+
+This is an adapter on `TileEntityNote`; there is no new block, item, texture or recipe to test.
+
+```lua
+local nb = peripheral.wrap("left")
+print(peripheral.getType("left"))
+print(nb.getNote(), nb.getInstrument(), nb.getInstrumentId())
+print(nb.setNote(12), nb.getNote())
+print(nb.playNote())
+nb.setNote(24)
+print(nb.changeNote())  -- should print 0
+```
+
+- [ ] `getNote()` returns the note the vanilla block shows.
+- [ ] `setNote(n)` stores the note and `getNote()` returns it.
+- [ ] `setNote(-1)` and `setNote(25)` raise an error rather than silently clamping.
+- [ ] `changeNote()` advances one step and wraps from `24` to `0`.
+- [ ] `setPitch(n)` behaves like `setNote(n)`.
+- [ ] `incrementPitch()` behaves like `changeNote()`.
+- [ ] The note survives a world save/load round-trip.
+- [ ] With `stone` below, `getInstrument()` is `basedrum` and `getInstrumentId()` is `1`.
+- [ ] With `sand` below, `getInstrument()` is `snare` and the id is `2`.
+- [ ] With `glass` below, `getInstrument()` is `hat` and the id is `3`.
+- [ ] With wood below, `getInstrument()` is `bass` and the id is `4`.
+- [ ] With another block below, `getInstrument()` is `harp` and the id is `0`.
+- [ ] With air above, `playNote()` returns `true` and the note is audible.
+- [ ] With a solid block above, `playNote()` returns `false` and no note is played.
+- [ ] `triggerNote()` behaves like `playNote()`.
+- [ ] The vanilla block still works with right-click, redstone and normal note-block tuning.
+- [ ] Breaking/replacing the note block does not leave a stale peripheral.
+- [ ] A note-change event handler that cancels a change causes `setNote()` to return `false`.
+- [ ] The adapter does **not** expose `playSound`; use CC's `speaker` for arbitrary sounds.
+
+## 5. Optional dependency and config
 
 - [ ] Without CoFH Core, the mod starts normally and no CoFH adapter is registered.
 - [ ] Without IC2, the mod starts normally and no IC2 adapter is registered.
 - [ ] With `generic.energy=false`, both RF and EU extras disappear.
 - [ ] With `generic.energy=false`, native RF `energy_storage` still works.
+- [ ] With `generic.noteBlock=false`, the note-block adapter disappears and the vanilla block remains vanilla.
+- [ ] With `generic.enabled=false`, no generic adapter is registered.
 - [ ] Toggling the config after restart behaves as documented.
 - [ ] `/fuzziperipherals selftest` still passes with each combination of CoFH/IC2 present or absent.
 
-## 5. Integration checks
+## 6. Integration and lifecycle checks
 
 - [ ] Thermal Expansion machine: storage, capacity, side query and per-tick info.
 - [ ] Thermal Expansion energy cell: storage/capacity and side query.
@@ -72,8 +119,15 @@ This slice is **not yet validated in a CoFH/Thermal Expansion or IC2 game sessio
 - [ ] A machine with an inventory also keeps `inventory` methods.
 - [ ] A machine with fluid handling keeps `fluid_storage` methods.
 - [ ] Breaking/replacing any energy block does not cause stale values or attach/detach churn.
+- [ ] Breaking/replacing the note block does not cause stale values or attach/detach churn.
+- [ ] A computer reboot reattaches the energy and note-block peripherals cleanly.
 
-## 6. Evidence
+## 7. Evidence
 
-Record commit, MC/Forge/CC/CoFH/TE/IC2 versions, mod list, Lua output and any failures. Replace this
-file when the next slice begins.
+Record:
+
+- commit
+- MC/Forge/CC/CoFH/TE/IC2 versions
+- mod list
+- relevant Lua output
+- any failures or unexpected log lines
