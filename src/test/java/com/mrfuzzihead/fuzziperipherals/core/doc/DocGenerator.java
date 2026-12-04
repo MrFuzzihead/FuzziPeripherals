@@ -18,8 +18,13 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
+import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyConductorAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
 
 /**
@@ -88,6 +93,25 @@ public final class DocGenerator {
                         + "  print(i, info.fluid, info.amount, info.capacity)\n"
                         + "end\n"
                         + "tank.fillTank(1, { name = \"water\", amount = 1000 })")));
+
+        pages.put(
+            "energy_storage.md",
+            renderPage(
+                "energy_storage",
+                "ComputerCraft's native RF energy view, extended with optional CoFH side/per-tick methods and IC2 EU storage, sink, source and conductor information.",
+                NativeSurfaces.ENERGY_STORAGE,
+                Arrays.asList(
+                    compose(new CoFHEnergyAdapter()),
+                    compose(new IC2EnergyStorageAdapter()),
+                    compose(new IC2EnergySinkAdapter()),
+                    compose(new IC2EnergySourceAdapter()),
+                    compose(new IC2EnergyConductorAdapter())),
+                Arrays.asList(
+                    "local cell = peripheral.wrap(\"left\")\n" + "print(cell.getEnergy(), cell.getEnergyCapacity())\n"
+                        + "print(cell.getEnergyStored())\n"
+                        + "local mfe = peripheral.wrap(\"right\")\n"
+                        + "print(mfe.getEUStored(), mfe.getEUCapacity())\n"
+                        + "print(mfe.getEUOutputPerTick())")));
 
         pages.put(
             "machine.md",
@@ -340,6 +364,8 @@ public final class DocGenerator {
             "| `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |\n");
         out.append(
             "| `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |\n");
+        out.append(
+            "| `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(

@@ -43,8 +43,16 @@ public final class NativeSurfaces {
                 "number",
                 "Pull fluid from another attached fluid peripheral.")));
 
+    public static final NativeSurface ENERGY_STORAGE = new NativeSurface(
+        "energy_storage",
+        "ComputerCraft native (CoFH RF only)",
+        "RF energy handlers ComputerCraft resolves natively. IC2 EU tiles are supplied by the add-on adapter.",
+        Arrays.asList(
+            new NativeMethod("getEnergy()", "number", "Energy currently stored, in RF."),
+            new NativeMethod("getEnergyCapacity()", "number", "Maximum energy the block can store, in RF.")));
+
     private static final List<NativeSurface> ALL = Collections
-        .unmodifiableList(Arrays.asList(INVENTORY, FLUID_STORAGE));
+        .unmodifiableList(Arrays.asList(INVENTORY, FLUID_STORAGE, ENERGY_STORAGE));
 
     private NativeSurfaces() {}
 

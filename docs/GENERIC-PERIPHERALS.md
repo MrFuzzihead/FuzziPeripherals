@@ -85,7 +85,7 @@ These exist in CC 3.3.1 and must not be replaced:
 |---|---|---|
 | `inventory` | `IInventory` / `ISidedInventory` | `size`, `list`, `getItemDetail`, `getItemLimit`, `pushItems`, `pullItems` |
 | `fluid_storage` | `IFluidHandler` | `tanks`, `pushFluid`, `pullFluid` |
-| `energy_storage` | RF/energy adapter | `getEnergy`, `getEnergyCapacity`; optional CoFH extras below |
+| `energy_storage` | RF/EU energy adapter | `getEnergy`, `getEnergyCapacity`; optional CoFH and IC2 extras below |
 | `redstone_relay` | CC redstone relay block | CC's redstone API methods |
 | `monitor`, `printer`, `drive`, `modem`, `command`, `chatbox`, `speaker` | CC blocks | CC-specific |
 
@@ -235,9 +235,14 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 
 Furnace and brewing stand are inventories: the provider claims them with CC's native `InventoryPeripheral` base plus the machine and generic inventory adapters. Beacon and other native inventories are extended through the decorator, not claimed.
 
-### 5.6 CoFH energy extras
+### 5.6 Energy adapters (CoFH RF and IC2 EU)
 
-When CoFH Core is installed, the optional adapter adds:
+Both adapters are optional, use the same `generic.energy` switch, and add methods to the
+`energy_storage` type. They never replace the native type.
+
+#### CoFH RF extras
+
+When CoFH Core is installed, the adapter adds:
 
 ```
 getEnergyStored(side?)      -> number
@@ -248,6 +253,37 @@ getMaxEnergyPerTick()       -> number
 
 The first two are side-aware CoFH aliases. The per-tick pair returns 0 unless the tile implements
 `IEnergyInfo`. CC's native `energy_storage` base (`getEnergy`/`getEnergyCapacity`) is retained.
+
+#### IC2 EU extras
+
+When IC2 is installed, the adapter adds the OpenPeripheral-compatible EU methods for the IC2
+interfaces the tile implements:
+
+```
+-- IEnergyStorage
+getEUCapacity()             -> number
+getEUStored()               -> number
+getEUOutputPerTick()        -> number
+
+-- IEnergySink
+getDemandedEnergy()         -> number
+getEUSinkTier()             -> number
+
+-- IEnergySource
+getOfferedEnergy()          -> number
+getEUSourceTier()           -> number
+
+-- IEnergyConductor
+getEUConductionLoss()               -> number
+getEUConductorBreakdownEnergy()     -> number
+getEUInsulationBreakdownEnergy()    -> number
+getEUInsulationEnergyAbsorption()   -> number
+```
+
+IC2 has no native CC energy module, so these are the primary energy surface for EU tiles. An IC2
+machine that is also an `IInventory` keeps its native `inventory` type and gains the energy methods
+through the decorator; a non-inventory tile is claimed by the pre-init provider. A tile that
+implements several IC2 energy interfaces gets the union of the methods above.
 
 ### 5.7 Inventory/fluid/energy extensions (add-on composite only)
 

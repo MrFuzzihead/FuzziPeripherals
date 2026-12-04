@@ -106,6 +106,11 @@ public final class Config {
             CATEGORY_GENERIC,
             genericMachine,
             "Add a machine adapter for vanilla furnace state.");
+        genericEnergy = config.getBoolean(
+            "energy",
+            CATEGORY_GENERIC,
+            genericEnergy,
+            "Add optional CoFH RF and IC2 EU energy methods to energy peripherals.");
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");

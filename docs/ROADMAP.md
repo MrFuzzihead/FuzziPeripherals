@@ -82,7 +82,7 @@ Goal: the features that justify installing the mod.
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ❌ deferred (provider/decorator + wired modem cover the first release) |
-| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid/energy adapters landed; proxy deferred) |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid/CoFH RF/IC2 EU adapters landed; proxy deferred) |
 | 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter plus sense, lookup and player region queries landed; events/filters pending) |
 | 2.4 | `sensor` turtle upgrade | M | ✅ (id 402, sensor block crafting item, shared adapter and NBT range) |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ✅ (ids 400/401, 15-method manipulator, target probes) |
@@ -139,11 +139,11 @@ example, and game tests cover the block interaction paths.
 | 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ⏳ |
 | 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
 | 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
-| 4.4 | IC2 module (machines, energy, reactor, crops) | L | ⏳ |
+| 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |
 | 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
-| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ⏳ |
+| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |
 | 4.9 | Integration game tests, one per mod | XL | ⏳ |
 
 **Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state

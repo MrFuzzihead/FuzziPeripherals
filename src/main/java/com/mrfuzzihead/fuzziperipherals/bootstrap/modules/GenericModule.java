@@ -8,6 +8,10 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.BrewingStandAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyConductorAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -42,17 +46,41 @@ public final class GenericModule implements IModule {
         if (Config.genericFluid) {
             AdapterRegistry.register(new FluidAdapter());
         }
-        if (Config.genericEnergy && cpw.mods.fml.common.Loader.isModLoaded("CoFHCore")) {
-            try {
-                Class.forName("cofh.api.energy.IEnergyHandler");
-                AdapterRegistry.register(new CoFHEnergyAdapter());
-            } catch (Throwable ignored) {
-                // CoFH is optional; never fail startup if its API is absent or half-loaded.
-            }
+        if (Config.genericEnergy) {
+            registerCoFH();
+            registerIC2();
         }
         FuzziPeripherals.LOG.info(
             "Generic module registered {} adapters",
             AdapterRegistry.getRegisteredAdapters()
                 .size());
     }
+
+    private static void registerCoFH() {
+        if (!cpw.mods.fml.common.Loader.isModLoaded("CoFHCore")) {
+            return;
+        }
+        try {
+            Class.forName("cofh.api.energy.IEnergyHandler");
+            AdapterRegistry.register(new CoFHEnergyAdapter());
+        } catch (Throwable ignored) {
+            // CoFH is optional; never fail startup if its API is absent or half-loaded.
+        }
+    }
+
+    private static void registerIC2() {
+        if (!cpw.mods.fml.common.Loader.isModLoaded("IC2")) {
+            return;
+        }
+        try {
+            Class.forName("ic2.api.tile.IEnergyStorage");
+            AdapterRegistry.register(new IC2EnergyStorageAdapter());
+            AdapterRegistry.register(new IC2EnergySinkAdapter());
+            AdapterRegistry.register(new IC2EnergySourceAdapter());
+            AdapterRegistry.register(new IC2EnergyConductorAdapter());
+        } catch (Throwable ignored) {
+            // IC2 is optional; a different API version must not break startup.
+        }
+    }
+
 }

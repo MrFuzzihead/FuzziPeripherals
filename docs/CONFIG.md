@@ -76,6 +76,7 @@ which CC version.
     inventory = true
     fluid = true
     machine = true
+    # CoFH RF extras and IC2 EU extras; each registers only when its mod is present
     energy = true
     blockReader = false
     redstoneIo = false

@@ -147,7 +147,10 @@ convenience surface for programs that do not want to wrap the network block.
 | Kinetic source | `IKineticSource` | `getMaxKineticEnergy(side?)` |
 | Electric item | item metadata | charge/tier metadata |
 
-Notes: IC2 machines are often `IInventory`; use the proxy. Reactors/crops attach directly.
+Notes: IC2 machines are often `IInventory`; they keep the native type through the decorator, while
+non-inventory EU tiles are claimed by the pre-init provider. The generic energy slice has landed the
+`IEnergyStorage`, `IEnergySink`, `IEnergySource` and `IEnergyConductor` rows. Electric-machine
+progress, reactors, crops, heat sources and kinetic sources are still pending.
 
 ### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`)
 
@@ -202,7 +205,7 @@ Notes: IC2 machines are often `IInventory`; use the proxy. Reactors/crops attach
 | Lamp | `TileLamp` | `setColor(rgb)` |
 | Item metadata | augmented/empowered items | metadata |
 
-Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. Our provider claims them and merges these methods onto CC's `inventory`; the proxy is only needed when another mod's provider claimed the tile first.
+Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. Our provider claims them and merges these methods onto CC's `inventory`; the proxy is only needed when another mod's provider claimed the tile first. The generic energy slice has landed the `IEnergyHandler` storage/capacity and `IEnergyInfo` per-tick extras; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
 
 ### 3.8 BuildCraft (`buildcraft`)
 

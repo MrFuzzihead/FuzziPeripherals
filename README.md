@@ -20,7 +20,8 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 
 > **Status: Phase 2 in progress** on `feature/phase-2-foundation`. Phase 1 landed the provider,
 > decorator, adapter engine and test harness. The current Phase 2 slice adds generic inventory,
-> fluid and vanilla-furnace machine methods to existing peripherals without adding blocks or items.
+> fluid, vanilla-furnace machine, CoFH RF and IC2 EU methods to existing peripherals without adding
+> blocks or items.
 > See [`docs/PHASE-1-STATUS.md`](docs/PHASE-1-STATUS.md) and
 > [`docs/PHASE-2-STATUS.md`](docs/PHASE-2-STATUS.md).
 
