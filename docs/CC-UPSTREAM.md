@@ -546,6 +546,27 @@ the registry instead of the live iterator. Until that lands, FuzziPeripherals re
 map with a concurrent ordered map during `preInit`. The replacement preserves the registry API and supports
 the iterator's `remove()` call; remove this workaround when CC fixes the registry.
 
+### `PeripheralAPI` queues attach/detach work on the shared default lane
+
+`PeripheralAPI.onPeripheralChanged` calls `ComputerThread.queueTask(..., null)` for both the detach and attach
+tasks. The task's `getOwner()` returns the correct computer, but the queue key is `null`, so every computer's
+peripheral churn lands in the global default lane (capacity 256) and can starve unrelated computers. A busy or
+repeatedly-changing computer then produces the observed `dropped N task(s)` warnings and server stall while the
+server thread keeps queuing attach/detach work.
+
+Requested CC fix: pass `m_environment.getComputer()` as the lane owner, and coalesce duplicate attach/detach
+requests for the same computer/side. Until that lands, the server-side symptom is a CC queue-policy problem, not
+an adapter method being slow.
+
+### `TileCable` reads block metadata from the computer worker thread
+
+`TileCable.Peripheral.attach` -> `getLocalPeripheralName` -> `TileCable.getDirection` -> `TileGeneric.getMetadata`
+reaches `World.getBlockMetadata` on the ComputerCraft worker thread. Hodgepodge logs the off-thread read and serves
+a snapshot; on a cold chunk this path can also trigger chunk lookup while the server tick is mutating the computer
+registry. Requested CC fix: cache the cable direction from the tile's server-side metadata, or resolve the local
+peripheral name on the server thread before attach. The wired modem should never read world metadata from the
+computer worker.
+
 ### Peripheral provider NPE during turtle destruction
 
 `DefaultPeripheralProvider` calls `TileTurtle.createServerComputer()` while a turtle is being removed.
