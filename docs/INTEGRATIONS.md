@@ -4,9 +4,9 @@ Adapters that attach to blocks from other mods. The rule is the same as for vani
 **extend, don't replace.** A machine that is already `inventory` keeps that type; the decorator adds
 the machine-specific methods on top.
 
-> **Revision note (Phase 2):** the `peripheral_proxy` block is deferred. Use the decorator for
-> integration adapters; a wired modem transports the decorated peripheral remotely. Proxy instructions
-> below describe the earlier fallback design.
+> **Revision note (Phase 2):** the `peripheral_proxy` block is closed by design. Use the decorator for
+> integration adapters; CC's full-block wired modem transports the decorated peripheral remotely. Proxy
+> instructions below describe the earlier fallback design.
 
 This is an independent implementation. It does not depend on OpenPeripheral,
 OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.
@@ -50,13 +50,12 @@ CC.
 
 Two supported ways to expose an integration adapter:
 
-1. **Proxy block** (default): place a `peripheral_proxy` next to the machine. The proxy obtains
-   the machine's CC peripheral and merges the integration adapter methods onto it.
-2. **Non-inventory target** (e.g. AE2 grid host, IC2 reactor, Thaumcraft node): the tile is not
-   claimed by CC, so the normal provider can attach the adapter directly.
+1. **Decorator** (usual case): extend the peripheral CC already resolved. This is what keeps an
+   `IInventory` machine's native `inventory` type while adding the integration methods.
+2. **Pre-init provider** (non-native target, e.g. AE2 grid host, IC2 reactor, Thaumcraft node):
+   the tile is not claimed by CC, so the normal provider can attach the adapter directly.
 
-A future config-gated “rich provider” could register before CC, but it is explicitly out of scope
-for the first release.
+The full-block wired modem handles remote access. No proxy block is built.
 
 ### 1.2 Module keys
 
@@ -205,7 +204,7 @@ progress, reactors, crops, heat sources and kinetic sources are still pending.
 | Lamp | `TileLamp` | `setColor(rgb)` |
 | Item metadata | augmented/empowered items | metadata |
 
-Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. Our provider claims them and merges these methods onto CC's `inventory`; the proxy is only needed when another mod's provider claimed the tile first. The generic energy slice has landed the `IEnergyHandler` storage/capacity and `IEnergyInfo` per-tick extras; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
+Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyHandler` storage/capacity and `IEnergyInfo` per-tick extras; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
 
 ### 3.8 BuildCraft (`buildcraft`)
 

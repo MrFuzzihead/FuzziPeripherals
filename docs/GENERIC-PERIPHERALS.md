@@ -6,18 +6,19 @@ This document is the decision record. It assumes the locked direction: FuzziPeri
 **standalone** ComputerCraft add-on, MIT-only, with no dependency on OpenPeripheral, OpenModsLib,
 Peripherals++ or CCTweaks.
 
-> **Revision note (Phase 2):** the `peripheral_proxy` block is deferred. ComputerCraft 3.4's provider and
-> decorator cover method composition, and a wired modem covers remote access. References to a proxy below
-> describe the earlier fallback design; the implemented path is provider + decorator.
+> **Revision note (Phase 2):** the `peripheral_proxy` block is closed by design. ComputerCraft 3.4's provider
+> and decorator cover local method composition, and CC's full-block wired modem supersedes it for remote
+> access. References to a proxy below describe the earlier fallback design; the implemented path is provider
+> + decorator + wired modem.
 
 **Short version:**
 
 - **ComputerCraft keeps** `inventory`, `fluid_storage`, `energy_storage` and `redstone_relay`.
 - **FuzziPeripherals adds** `machine`, `sensor`, `peripheral_rack` and the vanilla block adapters.
-  `peripheral_proxy` is deferred; the provider/decorator covers its original role.
+  `peripheral_proxy` is closed by design; the provider/decorator and full-block wired modem cover its role.
 - **Propose to ComputerCraft:** publishing the generic peripheral modules (so an add-on can merge
   CC's `inventory`/`fluid_storage`/`energy_storage` with its own methods), a decorator with a
-  CC-owned wrapper, a public energy adapter API, and a few small parity items. Keep proxy fallbacks
+  CC-owned wrapper, a public energy adapter API, and a few small parity items. Keep add-on fallbacks
   until they land. Do **not** propose helper methods — they are add-on-only (§4.2).
 
 ---
@@ -112,10 +113,10 @@ the proxy meanwhile.
 
 | Candidate | CC method surface | Addon fallback |
 |---|---|---|
-| Generic module publication | a supported way to build `inventory`/`fluid_storage`/`energy_storage` modules and merge them with ours | proxy, or direct `shared.peripheral.*` calls |
+| Generic module publication | a supported way to build `inventory`/`fluid_storage`/`energy_storage` modules and merge them with ours | add-on module, or direct `shared.peripheral.*` calls |
 | Public energy adapter API | `ComputerCraftAPI.registerEnergyAdapterFactory(...)` | addon-side energy adapters |
 | `preInit` provider ordering | stock behaviour; no CC change | — |
-| Decorator / wrapper | extend a peripheral CC already resolved | `peripheral_proxy` |
+| Decorator / wrapper | extend a peripheral CC already resolved | add-on decorator |
 | `AttachedComputerSet`, `NotAttachedException`, `IPeripheral.getAdditionalTypes()`, public `IPeripheralTile` | small upstream-parity API | add-on trackers |
 
 What we deliberately **do not** ask CC for: `find`/`count`/`sort`/`getTank`/`compare`/`fill`/
@@ -143,7 +144,7 @@ mod-integration choices, not platform capabilities.
 | `sensor` | block/entity/player/environment sensor | Gameplay feature with range, permissions and performance cost. |
 | `block_reader` | nearby block queries (optional; may fold into `sensor`) | Security/perf: arbitrary block reads are a gameplay decision. |
 | `redstone_io` | adjacent redstone read/write, bundled | CC's `redstone_relay` covers the computer's own sides, not arbitrary blocks. |
-| `peripheral_proxy` | any adjacent peripheral + adapters | **Deferred.** The provider/decorator covers the method surface; a wired modem covers remote access. Revisit only for per-block opt-in. |
+| `peripheral_proxy` | any adjacent peripheral + adapters | **Closed by design.** The provider/decorator covers local composition; CC's full-block wired modem covers remote access. No block is built. |
 | `peripheral_rack` | several peripheral modules behind one block | Gameplay/UX feature. |
 | `chat_box` | enhanced CC `chatbox` with range/labels/events | CC's chatbox is global; range/labels are a gameplay choice. |
 | `tts_speaker` | offline TTS | Deferred; not platform material. |
@@ -329,10 +330,10 @@ merged object rather than a parallel implementation.
 
 ## 7. Implementation notes
 
-- **Provider order**: register from `preInit` and claim only tiles we have an adapter for; the proxy
-  is the fallback for tiles another provider claims (§2.1). Log the detected order once at startup.
+- **Provider order**: register from `preInit` and claim only tiles we have an adapter for; the decorator
+  extends tiles CC already resolved (§2.1). No proxy block. Log the detected order once at startup.
 - **Composite type**: implement `IMultiTypePeripheral`; `getTypes()` starts with the primary type
-  and appends `machine`, `peripheral_proxy`, etc. as appropriate.
+  and appends `machine`, `energy_storage`, etc. as appropriate.
 - **Target forwarding**: the composite must implement `IPeripheralTargeted` and return the target
   tile. `pushItems`/`pullItems`/`pushFluid`/`pullFluid` resolve the peer through it; dropping it
   breaks transfer between peripherals with no error message.

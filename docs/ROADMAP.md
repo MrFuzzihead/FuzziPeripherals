@@ -75,15 +75,15 @@ game test that calls it from Lua.
 
 ---
 
-## Phase 2 — First playable vertical slice (P0) — 🚧 in progress
+## Phase 2 — First playable vertical slice (P0) — ✅ implementation complete
 
 Goal: the features that justify installing the mod.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ❌ deferred (provider/decorator + wired modem cover the first release) |
-| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider, proxy fallback | M | 🚧 (inventory/fluid/CoFH RF/IC2 EU adapters landed; proxy deferred) |
-| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter plus sense, lookup and player region queries landed; events/filters pending) |
+| 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ✅ closed by design — CC's full-block wired modem supersedes it; no proxy block will be built |
+| 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider and decorator | M | ✅ (inventory/fluid/CoFH RF/IC2 EU adapters landed; no proxy block) |
+| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter, lookups, player regions, name filtering and enter/leave events landed; event dispatch is unit-tested, not driven by a real two-computer game test) |
 | 2.4 | `sensor` turtle upgrade | M | ✅ (id 402, sensor block crafting item, shared adapter and NBT range) |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ✅ (ids 400/401, 15-method manipulator, target probes) |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ✅ (fake player, drops, buckets, protection and policy) |
@@ -96,7 +96,7 @@ Goal: the features that justify installing the mod.
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
 
 **Vertical slice:** a computer with a chest and a sensor; a turtle with the Manipulator; a normal computer
-upgraded in place. The proxy is not part of the slice; the decorator handles the chest.
+upgraded in place. The decorator handles local composition and the full-block wired modem handles remote access; no proxy block is part of the slice.
 
 **Done when:**
 
@@ -234,7 +234,7 @@ These apply to every feature:
 
 | Risk | Mitigation |
 |---|---|
-| CC provider shadowing breaks integration adapters | Prevented: the provider registers in `preInit` and claims only adapted tiles ([CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). Proxy remains the fallback for third-party claims; game test every adapter both ways. |
+| CC provider shadowing breaks integration adapters | Prevented: the provider registers in `preInit` and claims only adapted tiles ([CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). CC-resolved tiles are extended by the decorator; the full-block wired modem handles remote access. No proxy block; game test every adapter both ways. |
 | Adapter engine scope creep | Ship the OP-compatible subset only; add annotations when an adapter needs them. |
 | Turtle/pocket id collisions | Config range + startup validation + `/fuzziperipherals compat`; never renumber. |
 | GPL contamination | Clean-room PPP; record the decision; review every ported file. |

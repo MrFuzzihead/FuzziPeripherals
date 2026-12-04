@@ -2,7 +2,10 @@
 
 Branch: `feature/phase-2-foundation`. Target: ComputerCraft-Legacy **3.4.0**.
 
-This is the first Phase 2 slice. It deliberately adds **no blocks and no items**: it proves that generic adapters can extend ComputerCraft's native peripherals and vanilla tiles without replacing their type or method surface.
+**Status:** Phase 2 implementation is complete. CoFH/IC2 in-game validation is tracked in
+[MANUAL-TESTING.md](MANUAL-TESTING.md).
+
+This records the Phase 2 generic-composition work. It deliberately adds **no blocks and no items**: it proves that generic adapters can extend ComputerCraft's native peripherals and vanilla tiles without replacing their type or method surface.
 
 ## What landed
 
@@ -38,8 +41,8 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Deliberate limits of this slice
 
-- No `peripheral_proxy` block: deferred. Provider/decorator and wired modem cover the first-release cases.
-- Sensor block/adapter and turtle upgrade landed; entity/player events, redstone, aliases, closest/line-of-sight and real `TileTurtle` checks are covered.
+- No `peripheral_proxy` block: closed by design. The provider/decorator covers local composition and CC's full-block wired modem supersedes it for remote access.
+- Sensor block/adapter and turtle upgrade landed; entity/player events, redstone, aliases, closest/line-of-sight and real `TileTurtle` checks are covered. Enter/leave events and name filtering are unit-tested; event dispatch is not driven by a real two-computer game test.
 - Tool Host/Manipulator landed with selected-item fake player, buckets, protection, policy and target probes.
 - Energy extras are optional and compile-time CoFH/IC2 only; they are not yet validated in a CoFH/Thermal Expansion or IC2 client/server session.
 - The provider still skips `IInventory`/`IFluidHandler`; native tiles are decorated rather than claimed.
@@ -48,7 +51,7 @@ This is the first Phase 2 slice. It deliberately adds **no blocks and no items**
 
 ## Next non-item work
 
-- `peripheral_proxy` is deferred. The docs/multiperipheral, selftest, brewing/provider-claim and energy-adapter slices are landed.
+- Phase 2 implementation is closed: the proxy is closed by design, and the docs/multiperipheral, selftest, brewing/provider-claim and energy-adapter slices are landed. Remaining closure work is the manual energy checklist and the sensor event-dispatch test gap.
 - IC2 machine progress, reactor, crop, heat and kinetic adapters are still pending; this slice covers the EU energy interfaces only.
 - Optional machine and energy integrations beyond CoFH/IC2.
 - Additional machine targets: optional mod integrations after the energy adapter.

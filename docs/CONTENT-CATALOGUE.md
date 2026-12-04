@@ -54,7 +54,7 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 
 The decorator adds adapter types alongside the target's own type. This is what lets
 `peripheral.find("inventory")` keep finding a decorated chest while `peripheral.find("machine")`
-also matches it. The proxy's separate `peripheral_proxy` type is deferred with the block.
+also matches it. The proxy's separate `peripheral_proxy` type is not built: the block is closed by design.
 
 ### 1.2 Methods
 
@@ -139,7 +139,7 @@ mention both what the upgrade does and its stable upgrade id where useful.
 Methods:
 
 ```
-getEntityIds(type)                  -> { id, ... }
+getEntityIds(type, name?)            -> { id, ... }
 getEntityData(id, type)             -> table (metadata: name, health, position, equipment, ...)
 sense()                             -> { table, ... }   -- all living entities, nearest first
 getEntityByUUID(uuid)               -> table or nil
@@ -170,6 +170,7 @@ getEntityTypes()                    -> { "mob", "minecart", "item", "item_frame"
 Rules:
 
 - `type` is one of `mob`, `minecart`, `item`, `item_frame`, `painting` (case-insensitive).
+- The optional `name` filters entity ids by a case-insensitive display-name substring.
 - The sensor's own block is excluded from scans.
 - `sonicScan` range is `1 + range/2`, capped by config (`maxScanBlocks`).
 - Entity data includes `name`, `uuid`, `x/y/z`, `health`/`maxHealth` for living entities,
@@ -335,10 +336,11 @@ clear()                     -> boolean
 
 Event: `slot_click` with the 1-based slot when a player clicks a displayed item.
 
-### 2.8 Peripheral Proxy (deferred)
+### 2.8 Peripheral Proxy (closed by design)
 
-**Status: deferred.** Not part of the first release. The provider/decorator handles the method surface and a
-wired modem handles remote access. Keep this specification only for a future per-block opt-in case.
+**Status: closed.** Not planned. The provider/decorator handles local method composition and CC's full-block
+wired modem handles remote access. Keep this specification only as historical reference for a future per-block
+opt-in case.
 
 | Property | Value |
 |---|---|

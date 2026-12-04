@@ -320,7 +320,8 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 ### 4.4 Limitations
 
 - The **CC provider shadows** most inventory/fluid machine adapters; the OC path is where many
-  of them actually attach. On CC, a proxy block is required.
+  of them actually attach. On CC 3.4, the provider/decorator extends those tiles directly; no proxy
+  block is required.
 - Version-specific Mystcraft handling (v1 vs v2) uses `ModAPIManager`/`IMC`; keep the version
   table if Mystcraft is supported.
 - Some adapters use `Object` targets and reflection (`ReflectionTargets`), which is fragile.

@@ -9,7 +9,8 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 [Peripherals++](https://github.com/MrFuzzihead/PeripheralsPlusPlus):
 
 - **Generic peripherals** for inventories, fluids, energy and machines, merged onto ComputerCraft's
-  native peripherals through the provider and decorator. The proxy block is deferred.
+  native peripherals through the provider and decorator. The proxy block is closed by design;
+  CC's full-block wired modem supersedes it for remote access.
 - **Specific peripherals** for the jobs CC does not cover: sensors, chat, item selection, player
   access, sorting, teleporting turtles, RF charging and more.
 - **Turtle and pocket upgrades** for tools, sensors, fluids, XP, ore dictionaries, farming,
