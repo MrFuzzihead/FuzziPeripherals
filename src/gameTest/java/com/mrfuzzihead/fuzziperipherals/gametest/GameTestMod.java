@@ -51,6 +51,7 @@ public class GameTestMod {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             ComputerChecks.keepAlive();
+            SensorEventChecks.tick();
         }
     }
 

@@ -67,6 +67,7 @@ final class ComputerChecks {
             }
         }
 
+        SensorEventChecks.prepare(serverWorld);
         TurtleToolChecks.prepare(serverWorld);
     }
 
@@ -145,6 +146,7 @@ final class ComputerChecks {
         // the async MethodResult path that a direct Java callMethod does not.
         LuaGameChecks.run(computer, 30_000L);
         TurtleToolChecks.run(30_000L);
+        SensorEventChecks.await(30_000L);
 
         // Shutdown detaches exactly once. The adapter peripheral's detach does not call getAttachmentName(), which
         // would throw once the computer is gone.

@@ -28,6 +28,7 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 - Decorated chest: native `inventory` primary type, `size`/`pushItems` preserved, generic `find`/`count`/`sort`/`getInventoryName` added.
 - Furnace: native `inventory` primary type, generic `find` added, `machine` type reported, `isRunning`/`getProgress`/`getProgressTime`/`getMachineType` callable, generic inventory type still discoverable.
 - Brewing stand: claimed with the same native inventory module; `getBrewTime`, `getProgress`, `getProgressTime`, `getMachineClass` and `getMachineType` are callable.
+- Sensor events: two real computers sharing one sensor both receive `entity_enter` and `entity_leave` for the same spawned mob.
 - Existing Phase 1 provider/decorator/debug-computer checks remain green.
 
 ## Test results
@@ -36,13 +37,13 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 |---|---|
 | `./gradlew test` | 89 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **364/364 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **369/369 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice
 
 - No `peripheral_proxy` block: closed by design. The provider/decorator covers local composition and CC's full-block wired modem supersedes it for remote access.
-- Sensor block/adapter and turtle upgrade landed; entity/player events, redstone, aliases, closest/line-of-sight and real `TileTurtle` checks are covered. Enter/leave events and name filtering are unit-tested; event dispatch is not driven by a real two-computer game test.
+- Sensor block/adapter and turtle upgrade landed; entity/player events, redstone, aliases, closest/line-of-sight and real `TileTurtle` checks are covered. Enter/leave events and name filtering are unit-tested, and the game test now drives enter/leave through two real computers sharing one sensor.
 - Tool Host/Manipulator landed with selected-item fake player, buckets, protection, policy and target probes.
 - Energy extras are optional and compile-time CoFH/IC2 only; they are not yet validated in a CoFH/Thermal Expansion or IC2 client/server session.
 - The provider still skips `IInventory`/`IFluidHandler`; native tiles are decorated rather than claimed.
@@ -51,7 +52,7 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 
 ## Next non-item work
 
-- Phase 2 implementation is closed: the proxy is closed by design, and the docs/multiperipheral, selftest, brewing/provider-claim and energy-adapter slices are landed. Remaining closure work is the manual energy checklist and the sensor event-dispatch test gap.
+- Phase 2 implementation is closed: the proxy is closed by design, and the docs/multiperipheral, selftest, brewing/provider-claim, energy-adapter and two-computer sensor-event slices are landed. Remaining closure work is the manual energy checklist.
 - IC2 machine progress, reactor, crop, heat and kinetic adapters are still pending; this slice covers the EU energy interfaces only.
 - Optional machine and energy integrations beyond CoFH/IC2.
 - Additional machine targets: optional mod integrations after the energy adapter.

@@ -83,14 +83,14 @@ Goal: the features that justify installing the mod.
 |---|---|---|---|
 | 2.1 | `peripheral_proxy` block (fallback path): target resolution, composite merge, attach/detach, target forwarding, refresh | L | ✅ closed by design — CC's full-block wired modem supersedes it; no proxy block will be built |
 | 2.2 | Generic inventory/fluid/energy modules on the `preInit` provider and decorator | M | ✅ (inventory/fluid/CoFH RF/IC2 EU adapters landed; no proxy block) |
-| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter, lookups, player regions, name filtering and enter/leave events landed; event dispatch is unit-tested, not driven by a real two-computer game test) |
+| 2.3 | `sensor` block + adapter (entities, players, blocks, sonic scan) | L | ✅ (block/adapter, lookups, player regions, name filtering and enter/leave events landed; two real computers sharing one sensor receive both events in the game test) |
 | 2.4 | `sensor` turtle upgrade | M | ✅ (id 402, sensor block crafting item, shared adapter and NBT range) |
 | 2.5 | Tool Host (Gripping) + Tool Manipulator (Manipulative) turtle upgrades | XL | ✅ (ids 400/401, 15-method manipulator, target probes) |
 | 2.6 | `ToolHostPlayer`, bucket interaction, protection checks | L | ✅ (fake player, drops, buckets, protection and policy) |
 | 2.7 | `computer_upgrade` item (computer, turtle, pocket recipes) | M | ✅ (in-place computer/turtle upgrade, inventory recipes, gold rollback) |
 | 2.8 | `/fuzzip` docs mount + `docs` program + generated `docs/reference` (`verifyDocs`) | M | ✅ |
 | 2.9 | `multiperipheral` program | S | ✅ |
-| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | ✅ (generic inventory/machine, sensor, computer upgrade, tool host/manipulator, docs/multiperipheral and real turtle Lua dispatch) |
+| 2.10 | Game tests: sensor scan, manipulator dig/use, computer upgrade, real Lua dispatch | L | ✅ (generic inventory/machine, sensor, two-computer sensor event fan-out, computer upgrade, tool host/manipulator, docs/multiperipheral and real turtle Lua dispatch) |
 | 2.11 | `/fuzziperipherals selftest` (world checks + restore) | M | ✅ (33 checks, scratch-area restore, command and direct invocation) |
 | 2.12 | Generic `machine` adapter skeleton (vanilla furnace/brewing, claimed by our provider) | M | ✅ (furnace + brewing, native inventory preserved) |
 | 2.13 | File CC upstream PRs (log provider exceptions, generic provider last, merge primitive, decorator, energy API, parity items) | S | ✅ (single PR on `feature/addon-peripheral-api`) |
