@@ -21,13 +21,30 @@ Neither slice is considered fully validated until this checklist has been run in
 - [ ] For IC2, confirm `peripheral.hasType(side, "energy_storage")` or that the EU methods below are present.
 - [ ] For the note block, confirm `peripheral.getType(side) == "note_block"` and `peripheral.hasType(side, "noteBlock")`.
 
-Useful shell check:
+Useful shell check. `peripheral.getType` returns every type, not just the primary one, so capture them
+all:
 
 ```lua
 for _, name in ipairs(peripheral.getNames()) do
-  print(name, peripheral.getType(name))
+  local types = { peripheral.getType(name) }
+  local methods = {}
+  for _, method in ipairs(peripheral.getMethods(name) or {}) do
+    methods[method] = true
+  end
+  print(
+    name,
+    table.concat(types, ","),
+    "inventory=" .. tostring(methods.getItemDetail ~= nil),
+    "nativeEnergy=" .. tostring(methods.getEnergy ~= nil),
+    "cofhExtra=" .. tostring(methods.getEnergyStored ~= nil),
+    "machine=" .. tostring(methods.isRunning ~= nil)
+  )
 end
 ```
+
+Wired-modem names are `<primary type>_<id>`. A machine whose primary type is `inventory` can still
+also answer `energy_storage`; use `peripheral.hasType(name, "energy_storage")` rather than counting
+names. A bare duplicate such as `inventory` is usually exposed by a hub/alias, not by FuzziPeripherals.
 
 ## 1. Native compatibility (RF)
 
@@ -44,6 +61,9 @@ end
 - [ ] `getMaxEnergyStored()` and `getMaxEnergyStored(side)` work.
 - [ ] An invalid side falls back consistently rather than crashing.
 - [ ] Values change after the machine receives or extracts RF.
+- [ ] Thermal Expansion Redstone Furnace: use the `inventory_1` peripheral, not a separate
+      `energy_storage` name; `getEnergy()` / `getEnergyCapacity()` and the CoFH extras should be on
+      that same peripheral.
 - [ ] On an `IEnergyInfo` machine, `getEnergyPerTick()` returns the current rate.
 - [ ] `getMaxEnergyPerTick()` returns the configured maximum.
 - [ ] On a storage-only block without `IEnergyInfo`, both return `0` rather than throwing.

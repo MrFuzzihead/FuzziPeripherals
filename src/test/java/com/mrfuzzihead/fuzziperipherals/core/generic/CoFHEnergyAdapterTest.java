@@ -8,7 +8,10 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import org.junit.jupiter.api.Test;
 
+import cofh.api.energy.IEnergyConnection;
 import cofh.api.energy.IEnergyHandler;
+import cofh.api.energy.IEnergyProvider;
+import cofh.api.energy.IEnergyReceiver;
 import cofh.api.tileentity.IEnergyInfo;
 
 class CoFHEnergyAdapterTest {
@@ -34,6 +37,21 @@ class CoFHEnergyAdapterTest {
     }
 
     @Test
+    void readsReceiverOnlyAndProviderOnlyTiles() {
+        IEnergyReceiver receiver = mock(IEnergyReceiver.class);
+        when(receiver.getEnergyStored(ForgeDirection.UNKNOWN)).thenReturn(42);
+        when(receiver.getMaxEnergyStored(ForgeDirection.UNKNOWN)).thenReturn(420);
+        assertEquals(42, adapter.getEnergyStored(receiver, null));
+        assertEquals(420, adapter.getMaxEnergyStored(receiver, null));
+
+        IEnergyProvider provider = mock(IEnergyProvider.class);
+        when(provider.getEnergyStored(ForgeDirection.UNKNOWN)).thenReturn(24);
+        when(provider.getMaxEnergyStored(ForgeDirection.UNKNOWN)).thenReturn(240);
+        assertEquals(24, adapter.getEnergyStored(provider, null));
+        assertEquals(240, adapter.getMaxEnergyStored(provider, null));
+    }
+
+    @Test
     void readsPerTickInfoWhenAvailable() {
         EnergyInfoHandler info = mock(EnergyInfoHandler.class);
         when(info.getInfoEnergyPerTick()).thenReturn(20);
@@ -48,7 +66,7 @@ class CoFHEnergyAdapterTest {
 
     @Test
     void exposesStableIdentity() {
-        assertEquals(IEnergyHandler.class, adapter.getTargetClass());
+        assertEquals(IEnergyConnection.class, adapter.getTargetClass());
         assertEquals("fuzziperipherals_generic_energy_cofh", adapter.getSourceId());
     }
 }

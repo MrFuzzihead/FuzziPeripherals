@@ -252,8 +252,11 @@ getEnergyPerTick()          -> number
 getMaxEnergyPerTick()       -> number
 ```
 
-The first two are side-aware CoFH aliases. The per-tick pair returns 0 unless the tile implements
-`IEnergyInfo`. CC's native `energy_storage` base (`getEnergy`/`getEnergyCapacity`) is retained.
+The first two are side-aware CoFH aliases. The adapter targets `IEnergyConnection`, so it covers
+receiver-only machines such as Thermal Expansion's Redstone Furnace as well as combined
+`IEnergyHandler` cells and provider-only sources. The per-tick pair returns 0 unless the tile
+implements `IEnergyInfo`. CC's native `energy_storage` base (`getEnergy`/`getEnergyCapacity`) is
+retained.
 
 #### IC2 EU extras
 
