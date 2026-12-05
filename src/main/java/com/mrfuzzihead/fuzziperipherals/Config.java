@@ -40,7 +40,7 @@ public final class Config {
 
     public static boolean environmentSensorEnabled = true;
 
-    public static boolean itemSelectorEnabled = true;
+    public static boolean itemSelectorEnabled = false;
     public static boolean itemSelectorCrafting = true;
 
     public static boolean computerUpgradeEnabled = true;
@@ -161,7 +161,7 @@ public final class Config {
             "enabled",
             CATEGORY_ITEM_SELECTOR,
             itemSelectorEnabled,
-            "Enable the item_selector block and peripheral.");
+            "Enable the experimental item_selector block. Disabled by default: its GUI and rendering still need rework.");
         itemSelectorCrafting = config.getBoolean(
             "crafting",
             CATEGORY_ITEM_SELECTOR,

@@ -204,7 +204,8 @@ which CC version.
 
 ```ini
 [item_selector]
-    enabled = true
+    # Experimental: the GUI and client rendering still need rework.
+    enabled = false
     crafting = true
 ```
 

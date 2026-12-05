@@ -2,7 +2,7 @@
 
 # item_selector
 
-A nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event on attached computers.
+Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.
 
 **Methods:** 6
 

@@ -37,7 +37,7 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 |---|---|
 | `./gradlew test` | 107 unit tests |
 | `./gradlew build` | Spotless, Checkstyle, unit tests, coverage floor, generated-docs check, game-test compile/bytecode guard |
-| `./gradlew gameTestServer` | **469/469 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
+| `./gradlew gameTestServer` | **448/448 checks**, `FUZZIPERIPHERALS_GAMETEST_OK` |
 | `./gradlew runServer25 -PsmokeTest` | `FUZZIPERIPHERALS_SMOKE_TEST_OK` |
 
 ## Deliberate limits of this slice

@@ -339,8 +339,9 @@ World time and calendar methods are deliberately omitted: ComputerCraft's `os.ti
 
 ### 2.7 Item Selector
 
-**Status: implemented.** Display-only nine-slot block with a dynamic 1×1/2×2/3×3 grid, ghost-slot GUI and
-`slot_click` events. The legacy type alias is `openperipheral_selector`.
+**Status: deferred/broken.** The block, adapter and ghost-slot model exist, but the GUI and client rendering
+still need rework. It is disabled by default via `item_selector.enabled=false`. The legacy type alias remains
+`openperipheral_selector`.
 
 | Property | Value |
 |---|---|

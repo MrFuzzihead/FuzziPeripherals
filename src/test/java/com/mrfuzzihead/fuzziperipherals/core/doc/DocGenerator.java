@@ -131,7 +131,7 @@ public final class DocGenerator {
             "item_selector.md",
             renderPage(
                 "item_selector",
-                "A nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event on attached computers.",
+                "Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.",
                 null,
                 Collections.singletonList(compose(new ItemSelectorAdapter())),
                 Arrays.asList(
@@ -396,7 +396,7 @@ public final class DocGenerator {
         out.append(
             "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
         out.append(
-            "| `item_selector` | [item_selector](item_selector.md) | Nine display slots, dynamic grid and click events. |\n");
+            "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(
