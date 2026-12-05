@@ -98,6 +98,7 @@ final class GameTestChecks {
         checkNoteBlockAdapter(world);
         CoFHIntegrationChecks.run(world);
         IC2IntegrationChecks.run(world);
+        ItemSelectorChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);

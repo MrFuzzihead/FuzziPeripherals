@@ -10,6 +10,8 @@ import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.selector.BlockItemSelector;
+import com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ItemToolHost;
@@ -25,10 +27,12 @@ public final class ContentRegistry {
     public static final String DEBUG_PERIPHERAL_NAME = "debug_peripheral";
     public static final String SENSOR_NAME = "sensor";
     public static final String ENVIRONMENT_SENSOR_NAME = "environment_sensor";
+    public static final String ITEM_SELECTOR_NAME = "item_selector";
 
     public static Block debugPeripheral;
     public static Block sensor;
     public static Block environmentSensor;
+    public static Block itemSelector;
     public static Item computerUpgrade;
     public static Item toolHost;
 
@@ -48,6 +52,15 @@ public final class ContentRegistry {
         }
         toolHost = new ItemToolHost();
         GameRegistry.registerItem(toolHost, "tool_host");
+    }
+
+    public static void registerItemSelector() {
+        if (itemSelector != null) {
+            return;
+        }
+        itemSelector = new BlockItemSelector();
+        GameRegistry.registerBlock(itemSelector, ItemBlockTooltip.class, ITEM_SELECTOR_NAME);
+        GameRegistry.registerTileEntity(TileItemSelector.class, FuzziPeripherals.MODID + ":" + ITEM_SELECTOR_NAME);
     }
 
     public static void registerEnvironmentSensor() {

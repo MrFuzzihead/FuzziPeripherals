@@ -118,7 +118,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
-| 3.5 | `item_selector` + GUI + click events | M | ⏳ |
+| 3.5 | `item_selector` + GUI + click events | M | ✅ display block, ghost-slot GUI, `slot_click`, generated docs and game/unit coverage landed |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
 | 3.7 | `interactive_sorter` + GUI | M | ⏳ |
 | 3.8 | `turtle_teleporter` + linker item | M | ⏳ |

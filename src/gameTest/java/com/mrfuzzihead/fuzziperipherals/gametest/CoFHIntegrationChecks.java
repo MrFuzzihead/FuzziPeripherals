@@ -114,6 +114,19 @@ final class CoFHIntegrationChecks {
             return;
         }
         try {
+            Method getStorage = tile.getClass()
+                .getMethod("getEnergyStorage");
+            Object storage = getStorage.invoke(tile);
+            if (storage != null) {
+                Method receive = storage.getClass()
+                    .getMethod("receiveEnergy", int.class, boolean.class);
+                receive.invoke(storage, amount, false);
+                return;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to the tile-level paths below.
+        }
+        try {
             Method setStored = tile.getClass()
                 .getMethod("setEnergyStored", int.class);
             setStored.invoke(tile, amount);

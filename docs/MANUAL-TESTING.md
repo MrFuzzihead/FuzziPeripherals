@@ -4,7 +4,7 @@
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
 Current validation queue: **CoFH RF + IC2 EU energy adapters** and the **vanilla note-block adapter**
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **93 unit tests**, **448/448 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **107 unit tests**, **469/469 game checks**
 
 Neither slice is considered fully validated until this checklist has been run in a real game session.
 

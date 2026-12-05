@@ -21,6 +21,9 @@ public class FuzziPeripherals {
     public static final String MODID = "fuzziperipherals";
     public static final Logger LOG = LogManager.getLogger(MODID);
 
+    @Mod.Instance(MODID)
+    public static FuzziPeripherals instance;
+
     @SidedProxy(
         clientSide = "com.mrfuzzihead.fuzziperipherals.ClientProxy",
         serverSide = "com.mrfuzzihead.fuzziperipherals.CommonProxy")

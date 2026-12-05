@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
@@ -125,6 +126,19 @@ public final class DocGenerator {
                     "local note = peripheral.wrap(\"left\")\n" + "print(note.getInstrument(), note.getNote())\n"
                         + "note.setNote(12)\n"
                         + "print(note.playNote())")));
+
+        pages.put(
+            "item_selector.md",
+            renderPage(
+                "item_selector",
+                "A nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event on attached computers.",
+                null,
+                Collections.singletonList(compose(new ItemSelectorAdapter())),
+                Arrays.asList(
+                    "local selector = peripheral.wrap(\"left\")\n"
+                        + "selector.setSlot(1, { name = \"minecraft:stone\" })\n"
+                        + "print(selector.getGridSize(), selector.getSlot(1).displayName)\n"
+                        + "selector.clear()")));
 
         pages.put(
             "machine.md",
@@ -381,6 +395,8 @@ public final class DocGenerator {
             "| `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |\n");
         out.append(
             "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
+        out.append(
+            "| `item_selector` | [item_selector](item_selector.md) | Nine display slots, dynamic grid and click events. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(

@@ -15,3 +15,5 @@ tile.fuzziperipherals.sensor.tooltip=Scans entities, players and nearby blocks. 
 tile.fuzziperipherals.environment_sensor.tooltip=Reads biome, weather, light, dimension, moon and sleep state.
 item.fuzziperipherals.tool_host.tooltip=Gripping turtle upgrade: turtle.dig and turtle.attack use the selected item.
 item.fuzziperipherals.tool_host.advanced.tooltip=Manipulative turtle upgrade: programmable use/swing and target inspection.
+tile.fuzziperipherals.item_selector.name=Item Selector
+tile.fuzziperipherals.item_selector.tooltip=Displays nine item slots and reports player clicks as slot_click events.

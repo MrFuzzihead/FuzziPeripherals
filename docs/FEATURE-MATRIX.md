@@ -82,7 +82,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | Port | `item_selector` | P1 | 9 slots, GUI, click events. |
+| Item Selector | OpenPeripheral-Addons | ✅ Ported | `item_selector` | P1 | Nine display-only slots, dynamic 1x1/2x2/3x3 grid, ghost-slot GUI, `slot_click`, legacy `openperipheral_selector` alias. |
 | Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
 | Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |

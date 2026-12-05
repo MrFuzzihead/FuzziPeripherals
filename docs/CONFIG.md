@@ -203,14 +203,9 @@ which CC version.
 ## 8. Item selector
 
 ```ini
-[selector]
+[item_selector]
     enabled = true
-
-    # Emit slot_click events
-    clickEvents = true
-
-    # Require a player to be sneaking to open the GUI?
-    sneakToOpen = false
+    crafting = true
 ```
 
 ## 9. Player interface / PIM
