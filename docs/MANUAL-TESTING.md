@@ -5,7 +5,7 @@
 
 Current validation queue: **player interface permission, transfer and PIM paths** and the **teleporter anchor/linker**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **510/510 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **521/521 game checks**
 
 The CoFH RF, IC2 EU and vanilla note-block checks were validated in-game and removed from this queue.
 
@@ -469,44 +469,19 @@ Record:
 
 ## 9. Teleporter anchor
 
-Setup:
+Most of this slice is now automated in `TeleporterChecks`: link creation, sneak-cancel, capacity upgrade,
+exact fuel cost, cooldown, obstruction, insufficient fuel, turtle arrival, link NBT and adapter methods.
 
-- [ ] Place two `teleporter` anchors facing each other, with a clear arrival block in front of each.
-- [ ] Put a turtle in front of the source anchor.
-- [ ] Give the turtle fuel.
-- [ ] Craft a `teleporter_linker` and a `teleporter_upgrade`.
-- [ ] Use the upgrade on the source anchor.
+Manual checks that remain:
 
-Computer 19 also has `test-teleporter.lua` and the launcher `test3.lua`. It writes
-`/teleporter-test-results.txt` and reports the first teleporter peripheral it finds.
+- [ ] Place two anchors facing each other and confirm the front texture faces the arrival block.
+- [ ] Use the linker by right-clicking the block (not just the item API): source first, then destination.
+- [ ] Confirm the linker tooltip shows the pending source after the first click.
+- [ ] Use the upgrade item by right-clicking the anchor; confirm capacity goes from 1 to 8.
+- [ ] Link a destination in another dimension and confirm the turtle arrives safely and pays the dimension multiplier.
+- [ ] Test a destination whose chunk is unloaded; confirm it fails cleanly rather than loading/teleporting incorrectly.
+- [ ] Confirm `renameLink` / `setName` via Lua and that the name survives a world reload.
+- [ ] Run `test3` on computer 19; it writes `/teleporter-test-results.txt`.
 
-Lua:
-
-```lua
-local p = peripheral.wrap("left")
-local PLAYER = "Developer"
-
-print("max links", p.getMaxLinks())
-for index, link in pairs(p.getLinks()) do
-    print(index, link.name, link.dim, link.x, link.y, link.z)
-end
-print("cost", p.getTeleportCost(1))
-print("can teleport", p.canTeleport(1))
-print("teleport", p.teleport(1))
-```
-
-Checks:
-
-- [ ] Right-click source with the linker, then destination. Confirm the link appears in `getLinks`.
-- [ ] Confirm the linker tooltip shows the pending source before the second click.
-- [ ] Sneak-right-click clears a pending source.
-- [ ] Link capacity is 1 before the upgrade and 8 after it.
-- [ ] Link numbers are 1-based.
-- [ ] `teleport(1)` moves the turtle to the block in front of the destination.
-- [ ] Fuel cost matches the distance/dimension formula and is visible through `getTeleportCost`.
-- [ ] Insufficient fuel leaves the turtle in place and reports the required amount.
-- [ ] Obstructed destination fails and does not consume fuel.
-- [ ] Cooldown rejects immediate repeat teleports.
-- [ ] NBT round-trip preserves links and max links.
-- [ ] `renameLink`, `setName` and `removeLink` work and persist.
-- [ ] Linker/link coordinates work across dimensions.
+Setup: place two anchors, put a fuelled turtle in front of the source, and give the player a linker and upgrade.
+The script finds the first attached `teleporter` peripheral automatically.

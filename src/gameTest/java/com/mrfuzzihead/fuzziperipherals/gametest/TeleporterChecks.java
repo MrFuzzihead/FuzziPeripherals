@@ -84,6 +84,10 @@ final class TeleporterChecks {
 
         checkTeleportWithTurtle(world);
         checkLinker(world);
+        checkBlockedArrival(world);
+        checkInsufficientFuel(world);
+        checkLinkerCancel(world);
+        checkUpgradeItem(world);
 
         world.setBlockToAir(X, Y, Z);
         world.setBlockToAir(X, Y - 1, Z);
@@ -128,6 +132,13 @@ final class TeleporterChecks {
             GameTestChecks
                 .check("teleporter turtle spends the exact fuel cost", turtle.getFuelLevel() == beforeFuel - 8);
             GameTestChecks.check("teleporter enters cooldown", !source.canTeleport(0));
+            int afterFuel = turtle.getFuelLevel();
+            TileTeleporter.TeleportResult cooldown = source.teleport(0);
+            GameTestChecks.check(
+                "teleporter rejects a jump during cooldown",
+                !cooldown.isSuccess() && cooldown.getError()
+                    .contains("cooling"));
+            GameTestChecks.check("teleporter cooldown does not spend fuel", turtle.getFuelLevel() == afterFuel);
         } else {
             GameTestChecks.check("teleporter turtle teleport error: " + result.getError(), false);
         }
@@ -164,6 +175,124 @@ final class TeleporterChecks {
                 .size() == 1);
         world.setBlockToAir(sourceX, y, z);
         world.setBlockToAir(destinationX, y, z);
+    }
+
+    private static void checkBlockedArrival(World world) {
+        int sourceX = 180;
+        int destinationX = 184;
+        int y = Y;
+        int z = 8;
+        world.setBlock(sourceX, y, z, ContentRegistry.teleporter, 5, 3);
+        world.setBlock(destinationX, y, z, ContentRegistry.teleporter, 4, 3);
+        world.setBlock(sourceX + 1, y, z, ComputerCraft.Blocks.turtle, 0, 3);
+        world.setBlock(destinationX - 1, y, z, Blocks.stone, 0, 3);
+
+        TileEntity sourceTile = world.getTileEntity(sourceX, y, z);
+        TileEntity turtleTile = world.getTileEntity(sourceX + 1, y, z);
+        if (!(sourceTile instanceof TileTeleporter) || !(turtleTile instanceof TileTurtle)) {
+            GameTestChecks.check("teleporter obstruction fixture exists", false);
+            return;
+        }
+        TileTeleporter source = (TileTeleporter) sourceTile;
+        ITurtleAccess turtle = ((TileTurtle) turtleTile).getAccess();
+        source.addLink(world.provider.dimensionId, destinationX, y, z, "Blocked");
+        turtle.setFuelLevel(1000);
+        int fuel = turtle.getFuelLevel();
+        TileTeleporter.TeleportResult result = source.teleport(0);
+        GameTestChecks.check(
+            "teleporter rejects an obstructed destination",
+            !result.isSuccess() && result.getError()
+                .contains("obstructed"));
+        GameTestChecks.check("teleporter obstruction does not spend fuel", turtle.getFuelLevel() == fuel);
+        GameTestChecks
+            .check("teleporter obstruction leaves the turtle in place", turtle.getPosition().posX == sourceX + 1);
+
+        world.setBlockToAir(sourceX, y, z);
+        world.setBlockToAir(destinationX, y, z);
+        world.setBlockToAir(sourceX + 1, y, z);
+        world.setBlockToAir(destinationX - 1, y, z);
+    }
+
+    private static void checkInsufficientFuel(World world) {
+        int sourceX = 190;
+        int destinationX = 194;
+        int y = Y;
+        int z = 8;
+        world.setBlock(sourceX, y, z, ContentRegistry.teleporter, 5, 3);
+        world.setBlock(destinationX, y, z, ContentRegistry.teleporter, 4, 3);
+        world.setBlock(sourceX + 1, y, z, ComputerCraft.Blocks.turtle, 0, 3);
+
+        TileEntity sourceTile = world.getTileEntity(sourceX, y, z);
+        TileEntity turtleTile = world.getTileEntity(sourceX + 1, y, z);
+        if (!(sourceTile instanceof TileTeleporter) || !(turtleTile instanceof TileTurtle)) {
+            GameTestChecks.check("teleporter fuel fixture exists", false);
+            return;
+        }
+        TileTeleporter source = (TileTeleporter) sourceTile;
+        ITurtleAccess turtle = ((TileTurtle) turtleTile).getAccess();
+        source.addLink(world.provider.dimensionId, destinationX, y, z, "No Fuel");
+        turtle.setFuelLevel(0);
+        TileTeleporter.TeleportResult result = source.teleport(0);
+        GameTestChecks.check(
+            "teleporter rejects insufficient fuel",
+            !result.isSuccess() && result.getError()
+                .contains("fuel"));
+        GameTestChecks
+            .check("teleporter insufficient fuel leaves the turtle in place", turtle.getPosition().posX == sourceX + 1);
+
+        world.setBlockToAir(sourceX, y, z);
+        world.setBlockToAir(destinationX, y, z);
+        world.setBlockToAir(sourceX + 1, y, z);
+    }
+
+    private static void checkLinkerCancel(World world) {
+        int sourceX = 200;
+        int destinationX = 204;
+        int y = Y;
+        int z = 8;
+        world.setBlock(sourceX, y, z, ContentRegistry.teleporter, 5, 3);
+        world.setBlock(destinationX, y, z, ContentRegistry.teleporter, 4, 3);
+        TileEntity sourceTile = world.getTileEntity(sourceX, y, z);
+        if (!(sourceTile instanceof TileTeleporter)) {
+            GameTestChecks.check("teleporter linker-cancel source exists", false);
+            return;
+        }
+        FakePlayer fake = FakePlayerFactory.getMinecraft((WorldServer) world);
+        ItemStack linker = new ItemStack(ContentRegistry.teleporterLinker);
+        linker.getItem()
+            .onItemUse(linker, fake, world, sourceX, y, z, 5, 0.5F, 0.5F, 0.5F);
+        fake.setSneaking(true);
+        linker.getItem()
+            .onItemUse(linker, fake, world, destinationX, y, z, 4, 0.5F, 0.5F, 0.5F);
+        GameTestChecks.check(
+            "teleporter linker sneak-cancel clears the pending source",
+            !linker.hasTagCompound() || !linker.getTagCompound()
+                .hasKey("sourceX"));
+        GameTestChecks.check(
+            "teleporter linker sneak-cancel does not create a link",
+            ((TileTeleporter) sourceTile).getLinks()
+                .isEmpty());
+        world.setBlockToAir(sourceX, y, z);
+        world.setBlockToAir(destinationX, y, z);
+    }
+
+    private static void checkUpgradeItem(World world) {
+        int x = 210;
+        int y = Y;
+        int z = 8;
+        world.setBlock(x, y, z, ContentRegistry.teleporter, 5, 3);
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!(tile instanceof TileTeleporter)) {
+            GameTestChecks.check("teleporter upgrade fixture exists", false);
+            return;
+        }
+        FakePlayer fake = FakePlayerFactory.getMinecraft((WorldServer) world);
+        ItemStack upgrade = new ItemStack(ContentRegistry.teleporterUpgrade, 2);
+        upgrade.getItem()
+            .onItemUse(upgrade, fake, world, x, y, z, 5, 0.5F, 0.5F, 0.5F);
+        GameTestChecks.check("teleporter upgrade item raises capacity", ((TileTeleporter) tile).getMaxLinks() == 8);
+        GameTestChecks.check("teleporter upgrade item consumes one item", upgrade.stackSize == 1);
+        world.setBlockToAir(x, y, z);
     }
 
 }
