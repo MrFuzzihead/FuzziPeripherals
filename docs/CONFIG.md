@@ -259,19 +259,13 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 ```ini
 [teleporter]
     enabled = true
+    crafting = true
 
-    # Fuel multiplier
-    penalty = 2.0
+    # Fuel multiplier applied to Manhattan distance * (dimension difference + 1)
+    fuelPenalty = 2.0
 
-    # Links per block
-    maxLinksMk1 = 4
-    maxLinksMk2 = 8
-
-    # Require fuel (creative turtles are exempt)
-    requireFuel = true
-
-    # Allow cross-dimension travel
-    crossDimension = true
+    # Ticks between successful jumps on one anchor
+    cooldownTicks = 40
 ```
 
 ## 12. RF charger

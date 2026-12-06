@@ -16,7 +16,7 @@ upgrades.
 
 ### 1.1 Peripheral type names
 
-- New types are `snake_case`: `item_selector`, `player_interface`, `turtle_teleporter`.
+- New types are `snake_case`: `item_selector`, `player_interface`, `teleporter`.
 - Types ComputerCraft already owns keep their names: `inventory`, `fluid_storage`,
   `energy_storage`, `chatbox`, `speaker`, `monitor`, `printer`, `drive`, `modem`.
 - A type name is part of the public contract. Renaming one breaks every Lua program; add an alias
@@ -37,7 +37,7 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `interactive_sorter` | `interactiveSorter` | PPP |
 | `resupply_station` | `resupplyStation` | PPP |
 | `player_interface` | `playerInterfacePPP` | PPP |
-| `turtle_teleporter` | `turtleTeleporter` | PPP |
+| `teleporter` | `turtle_teleporter` | PPP |
 | `peripheral_rack` | `peripheralContainer` | PPP |
 | `tts_speaker` | — (CC's native `speaker` is separate) | PPP |
 | `me_bridge` | `meBridge` | PPP |
@@ -84,7 +84,6 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `slot_click` | item selector | `slot` (1-based) |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
-| `teleport` | turtle teleporter | `fromX, fromY, fromZ, toX, toY, toZ` |
 | `resupply` | resupply station | `player, itemCount` |
 
 Event generation is config-gated where it costs a scan per tick.
@@ -519,6 +518,47 @@ getBuffer()                 -> ItemStack table or nil
 setBuffer(item?)            -> boolean
 ```
 
+### 2.11b Teleporter
+
+| Property | Value |
+|---|---|
+| Block | `teleporter` |
+| Type | `teleporter` |
+| Priority | P1 |
+| Depends | none |
+| GUI | none; linker item |
+| Textures | ender/obsidian front |
+
+A physical anchor that teleports the turtle standing in front of it. Links are created with the
+`teleporter_linker` item: right-click the source anchor, then the destination. Sneak-right-click the
+linker to cancel. `teleporter_upgrade` raises the anchor from 1 to 8 links.
+
+Methods:
+
+```
+teleport(link?)            -> boolean
+tp(link?)                  -> boolean
+getLinks()                 -> { { dim, x, y, z, name }, ... }
+getLinkCount()             -> number
+getMaxLinks()              -> number
+getTeleportCost(link?)     -> number
+canTeleport(link?)         -> boolean
+renameLink(link, name)     -> boolean
+setName(link, name)        -> boolean
+removeLink(link)           -> boolean
+```
+
+Rules:
+
+- Link numbers are 1-based.
+- The destination arrival block is the block in front of the destination anchor.
+- Fuel cost is `ceil(Manhattan distance * (dimension difference + 1) * fuelPenalty)`.
+- The source anchor consumes fuel only after destination and turtle validation.
+- A failed `teleportTo` refunds the fuel.
+- Destination obstruction checks include ambient entities; liquids and non-air blocks are rejected.
+- The anchor has a configurable cooldown.
+- The linker stores only the pending source; links live on the source anchor.
+
 ### 2.12 Resupply Station
 
 | Property | Value |
@@ -538,35 +578,6 @@ unlink()                    -> boolean
 getLink()                   -> { x, y, z, dimension } or nil
 resupply()                  -> number (items moved)
 ```
-
-### 2.13 Turtle Teleporter
-
-| Property | Value |
-|---|---|
-| Block | `turtle_teleporter` (mk I), `turtle_teleporter_mk2` or meta variant |
-| Type | `turtle_teleporter` |
-| Priority | P1 |
-| Depends | none |
-| GUI | none; link with a linker item |
-| Textures | portal frame |
-
-Methods:
-
-```
-teleport(link?)             -> boolean
-tp(link?)                   -> boolean
-getLinks()                  -> { { dim, x, y, z, name }, ... }
-setName(name)               -> string
-getName()                   -> string
-```
-
-Rules:
-
-- A turtle must be in front of the block.
-- Fuel cost = `(|dx| + |dy| + |dz|) * (dimensionDistance + 1) * config.teleporter.penalty`.
-- Destination must be loaded, air, and within build height.
-- Link tool stores `dim/x/y/z` in its NBT; right-click a teleporter to link/unlink.
-- Event `teleport` on success.
 
 ### 2.14 RF Charger
 

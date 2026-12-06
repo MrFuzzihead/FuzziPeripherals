@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **player interface permission, transfer and PIM paths**
+Current validation queue: **player interface permission, transfer and PIM paths** and the **teleporter anchor/linker**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **132 unit tests**, **481/481 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **510/510 game checks**
 
 The CoFH RF, IC2 EU and vanilla note-block checks were validated in-game and removed from this queue.
 
@@ -466,3 +466,47 @@ Record:
 - mod list
 - relevant Lua output
 - any failures or unexpected log lines
+
+## 9. Teleporter anchor
+
+Setup:
+
+- [ ] Place two `teleporter` anchors facing each other, with a clear arrival block in front of each.
+- [ ] Put a turtle in front of the source anchor.
+- [ ] Give the turtle fuel.
+- [ ] Craft a `teleporter_linker` and a `teleporter_upgrade`.
+- [ ] Use the upgrade on the source anchor.
+
+Computer 19 also has `test-teleporter.lua` and the launcher `test3.lua`. It writes
+`/teleporter-test-results.txt` and reports the first teleporter peripheral it finds.
+
+Lua:
+
+```lua
+local p = peripheral.wrap("left")
+local PLAYER = "Developer"
+
+print("max links", p.getMaxLinks())
+for index, link in pairs(p.getLinks()) do
+    print(index, link.name, link.dim, link.x, link.y, link.z)
+end
+print("cost", p.getTeleportCost(1))
+print("can teleport", p.canTeleport(1))
+print("teleport", p.teleport(1))
+```
+
+Checks:
+
+- [ ] Right-click source with the linker, then destination. Confirm the link appears in `getLinks`.
+- [ ] Confirm the linker tooltip shows the pending source before the second click.
+- [ ] Sneak-right-click clears a pending source.
+- [ ] Link capacity is 1 before the upgrade and 8 after it.
+- [ ] Link numbers are 1-based.
+- [ ] `teleport(1)` moves the turtle to the block in front of the destination.
+- [ ] Fuel cost matches the distance/dimension formula and is visible through `getTeleportCost`.
+- [ ] Insufficient fuel leaves the turtle in place and reports the required amount.
+- [ ] Obstructed destination fails and does not consume fuel.
+- [ ] Cooldown rejects immediate repeat teleports.
+- [ ] NBT round-trip preserves links and max links.
+- [ ] `renameLink`, `setName` and `removeLink` work and persist.
+- [ ] Linker/link coordinates work across dimensions.
