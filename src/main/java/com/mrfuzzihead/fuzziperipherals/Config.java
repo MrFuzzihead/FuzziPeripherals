@@ -15,6 +15,7 @@ public final class Config {
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
     public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
+    public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
 
@@ -42,6 +43,11 @@ public final class Config {
 
     public static boolean itemSelectorEnabled = false;
     public static boolean itemSelectorCrafting = true;
+
+    public static boolean playerInterfaceEnabled = true;
+    public static boolean playerInterfaceCrafting = true;
+    public static boolean playerInterfaceRequireCard = true;
+    public static boolean playerInterfaceLocalAccess = true;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -167,6 +173,27 @@ public final class Config {
             CATEGORY_ITEM_SELECTOR,
             itemSelectorCrafting,
             "Enable the item_selector crafting recipe.");
+
+        playerInterfaceEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceEnabled,
+            "Enable the player_interface block and its peripheral.");
+        playerInterfaceCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceCrafting,
+            "Enable player_interface and permission_card crafting recipes.");
+        playerInterfaceRequireCard = config.getBoolean(
+            "requireCard",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceRequireCard,
+            "Require a matching permission card for all remote player access.");
+        playerInterfaceLocalAccess = config.getBoolean(
+            "localAccess",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceLocalAccess,
+            "Expose the inventory of a player standing on the block and emit player_on/player_off.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

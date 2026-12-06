@@ -12,6 +12,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |
 | `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
+| `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
 | `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |
 | `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle's selected item. |

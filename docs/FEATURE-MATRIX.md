@@ -83,8 +83,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
 | Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
-| Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
-| Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
+| Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
+| Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
 | Turtle Teleporter | PPP | Port | `turtle_teleporter` | P1 | `teleport`, `tp`, `getLinks`, `setName`; fuel penalty. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |

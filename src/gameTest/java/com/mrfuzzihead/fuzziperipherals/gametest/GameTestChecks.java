@@ -99,6 +99,8 @@ final class GameTestChecks {
         CoFHIntegrationChecks.run(world);
         IC2IntegrationChecks.run(world);
         ItemSelectorChecks.run(world);
+        PlayerInterfaceChecks.run(world);
+        BaublesIntegrationChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);

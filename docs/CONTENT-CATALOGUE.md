@@ -439,32 +439,58 @@ Rules:
 | Property | Value |
 |---|---|
 | Block | `player_interface` |
-| Type | `player_interface` |
+| Type | `inventory` primary (native local view) plus `player_interface`, `player_inventory`, `pim` aliases |
 | Priority | P1 |
-| Depends | none |
-| GUI | permission-card slot + side config |
+| Depends | none; optional Baubles-Expanded for `getPlayerBaubles` |
+| GUI | eight permission-card slots + player inventory |
 | Textures | screen with a player silhouette |
 
 Methods:
 
 ```
-getPlayerInv(name)          -> Lua object (getStackInSlot, retrieveFromSlot, pushToSlot, push, ...)
-getPlayerNames()            -> { name, ... }
+getPlayerInv(name?)         -> player inventory object
+getPlayerEquipment(name?)   -> armour + currently held item object
+getPlayerBaubles(name?)     -> Baubles-Expanded slots object (optional)
+getPlayerEnder(name?)       -> ender chest object
+getPlayerNames()            -> { name, ... } (all online players)
 hasPermission(name)         -> boolean
+getStandingPlayer()         -> { name, uuid } or nil
 setOutputSide(side) / getOutputSide()
 setInputSide(side) / getInputSide()
-getOwner() / setOwner(name) -- optional, for the block
 ```
 
-Events: `player_on`, `player_off` (from the PIM-style “player stands on the block” mode).
+Player inventory objects use 1-based slots and expose:
+
+```
+getSize()                   -> number
+getStackInSlot(slot)        -> item table or nil
+getSlotType(slot)           -> string (Baubles type; armour/held for equipment)
+retrieveFromSlot(slot, amount) -> moved count
+push(sourceSlot, amount)    -> moved count
+pushToSlot(targetSlot, sourceSlot, amount) -> moved count
+```
+
+Events: `player_on`, `player_off` (`player, uuid`) from the local PIM plate.
 
 Rules:
 
-- Permission card required by default (`config.playerInterface.requirePermission = true`).
-- Without a card, `getPlayerInv` raises a Lua error naming the missing permission.
-- The Lua object is scoped to the interface and the player; it cannot reach another player's
-  inventory.
-- The PIM “stand on the block” mode is a config variant of the same block, not a second block.
+- Remote access requires a matching permission card by default (`player_interface.requireCard`).
+- Cards carry `read`, `withdraw` and `deposit` flags. Right-click to bind; sneak-right-click cycles
+  read -> read+withdraw -> read+withdraw+deposit -> none.
+- Without a matching card, `getPlayerInv` and the other scoped getters raise a Lua error naming the
+  missing permission.
+- `getPlayerInv(nil)` uses the player standing on the block. Local access is enabled by default
+  (`player_interface.localAccess`); it is physical-presence access and does not require a card.
+- The sitting player's main inventory is exposed as the block's native `inventory` while local access
+  is enabled. It is empty when nobody is standing on the block.
+- Input/output sides are used only by the player scope transfer methods. They are configuration, not
+  an item buffer.
+- Equipment/bauble/ender scopes use the same read/withdraw/deposit checks as the main inventory. Moving
+  items through the scope calls the underlying inventory setters, so armour and Baubles equip callbacks
+  still run.
+- Baubles is optional at runtime. The method is present in the docs but raises a clear Lua error when
+  the mod is absent.
+- `getPlayerNames` is an all-online convenience list. Use `sensor` for range-aware detection.
 
 ### 2.11 Interactive Sorter
 
@@ -473,9 +499,14 @@ Rules:
 | Block | `interactive_sorter` |
 | Type | `interactive_sorter` |
 | Priority | P1 |
+| Status | ⏸ deferred |
 | Depends | none |
 | GUI | 1-slot buffer + side config |
 | Textures | hopper-like front |
+
+> Deferred: the PPP sorter's transfer/analyze surface is mostly covered by CC's native inventory
+> methods and our generic `transfer` adapter. This is a legacy-compatibility candidate, not a
+> flagship block.
 
 Methods:
 

@@ -212,21 +212,24 @@ which CC version.
 ## 9. Player interface / PIM
 
 ```ini
-[playerInterface]
+[player_interface]
+    # Enable the player_interface block and its peripheral
     enabled = true
 
-    # Require a permission card
-    requirePermission = true
+    # Enable the player_interface and permission_card recipes
+    crafting = true
 
-    # Allow the PIM "stand on the block" mode
-    pimMode = true
+    # Require a matching permission card for remote access
+    requireCard = true
 
-    # Maximum distance for getPlayerInv (0 = same dimension only)
-    maxDistance = 0
-
-    # Emit player_on/player_off
-    events = true
+    # Expose the inventory of a player standing on the block,
+    # and emit player_on / player_off
+    localAccess = true
 ```
+
+Remote access is always player-scoped. A permission card carries `read`, `withdraw` and `deposit`
+flags (right-click to bind, sneak-right-click to cycle). Local PIM access is physical-presence
+access and does not require a card; disable `localAccess` if a pack must not expose it.
 
 ## 10. Peripheral proxy (deferred) and rack
 

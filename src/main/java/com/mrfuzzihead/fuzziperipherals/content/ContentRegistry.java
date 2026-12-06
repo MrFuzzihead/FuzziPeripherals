@@ -10,6 +10,9 @@ import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
+import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
+import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
 import com.mrfuzzihead.fuzziperipherals.content.selector.BlockItemSelector;
 import com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
@@ -28,13 +31,16 @@ public final class ContentRegistry {
     public static final String SENSOR_NAME = "sensor";
     public static final String ENVIRONMENT_SENSOR_NAME = "environment_sensor";
     public static final String ITEM_SELECTOR_NAME = "item_selector";
+    public static final String PLAYER_INTERFACE_NAME = "player_interface";
 
     public static Block debugPeripheral;
     public static Block sensor;
     public static Block environmentSensor;
     public static Block itemSelector;
+    public static Block playerInterface;
     public static Item computerUpgrade;
     public static Item toolHost;
+    public static Item permissionCard;
 
     private ContentRegistry() {}
 
@@ -61,6 +67,18 @@ public final class ContentRegistry {
         itemSelector = new BlockItemSelector();
         GameRegistry.registerBlock(itemSelector, ItemBlockTooltip.class, ITEM_SELECTOR_NAME);
         GameRegistry.registerTileEntity(TileItemSelector.class, FuzziPeripherals.MODID + ":" + ITEM_SELECTOR_NAME);
+    }
+
+    public static void registerPlayerInterface() {
+        if (playerInterface != null) {
+            return;
+        }
+        permissionCard = new ItemPermissionCard();
+        GameRegistry.registerItem(permissionCard, "permission_card");
+        playerInterface = new BlockPlayerInterface();
+        GameRegistry.registerBlock(playerInterface, ItemBlockTooltip.class, PLAYER_INTERFACE_NAME);
+        GameRegistry
+            .registerTileEntity(PlayerInterfaceTile.class, FuzziPeripherals.MODID + ":" + PLAYER_INTERFACE_NAME);
     }
 
     public static void registerEnvironmentSensor() {
