@@ -86,7 +86,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
-| Turtle Teleporter | PPP | Port | `turtle_teleporter` | P1 | `teleport`, `tp`, `getLinks`, `setName`; fuel penalty. |
+| Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
 | ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |

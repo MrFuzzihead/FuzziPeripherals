@@ -16,6 +16,7 @@ public final class Config {
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
     public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
+    public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
 
@@ -48,6 +49,11 @@ public final class Config {
     public static boolean playerInterfaceCrafting = true;
     public static boolean playerInterfaceRequireCard = true;
     public static boolean playerInterfaceLocalAccess = true;
+
+    public static boolean teleporterEnabled = true;
+    public static boolean teleporterCrafting = true;
+    public static double teleporterPenalty = 2.0D;
+    public static int teleporterCooldownTicks = 40;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -194,6 +200,31 @@ public final class Config {
             CATEGORY_PLAYER_INTERFACE,
             playerInterfaceLocalAccess,
             "Expose the inventory of a player standing on the block and emit player_on/player_off.");
+
+        teleporterEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_TELEPORTER,
+            teleporterEnabled,
+            "Enable the teleporter anchor, linker and upgrade items.");
+        teleporterCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TELEPORTER,
+            teleporterCrafting,
+            "Enable teleporter, linker and upgrade recipes.");
+        teleporterPenalty = config.getFloat(
+            "fuelPenalty",
+            CATEGORY_TELEPORTER,
+            2.0F,
+            0.0F,
+            1000.0F,
+            "Fuel multiplier applied to distance and dimension cost.");
+        teleporterCooldownTicks = config.getInt(
+            "cooldownTicks",
+            CATEGORY_TELEPORTER,
+            40,
+            0,
+            72000,
+            "Cooldown in ticks between successful teleports on one anchor.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

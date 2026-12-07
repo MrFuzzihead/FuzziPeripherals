@@ -18,6 +18,7 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
@@ -169,6 +170,20 @@ public final class DocGenerator {
                 + "| `pushToSlot(targetSlot, sourceSlot, amount)` | `number` | Move from one input slot into one target slot; returns the moved count. |\n\n"
                 + "## Runtime metadata");
         pages.put("player_interface.md", playerInterfacePage);
+
+        pages.put(
+            "teleporter.md",
+            renderPage(
+                "teleporter",
+                "A physical teleporter anchor for turtles. Links are named destinations; the warp linker creates them and the upgrade item raises capacity from one to eight links.",
+                null,
+                Collections.singletonList(compose(new TeleporterAdapter())),
+                Arrays.asList(
+                    "local anchor = peripheral.wrap(\"left\")\n" + "for index, link in pairs(anchor.getLinks()) do\n"
+                        + "  print(index, link.name, link.dim, link.x, link.y, link.z)\n"
+                        + "end\n"
+                        + "print(anchor.getTeleportCost(1))\n"
+                        + "print(anchor.teleport(1))")));
 
         pages.put(
             "machine.md",
@@ -429,6 +444,8 @@ public final class DocGenerator {
             "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
+        out.append(
+            "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append(
             "| `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |\n");
         out.append(

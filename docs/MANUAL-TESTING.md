@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **player interface permission, transfer and PIM paths**
+Current validation queue: **player interface permission, transfer and PIM paths** and the **teleporter anchor/linker**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **132 unit tests**, **481/481 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **522/522 game checks**
 
 The CoFH RF, IC2 EU and vanilla note-block checks were validated in-game and removed from this queue.
 
@@ -466,3 +466,22 @@ Record:
 - mod list
 - relevant Lua output
 - any failures or unexpected log lines
+
+## 9. Teleporter anchor
+
+Most of this slice is now automated in `TeleporterChecks`: link creation, sneak-cancel, capacity upgrade,
+exact fuel cost, cooldown, obstruction, insufficient fuel, turtle arrival, link NBT and adapter methods.
+
+Manual checks that remain:
+
+- [ ] Place two anchors facing each other and confirm the front texture faces the arrival block.
+- [ ] Use the linker by right-clicking the block (not just the item API): source first, then destination.
+- [ ] Confirm the linker tooltip shows the pending source after the first click.
+- [ ] Use the upgrade item by right-clicking the anchor; confirm capacity goes from 1 to 8.
+- [ ] Link a destination in another dimension and confirm the turtle arrives safely and pays the dimension multiplier.
+- [ ] Test a destination whose chunk is unloaded; confirm it fails cleanly rather than loading/teleporting incorrectly.
+- [ ] Confirm `renameLink` / `setName` via Lua and that the name survives a world reload.
+- [ ] Run `test3` on computer 19; it writes `/teleporter-test-results.txt`.
+
+Setup: place two anchors, put a fuelled turtle in front of the source, and give the player a linker and upgrade.
+The script finds the first attached `teleporter` peripheral automatically.
