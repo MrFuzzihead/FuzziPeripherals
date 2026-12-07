@@ -48,6 +48,7 @@ public class ItemTeleporterUpgrade extends Item {
     @Override
     @SuppressWarnings({ "unchecked", "rawtypes" })
     public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean advanced) {
-        list.add("Right-click a teleporter to raise its link capacity to 8");
+        list.add(EnumChatFormatting.GRAY + "Use on a Teleporter Anchor.");
+        list.add(EnumChatFormatting.GRAY + "Raises link capacity from 1 to 8.");
     }
 }

@@ -131,6 +131,15 @@ final class TeleporterChecks {
                 position.posX == destinationX - 1 && position.posY == y && position.posZ == z);
             GameTestChecks
                 .check("teleporter turtle spends the exact fuel cost", turtle.getFuelLevel() == beforeFuel - 8);
+            TileEntity arrivedTile = world.getTileEntity(destinationX - 1, y, z);
+            if (arrivedTile instanceof TileTurtle) {
+                GameTestChecks.check(
+                    "teleporter preserves fuel on the moved turtle",
+                    ((TileTurtle) arrivedTile).getAccess()
+                        .getFuelLevel() == beforeFuel - 8);
+            } else {
+                GameTestChecks.check("teleporter moved turtle tile exists", false);
+            }
             GameTestChecks.check("teleporter enters cooldown", !source.canTeleport(0));
             int afterFuel = turtle.getFuelLevel();
             TileTeleporter.TeleportResult cooldown = source.teleport(0);

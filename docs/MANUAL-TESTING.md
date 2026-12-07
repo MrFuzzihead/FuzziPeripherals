@@ -5,7 +5,7 @@
 
 Current validation queue: **player interface permission, transfer and PIM paths** and the **teleporter anchor/linker**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **521/521 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **522/522 game checks**
 
 The CoFH RF, IC2 EU and vanilla note-block checks were validated in-game and removed from this queue.
 

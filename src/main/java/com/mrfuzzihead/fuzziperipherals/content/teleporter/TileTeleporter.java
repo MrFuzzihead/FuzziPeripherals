@@ -230,7 +230,25 @@ public class TileTeleporter extends TileEntity {
 
     public void sendStatus(EntityPlayer player) {
         player.addChatComponentMessage(
-            new ChatComponentText("Teleporter links: " + links.size() + "/" + maxLinks + " (use the warp linker)"));
+            new ChatComponentText(
+                TeleporterText.aqua("Teleporter: " + links.size() + "/" + maxLinks + " links used.")));
+        if (links.isEmpty()) {
+            player.addChatComponentMessage(
+                new ChatComponentText(TeleporterText.gray("Use the Warp Linker to add a destination.")));
+            return;
+        }
+        for (int i = 0; i < links.size(); i++) {
+            TeleporterLink link = links.get(i);
+            player.addChatComponentMessage(
+                new ChatComponentText(
+                    TeleporterText.gray(
+                        " " + (i + 1)
+                            + ". "
+                            + link.getName()
+                            + " - "
+                            + TeleporterText
+                                .location(link.getDimension(), null, link.getX(), link.getY(), link.getZ()))));
+        }
     }
 
     @Override

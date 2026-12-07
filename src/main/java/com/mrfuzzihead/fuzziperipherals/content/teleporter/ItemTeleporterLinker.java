@@ -20,6 +20,7 @@ public class ItemTeleporterLinker extends Item {
     private static final String SOURCE_X = "sourceX";
     private static final String SOURCE_Y = "sourceY";
     private static final String SOURCE_Z = "sourceZ";
+    private static final String SOURCE_NAME = "sourceName";
 
     public ItemTeleporterLinker() {
         setUnlocalizedName("fuzziperipherals.teleporter_linker");
@@ -45,7 +46,7 @@ public class ItemTeleporterLinker extends Item {
         int z) {
         if (player.isSneaking()) {
             clearSource(stack);
-            message(player, "Teleporter link cancelled");
+            message(player, TeleporterText.gray("Warp Linker: pending link cleared."));
             return true;
         }
         NBTTagCompound tag = stack.getTagCompound();
@@ -58,16 +59,11 @@ public class ItemTeleporterLinker extends Item {
             tag.setInteger(SOURCE_X, x);
             tag.setInteger(SOURCE_Y, y);
             tag.setInteger(SOURCE_Z, z);
+            tag.setString(SOURCE_NAME, world.provider.getDimensionName());
             message(
                 player,
-                "Link source set: " + world.provider.dimensionId
-                    + ":"
-                    + x
-                    + ","
-                    + y
-                    + ","
-                    + z
-                    + "; right-click the destination");
+                TeleporterText.aqua("Warp Linker: source set to " + TeleporterText.location(world, x, y, z) + "."),
+                TeleporterText.gray("Right-click the destination anchor, or sneak-right-click to cancel."));
             return true;
         }
 
@@ -75,9 +71,10 @@ public class ItemTeleporterLinker extends Item {
         int sourceX = tag.getInteger(SOURCE_X);
         int sourceY = tag.getInteger(SOURCE_Y);
         int sourceZ = tag.getInteger(SOURCE_Z);
+        String sourceName = tag.hasKey(SOURCE_NAME) ? tag.getString(SOURCE_NAME) : null;
         if (sourceDim == world.provider.dimensionId && sourceX == x && sourceY == y && sourceZ == z) {
             clearSource(stack);
-            message(player, "Link cancelled");
+            message(player, TeleporterText.gray("Warp Linker: link cancelled."));
             return true;
         }
         MinecraftServer server = MinecraftServer.getServer();
@@ -85,43 +82,34 @@ public class ItemTeleporterLinker extends Item {
         TileEntity sourceTile = sourceWorld == null ? null : sourceWorld.getTileEntity(sourceX, sourceY, sourceZ);
         if (!(sourceTile instanceof TileTeleporter)) {
             clearSource(stack);
-            message(player, "Link failed: source teleporter no longer exists");
+            message(player, TeleporterText.red("Warp Linker: source teleporter no longer exists."));
             return true;
         }
         TileTeleporter source = (TileTeleporter) sourceTile;
         if (source.findLink(world.provider.dimensionId, x, y, z) != null) {
             clearSource(stack);
-            message(player, "Link failed: those teleporters are already linked");
+            message(player, TeleporterText.red("Warp Linker: those anchors are already linked."));
             return true;
         }
         if (source.isFull()) {
-            message(player, "Link failed: source teleporter is full");
+            message(
+                player,
+                TeleporterText.red("Warp Linker: source anchor is full (" + source.getMaxLinks() + " links)."));
             return true;
         }
         String name = "Link " + (source.getLinks()
             .size() + 1);
         if (!source.addLink(world.provider.dimensionId, x, y, z, name)) {
-            message(player, "Link failed");
+            message(player, TeleporterText.red("Warp Linker: link failed."));
             return true;
         }
         clearSource(stack);
         message(
             player,
-            "Linked " + sourceDim
-                + ":"
-                + sourceX
-                + ","
-                + sourceY
-                + ","
-                + sourceZ
-                + " -> "
-                + world.provider.dimensionId
-                + ":"
-                + x
-                + ","
-                + y
-                + ","
-                + z);
+            TeleporterText.aqua("Warp Linker: linked " + name + "."),
+            TeleporterText.gray(
+                TeleporterText.location(sourceDim, sourceName, sourceX, sourceY, sourceZ) + " -> "
+                    + TeleporterText.location(world, x, y, z)));
         return true;
     }
 
@@ -129,7 +117,7 @@ public class ItemTeleporterLinker extends Item {
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
         if (!world.isRemote && player.isSneaking()) {
             clearSource(stack);
-            message(player, "Teleporter link cancelled");
+            message(player, TeleporterText.gray("Warp Linker: pending link cleared."));
         }
         return stack;
     }
@@ -143,6 +131,7 @@ public class ItemTeleporterLinker extends Item {
         tag.removeTag(SOURCE_X);
         tag.removeTag(SOURCE_Y);
         tag.removeTag(SOURCE_Z);
+        tag.removeTag(SOURCE_NAME);
     }
 
     @Override
@@ -151,20 +140,27 @@ public class ItemTeleporterLinker extends Item {
         if (stack.hasTagCompound() && stack.getTagCompound()
             .hasKey(SOURCE_DIM)) {
             NBTTagCompound tag = stack.getTagCompound();
+            String sourceName = tag.hasKey(SOURCE_NAME) ? tag.getString(SOURCE_NAME) : null;
             list.add(
-                "Source: " + tag.getInteger(SOURCE_DIM)
-                    + ":"
-                    + tag.getInteger(SOURCE_X)
-                    + ","
-                    + tag.getInteger(SOURCE_Y)
-                    + ","
-                    + tag.getInteger(SOURCE_Z));
+                EnumChatFormatting.GRAY + "Source: "
+                    + EnumChatFormatting.WHITE
+                    + TeleporterText.location(
+                        tag.getInteger(SOURCE_DIM),
+                        sourceName,
+                        tag.getInteger(SOURCE_X),
+                        tag.getInteger(SOURCE_Y),
+                        tag.getInteger(SOURCE_Z)));
+            list.add(EnumChatFormatting.GRAY + "Right-click a destination anchor.");
+            list.add(EnumChatFormatting.GRAY + "Sneak-right-click to cancel.");
         } else {
-            list.add("Right-click a source teleporter, then a destination");
+            list.add(EnumChatFormatting.GRAY + "Right-click a source anchor, then a destination anchor.");
+            list.add(EnumChatFormatting.GRAY + "Sneak-right-click to cancel.");
         }
     }
 
-    private static void message(EntityPlayer player, String text) {
-        player.addChatMessage(new ChatComponentText(EnumChatFormatting.AQUA + text));
+    private static void message(EntityPlayer player, String... lines) {
+        for (String line : lines) {
+            player.addChatMessage(new ChatComponentText(line));
+        }
     }
 }
