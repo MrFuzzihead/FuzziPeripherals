@@ -1667,7 +1667,7 @@ final class GameTestChecks {
             });
             TurtleCommandResult protectedResult = host.useTool(protectedAccess, TurtleSide.Left, TurtleVerb.Dig, 2);
             check("tool host refuses a protected block", protectedResult != null && !protectedResult.isSuccess());
-            check("tool host leaves a protected block", world.getBlock(px, BASE_Y - 1, BASE_Z) == Blocks.stone);
+            check("tool host leaves a protected block", world.getBlock(px, BASE_Y, BASE_Z - 1) == Blocks.stone);
         }
 
         // Bedrock is refused without damaging it.
