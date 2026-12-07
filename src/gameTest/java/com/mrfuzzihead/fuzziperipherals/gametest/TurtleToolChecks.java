@@ -18,9 +18,9 @@ import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 /** Real turtle + real Lua coroutine coverage for the Manipulator. */
 final class TurtleToolChecks {
 
-    private static int X = 100;
+    private static int X = 20;
     private static final int Y = 120;
-    private static int Z = 100;
+    private static int Z = 20;
 
     private static WorldServer world;
     private static ServerComputer computer;
@@ -39,6 +39,7 @@ final class TurtleToolChecks {
             }
         }
         serverWorld.setBlockToAir(X, Y, Z);
+        serverWorld.getChunkFromBlockCoords(X, Z);
         serverWorld.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         serverWorld.setBlock(X, Y, Z - 1, Blocks.stone, 0, 3);
         GameTestChecks.check("tool turtle front block prepared", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);
