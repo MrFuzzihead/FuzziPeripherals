@@ -4,8 +4,11 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeChunkManager;
 
+import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 
 import dan200.computercraft.ComputerCraft;
@@ -24,6 +27,7 @@ final class TurtleToolChecks {
 
     private static WorldServer world;
     private static ServerComputer computer;
+    private static ForgeChunkManager.Ticket chunkTicket;
 
     private TurtleToolChecks() {}
 
@@ -37,6 +41,14 @@ final class TurtleToolChecks {
             if (oldComputer != null) {
                 oldComputer.shutdown();
             }
+        }
+        if (chunkTicket != null) {
+            ForgeChunkManager.releaseTicket(chunkTicket);
+        }
+        chunkTicket = ForgeChunkManager
+            .requestTicket(FuzziPeripherals.instance, serverWorld, ForgeChunkManager.Type.NORMAL);
+        if (chunkTicket != null) {
+            ForgeChunkManager.forceChunk(chunkTicket, new ChunkCoordIntPair(X >> 4, Z >> 4));
         }
         serverWorld.setBlockToAir(X, Y, Z);
         serverWorld.getChunkFromBlockCoords(X, Z);

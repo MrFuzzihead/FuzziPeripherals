@@ -1,5 +1,8 @@
 package com.mrfuzzihead.fuzziperipherals;
 
+import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeChunkManager;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -32,6 +35,13 @@ public class FuzziPeripherals {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        ForgeChunkManager.setForcedChunkLoadingCallback(this, new ForgeChunkManager.LoadingCallback() {
+
+            @Override
+            public void ticketsLoaded(java.util.List<ForgeChunkManager.Ticket> tickets, World world) {
+                // Teleporter/game-test tickets are re-forced by their owners.
+            }
+        });
         proxy.preInit(event);
     }
 
