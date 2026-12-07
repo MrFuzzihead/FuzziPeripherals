@@ -122,7 +122,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
-| Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
+| Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
 | Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
@@ -131,7 +131,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
 | Chunk Loader | PPP | Port | `chunk_loader` | P2 | Forge chunk loading; radius config. |
 | Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
-| Gardening | PPP | Port | `gardener` | P2 | Growth/fertilize. |
+| Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
 | ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
 | BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |

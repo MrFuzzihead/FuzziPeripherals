@@ -2,12 +2,14 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
-/** Standalone Shears and XP turtle upgrades. */
+/** Standalone utility turtle upgrades: Shears, XP, Feeder and Gardener. */
 public final class TurtleUtilityModule implements IModule {
 
     @Override
@@ -17,7 +19,9 @@ public final class TurtleUtilityModule implements IModule {
 
     @Override
     public boolean canLoad() {
-        return Config.coreEnabled && (Config.turtleShearsEnabled || Config.turtleXpEnabled);
+        return Config.coreEnabled && (Config.turtleShearsEnabled || Config.turtleXpEnabled
+            || Config.turtleFeederEnabled
+            || Config.turtleGardenerEnabled);
     }
 
     @Override
@@ -27,6 +31,12 @@ public final class TurtleUtilityModule implements IModule {
         }
         if (Config.turtleXpEnabled) {
             dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeXP());
+        }
+        if (Config.turtleFeederEnabled) {
+            dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeFeeder());
+        }
+        if (Config.turtleGardenerEnabled) {
+            dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeGardener());
         }
     }
 }

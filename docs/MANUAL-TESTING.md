@@ -5,7 +5,7 @@
 
 Current validation queue: **NEI turtle-upgrade rendering**, **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **145 unit tests**, **578/578 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **158 unit tests**, **589/589 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -20,6 +20,7 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 
 - [ ] Search NEI for a ComputerCraft turtle and press **U**. Confirm the handler shows **Normal (left)** and **Advanced (left)** entries.
 - [ ] Search NEI for **Shearing** and **Experienced**; confirm only the left-upgraded turtle variants are listed in the item panel.
+- [ ] Confirm the base ComputerCraft **Mining**, **Felling**, **Digging**, **Farming**, and **Melee** turtles still appear after the FuzziPeripherals variants.
 - [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact family.
 - [ ] Press **U** on shears and on an enchanting table. Confirm the matching left-upgrade recipes appear.
 - [ ] Disable `turtle_upgrades.shears` or `turtle_upgrades.xp`, restart, and confirm the corresponding recipes disappear.

@@ -701,7 +701,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 406 | Barrel | Peripheral | `barrel` | `get`, `put`, `getUnlocalizedName`, `getLocalizedName`, `getItemID`, `getAmount`, `getOreDictEntries` |
 | 407 | Ore Dictionary | Peripheral | `ore_dictionary` | ⏸ deferred |
 | 408 | Shears | Tool | — | ✅ shears action |
-| 409 | Feeder | Peripheral | `feeder` | `feed()` |
+| 409 | Feeder | Peripheral | `feeder` | ✅ `feed()` |
 | 410 | Environment Sensor | Peripheral | `environment_sensor` | environment methods |
 | 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |
 | 412 | Dispenser | Peripheral | `dispenser` | `dispense[Up/Down]` |
@@ -710,7 +710,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
 | 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
-| 418 | Gardening | Peripheral | `gardener` | `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
+| 418 | Gardening | Peripheral | `gardener` | ✅ `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
 | 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
 | 420 | Inventory (Narcissistic) | Peripheral | `inventory` | CC inventory methods (P3) |
 

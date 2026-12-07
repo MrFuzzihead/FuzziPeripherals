@@ -276,6 +276,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # XP storage, collection and enchanting upgrade
     xp = true
+
+    # Feeder turtle upgrade
+    feeder = true
+
+    # Gardener turtle upgrade
+    gardener = true
 ```
 
 ## 11. Teleporter

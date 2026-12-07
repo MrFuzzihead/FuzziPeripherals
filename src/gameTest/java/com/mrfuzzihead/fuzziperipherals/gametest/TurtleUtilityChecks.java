@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
 import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -11,6 +12,10 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.FeederPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.GardenerPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.XPPeripheral;
@@ -29,6 +34,8 @@ final class TurtleUtilityChecks {
     private static final int Z = 8;
     private static final int SHEARS_X = 260;
     private static final int XP_X = 264;
+    private static final int FEEDER_X = 268;
+    private static final int GARDENER_X = 272;
 
     private TurtleUtilityChecks() {}
 
@@ -45,6 +52,80 @@ final class TurtleUtilityChecks {
         if (Config.turtleXpEnabled) {
             checkXp(world);
         }
+        GameTestChecks.check(
+            "feeder turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeFeeder.UPGRADE_ID) != null);
+        GameTestChecks.check(
+            "gardener turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeGardener.UPGRADE_ID) != null);
+        if (Config.turtleFeederEnabled) {
+            checkFeeder(world);
+        }
+        if (Config.turtleGardenerEnabled) {
+            checkGardener(world);
+        }
+    }
+
+    private static void checkFeeder(World world) {
+        TileTurtle turtle = turtle(world, FEEDER_X);
+        if (turtle == null) {
+            GameTestChecks.check("feeder turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeFeeder());
+        access.getInventory()
+            .setInventorySlotContents(access.getSelectedSlot(), new ItemStack(Items.wheat, 2));
+        EntityCow cow = new EntityCow(world);
+        cow.setPosition(FEEDER_X + 0.5D, Y + 0.5D, Z - 0.5D);
+        cow.setGrowingAge(0);
+        world.spawnEntityInWorld(cow);
+        try {
+            GameTestChecks.check("feeder upgrade feeds an animal", new FeederPeripheral(access).feed());
+            GameTestChecks.check("feeder upgrade puts the animal in love", cow.isInLove());
+            GameTestChecks
+                .check("feeder upgrade consumes one item", countItem(access.getInventory(), Items.wheat) == 1);
+        } finally {
+            cow.setDead();
+        }
+        world.setBlockToAir(FEEDER_X, Y, Z);
+    }
+
+    private static void checkGardener(World world) {
+        TileTurtle turtle = turtle(world, GARDENER_X);
+        if (turtle == null) {
+            GameTestChecks.check("gardener turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeGardener());
+        world.setBlock(GARDENER_X, Y, Z - 1, Blocks.wheat, 7, 3);
+        GardenerPeripheral garden = new GardenerPeripheral(access);
+        GameTestChecks.check(
+            "gardener reads crop growth",
+            Double.valueOf(100.0D)
+                .equals(garden.getGrowth(0)));
+
+        world.setBlockToAir(GARDENER_X, Y, Z - 1);
+        world.setBlock(GARDENER_X, Y, Z - 1, Blocks.wheat, 0, 3);
+        GameTestChecks.check("gardener crop reset to zero growth", world.getBlockMetadata(GARDENER_X, Y, Z - 1) == 0);
+        access.getInventory()
+            .setInventorySlotContents(access.getSelectedSlot(), new ItemStack(Items.dye, 1, 15));
+        ItemStack held = access.getInventory()
+            .getStackInSlot(access.getSelectedSlot());
+        GameTestChecks.check(
+            "gardener has bonemeal selected",
+            held != null && held.getItem() == Items.dye && held.getItemDamage() == 15);
+        GameTestChecks.check(
+            "gardener target is growable",
+            world.getBlock(GARDENER_X, Y, Z - 1) instanceof net.minecraft.block.IGrowable);
+        GameTestChecks.check("gardener applies bonemeal", garden.fertilize(3));
+        GameTestChecks.check(
+            "gardener consumes the bonemeal",
+            access.getInventory()
+                .getStackInSlot(access.getSelectedSlot()) == null);
+        world.setBlockToAir(GARDENER_X, Y, Z - 1);
+        world.setBlockToAir(GARDENER_X, Y, Z);
     }
 
     private static void checkShears(World world) {

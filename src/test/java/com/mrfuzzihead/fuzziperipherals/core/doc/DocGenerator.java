@@ -267,6 +267,8 @@ public final class DocGenerator {
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
         pages.put("xp.md", renderXpPage());
+        pages.put("feeder.md", renderFeederPage());
+        pages.put("gardener.md", renderGardenerPage());
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
@@ -487,6 +489,59 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderFeederPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# feeder\n\n");
+        out.append(
+            "The Feeder turtle upgrade feeds one eligible adult animal in the turtle's immediate area using the "
+                + "selected slot. The animal must accept the selected item as food, and must not already be in love.\n\n");
+        out.append("**Methods:** 1\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append(
+            "| `feed()` | `boolean` | Feed one breeding animal in a 3x3x3 area and consume one selected item. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local feeder = peripheral.wrap(\"left\")\n");
+        out.append("while feeder.feed() do end\n");
+        out.append("```\n\n");
+        out.append(
+            "The Feeder does not scan or feed through a full pen in one call. Call `feed()` until it returns "
+                + "`false`, or stop when the selected stack is empty.\n");
+        return out.toString();
+    }
+
+    private static String renderGardenerPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# gardener\n\n");
+        out.append(
+            "The Gardener turtle upgrade reports growth and applies bonemeal to the block in front, above or below "
+                + "the turtle. It does not till soil or harvest crops; those remain ComputerCraft Farming Turtle "
+                + "actions.\n\n");
+        out.append("**Methods:** 6\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getGrowth()` | `number` | Growth percentage of the block in front. |\n");
+        out.append("| `getGrowthUp()` | `number` | Growth percentage of the block above. |\n");
+        out.append("| `getGrowthDown()` | `number` | Growth percentage of the block below. |\n");
+        out.append("| `fertilize()` | `boolean` | Apply bonemeal to the block in front. |\n");
+        out.append("| `fertilizeUp()` | `boolean` | Apply bonemeal to the block above. |\n");
+        out.append("| `fertilizeDown()` | `boolean` | Apply bonemeal to the block below. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local garden = peripheral.wrap(\"right\")\n");
+        out.append("print(\"growth\", garden.getGrowth())\n");
+        out.append("print(\"grew\", garden.fertilize())\n");
+        out.append("```\n\n");
+        out.append(
+            "Growth methods return `nil` for blocks that cannot grow. Fertilizing consumes one bonemeal from the "
+                + "selected slot and returns `false` when the target is not growable or the selected item is not "
+                + "bonemeal.\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -509,6 +564,8 @@ public final class DocGenerator {
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
+        out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");
+        out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

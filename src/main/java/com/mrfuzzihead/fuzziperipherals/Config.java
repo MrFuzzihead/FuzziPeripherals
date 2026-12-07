@@ -61,6 +61,8 @@ public final class Config {
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
+    public static boolean turtleFeederEnabled = true;
+    public static boolean turtleGardenerEnabled = true;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -249,6 +251,13 @@ public final class Config {
             CATEGORY_TURTLE_UPGRADES,
             turtleXpEnabled,
             "Enable the XP storage/collection/enchanting turtle upgrade.");
+        turtleFeederEnabled = config
+            .getBoolean("feeder", CATEGORY_TURTLE_UPGRADES, turtleFeederEnabled, "Enable the Feeder turtle upgrade.");
+        turtleGardenerEnabled = config.getBoolean(
+            "gardener",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleGardenerEnabled,
+            "Enable the Gardener turtle upgrade.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",
