@@ -100,6 +100,14 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
         return recipes;
     }
 
+    List<ItemStack> getItemListEntries() {
+        List<ItemStack> entries = new ArrayList<>();
+        for (CachedTurtleUpgradeRecipe recipe : createRecipes()) {
+            entries.add(recipe.getResult().item.copy());
+        }
+        return entries;
+    }
+
     private void addRecipe(List<CachedTurtleUpgradeRecipe> recipes, ItemStack turtle, ITurtleUpgrade upgrade,
         ComputerFamily family, TurtleSide side) {
         ItemStack result = TurtleItemFactory.create(
