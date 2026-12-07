@@ -5,9 +5,9 @@
 
 Current validation queue: **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **522/522 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **145 unit tests**, **564/564 game checks**
 
-The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue.
+The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch is covered by unit and real-block game tests; no manual validation is required.
 
 ## Examples
 
@@ -19,7 +19,7 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 ## Config GUI
 
 - [ ] Open **Mods → FuzziPeripherals → Config**.
-- [ ] Confirm all top-level categories are present: core, generic, sensor, environment_sensor, item_selector, player_interface, teleporter, tool_host, computer_upgrade, debug.
+- [ ] Confirm all top-level categories are present: core, generic, sensor, environment_sensor, item_selector, player_interface, teleporter, vanilla, tool_host, computer_upgrade, debug.
 - [ ] Toggle a boolean, change an integer and a float, then click Done.
 - [ ] Reopen the GUI and confirm the values persisted.
 - [ ] Confirm `config/fuzziperipherals.cfg` contains the same values.

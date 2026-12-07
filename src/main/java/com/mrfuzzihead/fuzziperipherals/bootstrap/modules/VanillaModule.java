@@ -6,7 +6,11 @@ import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.ComparatorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.DaylightSensorAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.FlowerPotAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.JukeboxAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.MobSpawnerAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.SignAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.SkullAdapter;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
@@ -29,5 +33,9 @@ public final class VanillaModule implements IModule {
         AdapterRegistry.register(new ComparatorAdapter());
         AdapterRegistry.register(new BeaconAdapter());
         AdapterRegistry.register(new DaylightSensorAdapter());
+        AdapterRegistry.register(new MobSpawnerAdapter());
+        AdapterRegistry.register(new JukeboxAdapter());
+        AdapterRegistry.register(new SkullAdapter());
+        AdapterRegistry.register(new FlowerPotAdapter());
     }
 }

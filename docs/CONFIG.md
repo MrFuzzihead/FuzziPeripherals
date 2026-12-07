@@ -258,6 +258,15 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     flattened = false
 ```
 
+## 10b. Vanilla adapters
+
+```ini
+[vanilla]
+    # Decorator-only adapters for signs, comparators, beacons, daylight sensors,
+    # mob spawners, jukeboxes, skulls and flower pots
+    enabled = true
+```
+
 ## 11. Teleporter
 
 ```ini
