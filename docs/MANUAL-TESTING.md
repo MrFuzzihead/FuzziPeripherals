@@ -1,79 +1,485 @@
-# Manual Testing — Current Slice
+# Manual Testing — Current Validation Queue
 
-> **Living file.** Rewrite this checklist at the start of each slice. Keep completed evidence in the
-> relevant status/commit, then clear it for the next slice.
+> **Living file.** This contains only checks that the automated suite cannot prove on its own.
+> Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current slice: **energy adapters / CoFH RF + IC2 EU**
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer`, `./gradlew runServer -PsmokeTest`
+Current validation queue: **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
-This slice is **not yet validated in a CoFH/Thermal Expansion or IC2 game session**.
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **522/522 game checks**
+
+The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue.
+
+## Examples
+
+- [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
+- [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
+- [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
+- [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
+
+## Config GUI
+
+- [ ] Open **Mods → FuzziPeripherals → Config**.
+- [ ] Confirm all top-level categories are present: core, generic, sensor, environment_sensor, item_selector, player_interface, teleporter, tool_host, computer_upgrade, debug.
+- [ ] Toggle a boolean, change an integer and a float, then click Done.
+- [ ] Reopen the GUI and confirm the values persisted.
+- [ ] Confirm `config/fuzziperipherals.cfg` contains the same values.
+- [ ] Change `teleporter.fuelPenalty` and confirm the new cost after reopening/restarting as required.
+- [ ] Confirm module-registration settings still require a restart and runtime settings reload on GUI close.
 
 ## 0. Setup
 
-- [ ] Install CoFH Core and Thermal Expansion (or another RF machine) in a test client/server.
-- [ ] Install IC2 with at least one generator, one electric machine, one EU storage block and one cable.
-- [ ] Confirm `generic.enabled=true` and `generic.energy=true`.
-- [ ] Put a computer next to an RF machine and an RF energy cell.
-- [ ] Put a computer next to an IC2 generator, machine, storage block and cable (one at a time).
-- [ ] Confirm `peripheral.wrap(side)` reports `energy_storage` for the RF cell.
-- [ ] For IC2, confirm `peripheral.hasType(side, "energy_storage")` or that the EU methods below are present.
+- [ ] Place a `player_interface` next to an output inventory (chest or hopper) and an input inventory.
+- [ ] Put at least one item in each chest used by the runner so native pull/push checks have work to do.
+- [ ] Have one real player online with a bound permission card.
+- [ ] Confirm `player_interface.enabled=true`, `crafting=true`, `requireCard=true` and `localAccess=true`.
+- [ ] Use the GTNH Baubles-Expanded runtime dependency (`Baubles|Expanded`) for the `getPlayerBaubles` checks.
+      The compatibility bridge also checks the legacy `Baubles` id, but expanded slot types require GTNH Baubles-Expanded.
 
-## 1. Native compatibility (RF)
+Use these constants in every script:
 
-- [ ] Native `getEnergy()` still returns the stored RF.
-- [ ] Native `getEnergyCapacity()` still returns the capacity.
-- [ ] The machine/cell is not claimed by FuzziPeripherals in a way that loses native methods.
-- [ ] A non-energy inventory is unchanged.
-- [ ] No duplicate method-name error appears in the log.
+```lua
+local IFACE = "back"       -- computer side touching the interface
+local INPUT_SIDE = "north" -- interface side facing the input chest
+local OUTPUT_SIDE = "south" -- interface side facing the empty output chest
+local PLAYER = "Developer" -- replace with an online player name
+```
 
-## 2. CoFH RF methods
+The scripts use 1-based slots.
 
-- [ ] `getEnergyStored()` works with no side.
-- [ ] `getEnergyStored(side)` works for all six valid sides.
-- [ ] `getMaxEnergyStored()` and `getMaxEnergyStored(side)` work.
-- [ ] An invalid side falls back consistently rather than crashing.
-- [ ] Values change after the machine receives or extracts RF.
-- [ ] On an `IEnergyInfo` machine, `getEnergyPerTick()` returns the current rate.
-- [ ] `getMaxEnergyPerTick()` returns the configured maximum.
-- [ ] On a storage-only block without `IEnergyInfo`, both return `0` rather than throwing.
-- [ ] Per-tick values update while the machine is running and idle, without perturbing state.
+### Automated in-game runner
 
-## 3. IC2 EU methods
+Computer 19 in `Test World` now has `test-player-interface.lua` and the short launcher `test2.lua`.
+Run:
 
-- [ ] EU storage block: `getEUStored()` and `getEUCapacity()` match the block's own GUI/state.
-- [ ] EU storage block: `getEUOutputPerTick()` returns the expected output rate.
-- [ ] Electric machine/sink: `getDemandedEnergy()` returns the current demand.
-- [ ] Electric machine/sink: `getEUSinkTier()` reports LV/MV/HV/EV correctly.
-- [ ] Generator/source: `getOfferedEnergy()` returns the current offered EU.
-- [ ] Generator/source: `getEUSourceTier()` reports the correct tier.
-- [ ] Cable/conductor: all four conductor methods return sensible loss/breakdown values.
-- [ ] Values change after the machine runs, charges or discharges.
-- [ ] A tile implementing several IC2 energy interfaces exposes the union of methods without a duplicate-name error.
-- [ ] An IC2 machine that is also an inventory keeps `size`/`list`/`getItemDetail` alongside the EU methods.
-- [ ] `/fuzziperipherals dump` lists the four IC2 adapter source ids when IC2 is present.
+```lua
+test2
+```
 
-## 4. Optional dependency and config
+It writes `/player-interface-test-results.txt` and also prints the result path. Set Developer's card to
+`read + withdraw + deposit` before running so the positive remote paths can execute. Put at least one item in
+Developer's inventory or in the input chest. The current chests are adjacent to the interface, so interface
+side-transfer can reach them, but the native chest checks have no left/right chest peripheral; keep one chest
+beside the computer if you also want those. Stay on the interface until the script asks you to step off. The terminal now prints the PIM prompts. If you
+start while already standing, the runner still performs the local/native checks and prompts you to step off, but
+the `player_on` event check is skipped; start off the interface and rerun if you need that event covered.
 
-- [ ] Without CoFH Core, the mod starts normally and no CoFH adapter is registered.
-- [ ] Without IC2, the mod starts normally and no IC2 adapter is registered.
-- [ ] With `generic.energy=false`, both RF and EU extras disappear.
-- [ ] With `generic.energy=false`, native RF `energy_storage` still works.
-- [ ] Toggling the config after restart behaves as documented.
-- [ ] `/fuzziperipherals selftest` still passes with each combination of CoFH/IC2 present or absent.
+## 1. GUI card-slot behaviour
 
-## 5. Integration checks
+GUI appearance and alignment were validated manually. Only the functional card-slot checks remain:
 
-- [ ] Thermal Expansion machine: storage, capacity, side query and per-tick info.
-- [ ] Thermal Expansion energy cell: storage/capacity and side query.
-- [ ] IC2 batbox/MFE/MFSU: stored, capacity and output per tick.
-- [ ] IC2 generator: offered energy and source tier.
-- [ ] IC2 macerator/compressor or another sink: demand and sink tier.
-- [ ] IC2 cable: conduction loss and breakdown values.
-- [ ] A machine with an inventory also keeps `inventory` methods.
-- [ ] A machine with fluid handling keeps `fluid_storage` methods.
-- [ ] Breaking/replacing any energy block does not cause stale values or attach/detach churn.
+- [ ] Insert a bound permission card into any card slot. Confirm only permission cards can go in, and shift-click
+      moves cards between the card row and the player inventory.
+- [ ] Confirm cards in the GUI are not exposed through the block's native `inventory` peripheral.
 
-## 6. Evidence
+## 2. Permission card
 
-Record commit, MC/Forge/CC/CoFH/TE/IC2 versions, mod list, Lua output and any failures. Replace this
-file when the next slice begins.
+- [ ] Bind a fresh card by right-clicking it. Confirm the tooltip shows the player name and flags.
+- [ ] Sneak-right-click while bound. Confirm the cycle is:
+      `read` -> `read + withdraw` -> `read + withdraw + deposit` -> none.
+- [ ] Put the card in the interface and run the test under section 3.1.
+- [ ] Remove the card while a Lua inventory object is open and confirm further read/transfer calls fail; permissions
+      must not be cached by the Lua object.
+
+## 3. Remote main inventory and side transfer
+
+### 3.1 Read-only card
+
+Card preset: **read only** (`read`, no withdraw/deposit). Put at least one item in the player's inventory.
+
+```lua
+local IFACE = "back"
+local INPUT_SIDE = "north"
+local OUTPUT_SIDE = "south"
+local PLAYER = "Developer"
+
+local p = peripheral.wrap(IFACE)
+assert(p, "No peripheral on " .. IFACE)
+assert(peripheral.hasType(IFACE, "player_interface"), "Not a player_interface")
+
+p.setInputSide(INPUT_SIDE)
+p.setOutputSide(OUTPUT_SIDE)
+print("sides", p.getInputSide(), p.getOutputSide())
+
+local online = {}
+for _, name in pairs(p.getPlayerNames()) do
+    online[name] = true
+    print("online", name)
+end
+assert(online[PLAYER], "Set PLAYER to one of the online names")
+
+print("owner card", p.hasPermission(PLAYER))
+
+local function firstItem(inv)
+    for slot = 1, inv.getSize() do
+        local item = inv.getStackInSlot(slot)
+        if item then
+            return slot, item
+        end
+    end
+end
+
+local function expectError(label, fn)
+    local ok, err = pcall(fn)
+    if ok then
+        print("FAIL", label, "did not error")
+    else
+        print("PASS", label, tostring(err))
+    end
+end
+
+local inv = p.getPlayerInv(PLAYER)
+print("main size", inv.getSize())
+
+local slot, item = firstItem(inv)
+assert(slot, "Put at least one item in the player's inventory")
+print("first item", slot, item.name, item.count)
+
+expectError("slot 0", function()
+    return inv.getStackInSlot(0)
+end)
+expectError("read-only withdraw", function()
+    return inv.retrieveFromSlot(slot, 1)
+end)
+expectError("read-only deposit", function()
+    return inv.push(1, 1)
+end)
+
+```
+
+Expected:
+
+- `main size` is `36`.
+- `owner card` is `true`.
+- `slot 0`, withdraw and deposit all report `PASS` for error cases.
+- The player's item count is unchanged.
+
+### 3.2 Withdraw
+
+Card preset: **read + withdraw**. Leave the output chest empty and keep at least two items in the player's inventory.
+
+```lua
+local p = peripheral.wrap("back")
+local PLAYER = "Developer"
+
+local function firstItem(inv)
+    for slot = 1, inv.getSize() do
+        local item = inv.getStackInSlot(slot)
+        if item then
+            return slot, item
+        end
+    end
+end
+
+local inv = p.getPlayerInv(PLAYER)
+local slot, item = firstItem(inv)
+assert(slot, "Put an item in the player's inventory")
+
+local before = item.count
+local moved = inv.retrieveFromSlot(slot, 1)
+print("withdraw moved", moved, "expected 1")
+
+local after = inv.getStackInSlot(slot)
+print("player count after", after and after.count or 0, "expected", before - 1)
+
+local ok, err = pcall(function()
+    return inv.push(1, 1)
+end)
+print("deposit still denied", not ok, err)
+```
+
+Expected:
+
+- `withdraw moved` is `1`.
+- The player stack count decreases by exactly one.
+- The output chest gains exactly one item; inspect it visually.
+- Deposit still raises the deposit-permission error.
+
+### 3.3 Deposit
+
+Card preset: **read + withdraw + deposit**. Put one known item in input chest slot 1 and a second known item in input
+chest slot 2. Leave at least two player slots empty.
+
+```lua
+local p = peripheral.wrap("back")
+local PLAYER = "Developer"
+
+local function firstEmpty(inv)
+    for slot = 1, inv.getSize() do
+        if not inv.getStackInSlot(slot) then
+            return slot
+        end
+    end
+end
+
+local inv = p.getPlayerInv(PLAYER)
+
+local moved = inv.push(1, 1)
+print("push moved", moved, "expected 1")
+
+local target = firstEmpty(inv)
+local movedToSlot = target and inv.pushToSlot(target, 2, 1) or 0
+print("pushToSlot moved", movedToSlot, "expected 1")
+
+for slot = 1, inv.getSize() do
+    local item = inv.getStackInSlot(slot)
+    if item then
+        print("player slot", slot, item.name, item.count)
+    end
+end
+```
+
+Expected:
+
+- `push moved` is `1`; input chest slot 1 loses one item.
+- `pushToSlot moved` is `1`; input chest slot 2 loses one item.
+- Both items appear in the player's inventory, with no duplication.
+
+### 3.4 Error paths
+
+With read + withdraw, load a player item, then point the output side at air (no adjacent inventory):
+
+```lua
+local p = peripheral.wrap("back")
+local inv = p.getPlayerInv("Developer")
+
+local slot
+for i = 1, inv.getSize() do
+    if inv.getStackInSlot(i) then
+        slot = i
+        break
+    end
+end
+assert(slot, "Put an item in the player's inventory")
+
+local oldSide = p.getOutputSide()
+p.setOutputSide("up") -- make sure there is no inventory above the interface
+local ok, err = pcall(function()
+    return inv.retrieveFromSlot(slot, 1)
+end)
+print("missing output inventory", not ok, err)
+p.setOutputSide(oldSide)
+```
+
+Expected: `missing output inventory` is `true` with a “No inventory on the output side” error.
+
+## 4. Equipment, ender chest and Baubles scopes
+
+Card preset: **read** at minimum; use withdraw/deposit for transfers.
+
+```lua
+local p = peripheral.wrap("back")
+local PLAYER = "Developer"
+
+local equipment = p.getPlayerEquipment(PLAYER)
+print("equipment size", equipment.getSize()) -- 5
+for slot = 1, equipment.getSize() do
+    local item = equipment.getStackInSlot(slot)
+    print("equipment", slot, equipment.getSlotType(slot), item and item.name or "-", item and item.count or 0)
+end
+
+local ender = p.getPlayerEnder(PLAYER)
+print("ender size", ender.getSize()) -- 27
+print("ender slot 1", ender.getStackInSlot(1))
+
+local okBaubles, baubles = pcall(function()
+    return p.getPlayerBaubles(PLAYER)
+end)
+if okBaubles then
+    print("baubles size", baubles.getSize())
+    for slot = 1, baubles.getSize() do
+        local item = baubles.getStackInSlot(slot)
+        if item then
+            print("bauble", slot, baubles.getSlotType(slot), item.name, item.count)
+        end
+    end
+else
+    print("baubles unavailable", baubles) -- expected when Baubles is absent
+end
+```
+
+Expected:
+
+- Equipment size is `5`; slots 1–4 report `armor`, slot 5 reports `held`.
+- Ender size is `27`.
+- With Baubles installed, slot types are strings such as `ring`, `amulet`, `belt`, etc.
+- Without Baubles: a clear `Baubles is not installed` error.
+
+Put an **iron chestplate** in input chest slot 1 and run:
+
+```lua
+local p = peripheral.wrap("back")
+local equipment = p.getPlayerEquipment("Developer")
+print("equipment push", equipment.push(1, 1)) -- expected 1
+for slot = 1, equipment.getSize() do
+    local item = equipment.getStackInSlot(slot)
+    print(slot, equipment.getSlotType(slot), item and item.name or "-")
+end
+```
+
+Expected: the chestplate moves into the matching armour slot and the player's armour visibly updates.
+
+Put a valid **bauble** in input chest slot 1 and, with Baubles installed, run:
+
+```lua
+local p = peripheral.wrap("back")
+local ok, baubles = pcall(function()
+    return p.getPlayerBaubles("Developer")
+end)
+if ok then
+    print("bauble push", baubles.push(1, 1)) -- expected 1
+    for slot = 1, baubles.getSize() do
+        local item = baubles.getStackInSlot(slot)
+        if item then
+            print(slot, baubles.getSlotType(slot), item.name, item.count)
+        end
+    end
+else
+    print("baubles unavailable", baubles)
+end
+```
+
+Expected: one bauble is equipped, the equip callback runs and no item is duplicated.
+
+Put any item in input chest slot 1 and run:
+
+```lua
+local p = peripheral.wrap("back")
+local ender = p.getPlayerEnder("Developer")
+print("ender push", ender.push(1, 1)) -- expected 1
+print("ender slot 1", ender.getStackInSlot(1))
+```
+
+Expected: the item appears in the player's ender chest and is removed from the input chest.
+
+## 5. Local PIM access and real events
+
+Set `localAccess=true`, start the script **while off the block**, then follow the prompts.
+
+```lua
+local p = peripheral.wrap("back")
+local PLAYER = "Developer"
+
+assert(p.getStandingPlayer() == nil, "Start off the block")
+
+print("Step on the block now")
+local event, name, uuid = os.pullEvent("player_on")
+print("event", event, name, uuid)
+assert(name == PLAYER)
+
+local localInv = p.getPlayerInv()
+print("local size", localInv.getSize())
+print("native size", type(p.size) == "function" and p.size() or "missing")
+
+if type(p.getItemDetail) == "function" then
+    print("native slot 1", p.getItemDetail(1))
+end
+print("standing", textutils.serialize(p.getStandingPlayer()))
+
+print("Step off the block now")
+local event2, name2, uuid2 = os.pullEvent("player_off")
+print("event", event2, name2, uuid2)
+
+local ok, err = pcall(function()
+    return localInv.getSize()
+end)
+print("old local object after step-off", ok, err)
+
+print("native size after", type(p.size) == "function" and p.size() or "missing")
+print("standing after", p.getStandingPlayer())
+```
+
+Expected:
+
+- `player_on` fires with the player name and UUID.
+- While standing: local size is `36`, native size is `36`, and native slot details are readable.
+- `player_off` fires after stepping off.
+- The previously acquired local object raises `Player is no longer standing on the interface`.
+- Native size returns to `0`; standing player is `nil`.
+
+## 6. Config toggles
+
+Restart the client/server after changing `config/fuzziperipherals.cfg`.
+
+With `localAccess=false`:
+
+```lua
+local p = peripheral.wrap("back")
+local ok, err = pcall(function()
+    return p.getPlayerInv()
+end)
+print("local disabled", ok, err) -- expected false
+
+local remote = p.getPlayerInv("Developer")
+print("remote still works", remote.getSize()) -- expected 36
+```
+
+Expected: local access fails with a local-access-disabled error; remote card access still works.
+
+With `requireCard=false` and no card inserted:
+
+```lua
+local p = peripheral.wrap("back")
+local inv = p.getPlayerInv("Developer")
+print("no card allowed", inv.getSize())
+print("first item", inv.getStackInSlot(1))
+```
+
+Expected: remote access works without a card and no flags are required.
+
+## 7. Native inventory and runtime docs
+
+Card/type registration, recipes and NBT round-trips are already covered by the automated harness. These checks are not:
+
+```lua
+local p = peripheral.wrap("back")
+
+local methods = {}
+for _, name in ipairs(peripheral.getMethods("back")) do
+    methods[name] = true
+end
+for _, name in ipairs({ "size", "list", "getItemDetail", "pushItems", "pullItems" }) do
+    print("native method", name, methods[name] == true)
+end
+
+if type(p.size) == "function" then
+    for slot = 1, p.size() do
+        local item = p.getItemDetail(slot)
+        if item and item.name == "fuzziperipherals:permission_card" then
+            print("FAIL card leaked into native inventory at", slot)
+        end
+    end
+end
+
+local docs = p.getAdvancedMethodsData()
+for _, name in ipairs({
+    "getPlayerInv",
+    "getPlayerEquipment",
+    "getPlayerEnder",
+    "getPlayerBaubles",
+    "getPlayerNames",
+    "getStandingPlayer",
+    "setInputSide",
+    "setOutputSide",
+    "getInputSide",
+    "getOutputSide",
+}) do
+    print("docs", name, docs[name] ~= nil)
+end
+```
+
+Expected:
+
+- All five native inventory methods report `true`.
+- No permission card appears in the native inventory.
+- Every listed player-interface method appears in `getAdvancedMethodsData()`.
+- `/fuzzip/docs` lists the player-interface methods and the scoped inventory methods.
+
+## 8. Evidence
+
+Record:
+
+- commit
+- MC/Forge/CC/Baubles versions
+- mod list
+- relevant Lua output
+- any failures or unexpected log lines

@@ -9,7 +9,11 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |
+| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |
+| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
+| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |
+| `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
 | `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |
 | `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle's selected item. |

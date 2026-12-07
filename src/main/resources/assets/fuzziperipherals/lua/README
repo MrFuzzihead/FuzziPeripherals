@@ -11,6 +11,14 @@ This mount is read-only.
       Use multiperipheral.new() to combine several peripherals.
 
   /fuzzip/examples/
-      Small example programs.
+      Small runnable examples. Start with the peripheral you have attached.
+
+      computer_upgrade.lua
+      environment_sensor.lua
+      item_selector.lua
+      player_interface.lua
+      sensor.lua
+      teleporter.lua
+      tool_manipulator.lua
 
 The generated static reference is under docs/reference in the mod sources.

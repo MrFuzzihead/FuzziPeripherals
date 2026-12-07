@@ -366,7 +366,7 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | AI Chat Box | `aiChatBox` | `newSession()`, `getSession(uuid)`, `getAllSessions()`; session `think(message)`, `thinkAsync(message)`, `getUUID()`, `remove()` | Cleverbot API. **Defer** (external service; revisit only with a self-hosted/optional provider). |
 | Player Sensor | `playerSensor` | `getNearbyPlayers([range])`, `getAllPlayers([limitToCurrentWorld])` | Nearest-first table; events `player` on block activation; turtle variant. |
 | Ore Dictionary | only turtle | `getEntries()`, `combineStacks(slot1, slot2)`, `transmute()`, `doItemsMatch(slot1, slot2)` | Turtle-only; 1-based slots. |
-| Iron Note Block | `noteBlock` | `playNote(note, [instrument])`, `playSound(sound, [volume], [pitch])` | Turtle variant. |
+| Iron Note Block | `noteBlock` | `playNote(instrument, note)`, `playSound(sound, [volume], [pitch])` | Instrument is 0–4, note 0–24, max 5 notes/tick; turtle variant. |
 | Speaker | `speaker` | `speak(text, [range], [language], [wait])`, `synthesize(...)` | Uses Google Translate TTS + FreeTTS; rate-limited; turtle variant. Target: rework as `tts_speaker`; CC keeps its native `speaker`. |
 | Antenna | `antenna` | `getPlayers()`, `getHUD(player)`, `setLabel`, `getLabel`, `getInfectedEntities()`, `getInfectedEntity(id)` | Smart helmet + nano bots. |
 | Time Sensor | `timeSensor` | `getDate()`, `getTime()`, `startTimer()`, `stopTimer()` | Simple, useful. |

@@ -72,21 +72,21 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Sensor turtle upgrade | OpenPeripheral-Addons | Port | `sensor` (turtle) | P0 | Same adapter, turtle position/range. |
 | Player sensor block | PPP | Merge into `sensor` | `sensor` | P1 | `getPlayers` / `getNearbyPlayers` aliases; nearest-first. |
 | Player sensor turtle | PPP | Merge into `sensor` | `sensor` (turtle) | P1 | — |
-| Enhanced Chat Box | PPP / CC | ♻️ Rework | `chat_box` | P1 | Range/label/events + rate limit; CC's `chatbox` stays untouched. |
-| Chat Box turtle | PPP | Port | `chat_box` (turtle) | P2 | — |
+| Enhanced Chat Box | PPP / CC | ❌ Drop separate block | `chatbox` (CC) | P1 | CC 3.4 already has say/tell, range, label and chat/command/death events. Upstream only the missing policy: rate limit, event read range, unlimitedY, logCoords, persistent label/range. |
+| Chat Box turtle | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
 | Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
 | TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
-| Iron Note Block | PPP | Port | `note_block` | P1 | `playNote`, `playSound`; no vanilla noteblock needed. |
-| Note Block turtle | PPP | Port | `note_block` (turtle) | P2 | — |
+| Iron Note Block | PPP | ✅ Vanilla adapter | `note_block` (`TileEntityNote`) | P1 | Stateful note/instrument methods on the vanilla block; no new iron block. CC speaker keeps the arbitrary-sound API. |
+| Note Block turtle | PPP | ❌ Drop | CC `speaker` turtle | P2 | CC already has a speaker turtle; no separate note-block turtle is needed. |
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | Port | `item_selector` | P1 | 9 slots, GUI, click events. |
-| Interactive Sorter | PPP | Port | `interactive_sorter` | P1 | `analyze`, `push`, `pull`, `isInventoryPresent`. |
-| Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | `getPlayerInv`, side config, permission card, `player_on`/`player_off`. |
+| Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
+| Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
+| Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
-| Turtle Teleporter | PPP | Port | `turtle_teleporter` | P1 | `teleport`, `tp`, `getLinks`, `setName`; fuel penalty. |
+| Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
 | ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
@@ -114,7 +114,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Tool Host (Gripping) | CCTweaks | Port | `tool_host` | P0 | ✅ Tool-type upgrade; selected-item dig/attack. |
 | Tool Manipulator (Advanced) | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | ✅ 12 CCTweaks methods plus getTarget probes; peripheral-type upgrade. |
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
-| Chat Box | PPP | Port | `chat_box` | P2 | — |
+| Chat Box | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
 | Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
 | XP | PPP | Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`. |

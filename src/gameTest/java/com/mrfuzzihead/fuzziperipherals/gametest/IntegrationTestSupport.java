@@ -1,0 +1,92 @@
+package com.mrfuzzihead.fuzziperipherals.gametest;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+
+import net.minecraft.block.Block;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+
+import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.peripheral.PeripheralTypes;
+
+/** Reflection-only helpers for optional mod integrations, so a missing runtime mod never loads its classes. */
+final class IntegrationTestSupport {
+
+    private IntegrationTestSupport() {}
+
+    static IPeripheral resolve(World world, int x, int y, int z) {
+        return ComputerCraft.getPeripheralAt(world, x, y, z, 2);
+    }
+
+    static boolean placeStack(World world, int x, int y, int z, ItemStack stack) {
+        if (stack == null || stack.getItem() == null) {
+            return false;
+        }
+        Block block = Block.getBlockFromItem(stack.getItem());
+        if (block == null) {
+            return false;
+        }
+        world.setBlock(x, y - 1, z, net.minecraft.init.Blocks.stone);
+        world.setBlock(x, y, z, block, stack.getItemDamage(), 3);
+        return true;
+    }
+
+    static ItemStack staticStack(String className, String field) {
+        try {
+            Class<?> type = Class.forName(className);
+            Field item = type.getField(field);
+            Object value = item.get(null);
+            return value instanceof ItemStack ? (ItemStack) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static ItemStack ic2Item(String name) {
+        try {
+            Class<?> items = Class.forName("ic2.api.item.IC2Items");
+            Method getItem = items.getMethod("getItem", String.class);
+            Object value = getItem.invoke(null, name);
+            return value instanceof ItemStack ? (ItemStack) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static boolean hasMethod(IPeripheral peripheral, String name) {
+        return peripheral != null && Arrays.asList(peripheral.getMethodNames())
+            .contains(name);
+    }
+
+    static boolean hasType(IPeripheral peripheral, String type) {
+        return peripheral != null && Arrays.asList(PeripheralTypes.typesOf(peripheral))
+            .contains(type);
+    }
+
+    static Object[] call(IPeripheral peripheral, String method, Object... args) {
+        if (peripheral == null) {
+            return null;
+        }
+        int index = Arrays.asList(peripheral.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        try {
+            return peripheral.callMethod(null, null, index, args);
+        } catch (Exception e) {
+            System.out.println(GameTestMod.PREFIX + " FAIL " + method + " threw " + e);
+            return null;
+        }
+    }
+
+    static Integer number(Object[] result, int index) {
+        if (result == null || result.length <= index || !(result[index] instanceof Number)) {
+            return null;
+        }
+        return ((Number) result[index]).intValue();
+    }
+}

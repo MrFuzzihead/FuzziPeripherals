@@ -16,7 +16,7 @@ upgrades.
 
 ### 1.1 Peripheral type names
 
-- New types are `snake_case`: `item_selector`, `player_interface`, `turtle_teleporter`.
+- New types are `snake_case`: `item_selector`, `player_interface`, `teleporter`.
 - Types ComputerCraft already owns keep their names: `inventory`, `fluid_storage`,
   `energy_storage`, `chatbox`, `speaker`, `monitor`, `printer`, `drive`, `modem`.
 - A type name is part of the public contract. Renaming one breaks every Lua program; add an alias
@@ -37,7 +37,7 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `interactive_sorter` | `interactiveSorter` | PPP |
 | `resupply_station` | `resupplyStation` | PPP |
 | `player_interface` | `playerInterfacePPP` | PPP |
-| `turtle_teleporter` | `turtleTeleporter` | PPP |
+| `teleporter` | `turtle_teleporter` | PPP |
 | `peripheral_rack` | `peripheralContainer` | PPP |
 | `tts_speaker` | — (CC's native `speaker` is separate) | PPP |
 | `me_bridge` | `meBridge` | PPP |
@@ -84,7 +84,6 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `slot_click` | item selector | `slot` (1-based) |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
-| `teleport` | turtle teleporter | `fromX, fromY, fromZ, toX, toY, toZ` |
 | `resupply` | resupply station | `player, itemCount` |
 
 Event generation is config-gated where it costs a scan per tick.
@@ -179,7 +178,11 @@ Rules:
 - `playerSensor` / `player_sensor` are legacy type aliases for `sensor`.
 - `entity_enter` / `entity_leave` and `player_enter` / `player_leave` are config-gated and only scan while a computer is attached.
 
-### 2.2 Chat Box
+### 2.2 Chat Box (not a separate add-on block)
+
+**Status: not planned as a separate block.** CC-Legacy 3.4 already ships the `chatbox` block,
+turtle and pocket with `say`/`tell`, range, label and chat/command/death events. The missing policy
+is recorded in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block).
 
 | Property | Value |
 |---|---|
@@ -236,22 +239,43 @@ Rules:
   audio surface; this block only adds TTS.
 - Rate-limited and range-clamped.
 
-### 2.4 Iron Note Block
+### 2.4 Vanilla Note Block adapter (no new block)
+
+**Status: implemented as a stateful adapter on `TileEntityNote`.** CC's `speaker` already provides
+`playNote`/`playSound`/`playAudio`/`stop`, and Plethora and AdvancedPeripherals both extend the
+vanilla note block instead of adding an iron block. The adapter uses the vanilla note and
+block-derived instrument, not a duplicate sound API. See [CC-UPSTREAM.md §3.7](CC-UPSTREAM.md#37-note-block-the-speaker-already-covers-the-sound-api).
 
 | Property | Value |
 |---|---|
-| Block | `note_block` |
-| Type | `note_block` |
+| Target | `TileEntityNote` |
+| Type | `note_block` (legacy alias `noteBlock`) |
 | Priority | P1 |
 | Depends | none |
-| Turtle | yes |
+| Block | none |
 
 Methods:
 
 ```
-playNote(note, instrument?)                 -> boolean
-playSound(sound, volume?, pitch?)           -> boolean
+getNote()                   -> number (0..24)
+setNote(note)               -> boolean
+changeNote()                -> number (wraps after 24)
+getInstrument()             -> string
+getInstrumentId()           -> number (0..4)
+playNote()                  -> boolean
+-- OpenPeripheral compatibility aliases
+setPitch(note)              -> boolean
+incrementPitch()            -> number
+triggerNote()               -> boolean
 ```
+
+Rules:
+
+- `setNote` validates 0..24 and posts `ForgeHooks.onNoteChange`; a cancelled event returns false.
+- `getInstrument`/`getInstrumentId` derive from the block below, exactly like vanilla: harp,
+  basedrum, snare, hat or bass.
+- `playNote` refuses when the block above is not air, matching vanilla's playback rule.
+- There is no `playSound`; use CC's `speaker` for arbitrary sounds and audio streaming.
 
 ### 2.5 Time Sensor (dropped — redundant with base ComputerCraft)
 
@@ -313,6 +337,10 @@ World time and calendar methods are deliberately omitted: ComputerCraft's `os.ti
 `os.date` and `os.epoch` already provide them. Entity scanning belongs to `sensor`.
 
 ### 2.7 Item Selector
+
+**Status: deferred/broken.** The block, adapter and ghost-slot model exist, but the GUI and client rendering
+still need rework. It is disabled by default via `item_selector.enabled=false`. The legacy type alias remains
+`openperipheral_selector`.
 
 | Property | Value |
 |---|---|
@@ -410,32 +438,58 @@ Rules:
 | Property | Value |
 |---|---|
 | Block | `player_interface` |
-| Type | `player_interface` |
+| Type | `inventory` primary (native local view) plus `player_interface`, `player_inventory`, `pim` aliases |
 | Priority | P1 |
-| Depends | none |
-| GUI | permission-card slot + side config |
+| Depends | none; optional Baubles-Expanded for `getPlayerBaubles` |
+| GUI | eight permission-card slots + player inventory |
 | Textures | screen with a player silhouette |
 
 Methods:
 
 ```
-getPlayerInv(name)          -> Lua object (getStackInSlot, retrieveFromSlot, pushToSlot, push, ...)
-getPlayerNames()            -> { name, ... }
+getPlayerInv(name?)         -> player inventory object
+getPlayerEquipment(name?)   -> armour + currently held item object
+getPlayerBaubles(name?)     -> Baubles-Expanded slots object (optional)
+getPlayerEnder(name?)       -> ender chest object
+getPlayerNames()            -> { name, ... } (all online players)
 hasPermission(name)         -> boolean
+getStandingPlayer()         -> { name, uuid } or nil
 setOutputSide(side) / getOutputSide()
 setInputSide(side) / getInputSide()
-getOwner() / setOwner(name) -- optional, for the block
 ```
 
-Events: `player_on`, `player_off` (from the PIM-style “player stands on the block” mode).
+Player inventory objects use 1-based slots and expose:
+
+```
+getSize()                   -> number
+getStackInSlot(slot)        -> item table or nil
+getSlotType(slot)           -> string (Baubles type; armour/held for equipment)
+retrieveFromSlot(slot, amount) -> moved count
+push(sourceSlot, amount)    -> moved count
+pushToSlot(targetSlot, sourceSlot, amount) -> moved count
+```
+
+Events: `player_on`, `player_off` (`player, uuid`) from the local PIM plate.
 
 Rules:
 
-- Permission card required by default (`config.playerInterface.requirePermission = true`).
-- Without a card, `getPlayerInv` raises a Lua error naming the missing permission.
-- The Lua object is scoped to the interface and the player; it cannot reach another player's
-  inventory.
-- The PIM “stand on the block” mode is a config variant of the same block, not a second block.
+- Remote access requires a matching permission card by default (`player_interface.requireCard`).
+- Cards carry `read`, `withdraw` and `deposit` flags. Right-click to bind; sneak-right-click cycles
+  read -> read+withdraw -> read+withdraw+deposit -> none.
+- Without a matching card, `getPlayerInv` and the other scoped getters raise a Lua error naming the
+  missing permission.
+- `getPlayerInv(nil)` uses the player standing on the block. Local access is enabled by default
+  (`player_interface.localAccess`); it is physical-presence access and does not require a card.
+- The sitting player's main inventory is exposed as the block's native `inventory` while local access
+  is enabled. It is empty when nobody is standing on the block.
+- Input/output sides are used only by the player scope transfer methods. They are configuration, not
+  an item buffer.
+- Equipment/bauble/ender scopes use the same read/withdraw/deposit checks as the main inventory. Moving
+  items through the scope calls the underlying inventory setters, so armour and Baubles equip callbacks
+  still run.
+- Baubles is optional at runtime. The method is present in the docs but raises a clear Lua error when
+  the mod is absent.
+- `getPlayerNames` is an all-online convenience list. Use `sensor` for range-aware detection.
 
 ### 2.11 Interactive Sorter
 
@@ -444,9 +498,14 @@ Rules:
 | Block | `interactive_sorter` |
 | Type | `interactive_sorter` |
 | Priority | P1 |
+| Status | ⏸ deferred |
 | Depends | none |
 | GUI | 1-slot buffer + side config |
 | Textures | hopper-like front |
+
+> Deferred: the PPP sorter's transfer/analyze surface is mostly covered by CC's native inventory
+> methods and our generic `transfer` adapter. This is a legacy-compatibility candidate, not a
+> flagship block.
 
 Methods:
 
@@ -458,6 +517,48 @@ isInventoryPresent(side)    -> boolean
 getBuffer()                 -> ItemStack table or nil
 setBuffer(item?)            -> boolean
 ```
+
+### 2.11b Teleporter
+
+| Property | Value |
+|---|---|
+| Block | `teleporter` |
+| Type | `teleporter` |
+| Priority | P1 |
+| Status | ✅ implemented |
+| Depends | none |
+| GUI | none; linker item |
+| Textures | ender/obsidian front |
+
+A physical anchor that teleports the turtle standing in front of it. Links are created with the
+`teleporter_linker` item: right-click the source anchor, then the destination. Sneak-right-click the
+linker to cancel. `teleporter_upgrade` raises the anchor from 1 to 8 links.
+
+Methods:
+
+```
+teleport(link?)            -> boolean
+tp(link?)                  -> boolean
+getLinks()                 -> { { dim, x, y, z, name }, ... }
+getLinkCount()             -> number
+getMaxLinks()              -> number
+getTeleportCost(link?)     -> number
+canTeleport(link?)         -> boolean
+renameLink(link, name)     -> boolean
+setName(link, name)        -> boolean
+removeLink(link)           -> boolean
+```
+
+Rules:
+
+- Link numbers are 1-based.
+- The destination arrival block is the block in front of the destination anchor.
+- Fuel cost is `ceil(Manhattan distance * (dimension difference + 1) * fuelPenalty)`.
+- The source anchor consumes fuel only after destination and turtle validation.
+- A failed `teleportTo` refunds the fuel.
+- Destination obstruction checks include ambient entities; liquids and non-air blocks are rejected.
+- The anchor has a configurable cooldown.
+- The linker stores only the pending source; links live on the source anchor.
 
 ### 2.12 Resupply Station
 
@@ -478,35 +579,6 @@ unlink()                    -> boolean
 getLink()                   -> { x, y, z, dimension } or nil
 resupply()                  -> number (items moved)
 ```
-
-### 2.13 Turtle Teleporter
-
-| Property | Value |
-|---|---|
-| Block | `turtle_teleporter` (mk I), `turtle_teleporter_mk2` or meta variant |
-| Type | `turtle_teleporter` |
-| Priority | P1 |
-| Depends | none |
-| GUI | none; link with a linker item |
-| Textures | portal frame |
-
-Methods:
-
-```
-teleport(link?)             -> boolean
-tp(link?)                   -> boolean
-getLinks()                  -> { { dim, x, y, z, name }, ... }
-setName(name)               -> string
-getName()                   -> string
-```
-
-Rules:
-
-- A turtle must be in front of the block.
-- Fuel cost = `(|dx| + |dy| + |dz|) * (dimensionDistance + 1) * config.teleporter.penalty`.
-- Destination must be loaded, air, and within build height.
-- Link tool stores `dim/x/y/z` in its NBT; right-click a teleporter to link/unlink.
-- Event `teleport` on success.
 
 ### 2.14 RF Charger
 
@@ -636,7 +708,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 413 | Chunk Loader | Peripheral | `chunk_loader` | no methods; radius config |
 | 414 | Resupply | Peripheral | `resupply` | `link`, `resupply` |
 | 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
-| 416 | Chat Box | Peripheral | `chat_box` | `say`, `tell` |
+| 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
 | 418 | Gardening | Peripheral | `gardener` | `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
 | 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
@@ -660,7 +732,7 @@ Every upgrade:
 | 20 | Peripheral Container | `peripheral_container` | `getContainedPeripherals`, `wrapPeripheral` |
 | 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
 | 22 | Sensor | `sensor` | sensor methods (P3) |
-| 23 | Chat Box | `chat_box` | `say`, `tell` (P3) |
+| 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |
 
 Ids 24–29 stay free. CC reserves < 7.
 
@@ -734,16 +806,13 @@ getDurability()             -> { damage, maxDamage }
 /fuzzip/docs                  -- docs <side> [method]
 /fuzzip/multiperipheral       -- wrap several peripherals
 /fuzzip/examples/
-    sensor.lua
-    chat_box.lua
-    item_selector.lua
+    computer_upgrade.lua
+    environment_sensor.lua
+    item_selector.lua       -- deferred block; reports that it is unavailable
     player_interface.lua
-    sorter.lua
+    sensor.lua
     teleporter.lua
-    proxy.lua
-    rack.lua
     tool_manipulator.lua
-    turtle_upgrades.lua
 ```
 
 Every example must be runnable with no arguments and must clean up after itself (close files,

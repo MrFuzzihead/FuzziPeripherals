@@ -101,7 +101,7 @@ peripheral.
 | Generic `machine` | Furnace/brewing claimed by our provider (and once through a proxy); `isRunning`, `getProgress`, `getBurnTime`; missing methods omitted |
 | Generic split | `inventory`/`fluid_storage`/`energy_storage` keep their exact CC method sets; addon extras appear through the provider or decorator composite, and through a proxy where one is used |
 | Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
-| Integrations | One test per optional mod; proxy around a real machine; every method called once |
+| Integrations | CoFH/TE and IC2 integration game tests place real machines behind `Loader` guards; the tests compile against optional APIs but skip cleanly when the runtime mods are absent. |
 | Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
 
 ### 2.3 Lua script validation

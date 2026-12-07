@@ -9,11 +9,9 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ToolHostEvents;
-import com.mrfuzzihead.fuzziperipherals.content.tool.ToolHostTickHandler;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolHost;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 
-import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
@@ -36,9 +34,6 @@ public final class ToolHostModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         ContentRegistry.registerToolHost();
         MinecraftForge.EVENT_BUS.register(ToolHostEvents.INSTANCE);
-        FMLCommonHandler.instance()
-            .bus()
-            .register(new ToolHostTickHandler());
         if (Config.toolHostEnabled) {
             dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeToolHost());
         }

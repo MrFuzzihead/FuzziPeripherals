@@ -6,6 +6,10 @@ grouped by feature; every key has a lang key so the config GUI can show a human-
 This is a proposal. Once implementation starts, the `Config` class is the source of truth and this
 file is updated from it.
 
+The in-game GUI is available from **Mods → FuzziPeripherals → Config**. It is generated from the
+Forge categories and writes the same `fuzziperipherals.cfg`. Module-registration settings such as
+`enabled` still require a game restart; runtime values are reloaded when the GUI closes.
+
 **ComputerCraft side.** Nothing here controls CC. The mod depends on two CC behaviours: the generic
 capability provider must run *after* registered providers (`peripheral.genericProviderLast=true`,
 CC's default) so our provider can claim a machine tile, and `ComputerCraftAPI.registerPeripheralDecorator`
@@ -78,6 +82,8 @@ which CC version.
     machine = true
     # CoFH RF extras and IC2 EU extras; each registers only when its mod is present
     energy = true
+    # Stateful note/instrument methods on vanilla note blocks
+    noteBlock = true
     blockReader = false
     redstoneIo = false
 
@@ -201,34 +207,33 @@ which CC version.
 ## 8. Item selector
 
 ```ini
-[selector]
-    enabled = true
-
-    # Emit slot_click events
-    clickEvents = true
-
-    # Require a player to be sneaking to open the GUI?
-    sneakToOpen = false
+[item_selector]
+    # Experimental: the GUI and client rendering still need rework.
+    enabled = false
+    crafting = true
 ```
 
 ## 9. Player interface / PIM
 
 ```ini
-[playerInterface]
+[player_interface]
+    # Enable the player_interface block and its peripheral
     enabled = true
 
-    # Require a permission card
-    requirePermission = true
+    # Enable the player_interface and permission_card recipes
+    crafting = true
 
-    # Allow the PIM "stand on the block" mode
-    pimMode = true
+    # Require a matching permission card for remote access
+    requireCard = true
 
-    # Maximum distance for getPlayerInv (0 = same dimension only)
-    maxDistance = 0
-
-    # Emit player_on/player_off
-    events = true
+    # Expose the inventory of a player standing on the block,
+    # and emit player_on / player_off
+    localAccess = true
 ```
+
+Remote access is always player-scoped. A permission card carries `read`, `withdraw` and `deposit`
+flags (right-click to bind, sneak-right-click to cycle). Local PIM access is physical-presence
+access and does not require a card; disable `localAccess` if a pack must not expose it.
 
 ## 10. Peripheral proxy (deferred) and rack
 
@@ -258,19 +263,13 @@ which CC version.
 ```ini
 [teleporter]
     enabled = true
+    crafting = true
 
-    # Fuel multiplier
-    penalty = 2.0
+    # Fuel multiplier applied to Manhattan distance * (dimension difference + 1)
+    fuelPenalty = 2.0
 
-    # Links per block
-    maxLinksMk1 = 4
-    maxLinksMk2 = 8
-
-    # Require fuel (creative turtles are exempt)
-    requireFuel = true
-
-    # Allow cross-dimension travel
-    crossDimension = true
+    # Ticks between successful jumps on one anchor
+    cooldownTicks = 40
 ```
 
 ## 12. RF charger

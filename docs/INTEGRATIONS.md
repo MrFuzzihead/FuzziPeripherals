@@ -204,7 +204,7 @@ progress, reactors, crops, heat sources and kinetic sources are still pending.
 | Lamp | `TileLamp` | `setColor(rgb)` |
 | Item metadata | augmented/empowered items | metadata |
 
-Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyHandler` storage/capacity and `IEnergyInfo` per-tick extras; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
+Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyConnection` storage/capacity and `IEnergyInfo` per-tick extras, including receiver-only machines such as the Redstone Furnace; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
 
 ### 3.8 BuildCraft (`buildcraft`)
 

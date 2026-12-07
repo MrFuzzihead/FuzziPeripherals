@@ -6,7 +6,7 @@ implementation prevents us from treating one mod's quirks as the contract.
 
 ## Rules
 
-1. **No runtime or compile dependency.** FuzziPeripherals remains a standalone ComputerCraft 3.4.0 add-on.
+1. **No runtime or compile dependency.** FuzziPeripherals remains a standalone ComputerCraft 3.5.0 add-on.
 2. **Behavioural reference only.** Read methods, data shapes, config defaults and edge cases; write new code.
 3. **If a small utility is copied verbatim**, retain its copyright header and add a `NOTICE` line. Prefer not to copy.
 4. **Never copy assets.** Names and method contracts may be reused where compatibility demands it.

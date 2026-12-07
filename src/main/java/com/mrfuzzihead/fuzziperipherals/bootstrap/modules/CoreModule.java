@@ -42,8 +42,8 @@ public final class CoreModule implements IModule {
             }
         }
 
-        // Register from preInit: on 3.3.1 this is ahead of CC's generic provider; on 3.4.0 the generic provider is a
-        // second pass anyway, so our provider is asked before inventory/fluid_storage/energy_storage.
+        // Register from preInit: on 3.5.0 the generic provider is a second pass, so our provider is asked before
+        // inventory/fluid_storage/energy_storage.
         provider = new FuzziPeripheralProvider();
         dan200.computercraft.api.ComputerCraftAPI.registerPeripheralProvider(provider);
 

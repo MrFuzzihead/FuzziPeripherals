@@ -9,6 +9,11 @@ FuzziPeripherals on upstream review.
 > important corrections: **provider order is a load-order property, not a fixed fact** (§2.2), and
 > the highest-value CC change is **publishing the generic peripheral modules**, not the decorator
 > API (§3.1, §3.2).
+>
+> **3.5.0 adoption (2026-12-04):** the upstream PRs landed the registry snapshot, owned/coalesced
+> peripheral sync, server-thread wired-modem local resolution, delayed-task pump and watchdog fixes.
+> FuzziPeripherals requires 3.5.0 and has removed its temporary registry and delayed-task pumps.
+> The remaining historical notes in §11 are marked with their 3.5.0 status.
 
 ---
 
@@ -30,8 +35,8 @@ Why not serialize:
 - Building FuzziPeripherals first **proves the API requirements** with a real consumer instead of
   guessing in the abstract.
 - CC review may change or reject a proposal; a blocked add-on is worse than the provider/decorator fallback.
-- A custom CC fork must not become a hidden dependency. FuzziPeripherals must work on stock
-  CC-Legacy 3.3.1+.
+- A custom CC fork must not become a hidden dependency. FuzziPeripherals now requires the public
+  CC-Legacy 3.5.0 release, which contains the fixes it needs.
 
 ---
 
@@ -225,10 +230,100 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 
 | Item | Why |
 |---|---|
-| `api/peripheral/AttachedComputerSet` + `NotAttachedException` | Upstream `api` classes. `sensor`, `chat_box` and `peripheral_rack` all need "track attached computers safely"; today every add-on hand-rolls it and hits `getAttachmentName()` throwing after detach. |
+| `api/peripheral/AttachedComputerSet` + `NotAttachedException` | Upstream `api` classes. `sensor`, `peripheral_rack` and future chat/event peripherals all need "track attached computers safely"; today every add-on hand-rolls it and hits `getAttachmentName()` throwing after detach. |
 | `IPeripheral.getAdditionalTypes()` (default `Set<String>`) | 1.120 API. `IMultiTypePeripheral` is our fork's shape; a 1.120-authored add-on calls `getAdditionalTypes()` and will not compile. Union both in `PeripheralAPI`/`TileCable`. |
 | Public `IPeripheralTile` (or `registerTilePeripheral(Class, factory)`) | Our own tile can be an `IInventory` **and** have a custom type. Today that needs an internal interface or an AT. |
 | `ComputerCraftAPI.getPeripheralAt(world, x, y, z, side)` | The proxy needs it; today it reaches `ComputerCraft.getPeripheralAt` directly, which is the mod class, not the API. |
+
+### 3.6 Chat box: upstream the missing policy, do not add a block
+
+CC-Legacy 3.4 already ships a `chatbox` block, turtle upgrade and pocket upgrade with
+`say`/`tell`, range and label arguments, `chat`/`command`/`death` events, CustomNPCs forwarding and a
+global `chatbox_max_range` cap. A separate FuzziPeripherals `chat_box` block would duplicate almost
+all of that, and its proposed `say(text, range, unlimitedY, label)` argument order conflicts with
+CC's existing `say(text, range, label)`.
+
+The old enhanced-chat-box proposal adds these things that CC 3.4 does **not** have:
+
+| Missing from CC | Why it matters | Upstream? |
+|---|---|---|
+| Per-box `sayRate` limiting | CC has no throttle; a Lua loop can flood chat at server tick speed | **Yes** |
+| Event read range | CC's `ChatBoxManager` dispatches every chat/command/death event to every registered receiver, regardless of distance | **Yes** |
+| `unlimitedY` range mode | CC only does a three-dimensional distance check; a vertical-only exemption is useful for towers and shaft bases | **Yes** |
+| Coordinate logging (`logCoords`) | A server operator can identify the sending box; when enabled it should replace, not append to, the label | **Yes** |
+| Persistent per-box label/range state (`getLabel`, `setLabel`, `getRange`, `setRange`) | CC stores neither; label/range are per-call arguments | **Maybe**, only with a real requirement |
+| Boolean success return | CC's `say`/`tell` return nothing | No, not worth an API break |
+
+The missing policy cannot be added correctly through the decorator: `say` and `tell` already exist, and
+CC's decorator/merge path rejects duplicate method names. Rate limiting and event filtering must wrap
+the existing implementation, which means changing CC itself. Do **not** add a second chat-box block.
+
+#### Plethora chat recorder
+
+Checked against Plethora's `MethodsChat` / `ChatListener` (`minecraft-1.12` branch). Plethora uses a
+module attached to a neural interface or manipulator, not a chat-box block:
+
+- `say(message)` broadcasts globally; `tell(message)` sends to the operator.
+- `capture(pattern)`, `uncapture(pattern)` and `clearCaptures()` use Lua patterns to intercept
+  matching chat, cancel the original `ServerChatEvent`, and emit `chat_capture`.
+- `chat_message` and `chat_capture` events include sender display name, message, and UUID.
+- It posts through `ServerChatEvent`, so other mods can observe or cancel the message.
+- It supports fake-player identity/owner binding, message length limits, optional formatting codes,
+  mob senders, and offline owner profiles.
+
+The genuinely distinct Plethora features are **capture/cancel** and **identity binding**. Capture is
+powerful and easy to abuse; it should not be copied into CC without an explicit permission model.
+
+#### AdvancedPeripherals chat box
+
+Checked against AdvancedPeripherals' `ChatBoxPeripheral` and `ChatBoxEntity` (current 1.21 source).
+It exposes a different method family rather than `say`/`tell`:
+
+- `sendMessage` and `sendFormattedMessage`, plus `sendMessageToPlayer` and
+  `sendFormattedMessageToPlayer`.
+- `sendToastToPlayer` and `sendFormattedToastToPlayer` (client toast packets).
+- Optional prefix, bracket pair, bracket colour, range, and UTF-8 byte-string handling.
+- A `chat` event carrying username, message, UUID, hidden flag, and UTF-8 byte string.
+- Block, turtle and pocket variants; message-size, range, multi-dimensional and operation-cost
+  configuration.
+
+AdvancedPeripherals is the richest formatting/toast surface, but it is not a drop-in extension of
+CC's `chatbox` API. JSON components, UTF-8 mode and toasts are separate API design choices, not
+missing CC policy. They should not be used as a reason to add another chat-box block.
+
+**Decision:** no separate `chat_box` block. If the missing policy is wanted, add rate limiting,
+optional event read range, `unlimitedY`, `logCoords` and optionally persistent label/range to CC's
+existing chat box and keep the `chatbox` type compatible.
+
+### 3.7 Note block: the speaker already covers the sound API
+
+CC-Legacy 3.4 already ships a `speaker` block, turtle upgrade and pocket upgrade with:
+
+```lua
+playNote(instrument, volume?, pitch?)   -> boolean
+playSound(sound, volume?, pitch?)       -> boolean
+playAudio(audio, volume?)               -> boolean
+stop()                                  -> boolean
+```
+
+That is the same Lua surface an "iron note block" would provide. The speaker supports note
+instruments, arbitrary sound names, volume/pitch validation, per-tick note limits, and block/turtle/
+pocket forms. A separate `note_block` with `playNote`/`playSound` would duplicate it.
+
+Checked against the same reference implementations:
+
+| Implementation | Target | Distinct behaviour |
+|---|---|---|
+| CC 3.4 `speaker` | speaker block/turtle/pocket | `playNote`, `playSound`, `playAudio`, `stop`; block/turtle/pocket already covered |
+| Plethora `MethodsNoteblock` | vanilla note block module | `playNote(instrument, pitch, volume)` and `playSound(sound, pitch, volume)`; validates instruments/pitch/volume, plays the note particle, runs on the next tick |
+| AdvancedPeripherals `NoteBlockIntegration` | vanilla note block integration | `changeNote()`, `changeNoteBy(note)`, `getNote()`, `playNote()` using the vanilla block's instrument; no arbitrary sound method |
+
+Plethora and AdvancedPeripherals both extend the **vanilla note block** rather than adding an iron
+note block. FuzziPeripherals follows that model: `NoteBlockAdapter` targets `TileEntityNote` and
+exposes `getNote`, `setNote`, `changeNote`, `getInstrument`, `getInstrumentId` and `playNote`, with
+OpenPeripheral-compatible `setPitch`/`incrementPitch`/`triggerNote` aliases. There is no new block and
+no duplicate `playSound`; CC's speaker remains the arbitrary-sound surface. A separate iron note block
+is not planned.
 
 ---
 
@@ -241,7 +336,7 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 | Vanilla adapters (sign, furnace, beacon, …) | Content adapters, not capability types. CC can take them later if it wants them. |
 | `peripheral_proxy` | Closed by design: the provider/decorator covers local composition and CC's full-block wired modem covers remote access. |
 | `peripheral_rack` | Gameplay/UX feature. |
-| `chat_box`, `tts_speaker` | Gameplay/content. |
+| A separate `chat_box` block | CC already ships the chat box; the missing policy is upstream work (§3.6). `tts_speaker` remains gameplay/content and is still deferred. |
 | Inventory/fluid/energy **helper methods** (§3.4) | Not upstream surface; would become a CC compatibility burden. |
 | Provider **priority parameter** | Does not solve "extend the resolved peripheral"; ordering already reachable (§2.2). |
 | `getAdvancedMethodsData` / `IPeripheralDocProvider` | Per-peripheral documentation is add-on territory; we ship our own and drive `/fuzzip/docs` + NEI from it. |
@@ -277,7 +372,7 @@ Cheap, upstream-aligned, and each removes a trap we would otherwise document aro
 
 ## 6. Feature detection and fallback
 
-FuzziPeripherals must work on stock CC-Legacy 3.3.1+. Do not compile against a custom branch.
+FuzziPeripherals requires ComputerCraft-Legacy 3.5.0 or newer. Do not compile against a custom branch.
 
 | CC capability | Detection | FuzziPeripherals behaviour |
 |---|---|---|
@@ -389,17 +484,17 @@ now be written against a supported surface instead of `shared.*` internals or th
 - `CompositePeripheral` should be **`GenericCombinedPeripheral`**, not a reimplementation: it already forwards
   `getTarget()`, reports every type, and has the `equals`-changes-with-the-method-set behaviour that
   `Computer.setPeripheral` requires. The adapter engine still decides which methods to add; the merge is CC's.
-- The `CcCompat` layer collapses to one probe: does `ComputerCraftAPI.registerPeripheralDecorator` exist? If yes, use
-  it; if not (stock 3.3.1), use the `preInit` provider path. The energy adapter and module probes become unnecessary
-  for the common case.
+- The `CcCompat` layer remains one probe: does `ComputerCraftAPI.registerPeripheralDecorator` exist? 3.5.0 is now
+  required and provides it, but the probe keeps a repackaged runtime from failing after registration. The pre-init
+  provider remains the path for tiles the decorator cannot see.
 - `peripheral_rack` still needs its own `IComputerAccess` per inner peripheral; `AttachedComputerSet` covers the outer
   bookkeeping.
 ---
 
 ## 11. Gaps found while implementing Phase 1
 
-These are observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation. They are
-recorded here rather than worked around with reflection.
+These were observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation. The
+3.5.0 status is recorded with each item; the remaining open items still need upstream work.
 
 ### 11.1 `GenericCombinedPeripheral` drops additional types
 
@@ -428,20 +523,44 @@ documentation already promises. This is additive for existing peripherals becaus
 `callMethod`.
 
 
-## Known CC-Legacy gap: the delayed-task queue
+## Resolved in 3.5.0: the delayed-task queue
 
-ComputerCraft-Legacy 3.4.0 ticks `MainThread.executePendingTasks()` and the server computer
-registry, but not `DelayedTasks.update()`. `LuaEnvironment.issueTask`/`sleep` queue into
-`DelayedTasks`, so a `MethodResult` waiting for `cctweaks_task` never resumes. CCTweaks 3.3.0 had
-the same workaround in `FmlEvents.onServerTick`; its source comment explicitly says it is the only
-caller and must be removed if CC starts ticking the queue.
+ComputerCraft-Legacy **3.5.0** pumps `DelayedTasks.update()` once per server tick from
+`tickServer()`, after `MainThread.executePendingTasks()`. Its failure events also use the shared
+`ILuaEnvironment.EVENT_NAME`, and the queue has a guarded doubly-linked implementation.
 
-FuzziPeripherals currently works around this with `ToolHostTickHandler`. This is not something a
-downstream add-on should have to pump: the delayed-task queue is CC engine state, and `os.sleep` or
-any add-on using `ILuaEnvironment.issueTask` is affected. CC-Legacy should call
-`DelayedTasks.update()` once per server tick (or move delayed tasks onto the new
-`MethodResult`/`ComputerThread` scheduler) and add a regression test that a delayed task resumes.
-When that lands, remove `ToolHostTickHandler` to avoid running every delayed task twice per tick.
+FuzziPeripherals removed `ToolHostTickHandler` and its test. Keeping the old pump would run every
+delayed task twice per tick. The remaining integration point is the existing `ToolManipulator`
+`use(duration)` path, which waits for `ILuaEnvironment.EVENT_NAME`.
+
+## Resolved in 3.5.0: ServerComputerRegistry concurrent modification
+
+**3.5.0** synchronizes every registry operation, returns a snapshot from `getComputers()`, uses a
+`LinkedHashMap` for deterministic order, and removes expired computers through the base registry.
+FuzziPeripherals removed its `ConcurrentSkipListMap` reflection workaround; the backing field is now
+final and must not be touched.
+
+## Resolved in 3.5.0: watchdog and Cobalt abort
+
+**3.5.0** lets `Computer.abort()` deliver whenever a machine exists, protects the watchdog loop from
+throwing task owners, logs hard aborts at WARN, and fixes `CobaltCallback` clearing the hard-abort flag.
+`CobaltMachineAbortTest` covers `while true do end`, a printing loop, a `pcall` loop and a native
+string-search loop. The soft abort remains intentionally silent when `timeoutError=false`; the
+hard-abort escalation is the fatal path.
+
+## Resolved in 3.5.0: PeripheralAPI attach/detach scheduling
+
+**3.5.0** records the desired side state, queues at most one reconciliation keyed to the owning computer,
+and detaches a replaced wrapper before attaching its successor. `peripheral`/`peripheral_detach` events
+remain ordered, but a burst of changes runs one attach for the final state. The default-lane starvation and
+the dropped-peripheral failure mode are gone.
+
+## Resolved in 3.5.0: TileCable off-thread world reads
+
+**3.5.0** refreshes the wired modem's local peripheral and cached direction once per server tick. The
+worker-facing getters read fields only; `TileCableLocalPeripheralCacheTest` covers the path. Providers and
+decorators may still be called from a Computer Worker (the public API now says so), so they must remain
+thread-safe and must not mutate the world or load chunks.
 
 ### Peripheral provider NPE during turtle destruction
 

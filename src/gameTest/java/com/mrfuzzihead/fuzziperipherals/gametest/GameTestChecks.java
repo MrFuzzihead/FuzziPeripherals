@@ -95,6 +95,13 @@ final class GameTestChecks {
         checkFurnaceGetsGenericMachineAndInventory(world);
         checkBrewingStandGetsMachineAndInventory(world);
         checkSensor(world);
+        checkNoteBlockAdapter(world);
+        CoFHIntegrationChecks.run(world);
+        IC2IntegrationChecks.run(world);
+        ItemSelectorChecks.run(world);
+        PlayerInterfaceChecks.run(world);
+        BaublesIntegrationChecks.run(world);
+        TeleporterChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);
@@ -678,6 +685,81 @@ final class GameTestChecks {
                 Config.sensorRedstone = oldRedstone;
             }
         }
+    }
+
+    /**
+     * The vanilla note block gets a stateful adapter; CC's speaker remains the arbitrary-sound surface.
+     */
+    private static void checkNoteBlockAdapter(World world) {
+        int x = BASE_X + 50;
+        world.setBlock(x, BASE_Y - 1, BASE_Z, Blocks.stone);
+        world.setBlock(x, BASE_Y, BASE_Z, Blocks.noteblock);
+        world.setBlockToAir(x, BASE_Y + 1, BASE_Z);
+
+        IPeripheral peripheral = resolve(world, x, 2);
+        check("vanilla note block resolves", peripheral != null);
+        if (peripheral == null) {
+            return;
+        }
+        check("vanilla note block type is note_block", "note_block".equals(peripheral.getType()));
+        if (peripheral instanceof IMultiTypePeripheral) {
+            List<String> types = java.util.Arrays.asList(((IMultiTypePeripheral) peripheral).getTypes());
+            check("note block reports the noteBlock legacy alias", types.contains("noteBlock"));
+        }
+        List<String> methods = java.util.Arrays.asList(peripheral.getMethodNames());
+        check("note block exposes getNote", methods.contains("getNote"));
+        check("note block exposes setNote", methods.contains("setNote"));
+        check("note block exposes changeNote", methods.contains("changeNote"));
+        check("note block exposes getInstrument", methods.contains("getInstrument"));
+        check("note block exposes playNote", methods.contains("playNote"));
+        check("note block exposes the OpenPeripheral setPitch alias", methods.contains("setPitch"));
+        check("note block exposes the OpenPeripheral triggerNote alias", methods.contains("triggerNote"));
+
+        Object[] initial = call(peripheral, "getNote");
+        check(
+            "note block starts at note 0",
+            initial != null && Integer.valueOf(0)
+                .equals(initial[0]));
+        Object[] set = call(peripheral, "setNote", 12);
+        check("note block setNote succeeds", set != null && Boolean.TRUE.equals(set[0]));
+        Object[] stored = call(peripheral, "getNote");
+        check(
+            "note block stores the new note",
+            stored != null && Integer.valueOf(12)
+                .equals(stored[0]));
+        Object[] changed = call(peripheral, "changeNote");
+        check(
+            "note block changeNote returns the next note",
+            changed != null && Integer.valueOf(13)
+                .equals(changed[0]));
+        Object[] pitched = call(peripheral, "setPitch", 12);
+        check("note block setPitch alias works", pitched != null && Boolean.TRUE.equals(pitched[0]));
+        Object[] incremented = call(peripheral, "incrementPitch");
+        check(
+            "note block incrementPitch alias works",
+            incremented != null && Integer.valueOf(13)
+                .equals(incremented[0]));
+
+        Object[] instrument = call(peripheral, "getInstrument");
+        check("note block reads the stone instrument", instrument != null && "basedrum".equals(instrument[0]));
+        Object[] instrumentId = call(peripheral, "getInstrumentId");
+        check(
+            "note block reads the stone instrument id",
+            instrumentId != null && Integer.valueOf(1)
+                .equals(instrumentId[0]));
+        Object[] played = call(peripheral, "playNote");
+        check("note block plays with air above", played != null && Boolean.TRUE.equals(played[0]));
+        Object[] triggered = call(peripheral, "triggerNote");
+        check("note block triggerNote alias works", triggered != null && Boolean.TRUE.equals(triggered[0]));
+
+        world.setBlock(x, BASE_Y + 1, BASE_Z, Blocks.stone);
+        Object[] blocked = call(peripheral, "playNote");
+        check("note block refuses to play with a block above", blocked != null && Boolean.FALSE.equals(blocked[0]));
+        check("note block rejects note 25", callExpectError(peripheral, "setNote", 25) == null);
+
+        world.setBlockToAir(x, BASE_Y + 1, BASE_Z);
+        world.setBlockToAir(x, BASE_Y, BASE_Z);
+        world.setBlockToAir(x, BASE_Y - 1, BASE_Z);
     }
 
     /**
@@ -1585,7 +1667,7 @@ final class GameTestChecks {
             });
             TurtleCommandResult protectedResult = host.useTool(protectedAccess, TurtleSide.Left, TurtleVerb.Dig, 2);
             check("tool host refuses a protected block", protectedResult != null && !protectedResult.isSuccess());
-            check("tool host leaves a protected block", world.getBlock(px, BASE_Y - 1, BASE_Z) == Blocks.stone);
+            check("tool host leaves a protected block", world.getBlock(px, BASE_Y, BASE_Z - 1) == Blocks.stone);
         }
 
         // Bedrock is refused without damaging it.

@@ -11,8 +11,8 @@ import dan200.computercraft.api.peripheral.IPeripheralDecorator;
  * The single ComputerCraft compatibility probe.
  *
  * <p>
- * ComputerCraft-Legacy 3.4.0 publishes the decorator API; stock 3.3.1 does not. The mod declares a hard
- * {@code [3.4.0,)} dependency, so a 3.3.1 install fails at load time rather than quietly losing the decorator. The
+ * ComputerCraft-Legacy 3.5.0 publishes the decorator API and the fixes this add-on relies on. The mod declares a hard
+ * {@code [3.5.0,)} dependency, so an older install fails at load time rather than quietly losing the decorator. The
  * probe remains because a runtime may be repackaged, and because the <em>only</em> reflection the Phase 1 code needs
  * belongs here, at the boundary.
  * </p>
@@ -35,7 +35,7 @@ public final class CcCompat {
         if (!hasDecoratorApi()) {
             FuzziPeripherals.LOG.warn(
                 "ComputerCraft has no peripheral decorator API; only the pre-init provider path is active. "
-                    + "Upgrade ComputerCraft-Legacy to 3.4.0 or newer.");
+                    + "Upgrade ComputerCraft-Legacy to 3.5.0 or newer.");
             return;
         }
         try {

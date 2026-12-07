@@ -14,6 +14,9 @@ public final class Config {
     public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
+    public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
+    public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
+    public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
 
@@ -27,6 +30,7 @@ public final class Config {
     public static boolean genericFluid = true;
     public static boolean genericMachine = true;
     public static boolean genericEnergy = true;
+    public static boolean genericNoteBlock = true;
 
     public static boolean sensorEnabled = true;
     public static int sensorRange = 5;
@@ -37,6 +41,19 @@ public final class Config {
     public static boolean sensorRedstone = false;
 
     public static boolean environmentSensorEnabled = true;
+
+    public static boolean itemSelectorEnabled = false;
+    public static boolean itemSelectorCrafting = true;
+
+    public static boolean playerInterfaceEnabled = true;
+    public static boolean playerInterfaceCrafting = true;
+    public static boolean playerInterfaceRequireCard = true;
+    public static boolean playerInterfaceLocalAccess = true;
+
+    public static boolean teleporterEnabled = true;
+    public static boolean teleporterCrafting = true;
+    public static double teleporterPenalty = 2.0D;
+    public static int teleporterCooldownTicks = 40;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -111,6 +128,11 @@ public final class Config {
             CATEGORY_GENERIC,
             genericEnergy,
             "Add optional CoFH RF and IC2 EU energy methods to energy peripherals.");
+        genericNoteBlock = config.getBoolean(
+            "noteBlock",
+            CATEGORY_GENERIC,
+            genericNoteBlock,
+            "Add stateful note/instrument methods to vanilla note blocks.");
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");
@@ -146,6 +168,63 @@ public final class Config {
             CATEGORY_ENVIRONMENT,
             environmentSensorEnabled,
             "Enable the environment_sensor block and turtle upgrade.");
+
+        itemSelectorEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_ITEM_SELECTOR,
+            itemSelectorEnabled,
+            "Enable the experimental item_selector block. Disabled by default: its GUI and rendering still need rework.");
+        itemSelectorCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_ITEM_SELECTOR,
+            itemSelectorCrafting,
+            "Enable the item_selector crafting recipe.");
+
+        playerInterfaceEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceEnabled,
+            "Enable the player_interface block and its peripheral.");
+        playerInterfaceCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceCrafting,
+            "Enable player_interface and permission_card crafting recipes.");
+        playerInterfaceRequireCard = config.getBoolean(
+            "requireCard",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceRequireCard,
+            "Require a matching permission card for all remote player access.");
+        playerInterfaceLocalAccess = config.getBoolean(
+            "localAccess",
+            CATEGORY_PLAYER_INTERFACE,
+            playerInterfaceLocalAccess,
+            "Expose the inventory of a player standing on the block and emit player_on/player_off.");
+
+        teleporterEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_TELEPORTER,
+            teleporterEnabled,
+            "Enable the teleporter anchor, linker and upgrade items.");
+        teleporterCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TELEPORTER,
+            teleporterCrafting,
+            "Enable teleporter, linker and upgrade recipes.");
+        teleporterPenalty = config.getFloat(
+            "fuelPenalty",
+            CATEGORY_TELEPORTER,
+            2.0F,
+            0.0F,
+            1000.0F,
+            "Fuel multiplier applied to distance and dimension cost.");
+        teleporterCooldownTicks = config.getInt(
+            "cooldownTicks",
+            CATEGORY_TELEPORTER,
+            40,
+            0,
+            72000,
+            "Cooldown in ticks between successful teleports on one anchor.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",
@@ -228,6 +307,17 @@ public final class Config {
 
         if (config.hasChanged()) {
             config.save();
+        }
+    }
+
+    /** Re-read the file after the Forge config GUI saves its entries. */
+    public static void reloadFromDisk() {
+        if (configuration == null) {
+            return;
+        }
+        java.io.File file = configuration.getConfigFile();
+        if (file != null) {
+            synchronizeConfiguration(file);
         }
     }
 

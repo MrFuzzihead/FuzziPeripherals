@@ -4,8 +4,11 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeChunkManager;
 
+import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 
 import dan200.computercraft.ComputerCraft;
@@ -18,12 +21,13 @@ import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 /** Real turtle + real Lua coroutine coverage for the Manipulator. */
 final class TurtleToolChecks {
 
-    private static int X = 100;
+    private static int X = 6;
     private static final int Y = 120;
-    private static int Z = 100;
+    private static int Z = 2;
 
     private static WorldServer world;
     private static ServerComputer computer;
+    private static ForgeChunkManager.Ticket chunkTicket;
 
     private TurtleToolChecks() {}
 
@@ -38,7 +42,16 @@ final class TurtleToolChecks {
                 oldComputer.shutdown();
             }
         }
+        if (chunkTicket != null) {
+            ForgeChunkManager.releaseTicket(chunkTicket);
+        }
+        chunkTicket = ForgeChunkManager
+            .requestTicket(FuzziPeripherals.instance, serverWorld, ForgeChunkManager.Type.NORMAL);
+        if (chunkTicket != null) {
+            ForgeChunkManager.forceChunk(chunkTicket, new ChunkCoordIntPair(X >> 4, Z >> 4));
+        }
         serverWorld.setBlockToAir(X, Y, Z);
+        serverWorld.getChunkFromBlockCoords(X, Z);
         serverWorld.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         serverWorld.setBlock(X, Y, Z - 1, Blocks.stone, 0, 3);
         GameTestChecks.check("tool turtle front block prepared", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);

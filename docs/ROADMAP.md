@@ -114,18 +114,18 @@ upgraded in place. The decorator handles local composition and the full-block wi
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 3.1 | Enhanced `chat_box` + events + rate limit | M | ⏳ |
+| 3.1 | Enhanced `chat_box` + events + rate limit | M | ❌ not planned as a separate block; CC already ships the chat box. Upstream the missing policy in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block) |
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
-| 3.4 | `note_block` (+ turtle) | S | ⏳ |
-| 3.5 | `item_selector` + GUI + click events | M | ⏳ |
-| 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ⏳ |
-| 3.7 | `interactive_sorter` + GUI | M | ⏳ |
-| 3.8 | `turtle_teleporter` + linker item | M | ⏳ |
+| 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
+| 3.5 | `item_selector` + GUI + click events | M | ⏸ deferred/broken — implementation exists but the GUI and rendering are not acceptable; disabled by default. Revisit after the Phase 3 interaction blocks. |
+| 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
+| 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
+| 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | ⏳ |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ⏳ |
-| 3.11 | Config GUI | M | ⏳ |
-| 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ⏳ |
+| 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
+| 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ✅ bundled examples for the implemented blocks and turtle upgrades. |
 
 **Done when:** the content catalogue’s P1 rows are implemented, each has a docs entry and an
 example, and game tests cover the block interaction paths.
@@ -136,7 +136,7 @@ example, and game tests cover the block interaction paths.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ⏳ |
+| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | 🚧 (note-block adapter landed; remaining vanilla adapters pending) |
 | 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
 | 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |

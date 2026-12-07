@@ -15,7 +15,10 @@ import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
@@ -26,6 +29,7 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.NoteBlockAdapter;
 
 /**
  * Generates the Markdown reference from the same adapter metadata used by {@code getAdvancedMethodsData()}.
@@ -112,6 +116,74 @@ public final class DocGenerator {
                         + "local mfe = peripheral.wrap(\"right\")\n"
                         + "print(mfe.getEUStored(), mfe.getEUCapacity())\n"
                         + "print(mfe.getEUOutputPerTick())")));
+
+        pages.put(
+            "note_block.md",
+            renderPage(
+                "note_block",
+                "Stateful access to the vanilla note block: stored note, block-derived instrument and vanilla playback. CC's speaker remains the arbitrary-sound surface.",
+                null,
+                Collections.singletonList(compose(new NoteBlockAdapter())),
+                Arrays.asList(
+                    "local note = peripheral.wrap(\"left\")\n" + "print(note.getInstrument(), note.getNote())\n"
+                        + "note.setNote(12)\n"
+                        + "print(note.playNote())")));
+
+        pages.put(
+            "item_selector.md",
+            renderPage(
+                "item_selector",
+                "Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.",
+                null,
+                Collections.singletonList(compose(new ItemSelectorAdapter())),
+                Arrays.asList(
+                    "local selector = peripheral.wrap(\"left\")\n"
+                        + "selector.setSlot(1, { name = \"minecraft:stone\" })\n"
+                        + "print(selector.getGridSize(), selector.getSlot(1).displayName)\n"
+                        + "selector.clear()")));
+
+        String playerInterfacePage = renderPage(
+            "player_interface",
+            "A combined remote player interface and local PIM plate. The block remains a native `inventory` while a player stands on it; `player_interface`, `player_inventory` and `pim` are additional types. Remote access is scoped by a permission card; local access emits player_on/player_off.",
+            null,
+            Collections.singletonList(compose(new PlayerInterfaceAdapter())),
+            Arrays.asList(
+                "local iface = peripheral.wrap(\"left\")\n" + "iface.setInputSide(\"north\")\n"
+                    + "iface.setOutputSide(\"south\")\n"
+                    + "print(iface.getStandingPlayer())\n"
+                    + "local inv = iface.getPlayerInv(\"Alice\")\n"
+                    + "print(inv.getSize())\n"
+                    + "print(inv.getStackInSlot(1))\n"
+                    + "print(inv.retrieveFromSlot(1, 1))"));
+        playerInterfacePage = playerInterfacePage.replace(
+            "## Runtime metadata",
+            "## Player inventory object\n\n"
+                + "The four `getPlayer*` methods return a scoped object with 1-based slots. Reads require `read`; "
+                + "withdrawals require `withdraw`; deposits require `deposit`.\n\n"
+                + "| Method | Returns | Description |\n"
+                + "| --- | --- | --- |\n"
+                + "| `getSize()` | `number` | Number of slots in this scope. |\n"
+                + "| `getStackInSlot(slot)` | `table?` | Item table, or nil for an empty slot. |\n"
+                + "| `getSlotType(slot)` | `string?` | Baubles type, or `armor`/`held` for equipment. |\n"
+                + "| `retrieveFromSlot(slot, amount)` | `number` | Move from this scope to the configured output side; returns the moved count. |\n"
+                + "| `push(sourceSlot, amount)` | `number` | Move from the configured input side into any valid slot; returns the moved count. |\n"
+                + "| `pushToSlot(targetSlot, sourceSlot, amount)` | `number` | Move from one input slot into one target slot; returns the moved count. |\n\n"
+                + "## Runtime metadata");
+        pages.put("player_interface.md", playerInterfacePage);
+
+        pages.put(
+            "teleporter.md",
+            renderPage(
+                "teleporter",
+                "A physical teleporter anchor for turtles. Links are named destinations; the warp linker creates them and the upgrade item raises capacity from one to eight links.",
+                null,
+                Collections.singletonList(compose(new TeleporterAdapter())),
+                Arrays.asList(
+                    "local anchor = peripheral.wrap(\"left\")\n" + "for index, link in pairs(anchor.getLinks()) do\n"
+                        + "  print(index, link.name, link.dim, link.x, link.y, link.z)\n"
+                        + "end\n"
+                        + "print(anchor.getTeleportCost(1))\n"
+                        + "print(anchor.teleport(1))")));
 
         pages.put(
             "machine.md",
@@ -367,7 +439,15 @@ public final class DocGenerator {
         out.append(
             "| `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |\n");
         out.append(
+            "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
+        out.append(
+            "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
+        out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
+        out.append(
+            "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
+        out.append(
+            "| `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |\n");
         out.append(
             "| `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |\n");
         out.append(
