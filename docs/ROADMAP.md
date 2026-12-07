@@ -125,7 +125,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | ⏳ |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ⏳ |
 | 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
-| 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ⏳ |
+| 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ✅ bundled examples for the implemented blocks and turtle upgrades. |
 
 **Done when:** the content catalogue’s P1 rows are implemented, each has a docs entry and an
 example, and game tests cover the block interaction paths.

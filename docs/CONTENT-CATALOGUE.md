@@ -806,16 +806,13 @@ getDurability()             -> { damage, maxDamage }
 /fuzzip/docs                  -- docs <side> [method]
 /fuzzip/multiperipheral       -- wrap several peripherals
 /fuzzip/examples/
-    sensor.lua
-    chat_box.lua
-    item_selector.lua
+    computer_upgrade.lua
+    environment_sensor.lua
+    item_selector.lua       -- deferred block; reports that it is unavailable
     player_interface.lua
-    sorter.lua
+    sensor.lua
     teleporter.lua
-    proxy.lua
-    rack.lua
     tool_manipulator.lua
-    turtle_upgrades.lua
 ```
 
 Every example must be runnable with no arguments and must clean up after itself (close files,

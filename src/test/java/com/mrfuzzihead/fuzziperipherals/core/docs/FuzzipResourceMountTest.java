@@ -20,6 +20,11 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("docs"));
         assertTrue(mount.exists("multiperipheral"));
         assertTrue(mount.exists("examples/sensor.lua"));
+        assertTrue(mount.exists("examples/environment_sensor.lua"));
+        assertTrue(mount.exists("examples/player_interface.lua"));
+        assertTrue(mount.exists("examples/teleporter.lua"));
+        assertTrue(mount.exists("examples/tool_manipulator.lua"));
+        assertTrue(mount.exists("examples/computer_upgrade.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
         assertFalse(mount.exists("missing"));
@@ -34,6 +39,11 @@ class FuzzipResourceMountTest {
         List<String> examples = new ArrayList<>();
         mount.list("examples", examples);
         assertTrue(examples.contains("sensor.lua"));
+        assertTrue(examples.contains("environment_sensor.lua"));
+        assertTrue(examples.contains("player_interface.lua"));
+        assertTrue(examples.contains("teleporter.lua"));
+        assertTrue(examples.contains("tool_manipulator.lua"));
+        assertTrue(examples.contains("computer_upgrade.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

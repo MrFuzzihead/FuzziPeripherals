@@ -9,6 +9,13 @@ Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue.
 
+## Examples
+
+- [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
+- [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
+- [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
+- [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
+
 ## Config GUI
 
 - [ ] Open **Mods → FuzziPeripherals → Config**.

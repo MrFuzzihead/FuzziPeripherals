@@ -23,7 +23,17 @@ import dan200.computercraft.api.filesystem.IMount;
 final class FuzzipResourceMount implements IMount {
 
     private static final String ROOT = "assets/fuzziperipherals/lua/";
-    private static final List<String> FILES = Arrays.asList("README", "docs", "multiperipheral", "examples/sensor.lua");
+    private static final List<String> FILES = Arrays.asList(
+        "README",
+        "docs",
+        "multiperipheral",
+        "examples/computer_upgrade.lua",
+        "examples/environment_sensor.lua",
+        "examples/item_selector.lua",
+        "examples/player_interface.lua",
+        "examples/sensor.lua",
+        "examples/teleporter.lua",
+        "examples/tool_manipulator.lua");
     private static final List<String> DIRECTORIES = Arrays.asList("", "examples");
 
     private final Map<String, byte[]> contents = new HashMap<>();
