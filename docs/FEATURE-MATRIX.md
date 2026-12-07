@@ -117,10 +117,10 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Chat Box | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
 | Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
-| XP | PPP | Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`. |
+| XP | PPP | ✅ Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`; unit/game coverage. |
 | Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
-| Ore Dictionary | PPP | Port | `ore_dictionary` | P1 | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch`. |
-| Shears | PPP | Port | tool | P2 | Tool-type upgrade. |
+| Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
+| Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |

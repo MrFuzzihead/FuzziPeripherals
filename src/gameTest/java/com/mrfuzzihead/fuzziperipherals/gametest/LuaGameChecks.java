@@ -1,6 +1,5 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 import net.minecraft.init.Blocks;
@@ -8,7 +7,6 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 
-import dan200.computercraft.api.filesystem.IWritableMount;
 import dan200.computercraft.core.filesystem.FileSystem;
 import dan200.computercraft.core.filesystem.IMountedFileNormal;
 import dan200.computercraft.shared.computer.core.ServerComputer;
@@ -175,18 +173,9 @@ final class LuaGameChecks {
     }
 
     static void prepareToolStartup(ServerComputer computer) {
-        try {
-            IWritableMount root = computer.getRootMount();
-            if (root == null) {
-                GameTestChecks.check("tool Lua computer has a root mount", false);
-                return;
-            }
-            writeToolStartup(root);
-            computer.turnOn();
-        } catch (Exception e) {
-            GameTestChecks.check("tool Lua startup writes", false);
-            System.out.println(GameTestMod.PREFIX + " FAIL writing tool startup: " + e);
-        }
+        // Boot once so the computer creates its filesystem, but do not install a startup script yet. The first boot
+        // would otherwise run the complete fixture before runTool() has had a chance to verify the world.
+        computer.turnOn();
     }
 
     static void runTool(ServerComputer computer, long timeoutMillis) {
@@ -204,6 +193,8 @@ final class LuaGameChecks {
             return;
         }
         computer.reboot();
+        // reboot() is a no-op when the computer was never turned on, so ensure it is actually started.
+        computer.turnOn();
         FileSystem afterReboot = waitForFileSystem(computer, deadline);
         String result = afterReboot == null ? null
             : waitForResult(afterReboot, deadline, TOOL_RESULT_FILE, "toolrun=2");
@@ -221,18 +212,6 @@ final class LuaGameChecks {
         GameTestChecks
             .check("tool Lua swings break the stone", result.contains("swings=") && result.contains("front=false"));
         System.out.println(GameTestMod.PREFIX + " tool Lua result: " + result.replace('\n', ' '));
-    }
-
-    private static void writeToolStartup(IWritableMount root) throws Exception {
-        String script = toolStartupScript();
-        OutputStream file = root.openForWrite("startup.lua");
-        if (file == null) {
-            throw new IllegalStateException("Could not open startup.lua");
-        }
-        byte[] data = script.getBytes(StandardCharsets.UTF_8);
-        file.write(data);
-        file.flush();
-        file.close();
     }
 
     private static String toolStartupScript() {

@@ -266,6 +266,8 @@ public final class DocGenerator {
                         + "print(env.getBiome(), env.getTemp(), env.getWeather())\n"
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
+        pages.put("xp.md", renderXpPage());
+
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
         return pages;
@@ -454,6 +456,37 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderXpPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# xp\n\n");
+        out.append(
+            "The XP turtle upgrade stores experience, collects nearby XP orbs and enchants the turtle's selected item. "
+                + "Experience is stored in upgrade NBT and survives turtle movement and reboots.\n\n");
+        out.append("**Methods:** 6\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append(
+            "| `add(amount?)` | `number` | Consume experience bottles from the selected slot and add their XP. |\n");
+        out.append("| `getXP()` | `number` | Total stored experience points. |\n");
+        out.append("| `getLevels()` | `number` | Stored experience level. |\n");
+        out.append("| `collect()` | `number` | Collect nearby XP orbs and return the amount gained. |\n");
+        out.append("| `setAutoCollect(enabled?)` | `boolean` | Set or toggle automatic orb collection. |\n");
+        out.append("| `enchant(levels)` | `boolean` | Spend levels to enchant the selected item. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local xp = peripheral.wrap(\"left\")\n");
+        out.append("print(xp.getLevels(), xp.getXP())\n");
+        out.append("print(\"collected\", xp.collect())\n");
+        out.append("print(\"auto\", xp.setAutoCollect(true))\n");
+        out.append("print(\"enchanted\", xp.enchant(3))\n");
+        out.append("```\n\n");
+        out.append(
+            "The Shears upgrade is a tool-type upgrade and has no peripheral methods; it performs shears actions through "
+                + "the normal turtle tool verbs.\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -475,6 +508,7 @@ public final class DocGenerator {
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
+        out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(
