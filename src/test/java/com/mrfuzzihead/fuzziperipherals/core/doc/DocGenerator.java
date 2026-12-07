@@ -269,6 +269,7 @@ public final class DocGenerator {
         pages.put("xp.md", renderXpPage());
         pages.put("feeder.md", renderFeederPage());
         pages.put("gardener.md", renderGardenerPage());
+        pages.put("dispenser.md", renderDispenserPage());
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
@@ -542,6 +543,37 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderDispenserPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# dispenser\n\n");
+        out.append(
+            "The Flinging turtle upgrade invokes Minecraft's dispenser behavior registry. It can fire arrows, "
+                + "fire charges, fireworks, eggs, snowballs, splash potions and experience bottles, equip armor, "
+                + "place TNT or buckets, and use modded dispenser behaviors without needing a block target. "
+                + "The peripheral type is `dispenser`; the legacy `flinging` type is also accepted.\n\n");
+        out.append("**Methods:** 4\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `dispense([slot])` | `boolean` | Dispense one item in the turtle's facing direction. |\n");
+        out.append("| `dispenseUp([slot])` | `boolean` | Dispense one item upward. |\n");
+        out.append("| `dispenseDown([slot])` | `boolean` | Dispense one item downward. |\n");
+        out.append(
+            "| `canDispense([slot])` | `boolean` | Check whether the slot has a registered, allowed behavior. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local dispenser = peripheral.wrap(\"left\")\n");
+        out.append("if dispenser.canDispense(2) then\n");
+        out.append("  print(\"fired\", dispenser.dispense(2))\n");
+        out.append("end\n");
+        out.append("```\n\n");
+        out.append(
+            "Slots are 1-based and default to the selected slot. Items without a registered dispenser behavior "
+                + "remain in the slot instead of being dropped. `turtle_upgrades.dispenser_allow_destructive` can "
+                + "block TNT, fire charges, flint and steel and lava buckets.\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -566,6 +598,8 @@ public final class DocGenerator {
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
         out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");
         out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
+        out.append(
+            "| `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

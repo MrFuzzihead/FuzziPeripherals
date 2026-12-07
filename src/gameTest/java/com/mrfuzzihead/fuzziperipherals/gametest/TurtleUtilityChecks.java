@@ -12,8 +12,10 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.DispenserPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.FeederPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.GardenerPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
@@ -36,6 +38,7 @@ final class TurtleUtilityChecks {
     private static final int XP_X = 264;
     private static final int FEEDER_X = 268;
     private static final int GARDENER_X = 272;
+    private static final int DISPENSER_X = 276;
 
     private TurtleUtilityChecks() {}
 
@@ -64,6 +67,12 @@ final class TurtleUtilityChecks {
         if (Config.turtleGardenerEnabled) {
             checkGardener(world);
         }
+        GameTestChecks.check(
+            "dispenser turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeDispenser.UPGRADE_ID) != null);
+        if (Config.turtleDispenserEnabled) {
+            checkDispenser(world);
+        }
     }
 
     private static void checkFeeder(World world) {
@@ -89,6 +98,64 @@ final class TurtleUtilityChecks {
             cow.setDead();
         }
         world.setBlockToAir(FEEDER_X, Y, Z);
+    }
+
+    private static void checkDispenser(World world) {
+        TileTurtle turtle = turtle(world, DISPENSER_X);
+        if (turtle == null) {
+            GameTestChecks.check("dispenser turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeDispenser());
+        DispenserPeripheral dispenser = new DispenserPeripheral(access);
+
+        access.getInventory()
+            .setInventorySlotContents(1, new ItemStack(Items.arrow, 2));
+        access.setSelectedSlot(0);
+        GameTestChecks.check("dispenser can dispense arrows from an arbitrary slot", dispenser.canDispense(1, 2));
+        GameTestChecks.check("dispenser dispenses an arrow", dispenser.dispense(1, 2));
+        GameTestChecks.check(
+            "dispenser consumes one arrow",
+            access.getInventory()
+                .getStackInSlot(1).stackSize == 1);
+
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(net.minecraft.init.Blocks.stone));
+        access.setSelectedSlot(0);
+        GameTestChecks.check("dispenser rejects an item with no dispenser behavior", !dispenser.canDispense(0, 2));
+        GameTestChecks.check("dispenser leaves a non-dispensable item in place", !dispenser.dispense(0, 2));
+        GameTestChecks.check(
+            "dispenser preserves a non-dispensable item",
+            access.getInventory()
+                .getStackInSlot(0) != null);
+
+        world.setBlock(DISPENSER_X, Y, Z - 1, Blocks.water, 0, 3);
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(Items.bucket, 2));
+        GameTestChecks.check("dispenser can fill an empty bucket", dispenser.dispense(0, 2));
+        GameTestChecks
+            .check("dispenser stores the filled bucket", countItem(access.getInventory(), Items.water_bucket) == 1);
+        GameTestChecks
+            .check("dispenser keeps the remaining empty bucket", countItem(access.getInventory(), Items.bucket) == 1);
+        world.setBlockToAir(DISPENSER_X, Y, Z - 1);
+
+        boolean oldDestructive = Config.turtleDispenserAllowDestructive;
+        try {
+            Config.turtleDispenserAllowDestructive = false;
+            access.getInventory()
+                .setInventorySlotContents(2, new ItemStack(net.minecraft.init.Blocks.tnt));
+            GameTestChecks
+                .check("dispenser policy blocks TNT", !dispenser.canDispense(2, 2) && !dispenser.dispense(2, 2));
+            GameTestChecks.check(
+                "dispenser policy preserves TNT",
+                access.getInventory()
+                    .getStackInSlot(2) != null);
+        } finally {
+            Config.turtleDispenserAllowDestructive = oldDestructive;
+        }
+
+        world.setBlockToAir(DISPENSER_X, Y, Z);
     }
 
     private static void checkGardener(World world) {

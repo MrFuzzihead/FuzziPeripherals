@@ -282,6 +282,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Gardener turtle upgrade
     gardener = true
+
+    # Dispenser turtle upgrade
+    dispenser = true
+
+    # Allow TNT, fire charges, flint and steel, and lava buckets
+    dispenser_allow_destructive = true
 ```
 
 ## 11. Teleporter

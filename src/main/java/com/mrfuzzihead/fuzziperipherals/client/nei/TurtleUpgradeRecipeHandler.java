@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
@@ -32,7 +33,7 @@ import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
 public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
 
     private static final int[] UPGRADE_IDS = { TurtleUpgradeShears.UPGRADE_ID, TurtleUpgradeXP.UPGRADE_ID,
-        TurtleUpgradeFeeder.UPGRADE_ID, TurtleUpgradeGardener.UPGRADE_ID };
+        TurtleUpgradeFeeder.UPGRADE_ID, TurtleUpgradeGardener.UPGRADE_ID, TurtleUpgradeDispenser.UPGRADE_ID };
 
     @Override
     public String getRecipeName() {

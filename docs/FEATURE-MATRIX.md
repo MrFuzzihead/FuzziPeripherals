@@ -127,7 +127,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
 | Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
-| Dispenser | PPP | Port | `dispenser` | P2 | `dispense[Up/Down]`. |
+| Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
 | Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
 | Chunk Loader | PPP | Port | `chunk_loader` | P2 | Forge chunk loading; radius config. |
 | Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |

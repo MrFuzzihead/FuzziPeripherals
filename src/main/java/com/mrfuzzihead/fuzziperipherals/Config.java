@@ -63,6 +63,8 @@ public final class Config {
     public static boolean turtleXpEnabled = true;
     public static boolean turtleFeederEnabled = true;
     public static boolean turtleGardenerEnabled = true;
+    public static boolean turtleDispenserEnabled = true;
+    public static boolean turtleDispenserAllowDestructive = true;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -258,6 +260,16 @@ public final class Config {
             CATEGORY_TURTLE_UPGRADES,
             turtleGardenerEnabled,
             "Enable the Gardener turtle upgrade.");
+        turtleDispenserEnabled = config.getBoolean(
+            "dispenser",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleDispenserEnabled,
+            "Enable the Dispenser turtle upgrade.");
+        turtleDispenserAllowDestructive = config.getBoolean(
+            "dispenser_allow_destructive",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleDispenserAllowDestructive,
+            "Allow the Dispenser turtle upgrade to dispense TNT, fire charges, flint and steel, and lava buckets.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",
