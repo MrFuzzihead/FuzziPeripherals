@@ -525,6 +525,7 @@ setBuffer(item?)            -> boolean
 | Block | `teleporter` |
 | Type | `teleporter` |
 | Priority | P1 |
+| Status | ✅ implemented |
 | Depends | none |
 | GUI | none; linker item |
 | Textures | ender/obsidian front |
