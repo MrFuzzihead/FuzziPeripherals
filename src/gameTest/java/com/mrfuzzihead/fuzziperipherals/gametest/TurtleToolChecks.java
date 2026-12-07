@@ -4,7 +4,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.ForgeChunkManager;
@@ -22,9 +21,9 @@ import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 /** Real turtle + real Lua coroutine coverage for the Manipulator. */
 final class TurtleToolChecks {
 
-    private static int X = 20;
+    private static int X = 6;
     private static final int Y = 120;
-    private static int Z = 20;
+    private static int Z = 2;
 
     private static WorldServer world;
     private static ServerComputer computer;
@@ -34,9 +33,6 @@ final class TurtleToolChecks {
 
     static void prepare(WorldServer serverWorld) {
         world = serverWorld;
-        ChunkCoordinates spawn = serverWorld.getSpawnPoint();
-        X = spawn.posX + 2;
-        Z = spawn.posZ + 2;
         // Stop and replace any turtle left by a previous run so its old ServerComputer/startup script cannot boot and
         // dig.
         TileEntity previous = serverWorld.getTileEntity(X, Y, Z);
