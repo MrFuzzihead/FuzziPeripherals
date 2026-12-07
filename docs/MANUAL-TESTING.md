@@ -18,10 +18,10 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 
 ## NEI turtle-upgrade recipes
 
-- [ ] Search NEI for a ComputerCraft turtle and press **U**. Confirm the handler shows **Normal** and **Advanced** entries, each with **Left** and **Right** variants.
-- [ ] Search NEI for **Shearing** and **Experienced**; confirm the upgraded turtle variants are listed in the item panel.
-- [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact side/family.
-- [ ] Press **U** on shears and on an enchanting table. Confirm the matching turtle-upgrade recipes appear.
+- [ ] Search NEI for a ComputerCraft turtle and press **U**. Confirm the handler shows **Normal (left)** and **Advanced (left)** entries.
+- [ ] Search NEI for **Shearing** and **Experienced**; confirm only the left-upgraded turtle variants are listed in the item panel.
+- [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact family.
+- [ ] Press **U** on shears and on an enchanting table. Confirm the matching left-upgrade recipes appear.
 - [ ] Disable `turtle_upgrades.shears` or `turtle_upgrades.xp`, restart, and confirm the corresponding recipes disappear.
 
 ## Config GUI

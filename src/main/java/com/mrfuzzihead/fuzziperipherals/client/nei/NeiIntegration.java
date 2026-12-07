@@ -11,7 +11,7 @@ public final class NeiIntegration {
     public static void register() {
         TurtleUpgradeRecipeHandler handler = new TurtleUpgradeRecipeHandler();
         // ComputerCraft only adds turtle upgrades with IDs below 64 to its creative/NEI list.
-        // Add our high-ID variants explicitly so the upgraded turtles are searchable too.
+        // Add our high-ID left-upgraded variants explicitly so the upgraded turtles are searchable too.
         for (ItemStack stack : handler.getItemListEntries()) {
             API.addItemListEntry(stack);
         }
