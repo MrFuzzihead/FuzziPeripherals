@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **config GUI** and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **NEI turtle-upgrade rendering**, **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **145 unit tests**, **578/578 game checks**
 
@@ -15,6 +15,13 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
+
+## NEI turtle-upgrade recipes
+
+- [ ] Search NEI for a ComputerCraft turtle and press **U**. Confirm the handler shows **Normal** and **Advanced** entries, each with **Left** and **Right** variants.
+- [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact side/family.
+- [ ] Press **U** on shears and on an enchanting table. Confirm the matching turtle-upgrade recipes appear.
+- [ ] Disable `turtle_upgrades.shears` or `turtle_upgrades.xp`, restart, and confirm the corresponding recipes disappear.
 
 ## Config GUI
 

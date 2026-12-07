@@ -8,5 +8,8 @@ public class ClientProxy extends CommonProxy {
         cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
             com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector.class,
             new com.mrfuzzihead.fuzziperipherals.client.selector.TileItemSelectorRenderer());
+        if (cpw.mods.fml.common.Loader.isModLoaded("NotEnoughItems")) {
+            com.mrfuzzihead.fuzziperipherals.client.nei.NeiIntegration.register();
+        }
     }
 }

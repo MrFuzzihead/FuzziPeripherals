@@ -55,12 +55,7 @@ final class TurtleToolChecks {
         serverWorld.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         // Put stone on every side. The Lua fixture then works regardless of how a dedicated server has
         // restored the turtle's facing direction.
-        serverWorld.setBlock(X, Y, Z - 1, Blocks.stone, 0, 3);
-        serverWorld.setBlock(X, Y, Z + 1, Blocks.stone, 0, 3);
-        serverWorld.setBlock(X - 1, Y, Z, Blocks.stone, 0, 3);
-        serverWorld.setBlock(X + 1, Y, Z, Blocks.stone, 0, 3);
-        serverWorld.setBlock(X, Y - 1, Z, Blocks.stone, 0, 3);
-        serverWorld.setBlock(X, Y + 1, Z, Blocks.stone, 0, 3);
+        placeStoneSides(serverWorld, X, Y, Z);
         GameTestChecks.check("tool turtle front block prepared", serverWorld.getBlock(X, Y, Z - 1) == Blocks.stone);
 
         TileEntity tile = serverWorld.getTileEntity(X, Y, Z);
@@ -96,5 +91,14 @@ final class TurtleToolChecks {
             return;
         }
         LuaGameChecks.runTool(computer, timeoutMillis);
+    }
+
+    private static void placeStoneSides(WorldServer world, int x, int y, int z) {
+        world.setBlock(x, y, z - 1, Blocks.stone, 0, 3);
+        world.setBlock(x, y, z + 1, Blocks.stone, 0, 3);
+        world.setBlock(x - 1, y, z, Blocks.stone, 0, 3);
+        world.setBlock(x + 1, y, z, Blocks.stone, 0, 3);
+        world.setBlock(x, y - 1, z, Blocks.stone, 0, 3);
+        world.setBlock(x, y + 1, z, Blocks.stone, 0, 3);
     }
 }
