@@ -152,7 +152,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Mod | Decision | Priority | Notes |
 |---|---|---|---|
-| Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. |
+| Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. Adapter batch implemented with unit and game coverage. |
 | Applied Energistics 2 | Port | P1 | Network details, item counts, crafting CPU, storage cells, interface export, `me_bridge`. |
 | IC2 | Port | P1 | Electric machine, energy storage/sink/source, reactor/chamber, crops, heat/kinetic. |
 | Railcraft | Port | P1 | Boilers, turbines, carts, fuel, temperature, ticket machine. |

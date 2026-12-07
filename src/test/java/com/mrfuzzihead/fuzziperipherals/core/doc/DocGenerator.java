@@ -21,7 +21,11 @@ import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
+import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.CoFHEnergyAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.ComparatorAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.DaylightSensorAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.FlowerPotAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FluidAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.FurnaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyConductorAdapter;
@@ -29,7 +33,11 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySinkAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergySourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.IC2EnergyStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.JukeboxAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.MobSpawnerAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.NoteBlockAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.SignAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.SkullAdapter;
 
 /**
  * Generates the Markdown reference from the same adapter metadata used by {@code getAdvancedMethodsData()}.
@@ -170,6 +178,27 @@ public final class DocGenerator {
                 + "| `pushToSlot(targetSlot, sourceSlot, amount)` | `number` | Move from one input slot into one target slot; returns the moved count. |\n\n"
                 + "## Runtime metadata");
         pages.put("player_interface.md", playerInterfacePage);
+
+        pages.put(
+            "vanilla_adapters.md",
+            renderPage(
+                "vanilla_adapters",
+                "Decorator-only adapters for vanilla signs, comparators, beacons, daylight sensors, mob spawners, jukeboxes, skulls and flower pots.",
+                null,
+                Arrays.asList(
+                    compose(new SignAdapter()),
+                    compose(new ComparatorAdapter()),
+                    compose(new BeaconAdapter()),
+                    compose(new DaylightSensorAdapter()),
+                    compose(new MobSpawnerAdapter()),
+                    compose(new JukeboxAdapter()),
+                    compose(new SkullAdapter()),
+                    compose(new FlowerPotAdapter())),
+                Arrays.asList(
+                    "local sign = peripheral.wrap(\"left\")\n" + "print(sign.getLines()[1])\n"
+                        + "sign.setLine(1, \"Hello\")\n"
+                        + "local comparator = peripheral.wrap(\"right\")\n"
+                        + "print(comparator.getOutputSignal())")));
 
         pages.put(
             "teleporter.md",
@@ -446,6 +475,8 @@ public final class DocGenerator {
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
+        out.append(
+            "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(
             "| `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |\n");
         out.append(

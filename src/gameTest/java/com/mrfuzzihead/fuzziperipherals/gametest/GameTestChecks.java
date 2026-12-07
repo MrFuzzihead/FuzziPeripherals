@@ -102,6 +102,7 @@ final class GameTestChecks {
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);
         TeleporterChecks.run(world);
+        VanillaAdapterChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);
