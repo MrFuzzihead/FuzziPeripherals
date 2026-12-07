@@ -27,3 +27,5 @@ item.fuzziperipherals.teleporter_linker.name=Warp Linker
 item.fuzziperipherals.teleporter_linker.tooltip=Right-click a source anchor, then a destination. Sneak-right-click to cancel.
 item.fuzziperipherals.teleporter_upgrade.name=Teleporter Link Upgrade
 item.fuzziperipherals.teleporter_upgrade.tooltip=Right-click an anchor to raise its link capacity to 8.
+upgrade.fuzziperipherals.shears.adjective=Shearing
+upgrade.fuzziperipherals.xp.adjective=Experienced

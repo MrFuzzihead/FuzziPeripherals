@@ -267,6 +267,17 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     enabled = true
 ```
 
+## 10c. Turtle upgrades
+
+```ini
+[turtle_upgrades]
+    # Standalone shears tool upgrade
+    shears = true
+
+    # XP storage, collection and enchanting upgrade
+    xp = true
+```
+
 ## 11. Teleporter
 
 ```ini

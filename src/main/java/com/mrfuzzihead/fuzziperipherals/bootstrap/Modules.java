@@ -10,6 +10,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TurtleUtilityModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.VanillaModule;
 
 /**
@@ -30,6 +31,7 @@ public final class Modules {
         ModuleRegistry.register(new PlayerInterfaceModule());
         ModuleRegistry.register(new TeleporterModule());
         ModuleRegistry.register(new ToolHostModule());
+        ModuleRegistry.register(new TurtleUtilityModule());
         ModuleRegistry.register(new VanillaModule());
     }
 }

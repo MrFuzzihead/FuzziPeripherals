@@ -696,11 +696,11 @@ Proposed stable ids (config-overridable, validated at startup):
 | 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | ✅ `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]`, `getTarget[Up/Down]` |
 | 402 | Sensor | Peripheral | `sensor` | sensor methods (turtle range) |
 | 403 | Compass | Peripheral | `compass` | `getFacing()` |
-| 404 | XP | Peripheral | `xp` | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |
+| 404 | XP | Peripheral | `xp` | ✅ `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |
 | 405 | Tank | Peripheral | `tank` | `getFluid`, `fill`, `drain`, `empty[Up/Down]`, `suck[Up/Down]` |
 | 406 | Barrel | Peripheral | `barrel` | `get`, `put`, `getUnlocalizedName`, `getLocalizedName`, `getItemID`, `getAmount`, `getOreDictEntries` |
-| 407 | Ore Dictionary | Peripheral | `ore_dictionary` | `getEntries`, `combineStacks`, `transmute`, `doItemsMatch` |
-| 408 | Shears | Tool | — | shears action |
+| 407 | Ore Dictionary | Peripheral | `ore_dictionary` | ⏸ deferred |
+| 408 | Shears | Tool | — | ✅ shears action |
 | 409 | Feeder | Peripheral | `feeder` | `feed()` |
 | 410 | Environment Sensor | Peripheral | `environment_sensor` | environment methods |
 | 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |

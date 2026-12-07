@@ -173,7 +173,12 @@ public class ToolHostPlayer extends TurtlePlayer implements IToolHostPlayer {
     }
 
     public TurtleCommandResult dig(ITurtleAccess turtle, int direction) {
-        if (!Config.toolHostAllowDig) {
+        return dig(turtle, direction, true);
+    }
+
+    /** Used by the standalone Shears upgrade, which has its own policy switch. */
+    public TurtleCommandResult dig(ITurtleAccess turtle, int direction, boolean checkToolHostPolicy) {
+        if (checkToolHostPolicy && !Config.toolHostAllowDig) {
             return TurtleCommandResult.failure("Tool Host digging is disabled");
         }
         updateInformation(turtle, direction);

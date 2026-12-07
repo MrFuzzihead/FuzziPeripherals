@@ -13,6 +13,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
 | `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |
+| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |
 | `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |
 | `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
