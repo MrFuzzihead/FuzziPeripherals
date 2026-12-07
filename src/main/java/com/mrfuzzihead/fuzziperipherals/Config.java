@@ -310,6 +310,17 @@ public final class Config {
         }
     }
 
+    /** Re-read the file after the Forge config GUI saves its entries. */
+    public static void reloadFromDisk() {
+        if (configuration == null) {
+            return;
+        }
+        java.io.File file = configuration.getConfigFile();
+        if (file != null) {
+            synchronizeConfiguration(file);
+        }
+    }
+
     public static Configuration getConfiguration() {
         return configuration;
     }

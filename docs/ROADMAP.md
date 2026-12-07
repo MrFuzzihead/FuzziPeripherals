@@ -124,7 +124,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | ⏳ |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ⏳ |
-| 3.11 | Config GUI | M | ⏳ |
+| 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
 | 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ⏳ |
 
 **Done when:** the content catalogue’s P1 rows are implemented, each has a docs entry and an

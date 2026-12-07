@@ -15,7 +15,8 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     version = Tags.VERSION,
     name = "FuzziPeripherals",
     dependencies = "required-after:ComputerCraft@[3.5.0,)",
-    acceptedMinecraftVersions = "[1.7.10]")
+    acceptedMinecraftVersions = "[1.7.10]",
+    guiFactory = "com.mrfuzzihead.fuzziperipherals.client.FuzziConfigGuiFactory")
 public class FuzziPeripherals {
 
     public static final String MODID = "fuzziperipherals";

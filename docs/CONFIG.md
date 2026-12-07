@@ -6,6 +6,10 @@ grouped by feature; every key has a lang key so the config GUI can show a human-
 This is a proposal. Once implementation starts, the `Config` class is the source of truth and this
 file is updated from it.
 
+The in-game GUI is available from **Mods → FuzziPeripherals → Config**. It is generated from the
+Forge categories and writes the same `fuzziperipherals.cfg`. Module-registration settings such as
+`enabled` still require a game restart; runtime values are reloaded when the GUI closes.
+
 **ComputerCraft side.** Nothing here controls CC. The mod depends on two CC behaviours: the generic
 capability provider must run *after* registered providers (`peripheral.genericProviderLast=true`,
 CC's default) so our provider can claim a machine tile, and `ComputerCraftAPI.registerPeripheralDecorator`

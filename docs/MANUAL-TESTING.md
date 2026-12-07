@@ -3,11 +3,21 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **player interface permission, transfer and PIM paths**
+Current validation queue: **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **136 unit tests**, **522/522 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue.
+
+## Config GUI
+
+- [ ] Open **Mods → FuzziPeripherals → Config**.
+- [ ] Confirm all top-level categories are present: core, generic, sensor, environment_sensor, item_selector, player_interface, teleporter, tool_host, computer_upgrade, debug.
+- [ ] Toggle a boolean, change an integer and a float, then click Done.
+- [ ] Reopen the GUI and confirm the values persisted.
+- [ ] Confirm `config/fuzziperipherals.cfg` contains the same values.
+- [ ] Change `teleporter.fuelPenalty` and confirm the new cost after reopening/restarting as required.
+- [ ] Confirm module-registration settings still require a restart and runtime settings reload on GUI close.
 
 ## 0. Setup
 
