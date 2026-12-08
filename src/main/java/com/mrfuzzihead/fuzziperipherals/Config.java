@@ -21,6 +21,7 @@ public final class Config {
     public static final String CATEGORY_AE2 = "ae2";
     public static final String CATEGORY_IC2 = "ic2";
     public static final String CATEGORY_RAILCRAFT = "railcraft";
+    public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -79,6 +80,13 @@ public final class Config {
     public static boolean railcraftCarts = true;
     public static boolean railcraftFuel = true;
     public static boolean railcraftTickets = true;
+    public static boolean thaumcraftEnabled = true;
+    public static boolean thaumcraftAspects = true;
+    public static boolean thaumcraftEssentia = true;
+    public static boolean thaumcraftNodes = true;
+    public static boolean thaumcraftDevices = true;
+    public static boolean thaumcraftItems = true;
+    public static boolean thaumcraftGolems = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
@@ -318,6 +326,38 @@ public final class Config {
             CATEGORY_RAILCRAFT,
             railcraftTickets,
             "Add Railcraft routing-ticket metadata to inventory item details.");
+        thaumcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftEnabled,
+            "Enable Thaumcraft aspect, essentia, node, device, item and golem integration.");
+        thaumcraftAspects = config
+            .getBoolean("aspects", CATEGORY_THAUMCRAFT, thaumcraftAspects, "Add read-only aspect-container methods.");
+        thaumcraftEssentia = config.getBoolean(
+            "essentia",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftEssentia,
+            "Add read-only essentia-transport methods.");
+        thaumcraftNodes = config.getBoolean(
+            "nodes",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftNodes,
+            "Add read-only node type, modifier and vis-base methods.");
+        thaumcraftDevices = config.getBoolean(
+            "devices",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftDevices,
+            "Add Thaumcraft jar, alembic, bore, ear, deconstructor, crucible, furnace, lamp, mirror and related device methods.");
+        thaumcraftItems = config.getBoolean(
+            "items",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftItems,
+            "Add Thaumcraft aspect, essentia-container, focus, runic and goggles item metadata.");
+        thaumcraftGolems = config.getBoolean(
+            "golems",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftGolems,
+            "Add read-only golem metadata to sensor entity results.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

@@ -333,7 +333,33 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     tickets = true
 ```
 
-## 10f. Turtle upgrades
+## 10f. Thaumcraft
+
+```ini
+[thaumcraft]
+    # Optional Thaumcraft integration; only active when Thaumcraft is installed
+    enabled = true
+
+    # Read-only aspect-container methods
+    aspects = true
+
+    # Read-only essentia-transport methods
+    essentia = true
+
+    # Read-only node type, modifier and vis-base methods
+    nodes = true
+
+    # Jars, alembic, bore, ear, deconstructor, crucible, furnaces, lamps, mirrors, warded blocks and related devices
+    devices = true
+
+    # Aspect, essentia-container, focus, runic and goggles item metadata
+    items = true
+
+    # Read-only golem metadata in sensor entity tables
+    golems = true
+```
+
+## 10g. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

@@ -12,6 +12,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.RailcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThaumcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TurtleUtilityModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.VanillaModule;
@@ -29,6 +30,7 @@ public final class Modules {
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
+        ModuleRegistry.register(new ThaumcraftModule());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

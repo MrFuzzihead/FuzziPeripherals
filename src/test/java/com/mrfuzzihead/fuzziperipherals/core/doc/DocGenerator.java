@@ -40,6 +40,43 @@ import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTurbineAdapte
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAdvancedAlchemyFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAlchemyFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAlembicAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneBoreAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneEarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAspectContainerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftBellowsAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftBrainJarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftCentrifugeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftCrucibleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftDeconstructionAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEnergizedNodeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaCrystalizerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaMirrorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaReservoirAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaTransportAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFertilityLampAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFluxScrubberAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFocalManipulatorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftGrowthLampAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftInfusionMatrixAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftInfusionPillarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftJarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftMirrorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeConverterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeStabilizerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftResearchTableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftThaumatoriumAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeBufferAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeFilterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeValveAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftVisRelayAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWandPedestalAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardedAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardingStoneAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
@@ -328,6 +365,66 @@ public final class DocGenerator {
                 + "whenever Railcraft is present.\n\n"
                 + "## Runtime metadata");
         pages.put("railcraft.md", railcraftPage);
+
+        String thaumcraftPage = renderPage(
+            "thaumcraft",
+            "Thaumcraft aspect containers, essentia transport, nodes, jars, ovens, devices, infusion structures and related machine state. Sensor entity tables also gain read-only golem metadata.",
+            null,
+            Arrays.asList(
+                compose(new ThaumcraftAdvancedAlchemyFurnaceAdapter()),
+                compose(new ThaumcraftAlchemyFurnaceAdapter()),
+                compose(new ThaumcraftAlembicAdapter()),
+                compose(new ThaumcraftArcaneBoreAdapter()),
+                compose(new ThaumcraftArcaneEarAdapter()),
+                compose(new ThaumcraftArcaneFurnaceAdapter()),
+                compose(new ThaumcraftAspectContainerAdapter()),
+                compose(new ThaumcraftBellowsAdapter()),
+                compose(new ThaumcraftBrainJarAdapter()),
+                compose(new ThaumcraftCentrifugeAdapter()),
+                compose(new ThaumcraftCrucibleAdapter()),
+                compose(new ThaumcraftDeconstructionAdapter()),
+                compose(new ThaumcraftEssentiaCrystalizerAdapter()),
+                compose(new ThaumcraftEssentiaMirrorAdapter()),
+                compose(new ThaumcraftEssentiaReservoirAdapter()),
+                compose(new ThaumcraftEssentiaTransportAdapter()),
+                compose(new ThaumcraftEnergizedNodeAdapter()),
+                compose(new ThaumcraftFertilityLampAdapter()),
+                compose(new ThaumcraftFluxScrubberAdapter()),
+                compose(new ThaumcraftFocalManipulatorAdapter()),
+                compose(new ThaumcraftGrowthLampAdapter()),
+                compose(new ThaumcraftInfusionMatrixAdapter()),
+                compose(new ThaumcraftInfusionPillarAdapter()),
+                compose(new ThaumcraftJarAdapter()),
+                compose(new ThaumcraftMirrorAdapter()),
+                compose(new ThaumcraftNodeAdapter()),
+                compose(new ThaumcraftNodeConverterAdapter()),
+                compose(new ThaumcraftNodeStabilizerAdapter()),
+                compose(new ThaumcraftResearchTableAdapter()),
+                compose(new ThaumcraftThaumatoriumAdapter()),
+                compose(new ThaumcraftTubeBufferAdapter()),
+                compose(new ThaumcraftTubeFilterAdapter()),
+                compose(new ThaumcraftTubeValveAdapter()),
+                compose(new ThaumcraftWandPedestalAdapter()),
+                compose(new ThaumcraftVisRelayAdapter()),
+                compose(new ThaumcraftWardedAdapter()),
+                compose(new ThaumcraftWardingStoneAdapter())),
+            Arrays.asList(
+                "local jar = peripheral.wrap(\"left\")\n" + "for _, aspect in ipairs(jar.getAspects()) do\n"
+                    + "  print(aspect.tag, aspect.name, aspect.quantity)\n"
+                    + "end\n"
+                    + "print(jar.getAspectFilter(), jar.getAmount(), jar.getMaxAmount())",
+                "local tube = peripheral.wrap(\"right\")\n"
+                    + "print(tube.getEssentiaType(\"north\"), tube.getEssentiaAmount(\"north\"))\n"
+                    + "print(tube.getSuctionType(\"north\"), tube.getSuctionAmount(\"north\"))"));
+        thaumcraftPage = thaumcraftPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Item details add `essentia_container`, `wand_focus`, `runic`, `goggles`, `wand`, `research_note` "
+                + "and `thaumcraft_aspects` when the corresponding Thaumcraft interfaces or object-aspect registry provide data.\n\n"
+                + "Sensor entity tables add a read-only `golem` table with type, owner, carry limits, carried item/fluid, "
+                + "essentia, upgrades and colours.\n\n"
+                + "## Runtime metadata");
+        pages.put("thaumcraft.md", thaumcraftPage);
 
         pages.put(
             "debug_peripheral.md",

@@ -23,7 +23,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Method composition / indexed method map | OpenPeripheral | ♻️ Rework | `MethodComposer`, `IndexedMethodMap` | P0 | Stable order, cached `getMethodNames`, collision detection. |
 | Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack/TankInfo, UUID, enum, list/set/map, array, struct, GameProfile; nullable handling + recursion guard. |
 | Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies. |
-| Item/entity metadata registry | OpenPeripheral | ♻️ Rework | `core/meta` | P1 | Vanilla providers + integration providers. |
+| Item/entity metadata registry | OpenPeripheral | ✅ Core | `core/meta` | P1 | Item and entity provider registries landed; integration providers use them. Vanilla entity providers are still pending. |
 | Tile entity blacklist | OpenPeripheral | ♻️ Rework | `AdapterBlacklist` | P1 | Config + IMC; class and mod-tag based. |
 | Feature groups | OpenPeripheral | ♻️ Rework | `@FeatureGroup` | P2 | Lets pack authors disable a family without disabling the engine. |
 | `getAdvancedMethodsData()` | OpenPeripheral | Port | every peripheral | P0 | Method metadata for docs/NEI. |
@@ -156,7 +156,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Applied Energistics 2 | ✅ Port | P1 | ME Bridge with item search/retrieval, crafting jobs, energy, storage cells and CPUs; real AE grid test. |
 | IC2 | ✅ Port | P1 | EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
 | Railcraft | ✅ Port | P1 | Boilers, turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel and routing-ticket metadata. The custom Addons ticket-machine block is deferred to P3. |
-| Thaumcraft | Port | P1 | Jars, essentia transport, nodes, arcane bore/ear, deconstructor. |
+| Thaumcraft | ✅ Port | P1 | Aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata. |
 | Forestry | Port | P1 | Bee housing, analyzers, `IIndividual` metadata. |
 | CoFH / Thermal Expansion | Port | P1 | Energy, inventory, item metadata, tile config/security, ender transport, lamp. |
 | BuildCraft | Port | P2 | Pipes, machines, facades. |

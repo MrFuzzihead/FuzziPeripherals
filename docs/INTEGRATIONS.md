@@ -180,19 +180,39 @@ the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`, `isFillin
 `per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons `ticket_machine` block is not part
 of Railcraft and remains P3 content, separate from routing-ticket metadata.
 
-### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`)
+### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`) — ✅
 
-| Target | Interface/class | Methods |
+Thaumcraft integration is deliberately read-only for aspect, essentia and node state. Mutating API
+methods (`setAspects`, `addToContainer`, `takeEssentia`, node setters, vis drain, research writes,
+infusion triggers and golem control) are not exposed.
+
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Jar | `TileJarFillable`/`IAspectContainer` | `getAspects`, `getAspectCount(aspect)`, `getAspectFilter` |
-| Brain jar | brain jar | `getXP` |
-| Arcane bore | `TileArcaneBore` | `hasPickaxe`, `hasFocus`, `isPickaxeBroken`, `isWorking`, `getRadius`, `getSpeed`, `getFortune`, `hasSilkTouch`, `hasNativeClusters` |
-| Arcane ear | `TileArcaneEar` | `getNote`, `setNote`, `getTone`, `setTone` |
-| Deconstructor | `TileDeconstructor` | `hasAspect`, `hasItem`, `getAspect` |
-| Essentia transport | `IEssentiaTransport` | `getSuctionAmount`, `getSuctionType`, `getEssentiaAmount`, `getEssentiaType` |
-| Node | `INode` | `getNodeType`, `getNodeModifier` |
-| Aspect list | `AspectList` | converter to Lua table |
-| Runic item / wand focus | item metadata | metadata |
+| Aspect containers | `IAspectContainer` | `getAspects`, `getAspectsSum`, `getAspectTable`, `getAspectCount` |
+| Essentia transport | `IEssentiaTransport` | `getEssentiaType/Amount`, `getSuctionType/Amount`, `getMinimumSuction`, `isConnectable`, `canInputFrom`, `canOutputTo`, `renderExtendedTube` |
+| Nodes | `INode`, `TileNodeEnergized` | `getNodeType`, `getNodeModifier`, `getNodeId`, `getAspectsBase`, `getNodeVisBase`; energized nodes add aura base/range/attunement |
+| Node infrastructure | `TileVisRelay`, `TileNodeStabilizer`, `TileNodeConverter` | relay attunement/range/source/colour/orientation, stabilizer lock/count, converter status/count |
+| Jars / brain jars | `TileJarFillable`, `TileJarBrain` | filter/tag/amount/capacity/lid, stored/max XP |
+| Alembic | `TileAlembic` | aspect/filter/amount/capacity/placement state |
+| Arcane bore | `TileArcaneBore` | tools, working state, radius, speed, fortune, Silk Touch, native clusters |
+| Arcane ear | `TileSensor` | note/tone get/set and redstone pulse |
+| Deconstructor | `TileDeconstructionTable` | aspect, item, break time, progress |
+| Crucible / arcane furnace | `TileCrucible`, `TileArcaneFurnace` | heat/water/aspect tags, cooking and speed progress |
+| Centrifuge | `TileCentrifuge` | input/output aspects, processing, power, rotation |
+| Thaumatorium | `TileThaumatorium` | current/max/queued recipes, input/output, suction |
+| Essentia storage | `TileEssentiaReservoir`, `TileEssentiaCrystalizer` | capacity, stored/display aspects, power |
+| Lamps / scrubber | `TileArcaneLampGrowth`, `TileArcaneLampFertility`, `TileFluxScrubber` | charges, essentia and power |
+| Mirrors | `TileMirror`, `TileMirrorEssentia` | link state and coordinates, validity, instability |
+| Warded blocks | `TileWarded`, `TileWardingStone` | owner, disguise, light, safe-removal and power state |
+| Research / wand devices | `TileResearchTable`, `TileWandPedestal`, `TileFocalManipulator` | bonus aspects, drain state, focus aspects/upgrade/rank |
+| Bellows / alchemy | `TileBellows`, `TileAlchemyFurnace`, `TileAlchemyFurnaceAdvanced` | inflation, orientation, cooking/burn progress, vis/heat/power |
+| Tubes / infusion | `TileTubeFilter`, `TileTubeBuffer`, `TileTubeValve`, `TileInfusionMatrix`, `TileInfusionPillar` | filter, buffer amount, valve state, infusion activity/symmetry/instability/orientation |
+| Item metadata | interfaces | `essentia_container`, `wand_focus`, `runic`, `goggles`, `wand`, `research_note`, `thaumcraft_aspects` |
+| Golem entities | `EntityGolemBase` | sensor `golem` table: type, owner, carry limits, carried item/fluid, essentia, upgrades, colours |
+
+The aspect converter preserves the OpenPeripheral-compatible `{name, quantity}` entry shape and adds
+`tag`; `getAspectsSum` remains name-keyed and `getAspectTable` is tag-keyed. Aspect mutations and
+node setters are intentionally omitted.
 
 ### 3.6 Forestry (`forestry`)
 
