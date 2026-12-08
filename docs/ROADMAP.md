@@ -168,7 +168,7 @@ in `/fuzziperipherals modules`.
 | 5.10 | EnderStorage module | S | ⏳ |
 | 5.11 | Mystcraft module (version gate) | M | ⏳ |
 | 5.12 | ComputerCraft metadata module | S | ⏳ |
-| 5.13 | NEI documentation | M | ⏳ |
+| 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 
 **Done when:** the P2 catalogue is complete and the pack can remove the four old mods for a new

@@ -1,0 +1,5 @@
+The ${**}Debug Peripheral${**} is a development block for
+checking the provider, decorator and adapter engine.
+
+It is disabled unless the debug config option is on.
+It is not intended as normal survival content.

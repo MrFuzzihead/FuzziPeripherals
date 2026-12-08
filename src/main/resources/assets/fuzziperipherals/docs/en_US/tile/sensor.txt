@@ -1,0 +1,9 @@
+The ${**}Sensor${**} finds entities and players around it
+and can scan nearby blocks.
+
+Its ${*}sensor${*} peripheral returns entity ids, entity
+metadata, player positions, closest targets and line of
+sight checks. ${*}sonicScan${*} returns block positions,
+types and colours.
+
+The same adapter is available as a turtle upgrade.

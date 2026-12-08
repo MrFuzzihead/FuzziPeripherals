@@ -35,7 +35,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Config GUI | CCTweaks | ♻️ Rework | `client/gui/ConfigFactory` | P1 | Forge `@Mod(guiFactory=...)`; categories; restart flags. |
 | Config migration | OpenPeripheral-Integration | ♻️ Rework | `ConfigMigrations` | P2 | Rename keys without losing settings. |
 | In-game self-test | CCTweaks | ♻️ Rework | `/fuzziperipherals selftest` | P1 | In-world checks, restore area, PASS/FAIL lines. |
-| NEI documentation | CCTweaks | Defer | `client/nei` | P3 | Reuse the docs metadata; one source of truth. |
+| NEI documentation | CCTweaks | ✅ Port | `client/nei/doc` | P3 | Resource and language-key description pages registered as NEI usage/recipe handlers. |
 | Separate API jar | OpenPeripheral | Defer | `fuzziperipherals-api` | P3 | Same jar first; split only when a third-party mod needs it. |
 | Postea migration module | Postea (external) | Port | `compat/postea` | P2 | Optional; maps old registry names to new blocks/items; NBT transformers where needed. See [MIGRATION.md](MIGRATION.md). |
 | Generic peripheral split | CC / addon | ♻️ Rework | see [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md) | P0 | Keep CC-native `inventory`/`fluid_storage`/`energy_storage`; addon owns `machine`, `sensor`, vanilla adapters, proxy. |
@@ -96,7 +96,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
-| Portal Gun turtle interaction | CCTweaks | Defer | turtle interaction | P3 | Optional PortalGun dev dep. |
+| Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
 | Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
 | Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
 | Glasses Bridge | OpenPeripheral-Addons | Defer | `glasses_bridge` | P3 | Drawables/surfaces/capture. |

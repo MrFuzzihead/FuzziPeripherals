@@ -1,0 +1,5 @@
+The ${**}Environment Sensor${**} reports local world state:
+biome, weather, temperature, light level, dimension,
+moon phase and whether players can sleep.
+
+The same adapter is available as a turtle upgrade.

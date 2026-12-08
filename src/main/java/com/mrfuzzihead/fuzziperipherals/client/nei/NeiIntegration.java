@@ -2,6 +2,8 @@ package com.mrfuzzihead.fuzziperipherals.client.nei;
 
 import net.minecraft.item.ItemStack;
 
+import com.mrfuzzihead.fuzziperipherals.client.nei.doc.DocumentationHandler;
+
 import codechicken.nei.api.API;
 
 public final class NeiIntegration {
@@ -19,5 +21,7 @@ public final class NeiIntegration {
         }
         API.registerRecipeHandler(handler);
         API.registerUsageHandler(handler);
+        API.registerRecipeHandler(new DocumentationHandler());
+        API.registerUsageHandler(new DocumentationHandler());
     }
 }

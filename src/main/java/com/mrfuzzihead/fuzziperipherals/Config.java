@@ -149,6 +149,7 @@ public final class Config {
     public static boolean toolHostAllowUse = true;
     public static boolean toolHostAllowPlace = true;
     public static boolean toolHostAllowBucket = true;
+    public static boolean toolHostAllowPortalGun = true;
     public static boolean toolHostAllowEmptyHandEntity = true;
     public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
@@ -564,6 +565,11 @@ public final class Config {
             CATEGORY_TOOL_HOST,
             toolHostAllowBucket,
             "Allow the Tool Manipulator to fill and pour buckets.");
+        toolHostAllowPortalGun = config.getBoolean(
+            "allowPortalGun",
+            CATEGORY_TOOL_HOST,
+            toolHostAllowPortalGun,
+            "Allow the Tool Manipulator to fire PortalGun portals when PortalGun is installed.");
         toolHostAllowEmptyHandEntity = config.getBoolean(
             "allowEmptyHandEntity",
             CATEGORY_TOOL_HOST,

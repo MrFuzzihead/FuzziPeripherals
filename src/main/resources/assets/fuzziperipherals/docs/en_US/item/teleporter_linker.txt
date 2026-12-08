@@ -1,0 +1,7 @@
+The ${**}Warp Linker${**} configures Teleporter Anchors.
+
+Right-click a source anchor, then a destination anchor,
+to create a link. Sneak-right-click to cancel the pending
+selection.
+
+A turtle needs the teleporter upgrade to use the link.

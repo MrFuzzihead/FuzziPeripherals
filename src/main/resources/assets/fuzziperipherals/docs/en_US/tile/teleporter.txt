@@ -1,0 +1,9 @@
+The ${**}Teleporter Anchor${**} is a destination for the
+turtle teleporter upgrade.
+
+Right-click a source anchor with the ${*}Warp Linker${*},
+then right-click the destination. A turtle with the
+teleporter upgrade can then travel between named links.
+
+Each jump costs fuel based on distance and dimension.
+The link-capacity upgrade raises an anchor's limit.

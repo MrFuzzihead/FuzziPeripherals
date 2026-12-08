@@ -233,6 +233,11 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                         ? (bucket.getResults() == null ? new Object[] { true } : prependTrue(bucket.getResults()))
                         : new Object[] { false, bucket.getErrorMessage() };
                 }
+                if (PortalGunToolInteraction.isAvailable() && PortalGunToolInteraction.isPortalGun(stack)) {
+                    return PortalGunToolInteraction.shoot(player.asPlayer(), stack, PortalGunToolInteraction.ORANGE)
+                        ? new Object[] { true, "portal" }
+                        : new Object[] { false, "Portal gun could not fire" };
+                }
             }
 
             if (hit != null) {
@@ -410,6 +415,13 @@ public class ToolManipulatorPeripheral implements IPeripheral {
         MovingObjectPosition hit = findHit(fDirection, RANGE);
 
         try {
+            if (PortalGunToolInteraction.isAvailable() && PortalGunToolInteraction.isPortalGun(stack)) {
+                if (!PortalGunToolInteraction.shoot(player.asPlayer(), stack, PortalGunToolInteraction.BLUE)) {
+                    return TurtleCommandResult.failure("Portal gun could not fire");
+                }
+                access.playAnimation(animation);
+                return TurtleCommandResult.success(new Object[] { "portal" });
+            }
             if (hit != null) {
                 switch (hit.typeOfHit) {
                     case ENTITY:
@@ -463,6 +475,9 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                         return new Object[] { false };
                     }
                     if (ToolBucketInteraction.canUse(access, player.asPlayer(), stack, fDirection, hit)) {
+                        return new Object[] { true };
+                    }
+                    if (PortalGunToolInteraction.isAvailable() && PortalGunToolInteraction.isPortalGun(stack)) {
                         return new Object[] { true };
                     }
                     if (hit == null) {
@@ -560,6 +575,9 @@ public class ToolManipulatorPeripheral implements IPeripheral {
                 ForgeDirection fDirection = ForgeDirection.VALID_DIRECTIONS[direction];
                 MovingObjectPosition hit = findHit(fDirection, RANGE);
                 try {
+                    if (PortalGunToolInteraction.isAvailable() && PortalGunToolInteraction.isPortalGun(stack)) {
+                        return new Object[] { true };
+                    }
                     if (hit != null) {
                         if (hit.entityHit != null && (!Config.toolHostAllowAttack || isActionDisabled("attack"))) {
                             return new Object[] { false };

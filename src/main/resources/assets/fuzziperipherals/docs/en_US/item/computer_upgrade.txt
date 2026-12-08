@@ -1,0 +1,11 @@
+The ${**}Computer Upgrade${**} turns a normal
+ComputerCraft computer, turtle or pocket computer
+into its advanced variant.
+
+Sneak-use it on a placed computer or turtle to
+upgrade the block in place. The computer keeps its
+id, label, fuel and upgrades.
+
+It can also be crafted together with a computer,
+turtle or pocket computer. A turtle upgrade also
+needs seven gold ingots.

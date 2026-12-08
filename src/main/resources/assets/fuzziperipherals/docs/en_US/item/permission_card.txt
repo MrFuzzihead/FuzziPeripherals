@@ -1,0 +1,5 @@
+The ${**}Permission Card${**} authorises a Player Interface
+to access one player's inventory.
+
+Right-click to bind the card to yourself. Sneak-right-click
+cycles the access level: read, withdraw and deposit.
