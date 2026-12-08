@@ -267,7 +267,206 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     enabled = true
 ```
 
-## 10c. Turtle upgrades
+## 10c. IC2
+
+```ini
+[ic2]
+    # Optional IC2 integration; only active when IC2 is installed
+    enabled = true
+
+    # Electric-machine progress and energy
+    machines = true
+
+    # Reactor and reactor-chamber state
+    reactor = true
+
+    # Crop-tile statistics and crop-card metadata
+    crops = true
+
+    # Heat and kinetic source capacity methods
+    heat_kinetic = true
+
+    # IC2 electric-item metadata in inventory item tables
+    item_metadata = true
+```
+
+## 10d. AE2
+
+```ini
+[ae2]
+    # ME Bridge block and adapter; only active when AE2 is installed
+    enabled = true
+
+    # ME Bridge recipe
+    crafting = true
+```
+
+## 10e. Railcraft
+
+```ini
+[railcraft]
+    # Optional Railcraft integration; only active when Railcraft is installed
+    enabled = true
+
+    # Boiler firebox state, heat and burn progress
+    boilers = true
+
+    # Steam turbine rotor, output and charge state
+    turbines = true
+
+    # Coke/blast ovens, steam oven, rolling machine, rock crusher and steam engines
+    machines = true
+
+    # World/personal anchor fuel, ticket and sentinel state
+    anchors = true
+
+    # BuildCraft trigger interfaces (hasCart/hasWork need BuildCraft)
+    triggers = true
+
+    # Sensor entity metadata for Railcraft carts
+    carts = true
+
+    # Boiler fuel values in inventory item details
+    fuel = true
+
+    # Routing-ticket metadata in inventory item details
+    tickets = true
+```
+
+## 10f. Thaumcraft
+
+```ini
+[thaumcraft]
+    # Optional Thaumcraft integration; only active when Thaumcraft is installed
+    enabled = true
+
+    # Read-only aspect-container methods
+    aspects = true
+
+    # Read-only essentia-transport methods
+    essentia = true
+
+    # Read-only node type, modifier and vis-base methods
+    nodes = true
+
+    # Jars, alembic, bore, ear, deconstructor, crucible, furnaces, lamps, mirrors, warded blocks and related devices
+    devices = true
+
+    # Aspect, essentia-container, focus, runic and goggles item metadata
+    items = true
+
+    # Read-only golem metadata in sensor entity tables
+    golems = true
+```
+
+## 10g. Forestry
+
+```ini
+[forestry]
+    # Optional Forestry integration; only active when Forestry is installed
+    enabled = true
+
+    # Bee-housing state and the breeding catalogue
+    bees = true
+
+    # Powered-machine progress/energy, raintank and worktable state
+    machines = true
+
+    # Analyzer display and individual methods
+    analyzer = true
+
+    # Farm layout, fertilizer and logic methods
+    farming = true
+
+    # Engine output, heat and burn state
+    engines = true
+
+    # Individual metadata for bee/tree/butterfly items
+    items = true
+
+    # Bee and butterfly sensor entity metadata
+    entities = true
+
+    # Include secret species/mutations in catalogue results
+    showHiddenBees = false
+    showHiddenMutations = false
+```
+
+## 10h. Binnie
+
+```ini
+[binnie]
+    # Optional Binnie integration; only active when BinnieCore and Forestry are installed
+    enabled = true
+
+    # Binnie flower/individual and gene/serum metadata
+    genetics = true
+
+    # Binnie machine package/process/power/tank methods
+    machines = true
+
+    # Structure-safe Extra Bees alveary state
+    alveary = true
+
+    # Botany flower and soil state
+    botany = true
+
+    # Extra Trees wood/plank metadata
+    extraTrees = true
+```
+
+## 10i. BuildCraft
+
+```ini
+[buildcraft]
+    # Optional BuildCraft integration; only active when BuildCraft|Core is installed
+    enabled = true
+
+    # Pipe type, colour, wire, gate, pluggable and facade-pluggable state
+    pipes = true
+
+    # BuildCraft work state and control modes
+    machines = true
+
+    # Facade item metadata in inventory item details
+    facades = true
+
+    # Robot metadata in sensor entity tables
+    robots = true
+```
+
+## 10j. CoFH
+
+```ini
+[cofh]
+    enabled = true
+    inventory = true
+    tile = true
+    transport = true
+    items = true
+```
+
+## 10k. Thermal Expansion
+
+```ini
+[thermal_expansion]
+    enabled = true
+    machines = true
+    tesseract = true
+    storage = true
+    light = true
+```
+
+## 10l. Thermal Dynamics
+
+```ini
+[thermal_dynamics]
+    enabled = true
+    ducts = true
+    attachments = true
+```
+
+## 10m. Turtle upgrades
 
 ```ini
 [turtle_upgrades]
@@ -276,6 +475,24 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # XP storage, collection and enchanting upgrade
     xp = true
+
+    # Feeder turtle upgrade
+    feeder = true
+
+    # Gardener turtle upgrade
+    gardener = true
+
+    # Dispenser turtle upgrade
+    dispenser = true
+
+    # Allow TNT, fire charges, flint and steel, and lava buckets
+    dispenser_allow_destructive = true
+
+    # Chunk Loader turtle upgrade
+    chunk_loader = true
+
+    # Square radius; clamped by Forge's per-ticket chunk limit
+    chunk_loader_radius = 1
 ```
 
 ## 11. Teleporter
@@ -327,7 +544,8 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     signReader = true
     dispenser = true
     chunkLoader = true
-    resupply = true
+    # Not planned: redundant with a chest/native inventory and balance-sensitive remote pulling
+    resupply = false
     noteBlock = true
     chatBox = true
     ttsSpeaker = false
@@ -350,6 +568,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     id.signReader = 411
     id.dispenser = 412
     id.chunkLoader = 413
+    # 414 is reserved and unused because the resupply feature is not planned
     id.resupply = 414
     id.noteBlock = 415
     id.chatBox = 416

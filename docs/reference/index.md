@@ -6,14 +6,23 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 
 | Type | Page | Summary |
 | --- | --- | --- |
-| `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |
+| `inventory` | [inventory](inventory.md) | Native inventory plus search, sorting, slot metadata and adjacent pull/push helpers. |
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |
 | `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |
 | `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |
-| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
+| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |
+| `reactor` | [reactor](reactor.md) | IC2 reactor and chamber heat, output, cooling and tick state. |
+| `crop` | [crop](crop.md) | IC2 crop-tile statistics and crop-card metadata. |
+| `heat_source` | [heat_source](heat_source.md) | IC2 heat-source capacity. |
+| `kinetic_source` | [kinetic_source](kinetic_source.md) | IC2 kinetic-source capacity. |
 | `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |
 | `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |
+| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |
+| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |
+| `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |
+| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |
+| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |
 | `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |
 | `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |

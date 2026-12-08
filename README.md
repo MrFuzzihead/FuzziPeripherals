@@ -15,7 +15,7 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
   access, sorting, teleporting turtles, RF charging and more.
 - **Turtle and pocket upgrades** for tools, sensors, fluids, XP, ore dictionaries, farming,
   chunk loading, teleporting and the rest.
-- **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/Thermal Expansion,
+- **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/Thermal Expansion,
   BuildCraft, MineFactory Reloaded, EnderStorage and Mystcraft.
 - **In-game docs** (`/fuzzip/docs`), examples and a `/fuzziperipherals` diagnostic command.
 

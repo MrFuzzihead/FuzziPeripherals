@@ -18,6 +18,16 @@ public final class Config {
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
+    public static final String CATEGORY_AE2 = "ae2";
+    public static final String CATEGORY_IC2 = "ic2";
+    public static final String CATEGORY_RAILCRAFT = "railcraft";
+    public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
+    public static final String CATEGORY_FORESTRY = "forestry";
+    public static final String CATEGORY_BINNIE = "binnie";
+    public static final String CATEGORY_BUILDCRAFT = "buildcraft";
+    public static final String CATEGORY_COFH = "cofh";
+    public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
+    public static final String CATEGORY_THERMAL_DYNAMICS = "thermal_dynamics";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -41,6 +51,7 @@ public final class Config {
     public static boolean sensorEntityEvents = false;
     public static boolean sensorPlayerEvents = false;
     public static boolean sensorRedstone = false;
+    public static boolean sensorMetadata = true;
 
     public static boolean environmentSensorEnabled = true;
 
@@ -58,9 +69,73 @@ public final class Config {
     public static int teleporterCooldownTicks = 40;
 
     public static boolean vanillaEnabled = true;
+    public static boolean ae2Enabled = true;
+    public static boolean ae2Crafting = true;
+    public static boolean ic2Enabled = true;
+    public static boolean ic2Machines = true;
+    public static boolean ic2Reactor = true;
+    public static boolean ic2Crops = true;
+    public static boolean ic2HeatKinetic = true;
+    public static boolean ic2ItemMetadata = true;
+    public static boolean railcraftEnabled = true;
+    public static boolean railcraftBoilers = true;
+    public static boolean railcraftTurbines = true;
+    public static boolean railcraftMachines = true;
+    public static boolean railcraftAnchors = true;
+    public static boolean railcraftTriggers = true;
+    public static boolean railcraftCarts = true;
+    public static boolean railcraftFuel = true;
+    public static boolean railcraftTickets = true;
+    public static boolean thaumcraftEnabled = true;
+    public static boolean thaumcraftAspects = true;
+    public static boolean thaumcraftEssentia = true;
+    public static boolean thaumcraftNodes = true;
+    public static boolean thaumcraftDevices = true;
+    public static boolean thaumcraftItems = true;
+    public static boolean thaumcraftGolems = true;
+    public static boolean forestryEnabled = true;
+    public static boolean forestryBees = true;
+    public static boolean forestryMachines = true;
+    public static boolean forestryAnalyzer = true;
+    public static boolean forestryFarming = true;
+    public static boolean forestryEngines = true;
+    public static boolean forestryItems = true;
+    public static boolean forestryEntities = true;
+    public static boolean forestryShowHiddenBees = false;
+    public static boolean forestryShowHiddenMutations = false;
+    public static boolean binnieEnabled = true;
+    public static boolean binnieGenetics = true;
+    public static boolean binnieMachines = true;
+    public static boolean binnieAlveary = true;
+    public static boolean binnieBotany = true;
+    public static boolean binnieExtraTrees = true;
+    public static boolean buildcraftEnabled = true;
+    public static boolean buildcraftPipes = true;
+    public static boolean buildcraftMachines = true;
+    public static boolean buildcraftFacades = true;
+    public static boolean buildcraftRobots = true;
+    public static boolean cofhEnabled = true;
+    public static boolean cofhInventory = true;
+    public static boolean cofhTile = true;
+    public static boolean cofhTransport = true;
+    public static boolean cofhItems = true;
+    public static boolean thermalExpansionEnabled = true;
+    public static boolean thermalExpansionMachines = true;
+    public static boolean thermalExpansionTesseract = true;
+    public static boolean thermalExpansionStorage = true;
+    public static boolean thermalExpansionLight = true;
+    public static boolean thermalDynamicsEnabled = true;
+    public static boolean thermalDynamicsDucts = true;
+    public static boolean thermalDynamicsAttachments = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
+    public static boolean turtleFeederEnabled = true;
+    public static boolean turtleGardenerEnabled = true;
+    public static boolean turtleDispenserEnabled = true;
+    public static boolean turtleDispenserAllowDestructive = true;
+    public static boolean turtleChunkLoaderEnabled = true;
+    public static int turtleChunkLoaderRadius = 1;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -169,6 +244,11 @@ public final class Config {
             CATEGORY_SENSOR,
             sensorRedstone,
             "Emit a weak redstone signal while a living entity is in range.");
+        sensorMetadata = config.getBoolean(
+            "metadata",
+            CATEGORY_SENSOR,
+            sensorMetadata,
+            "Include optional mod-specific entity metadata in sensor results.");
 
         environmentSensorEnabled = config.getBoolean(
             "enabled",
@@ -238,6 +318,159 @@ public final class Config {
             CATEGORY_VANILLA,
             vanillaEnabled,
             "Enable decorator-only adapters for vanilla blocks (signs, beacons, comparators, sensors, spawners, jukeboxes, skulls and flower pots).");
+        ae2Enabled = config.getBoolean(
+            "enabled",
+            CATEGORY_AE2,
+            ae2Enabled,
+            "Enable the Applied Energistics 2 ME Bridge block and adapter when AE2 is installed.");
+        ae2Crafting = config.getBoolean("crafting", CATEGORY_AE2, ae2Crafting, "Enable the ME Bridge crafting recipe.");
+        railcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_RAILCRAFT,
+            railcraftEnabled,
+            "Enable Railcraft boiler, turbine, trigger, cart, fuel and ticket metadata integration.");
+        railcraftBoilers = config
+            .getBoolean("boilers", CATEGORY_RAILCRAFT, railcraftBoilers, "Add boiler firebox state and heat methods.");
+        railcraftTurbines = config.getBoolean(
+            "turbines",
+            CATEGORY_RAILCRAFT,
+            railcraftTurbines,
+            "Add steam turbine rotor and output methods.");
+        railcraftMachines = config.getBoolean(
+            "machines",
+            CATEGORY_RAILCRAFT,
+            railcraftMachines,
+            "Add coke oven, blast furnace, steam oven, rolling machine, rock crusher and steam engine state methods.");
+        railcraftAnchors = config.getBoolean(
+            "anchors",
+            CATEGORY_RAILCRAFT,
+            railcraftAnchors,
+            "Add world/personal anchor fuel, ticket and sentinel methods.");
+        railcraftTriggers = config.getBoolean(
+            "triggers",
+            CATEGORY_RAILCRAFT,
+            railcraftTriggers,
+            "Add Railcraft BuildCraft trigger interfaces as peripheral methods.");
+        railcraftCarts = config.getBoolean(
+            "carts",
+            CATEGORY_RAILCRAFT,
+            railcraftCarts,
+            "Add Railcraft cart metadata to sensor entity results.");
+        railcraftFuel = config.getBoolean(
+            "fuel",
+            CATEGORY_RAILCRAFT,
+            railcraftFuel,
+            "Add Railcraft boiler fuel metadata to inventory item details.");
+        railcraftTickets = config.getBoolean(
+            "tickets",
+            CATEGORY_RAILCRAFT,
+            railcraftTickets,
+            "Add Railcraft routing-ticket metadata to inventory item details.");
+        thaumcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftEnabled,
+            "Enable Thaumcraft aspect, essentia, node, device, item and golem integration.");
+        thaumcraftAspects = config
+            .getBoolean("aspects", CATEGORY_THAUMCRAFT, thaumcraftAspects, "Add read-only aspect-container methods.");
+        thaumcraftEssentia = config.getBoolean(
+            "essentia",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftEssentia,
+            "Add read-only essentia-transport methods.");
+        thaumcraftNodes = config.getBoolean(
+            "nodes",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftNodes,
+            "Add read-only node type, modifier and vis-base methods.");
+        thaumcraftDevices = config.getBoolean(
+            "devices",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftDevices,
+            "Add Thaumcraft jar, alembic, bore, ear, deconstructor, crucible, furnace, lamp, mirror and related device methods.");
+        thaumcraftItems = config.getBoolean(
+            "items",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftItems,
+            "Add Thaumcraft aspect, essentia-container, focus, runic and goggles item metadata.");
+        thaumcraftGolems = config.getBoolean(
+            "golems",
+            CATEGORY_THAUMCRAFT,
+            thaumcraftGolems,
+            "Add read-only golem metadata to sensor entity results.");
+        forestryEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_FORESTRY,
+            forestryEnabled,
+            "Enable Forestry bee, machine, analyzer, farm, engine, item and entity integration.");
+        forestryBees = config.getBoolean(
+            "bees",
+            CATEGORY_FORESTRY,
+            forestryBees,
+            "Add bee-housing state and breeding catalogue methods.");
+        forestryMachines = config.getBoolean(
+            "machines",
+            CATEGORY_FORESTRY,
+            forestryMachines,
+            "Add shared progress and energy methods for Forestry powered machines, plus raintank and worktable state.");
+        forestryAnalyzer = config.getBoolean(
+            "analyzer",
+            CATEGORY_FORESTRY,
+            forestryAnalyzer,
+            "Add analyzer display and individual methods.");
+        forestryFarming = config.getBoolean(
+            "farming",
+            CATEGORY_FORESTRY,
+            forestryFarming,
+            "Add multi-farm layout, fertilizer and logic methods.");
+        forestryEngines = config.getBoolean(
+            "engines",
+            CATEGORY_FORESTRY,
+            forestryEngines,
+            "Add Forestry engine output, heat and burn state.");
+        forestryItems = config.getBoolean(
+            "items",
+            CATEGORY_FORESTRY,
+            forestryItems,
+            "Add Forestry individual metadata to inventory item details.");
+        forestryEntities = config.getBoolean(
+            "entities",
+            CATEGORY_FORESTRY,
+            forestryEntities,
+            "Add bee and butterfly metadata to sensor entity results.");
+        forestryShowHiddenBees = config.getBoolean(
+            "showHiddenBees",
+            CATEGORY_FORESTRY,
+            forestryShowHiddenBees,
+            "Include secret bee species in listAllSpecies().");
+        forestryShowHiddenMutations = config.getBoolean(
+            "showHiddenMutations",
+            CATEGORY_FORESTRY,
+            forestryShowHiddenMutations,
+            "Include secret mutations in breeding catalogue methods.");
+        binnieEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_BINNIE,
+            binnieEnabled,
+            "Enable Binnie genetics, machine, alveary, botany, Extra Trees and metadata integration.");
+        binnieGenetics = config.getBoolean(
+            "genetics",
+            CATEGORY_BINNIE,
+            binnieGenetics,
+            "Add Binnie flower/individual and gene/serum metadata.");
+        binnieMachines = config.getBoolean(
+            "machines",
+            CATEGORY_BINNIE,
+            binnieMachines,
+            "Add Binnie machine package, process, power and tank methods.");
+        binnieAlveary = config.getBoolean(
+            "alveary",
+            CATEGORY_BINNIE,
+            binnieAlveary,
+            "Add structure-safe Binnie Extra Bees alveary state.");
+        binnieBotany = config.getBoolean("botany", CATEGORY_BINNIE, binnieBotany, "Add Binnie flower and soil state.");
+        binnieExtraTrees = config
+            .getBoolean("extraTrees", CATEGORY_BINNIE, binnieExtraTrees, "Add Extra Trees wood/plank metadata.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",
@@ -249,6 +482,35 @@ public final class Config {
             CATEGORY_TURTLE_UPGRADES,
             turtleXpEnabled,
             "Enable the XP storage/collection/enchanting turtle upgrade.");
+        turtleFeederEnabled = config
+            .getBoolean("feeder", CATEGORY_TURTLE_UPGRADES, turtleFeederEnabled, "Enable the Feeder turtle upgrade.");
+        turtleGardenerEnabled = config.getBoolean(
+            "gardener",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleGardenerEnabled,
+            "Enable the Gardener turtle upgrade.");
+        turtleDispenserEnabled = config.getBoolean(
+            "dispenser",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleDispenserEnabled,
+            "Enable the Dispenser turtle upgrade.");
+        turtleDispenserAllowDestructive = config.getBoolean(
+            "dispenser_allow_destructive",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleDispenserAllowDestructive,
+            "Allow the Dispenser turtle upgrade to dispense TNT, fire charges, flint and steel, and lava buckets.");
+        turtleChunkLoaderEnabled = config.getBoolean(
+            "chunk_loader",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleChunkLoaderEnabled,
+            "Enable the Chunk Loader turtle upgrade.");
+        turtleChunkLoaderRadius = config.getInt(
+            "chunk_loader_radius",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleChunkLoaderRadius,
+            0,
+            8,
+            "Chunk radius around the turtle; clamped again by Forge's ticket chunk limit.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

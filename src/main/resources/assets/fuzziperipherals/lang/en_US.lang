@@ -31,3 +31,13 @@ upgrade.fuzziperipherals.shears.adjective=Shearing
 upgrade.fuzziperipherals.xp.adjective=Experienced
 
 nei.fuzziperipherals.turtle_upgrade=Turtle Upgrade
+
+upgrade.fuzziperipherals.feeder.adjective=Feeding
+upgrade.fuzziperipherals.gardener.adjective=Gardening
+
+upgrade.fuzziperipherals.dispenser.adjective=Flinging
+
+upgrade.fuzziperipherals.chunk_loader.adjective=Chunky
+
+tile.fuzziperipherals.me_bridge.name=ME Bridge
+tile.fuzziperipherals.me_bridge.tooltip=Connects a ComputerCraft computer to an Applied Energistics 2 network.

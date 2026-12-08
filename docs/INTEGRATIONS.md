@@ -70,6 +70,7 @@ Config keys are stable and namespaced:
     railcraft = true
     thaumcraft = true
     forestry = true
+    binnie = true
     cofh = true
     buildcraft = true
     mfr = true
@@ -88,7 +89,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Tier | Modules | Why |
 |---|---|---|
 | **P0** | vanilla, vanilla-inventory | Every world has them; needed by the sensor/proxy tests |
-| **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
+| **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
 | **P2** | BuildCraft, MFR, EnderStorage, Mystcraft, ComputerCraft | Common but narrower |
 | **P3** | TMechanics, GregTech, Galacticraft, Botania, Blood Magic | Later / speculative |
 
@@ -96,7 +97,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 
 ## 3. Per-mod catalogue
 
-### 3.1 Vanilla (`vanilla`, `vanilla-inventory`)
+### 3.1 Vanilla (`vanilla`, `vanilla-inventory`) — ✅ inventory/world inventory landed
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -116,7 +117,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Inventory | `IInventory` | `getInventoryName`, `getInventorySize`, `getStackInSlot`, `getAllStacks`, `condenseItems`, `swapStacks`, `destroyStack`, `expandStack` (composite only; CC `inventory` already covers basic access) |
 | World inventory | `IInventory` | `pullItem(side, slot, amount?)`, `pushItem(side, slot, amount?)` |
 
-### 3.2 Applied Energistics 2 (`ae2`)
+### 3.2 Applied Energistics 2 (`ae2`) — ✅ ME Bridge implemented
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -125,12 +126,12 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Storage cell | `IChestOrDrive` | `getCellCount`, `getCellStatus(slot)` |
 | Item stack | `IAEItemStack` | converter to/from Lua table |
 | Storage cell item | item metadata | cell metadata |
-| `me_bridge` block | `IGridHost` | `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`, `getEnergy`, `getCellCount`, `getCellStatus`, `getCraftingCPUs` |
+| `me_bridge` block | `IGridHost` | `listAll`, `listItems`, `listCraft`, `getItemDetail`, `getAvailableItemCount`, `retrieve`, `craft`, `getEnergy`, `getCellCount`, `getCellStatus`, `getCells`, `getCraftingCPUs` |
 
 Notes: AE2 grid hosts are not `IInventory`, so they attach directly; the `me_bridge` block is the
 convenience surface for programs that do not want to wrap the network block.
 
-### 3.3 IndustrialCraft 2 (`ic2`)
+### 3.3 IndustrialCraft 2 (`ic2`) — ✅ machine, reactor/chamber, crop, EU, heat/kinetic and item metadata landed
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -147,74 +148,144 @@ convenience surface for programs that do not want to wrap the network block.
 | Electric item | item metadata | charge/tier metadata |
 
 Notes: IC2 machines are often `IInventory`; they keep the native type through the decorator, while
-non-inventory EU tiles are claimed by the pre-init provider. The generic energy slice has landed the
-`IEnergyStorage`, `IEnergySink`, `IEnergySource` and `IEnergyConductor` rows. Electric-machine
-progress, reactors, crops, heat sources and kinetic sources are still pending.
+non-inventory EU tiles are claimed by the pre-init provider. The `IEnergyStorage`, `IEnergySink`,
+`IEnergySource` and `IEnergyConductor` rows are joined by standard/induction/blast/mass-fabricator
+machine progress, reactor/chamber, crop statistics/actions, heat/kinetic and electric-item metadata.
+Reactor-component item metadata is not a block-peripheral surface and remains out of scope.
 
-### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`)
+### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`) — ✅
 
-| Target | Interface/class | Methods |
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Boiler firebox | `TileEntityBoilerFirebox` | `isBurning` |
-| Steam turbine | `TileEntitySteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput` |
-| Has cart | `IHasCart` | `hasCart` |
-| Has work | `IHasWork` | `hasWork` |
+| Boiler firebox | `TileBoilerFirebox` | `isBurning`, `getHeat`, `getMaxHeat`, `getHeatLevel`, `isBoiling`, `isSuperHeated`, `hasFuel`, `getBurnProgress` |
+| Steam turbine | `TileSteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput`/`getOutput`, `getMainGauge`, `hasEnergy`, `getEnergy` |
+| Coke oven / blast furnace | `TileMultiBlockOven` | `isCooking`, `isBurning`, `getCookTime`, `getTotalCookTime`, `getProgress`, `getBurnProgress` |
+| Steam oven | `TileSteamOven` | `getCookTime`, `getProgress`, `hasFinishedCycle` |
+| Rolling machine | `TileRollingMachine` | `getProgress`, `getProgressTime`, `canMakeMore`, `getUseLast`, `setUseLast` |
+| Rock crusher | `TileRockCrusher` | `getProgress`, `getProcessTime`, `isCrushing` |
+| Steam engine | `TileEngine` | `getEnergy`/`getMaxEnergy`/`getEnergyLevel`/`getEnergyStage`, `getCurrentOutput`, `getPistonSpeed`, `getProgress`, `isActive`, `isPowered` |
+| World/personal anchor | `TileAnchorWorld` | `getAnchorFuel`, `hasFuel`, `hasActiveTicket`, `hasSentinel`, `getMaxSentinelChunks`, `isPowered` |
+| Has cart | `IHasCart` | `hasCart` (requires BuildCraft) |
+| Has work | `IHasWork` | `hasWork` (requires BuildCraft) |
 | Needs fuel | `INeedsFuel` | `needsFuel` |
 | Needs maintenance | `INeedsMaintenance` | `needsMaintenance` |
 | Temperature | `ITemperature` | `getTemperature` |
-| Carts | cart entities | energy, explosive, linkable, liquid, painted, refuelable, routable, ticket metadata |
-| Boiler fuel | item metadata | burn time/fuel value |
-| Ticket machine | block | `createTicket(destination, amount?)`, `getOwner` |
+| Carts | `IEnergyTransfer`, `IExplosiveCart`, `ILinkableCart`, `ILiquidTransfer`, `IPaintedCart`, `IRefuelableCart`, `IRoutableCart` | sensor entity fields `energy_cart`, `explosive_cart`, `linkable_cart`, `liquid_cart`, `painted_cart`, `refuelable_cart`, `routable_cart` |
+| Boiler fuel | item metadata | `boiler_fuel` (fluid heat value or solid burn time) |
+| Routing ticket | item metadata | `rail-ticket` (golden, destination, owner) |
 
-### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`)
+Railcraft integration uses the GTNH Railcraft API/common classes. The oven, steam-oven, rolling-machine
+and rock-crusher adapters require the BuildCraft API classes that Railcraft's machine hierarchy references;
+the engine and anchor adapters do not. Cart metadata keeps the original OpenPeripheral field names alongside
+the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`, `isFilling`), boiler fuel keeps
+`per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons `ticket_machine` block is not part
+of Railcraft and remains P3 content, separate from routing-ticket metadata.
+
+### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`) — ✅
+
+Thaumcraft integration is deliberately read-only for aspect, essentia and node state. Mutating API
+methods (`setAspects`, `addToContainer`, `takeEssentia`, node setters, vis drain, research writes,
+infusion triggers and golem control) are not exposed.
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| Aspect containers | `IAspectContainer` | `getAspects`, `getAspectsSum`, `getAspectTable`, `getAspectCount` |
+| Essentia transport | `IEssentiaTransport` | `getEssentiaType/Amount`, `getSuctionType/Amount`, `getMinimumSuction`, `isConnectable`, `canInputFrom`, `canOutputTo`, `renderExtendedTube` |
+| Nodes | `INode`, `TileNodeEnergized` | `getNodeType`, `getNodeModifier`, `getNodeId`, `getAspectsBase`, `getNodeVisBase`; energized nodes add aura base/range/attunement |
+| Node infrastructure | `TileVisRelay`, `TileNodeStabilizer`, `TileNodeConverter` | relay attunement/range/source/colour/orientation, stabilizer lock/count, converter status/count |
+| Jars / brain jars | `TileJarFillable`, `TileJarBrain` | filter/tag/amount/capacity/lid, stored/max XP |
+| Alembic | `TileAlembic` | aspect/filter/amount/capacity/placement state |
+| Arcane bore | `TileArcaneBore` | tools, working state, radius, speed, fortune, Silk Touch, native clusters |
+| Arcane ear | `TileSensor` | note/tone get/set and redstone pulse |
+| Deconstructor | `TileDeconstructionTable` | aspect, item, break time, progress |
+| Crucible / arcane furnace | `TileCrucible`, `TileArcaneFurnace` | heat/water/aspect tags, cooking and speed progress |
+| Centrifuge | `TileCentrifuge` | input/output aspects, processing, power, rotation |
+| Thaumatorium | `TileThaumatorium` | current/max/queued recipes, input/output, suction |
+| Essentia storage | `TileEssentiaReservoir`, `TileEssentiaCrystalizer` | capacity, stored/display aspects, power |
+| Lamps / scrubber | `TileArcaneLampGrowth`, `TileArcaneLampFertility`, `TileFluxScrubber` | charges, essentia and power |
+| Mirrors | `TileMirror`, `TileMirrorEssentia` | link state and coordinates, validity, instability |
+| Warded blocks | `TileWarded`, `TileWardingStone` | owner, disguise, light, safe-removal and power state |
+| Research / wand devices | `TileResearchTable`, `TileWandPedestal`, `TileFocalManipulator` | bonus aspects, drain state, focus aspects/upgrade/rank |
+| Bellows / alchemy | `TileBellows`, `TileAlchemyFurnace`, `TileAlchemyFurnaceAdvanced` | inflation, orientation, cooking/burn progress, vis/heat/power |
+| Tubes / infusion | `TileTubeFilter`, `TileTubeBuffer`, `TileTubeValve`, `TileInfusionMatrix`, `TileInfusionPillar` | filter, buffer amount, valve state, infusion activity/symmetry/instability/orientation |
+| Item metadata | interfaces | `essentia_container`, `wand_focus`, `runic`, `goggles`, `wand`, `research_note`, `thaumcraft_aspects` |
+| Golem entities | `EntityGolemBase` | sensor `golem` table: type, owner, carry limits, carried item/fluid, essentia, upgrades, colours |
+
+The aspect converter preserves the OpenPeripheral-compatible `{name, quantity}` entry shape and adds
+`tag`; `getAspectsSum` remains name-keyed and `getAspectTable` is tag-keyed. Aspect mutations and
+node setters are intentionally omitted.
+
+### 3.6 Forestry (`forestry`) — ✅
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| Bee housing | `IBeeHousing` | `canBreed`, `breedingProgress`, `getQueen`, `getDrone`, `getOwnerName`, `getTemperature`, `getHumidity`, `getBlockLightValue`, `canSeeSky`, `hasErrors` |
+| Breeding catalogue | `IBeeHousing` | `getBeeBreedingData`, `listAllSpecies`, `getBeeParents`, `getBeeChildren` |
+| Powered machines | `TilePowered` | `getProgress`, `getWorkCounter`, `getWorkCycleTicks`, `getEnergyPerWorkCycle`, `getStoredEnergy`, `getMaxStoredEnergy`, `isWorking` |
+| Analyzer | `TileAnalyzer` | `getDisplayedStack`, `getDisplayedIndividual` |
+| Moistener | `TileMoistener` | `isWorking`, `isProducing`, `getProgress`, `getConsumptionProgress`, `getResourceLevel` |
+| Raintank | `TileRaintank` | `isFilling`, `getProgress` |
+| Worktable | `TileWorktable` | `hasRecipeConflict`, `getResult`, `getIngredientsStorage` |
+| Farm control | `TileFarmControl` | `getCoords`, `getArea`, `getOffset`, `getStoredFertilizer`, `getFarmLogicName`, `getFarmLogicNames` |
+| Engine | `TileEngine` | `isActive`, `getCurrentOutput`, `getHeat`, `getTemperatureState`, `getProgress`, `getBurnTimeRemaining`, `getStoredEnergy`, `getMaxStoredEnergy` |
+| Individuals | item metadata | `individual` table for bees, princesses, drones, saplings, germlings and butterflies |
+| Bee/butterfly entities | sensor metadata | `bee` and `butterfly` tables |
+
+The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `allele1`/`allele2`/`result`, `chance`, `specialConditions`, and allele `{name, uid}` entries. Secret species and mutations are opt-in via `showHiddenBees`/`showHiddenMutations`. Genome tables are only built for analyzed individuals; no analysis, breeding, genome or inventory mutation is exposed.
+
+### 3.7 Binnie (`binnie`) — ✅
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| Binnie machines | `TileEntityMachine` | `getPackageUID`, `getPackageName`, `getMachineOwnerName`, `getStoredEnergy`, `getMaxStoredEnergy`, `isInProgress`, `getProcessProgress`, `getProcessTime`, `getProcessEnergy`, `getProcessEnergyPerTick`, `getBinnieTanks` |
+| Breeding systems | `IBeeHousing` + `ManagerGenetics` | `getBinnieSystems`, `getBinnieSpecies`, `getBinnieBranches`, `getBinnieMutations`, `getBinnieResultantMutations`, `getBinnieFurtherMutations`, discovered species/mutations/branches |
+| Botany flower | `TileEntityFlower` | `getFlower`, `getAge`, `getMaxAge`, `isWilted`, `isFlowered`, `isPollinated`, `isBreeding`, colours, soil pH/moisture/type |
+| Extra Bees alveary | `TileExtraBeeAlveary` | `isAssembled`, `getAlvearyBlockCount`, `getBeeModifierCount` |
+| Individual metadata | item detail | Binnie flowers and Binnie genetic items via `individual` |
+| Gene/serum metadata | item detail | `serum` with gene chromosome, allele, root and corruption state |
+| Extra Trees metadata | item detail | `wood` with plank name, description and colour |
+| Extra Bees products | item detail | `comb`, `propolis` and `honey_drop` names/colours |
+
+All Binnie state is read-only. Machine process, power, tank and package data are snapshots. Alveary methods never touch an unformed controller. Botany soil and flower access is read-only; no fertilise, degrade, mate, age, shear, bonemeal or genome mutation paths are exposed.
+
+### 3.8 CoFH / Thermal Expansion (`cofh`, `thermal_expansion`) — ✅
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| CoFH inventory | `IInventoryHandler` | `getInventoryContents`, `getSizeInventory`, `isEmpty`, `isFull`, `getInventoryConnection` |
+| Facing / sides | `IReconfigurableFacing`, `IReconfigurableSides` | `getFacing`, `allowYAxisFacing`, `getNumConfig` |
+| Redstone / security | `IRedstoneControl`, `ISecurable` | `getRedstoneControl`, `isPowered`, `getAccess`, `getOwnerName`, `getOwnerUUID` |
+| Augments | `IAugmentable` | `getAugmentSlots`, `getAugmentStatus`, `getAugmentInfo` |
+| Ender transport | `IEnderAttuned`, `IEnder*Handler` | `getChannelName`, `getFrequency`, `canSend*`, `canReceive*` |
+| TE machines | `TileMachineBase`, `TileDynamoBase` | progress, speed, machine name/type, stored energy/capacity, fuel duration |
+| TE tesseract | `TileTesseract` | item/fluid/energy mode, owner check |
+| TE storage | `TileCache`, `TileTank` | stored item/count/capacity/lock, tank capacity/amount/fluid/type |
+| TE light | `TileLight` | colour, light/internal light, mode, powered, style, alignment |
+| Item metadata | CoFH item interfaces | `energy_te`, `augumented`/`augmented`, `empowered`, `container`, `multi_mode` |
+
+CoFH energy storage and per-tick methods remain in the generic `energy_storage` adapter. The CoFH module adds prefix-safe state methods; no setter or security mutation is exposed.
+
+### 3.9 Thermal Dynamics (`thermal_dynamics`) — ✅
 
 | Target | Interface/class | Methods |
 |---|---|---|
-| Jar | `TileJarFillable`/`IAspectContainer` | `getAspects`, `getAspectCount(aspect)`, `getAspectFilter` |
-| Brain jar | brain jar | `getXP` |
-| Arcane bore | `TileArcaneBore` | `hasPickaxe`, `hasFocus`, `isPickaxeBroken`, `isWorking`, `getRadius`, `getSpeed`, `getFortune`, `hasSilkTouch`, `hasNativeClusters` |
-| Arcane ear | `TileArcaneEar` | `getNote`, `setNote`, `getTone`, `setTone` |
-| Deconstructor | `TileDeconstructor` | `hasAspect`, `hasItem`, `getAspect` |
-| Essentia transport | `IEssentiaTransport` | `getSuctionAmount`, `getSuctionType`, `getEssentiaAmount`, `getEssentiaType` |
-| Node | `INode` | `getNodeType`, `getNodeModifier` |
-| Aspect list | `AspectList` | converter to Lua table |
-| Runic item / wand focus | item metadata | metadata |
+| Duct | `TileTDBase` | `getDuctType`, `getDuctName`, `getPathWeight`, `getConnection`, `getAttachments`, `isInput`, `isOutput`, `isNode` |
+| Attachments | `ServoItem`, `RetrieverItem`, `Relay`, `ConnectionBase` | name/id/slots/redstone, servo speed/range/stuffed, relay power/invert/threshold, filter flags/levels/stacks |
 
-### 3.6 Forestry (`forestry`)
+All duct and attachment data is read-only. No duct connection, filter, servo, retriever or relay mutation is exposed.
 
-| Target | Interface/class | Methods |
+### 3.10 BuildCraft (`buildcraft`) — ✅
+
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Bee housing | `IBeeHousing` | `canBreed`, `getQueen`, `getDrone`, `getBeeBreedingData`, `listAllSpecies`, `getBeeParents(childType)`, `getBeeChildren(parentType)` |
-| Individual | `IIndividual` | converter + metadata |
-| Analyzer blocks | `bee_analyzer`, `tree_analyzer`, `butterfly_analyzer` | `analyze`, `isMember`, `getSpecies`, `getGenome` |
+| Pipes | `IPipeTile`, `IPipe` | `getPipeType`, `getPipeColor`, `isPipeConnected`, `hasGate`, `isWired`, `isWireActive`, `hasPipePluggable`, `hasBlockingPluggable`, `getPluggable`, `getGate` |
+| Machines | `IHasWork`, `IControllable` | `hasWork`, `getControlMode` |
+| Facades | `IFacadeItem` | item `facade` metadata with facade type and represented block/meta list |
+| Robots | `EntityRobotBase` | sensor `robot` metadata with id, energy, movement, inventory state, docking station and board |
 
-### 3.7 CoFH / Thermal Expansion (`cofh`)
+Pipe gates, wires and pluggables are read-only snapshots. No pipe injection, gate mutation, facade placement, robot docking or item transfer is exposed.
 
-| Target | Interface/class | Methods |
-|---|---|---|
-| Energy provider/receiver | `IEnergyProvider`/`IEnergyReceiver` | `getEnergyStored(side?)`, `getMaxEnergyStored(side?)` |
-| Inventory handler | `IInventoryHandler` | `getInventoryContents(from)`, `getSizeInventory(from)`, `isEmpty(from)`, `isFull(from)` |
-| Augmentable | `IAugmentable` | `getAugmentSlots`, `getAccess` |
-| Energy info | `IEnergyInfo` | `getEnergyPerTickInfo`, `getMaxEnergyPerTickInfo`, `getEnergyInfo`, `getMaxEnergyInfo` |
-| Reconfigurable facing | `IReconfigurableFacing` | `getFacing`, `setFacing(side)`, `rotateBlock`, `allowYAxisFacing` |
-| Reconfigurable sides | `IReconfigurableSides` | `decrSide(side)`, `incrSide(side)`, `setSide(side, mode)`, `resetSides`, `getNumConfig(side)` |
-| Redstone control | `IRedstoneControl` | `getRedstoneControl`, `setRedstoneControl(control)` |
-| Securable | `ISecurable` | `getOwnerName`, `getOwner`, `getAccess` |
-| Ender energy/fluid/item | `IEnder*Handler` | `getChannelName`, `getFrequency`, `setFrequency`, `clearFrequency`, `canSend*`, `canReceive*` |
-| Lamp | `TileLamp` | `setColor(rgb)` |
-| Item metadata | augmented/empowered items | metadata |
-
-Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyConnection` storage/capacity and `IEnergyInfo` per-tick extras, including receiver-only machines such as the Redstone Furnace; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
-
-### 3.8 BuildCraft (`buildcraft`)
-
-| Target | Interface/class | Methods |
-|---|---|---|
-| Pipe | `IPipeTile` | `hasGate(side)`, `isWired(wire)`, `isWireActive(wire)`, `getPipeType`, `isPipeConnected(side)` |
-| Machine | `IHasWork` | `hasWork` |
-| Facade | item metadata | facade metadata |
-
-### 3.9 MineFactory Reloaded (`mfr`)
+### 3.11 MineFactory Reloaded (`mfr`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -230,13 +301,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 | Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
 | Safari net | item metadata | captured entity metadata |
 
-### 3.10 EnderStorage (`enderstorage`)
+### 3.12 EnderStorage (`enderstorage`)
 
 | Target | Methods |
 |---|---|
 | Frequency owner (chest/tank) | `getColors`, `getColorNames`, `setColors`, `setColorNames`, `getFrequency`, `setFrequency` |
 
-### 3.11 Mystcraft (`mystcraft`)
+### 3.13 Mystcraft (`mystcraft`)
 
 | Target | Methods |
 |---|---|
@@ -247,13 +318,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 Version gate: use `ModAPIManager`/`IMC` for v1 vs v2, as OpenPeripheral-Integration does. Keep the
 version table in one place.
 
-### 3.12 Tinkers' Mechworks (`tmechworks`)
+### 3.14 Tinkers' Mechworks (`tmechworks`)
 
 | Target | Methods |
 |---|---|
 | Drawbridge | `hasExtended` |
 
-### 3.13 ComputerCraft (`computercraft`)
+### 3.15 ComputerCraft (`computercraft`)
 
 | Target | Methods |
 |---|---|
@@ -265,7 +336,7 @@ version table in one place.
 This module is for *item/entity metadata*, not for attaching to CC blocks (CC's own provider
 already does that).
 
-### 3.14 Future / deferred
+### 3.16 Future / deferred
 
 | Mod | Why deferred |
 |---|---|
@@ -293,7 +364,7 @@ already does that).
 | CoFH augmented/empowered | CoFH | item detail |
 | Forestry individual | Forestry | analyzer |
 | AE2 storage cell | AE2 | item detail |
-| Railcraft cart/fuel | Railcraft | item detail |
+| Railcraft cart/fuel | Railcraft | entity/item detail |
 | Thaumcraft aspect/runic/wand | Thaumcraft | item detail |
 | Mystcraft book/page | Mystcraft | item detail |
 | MFR SafariNet | MFR | item detail |

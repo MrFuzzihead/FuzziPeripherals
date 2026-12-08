@@ -123,7 +123,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | 🚧 XP and Shears landed; compass/sign reader deferred, ore dictionary deferred. |
-| 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ⏳ |
+| 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ✅ feeder, gardener, dispenser and chunk loader landed; resupply dropped as redundant and balance-sensitive. |
 | 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
 | 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ✅ bundled examples for the implemented blocks and turtle upgrades. |
 
@@ -137,14 +137,15 @@ example, and game tests cover the block interaction paths.
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ✅ sign, comparator, beacon, daylight sensor, spawner, jukebox, skull and flower-pot adapters; note block, furnace and brewing were already covered. |
-| 4.2 | Vanilla inventory/world inventory module | M | ⏳ |
-| 4.3 | AE2 module + `me_bridge` block | L | ⏳ |
-| 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |
-| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
-| 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
-| 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
-| 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |
-| 4.9 | Integration game tests, one per mod | XL | ⏳ |
+| 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
+| 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
+| 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
+| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel item metadata and routing-ticket metadata landed. The custom Addons ticket-machine block remains a P3 content item. |
+| 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ✅ aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata landed. |
+| 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
+| 4.8 | Binnie module (genetics, machines, Botany, Extra Trees, alveary) | L | ✅ cross-genus breeding catalogue, flower/genome and individual metadata, generic Binnie machine state, structure-safe alveary, Botany flower/soil state, Extra Trees wood metadata, gene/serum metadata and Extra Bees product metadata landed. |
+| 4.9 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ✅ CoFH inventory/config/security/augment/transport, Thermal Expansion machines/dynamos/tesseracts/cache/tank/light and Thermal Dynamics ducts/attachments landed. |
+| 4.10 | Integration game tests, one per mod | XL | ✅ per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/TE/TD and Baubles, plus a cross-module matrix asserting loaded/disabled state and representative adapter registration. |
 
 **Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state
 in `/fuzziperipherals modules`.
@@ -156,13 +157,13 @@ in `/fuzziperipherals modules`.
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 5.1 | `peripheral_rack` + modules + GUI | L | ⏳ |
-| 5.2 | `resupply_station` | M | ⏳ |
+| 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
 | 5.3 | `rf_charger` | M | ⏳ |
-| 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ⏳ |
-| 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ⏳ |
-| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | ⏳ |
+| 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |
+| 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ✅ general `TileAnalyzer` display/individual peripheral landed with 4.7; one Forestry analyzer block covers bee, tree and butterfly specimens. |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 resupply dropped; barrel/chat/note/speaker remain. |
 | 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
-| 5.8 | BuildCraft module | M | ⏳ |
+| 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
 | 5.9 | MFR module | L | ⏳ |
 | 5.10 | EnderStorage module | S | ⏳ |
 | 5.11 | Mystcraft module (version gate) | M | ⏳ |

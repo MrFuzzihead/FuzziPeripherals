@@ -278,28 +278,31 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | `vanilla-inventory` | MC | Inventory, WorldInventory | `getInventoryName`, `getInventorySize`, `condenseItems`, `swapStacks`, `getStackInSlot`, `getAllStacks`, `destroyStack`, `expandStack`; `pullItem`, `pushItem` |
 | `vanilla-inventory-manipulation` | MC | inventory moves | push/pull helpers |
 | `cofh-api-energy` | CoFH | EnergyProvider, EnergyReceiver | `getEnergyStored(side?)`, `getMaxEnergyStored(side?)` |
-| `cofh-api-inventory` | CoFH | InventoryHandler | `getInventoryContents(from)`, `getSizeInventory(from)`, `isEmpty(from)`, `isFull(from)` |
+| `cofh-api-inventory` | CoFH | InventoryHandler | `getInventoryContents`, `getSizeInventory`, `isEmpty`, `isFull`, `getInventoryConnection` |
 | `cofh-api-item` | CoFH | Augmented/Empowered item metadata, inventory container metadata | item metadata |
-| `cofh-api-tileentity` | CoFH | Augmentable, EnergyInfo, ReconfigurableFacing, ReconfigurableSides, RedstoneControl, SecureTile | `getAugmentSlots`, `getAccess`, `getEnergyPerTickInfo`, `getFacing`/`setFacing`/`rotateBlock`, `decrSide`/`incrSide`/`setSide`/`resetSides`/`getNumConfig`, `setRedstoneControl`/`getRedstoneControl`, `getOwnerName`/`getOwner`/`getAccess` |
+| `cofh-api-tileentity` | CoFH | Augmentable, EnergyInfo, ReconfigurableFacing, ReconfigurableSides, RedstoneControl, SecureTile | `getAugmentSlots`/`getAugmentStatus`/`getAugmentInfo`, `getFacing`, `allowYAxisFacing`, `getNumConfig`, `getRedstoneControl`, `isPowered`, `getOwnerName`, `getOwnerUUID`, `getAccess` |
 | `cofh-api-transport` | CoFH | Ender energy/fluid/item attuned | `getChannelName`, `getFrequency`/`setFrequency`/`clearFrequency`, `canSend*`/`canReceive*` |
-| `buildcraft-api-transport` | BuildCraft | Pipe | `hasGate`, `isWired`, `isWireActive`, `getPipeType`, `isPipeConnected` |
-| `buildcraft-api-tileentity` | BuildCraft | Machine | `hasWork` |
-| `buildcraft-api-facades` | BuildCraft | Facade metadata | item metadata |
+| `buildcraft-api-transport` | BuildCraft | Pipe, IPipeTile, IPipe | `getPipeType`, `getPipeColor`, `isPipeConnected`, `hasGate`, `isWired`, `isWireActive`, pluggable and gate summaries |
+| `buildcraft-api-tileentity` | BuildCraft | IHasWork, IControllable | `hasWork`, `getControlMode` |
+| `buildcraft-api-facades` | BuildCraft | IFacadeItem | `facade` item metadata with represented blocks/metas |
+| `buildcraft-mod-robots` | BuildCraft | EntityRobotBase | sensor `robot` metadata |
 | `ic2-mod` | IC2 | Electric machine | `getProgress` |
 | `ic2-api` | IC2 | Crop, EnergyConductor, EnergySink, EnergySource, EnergyStorage, HeatSource, KineticSource, Reactor, ReactorChamber | `getID`/`getSize`/`getGrowth`/`getGain`/`getResistance`/`getScanLevel`/`getNutrientStorage`/`getHydrationStorage`/`getWeedExStorage`; `getEUConductionLoss`/`getEUConductorBreakdownEnergy`/`getEUInsulationBreakdownEnergy`/`getEUInsulationEnergyAbsorption`; `getDemandedEnergy`; `getOfferedEnergy`; `getEUCapacity`/`getEUStored`/`getEUOutputPerTick`; `getMaxKineticEnergy`; `getHeat`/`getMaxHeat`/`getEUOutput`/`isActive` |
-| `railcraft-mod` | Railcraft | BoilerFirebox, SteamTurbine, HasCart, HasWork, NeedsFuel, NeedsMaintenance, Temperature | `isBurning`, `getTurbineRotorStatus`/`getTurbineOutput`, `hasCart`, `hasWork`, `needsFuel`, `needsMaintenance`, `getTemperature` |
-| `railcraft-api-carts` | Railcraft | cart metadata | energy/explosive/linkable/liquid/painted/refuelable/routable/ticket |
-| `railcraft-api-fuel` | Railcraft | boiler fuel metadata | item metadata |
-| `thaumcraft-mod` | Thaumcraft | Jar, BrainJar, ArcaneBore, ArcaneEar, Deconstructor | `getAspects`, `getAspectCount`, `getAspectFilter`, `getXP`, `hasPickaxe`/`hasFocus`/`isPickaxeBroken`/`isWorking`/`getRadius`/`getSpeed`/`getFortune`/`hasSilkTouch`/`hasNativeClusters`, `getNote`/`setNote`/`getTone`/`setTone`, `hasAspect`/`hasItem`/`getAspect` |
-| `thaumcraft-api` | Thaumcraft | EssentiaTransport, Node | `getSuctionAmount`/`getSuctionType`/`getEssentiaAmount`/`getEssentiaType`, `getNodeType`/`getNodeModifier` |
+| `railcraft-mod` | Railcraft | BoilerFirebox, SteamTurbine, MultiBlockOven, SteamOven, RollingMachine, RockCrusher, Engine, AnchorWorld, HasCart, HasWork, NeedsFuel, NeedsMaintenance, Temperature | `isBurning`, `getHeat`/`getMaxHeat`/`getHeatLevel`/`isBoiling`/`isSuperHeated`/`hasFuel`/`getBurnProgress`, `getTurbineRotorStatus`/`getTurbineOutput`/`getOutput`/`getMainGauge`/`hasEnergy`/`getEnergy`, oven/steam-oven/rolling/crusher progress, engine energy/piston state, anchor fuel/ticket/sentinel state, `hasCart`, `hasWork`, `needsFuel`, `needsMaintenance`, `getTemperature` |
+| `railcraft-api-carts` | Railcraft | cart metadata | sensor entity fields `energy_cart`/`explosive_cart`/`linkable_cart`/`liquid_cart`/`painted_cart`/`refuelable_cart`/`routable_cart`; item `rail-ticket` |
+| `railcraft-api-fuel` | Railcraft | boiler fuel metadata | `boiler_fuel` with `perBucket`/`per_bucket`, `total` and `burnTime` |
+| `thaumcraft-mod` | Thaumcraft | Aspect containers, essentia transport, nodes, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays and node infrastructure | Full read-only aspect/node/essentia and device state catalog in `docs/reference/thaumcraft.md` |
+| `thaumcraft-api` | Thaumcraft | AspectContainer, EssentiaTransport, Node, item interfaces | `getAspects`/`getAspectCount`, transport suction/amount/connectivity, node type/modifier/aspects/vis-base, `essentia_container`/`wand_focus`/`runic`/`goggles`/`thaumcraft_aspects` item metadata, golem entity metadata |
 | `mfr-mod` | MFR | AutoAnvil, AutoDisenchanter, AutoEnchanter, AutoJukebox, AutoSpawner, Chronotyper, ChunkLoader, DeepStorage, Ejector, Harvester | many get/set toggles, `copy`/`play`/`stop` record, `getRadius`/`setRadius`, `getStoredItems`/`getMaxStoredItems`, `getIsWhitelist`/`setIsWhitelist`, `getMatchNBT`/`setMatchNBT`, `getMatchMeta`/`setMatchMeta`, `getShearLeaves`/`setShearLeaves`, `getHarvestShrooms`/`setHarvestShrooms`, `getMoveAdults`/`setMoveAdults` |
 | `mfr-mod-storage` | MFR | deep storage | stored/max item counts |
 | `computercraft-mod` | CC | Computer, Media, Printout, Turtle metadata | item metadata |
 | `enderstorage-mod` | EnderStorage | FrequencyOwner | `getColors`/`getColorNames`/`setColors`/`setColorNames`, `getFrequency`/`setFrequency` |
-| `forestry-mod` | Forestry | BeeHousing | `canBreed`, `getQueen`, `getDrone`, `getBeeBreedingData`, `listAllSpecies`, `getBeeParents`, `getBeeChildren` |
+| `forestry-mod` | Forestry | BeeHousing, Individual, TilePowered, TileAnalyzer, TileMoistener, TileRaintank, TileWorktable, TileFarmControl, TileEngine | Bee housing/breeding catalogue, powered-machine progress/energy, analyzer/moistener/raintank/worktable/farm/engine state, `individual` item metadata and bee/butterfly entity metadata |
+| `binnie-mod` | Binnie | TileEntityMachine, TileEntityFlower, TileExtraBeeAlveary, Binnie genetics | Machine package/process/power/tank state, flower/soil state, structure-safe alveary state, flower/individual/gene/serum/wood metadata |
 | `mystcraft-mod` | Mystcraft | WritingDesk (v1/v2), NotebookWrapper | `getMaxNotebookCount`, `getNotebookName`, `getNotebookSize`, `getNotebookStackInSlot`, `getLastNotebookSlot`, `swapNotebookPages`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol`, `getNotebook` |
 | `tmechworks-mod` | Tinkers' Mechworks | Drawbridge | `hasExtended` |
-| `thermalexpansion-mod` | Thermal Expansion | Lamp | `setColor` |
+| `thermalexpansion-mod` | Thermal Expansion | TileMachineBase, TileDynamoBase, TileTesseract, TileCache, TileTank, TileLight | machine progress/speed, dynamo energy/duration, tesseract modes/owner, cache/tank state, light state |
+| `thermaldynamics-mod` | Thermal Dynamics | TileTDBase, Attachment | duct type/connection/attachments, servo/retriever/relay/filter summaries |
 | `ae2-mod` | Applied Energistics 2 | GridBase, Interface, Network, Storage | `requestCrafting`, `canExport`/`export`, `details`/`getAvailableItemCount`/`getItemDetail`, `getAvgPowerInjection`/`getAvgPowerUsage`/`getIdlePowerUsage`/`getMaxStoredPower`/`getStoredPower`/`getCraftingCPUs`, `getCellCount`/`getCellStatus` |
 
 ### 4.3 Metadata providers in Integration

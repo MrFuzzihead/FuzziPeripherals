@@ -14,6 +14,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerWorkbench;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.Item;
@@ -98,6 +99,27 @@ final class GameTestChecks {
         checkNoteBlockAdapter(world);
         CoFHIntegrationChecks.run(world);
         IC2IntegrationChecks.run(world);
+        if (cpw.mods.fml.common.Loader.isModLoaded("appenergistics2")
+            || cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")) {
+            AE2IntegrationChecks.run(world);
+        }
+        if (cpw.mods.fml.common.Loader.isModLoaded("Railcraft")) {
+            RailcraftIntegrationChecks.run(world);
+        }
+        if (cpw.mods.fml.common.Loader.isModLoaded("Thaumcraft")) {
+            ThaumcraftIntegrationChecks.run(world);
+        }
+        if (cpw.mods.fml.common.Loader.isModLoaded("Forestry")) {
+            ForestryIntegrationChecks.run(world);
+        }
+        if (cpw.mods.fml.common.Loader.isModLoaded("BinnieCore")) {
+            BinnieIntegrationChecks.run(world);
+        }
+        if (cpw.mods.fml.common.Loader.isModLoaded("BuildCraft|Core")
+            || cpw.mods.fml.common.Loader.isModLoaded("BuildCraft")) {
+            BuildCraftIntegrationChecks.run(world);
+        }
+        IntegrationMatrixChecks.run();
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);
@@ -194,6 +216,9 @@ final class GameTestChecks {
         check("decorated chest gained generic count()", methods.contains("count"));
         check("decorated chest gained generic sort()", methods.contains("sort"));
         check("decorated chest gained generic getInventoryName()", methods.contains("getInventoryName"));
+        check(
+            "decorated chest gained world inventory helpers",
+            methods.contains("getInventorySize") && methods.contains("pullItem") && methods.contains("pushItem"));
         check("decorated chest gained getChestTag()", methods.contains("getChestTag"));
         check("decorated chest is multi-typed", peripheral instanceof IMultiTypePeripheral);
         if (peripheral instanceof IMultiTypePeripheral) {
@@ -210,6 +235,24 @@ final class GameTestChecks {
             "decorated chest method is callable",
             tag != null && String.valueOf(tag[0])
                 .startsWith("chest:"));
+
+        world.setBlock(BASE_X + 4, BASE_Y, BASE_Z + 1, Blocks.dispenser, 0, 3);
+        IInventory chestInventory = (IInventory) chest;
+        IInventory neighbor = (IInventory) world.getTileEntity(BASE_X + 4, BASE_Y, BASE_Z + 1);
+        chestInventory.setInventorySlotContents(0, new ItemStack(Blocks.stone, 5));
+        Object[] pushed = call(peripheral, "pushItem", "south", 1, 2, 1);
+        check(
+            "decorated chest pushes into the adjacent inventory",
+            pushed != null && ((Number) pushed[0]).intValue() == 2
+                && neighbor.getStackInSlot(0) != null
+                && neighbor.getStackInSlot(0).stackSize == 2
+                && chestInventory.getStackInSlot(0).stackSize == 3);
+        Object[] pulled = call(peripheral, "pullItem", "south", 1, 2, 1);
+        check(
+            "decorated chest pulls from the adjacent inventory",
+            pulled != null && ((Number) pulled[0]).intValue() == 2
+                && chestInventory.getStackInSlot(0).stackSize == 5
+                && neighbor.getStackInSlot(0) == null);
     }
 
     /**

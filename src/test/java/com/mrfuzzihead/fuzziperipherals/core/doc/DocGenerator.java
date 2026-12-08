@@ -13,12 +13,99 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieBreedingAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftControllableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftPipeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHAugmentableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHFacingAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHInventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHRedstoneAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHSecureAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHSidesAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHTransportAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalCacheAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalDuctAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalDynamoAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalLightAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalTankAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalTesseractAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryAnalyzerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryBeeHousingAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryEngineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryFarmAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryMoistenerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryPoweredMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryRaintankAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryWorktableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2BlastFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2CropAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2HeatSourceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2KineticSourceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftEngineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasCartAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasWorkAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsFuelAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsMaintenanceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftOvenAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRockCrusherAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRollingMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftSteamOvenAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTemperatureAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTurbineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAdvancedAlchemyFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAlchemyFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAlembicAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneBoreAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneEarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftArcaneFurnaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftAspectContainerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftBellowsAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftBrainJarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftCentrifugeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftCrucibleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftDeconstructionAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEnergizedNodeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaCrystalizerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaMirrorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaReservoirAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftEssentiaTransportAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFertilityLampAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFluxScrubberAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftFocalManipulatorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftGrowthLampAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftInfusionMatrixAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftInfusionPillarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftJarAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftMirrorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeConverterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftNodeStabilizerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftResearchTableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftThaumatoriumAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeBufferAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeFilterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftTubeValveAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftVisRelayAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWandPedestalAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardedAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardingStoneAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
@@ -84,14 +171,16 @@ public final class DocGenerator {
             "inventory.md",
             renderPage(
                 "inventory",
-                "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting and transfer helpers.",
+                "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting, slot metadata and adjacent-inventory pull/push helpers.",
                 NativeSurfaces.INVENTORY,
                 Collections.singletonList(compose(new InventoryAdapter())),
                 Arrays.asList(
                     "local chest = peripheral.wrap(\"left\")\n" + "for _, entry in ipairs(chest.find(\"stone\")) do\n"
                         + "  print(entry.slot, entry.item.displayName, entry.item.count)\n"
                         + "end\n"
-                        + "print(\"stone:\", chest.count(\"minecraft:stone\"))")));
+                        + "print(\"stone:\", chest.count(\"minecraft:stone\"))\n"
+                        + "print(\"pushed:\", chest.pushItem(\"east\", 1, 16))\n"
+                        + "print(\"pulled:\", chest.pullItem(\"east\", 1, 16))")));
 
         pages.put(
             "fluid_storage.md",
@@ -218,13 +307,282 @@ public final class DocGenerator {
             "machine.md",
             renderPage(
                 "machine",
-                "A generic machine view. The first implementation covers vanilla furnace state and is intended to grow through optional mod adapters.",
+                "A generic machine view. Vanilla furnace state, IC2 electric-machine progress/energy, induction heat and blast-furnace state are covered.",
                 null,
-                Collections.singletonList(compose(new FurnaceAdapter())),
+                Arrays.asList(
+                    compose(new FurnaceAdapter()),
+                    compose(new IC2MachineAdapter()),
+                    compose(new IC2BlastFurnaceAdapter())),
                 Arrays.asList(
                     "local furnace = peripheral.wrap(\"back\")\n" + "print(furnace.getMachineType())\n"
                         + "print(\"running:\", furnace.isRunning())\n"
                         + "print(\"progress:\", furnace.getProgress() .. \"%\")")));
+
+        pages.put(
+            "reactor.md",
+            renderPage(
+                "reactor",
+                "IC2 reactor heat, output, cooling and tick state. Reactor chambers expose validity and delegate the same view to their connected reactor.",
+                null,
+                Arrays.asList(compose(new IC2ReactorAdapter()), compose(new IC2ReactorChamberAdapter())),
+                Arrays.asList(
+                    "local reactor = peripheral.wrap(\"left\")\n"
+                        + "print(reactor.getHeat(), reactor.getMaxHeat(), reactor.getEUOutput())\n"
+                        + "print(\"active:\", reactor.isActive())")));
+
+        pages.put(
+            "crop.md",
+            renderPage(
+                "crop",
+                "IC2 crop-tile statistics and crop-card metadata.",
+                null,
+                Collections.singletonList(compose(new IC2CropAdapter())),
+                Arrays.asList(
+                    "local crop = peripheral.wrap(\"left\")\n"
+                        + "print(crop.getName(), crop.getSize(), crop.getGrowth())\n"
+                        + "print(\"ready:\", crop.canBeHarvested())")));
+
+        pages.put(
+            "heat_source.md",
+            renderPage(
+                "heat_source",
+                "IC2 heat-source capacity. The OpenPeripheral-compatible getMaxKineticEnergy(side) name is retained beside getMaxHeat(side).",
+                null,
+                Collections.singletonList(compose(new IC2HeatSourceAdapter())),
+                Arrays.asList("local source = peripheral.wrap(\"left\")\n" + "print(source.getMaxHeat(\"north\"))")));
+
+        pages.put(
+            "kinetic_source.md",
+            renderPage(
+                "kinetic_source",
+                "IC2 kinetic-source capacity.",
+                null,
+                Collections.singletonList(compose(new IC2KineticSourceAdapter())),
+                Arrays.asList(
+                    "local source = peripheral.wrap(\"left\")\n" + "print(source.getMaxKineticEnergy(\"up\"))")));
+
+        String railcraftPage = renderPage(
+            "railcraft",
+            "Railcraft boiler fireboxes, steam turbines, ovens, rolling machines, rock crushers, steam engines, anchors and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.",
+            null,
+            Arrays.asList(
+                compose(new RailcraftBoilerAdapter()),
+                compose(new RailcraftTurbineAdapter()),
+                compose(new RailcraftOvenAdapter()),
+                compose(new RailcraftSteamOvenAdapter()),
+                compose(new RailcraftRollingMachineAdapter()),
+                compose(new RailcraftRockCrusherAdapter()),
+                compose(new RailcraftEngineAdapter()),
+                compose(new RailcraftAnchorAdapter()),
+                compose(new RailcraftHasCartAdapter()),
+                compose(new RailcraftHasWorkAdapter()),
+                compose(new RailcraftNeedsFuelAdapter()),
+                compose(new RailcraftNeedsMaintenanceAdapter()),
+                compose(new RailcraftTemperatureAdapter())),
+            Arrays.asList(
+                "local firebox = peripheral.wrap(\"left\")\n"
+                    + "print(firebox.isBurning(), firebox.getHeat(), firebox.getMaxHeat())\n"
+                    + "local turbine = peripheral.wrap(\"right\")\n"
+                    + "print(turbine.getTurbineOutput(), turbine.getTurbineRotorStatus())"));
+        railcraftPage = railcraftPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Railcraft cart providers add `energy_cart`, `explosive_cart`, `linkable_cart`, `liquid_cart`, "
+                + "`painted_cart`, `refuelable_cart` and `routable_cart` to sensor entity tables. "
+                + "Inventory item details add `boiler_fuel` for boiler fuels and `rail-ticket` for routing tickets.\n\n"
+                + "The `hasCart` and `hasWork` trigger methods require BuildCraft; the other trigger methods load "
+                + "whenever Railcraft is present.\n\n"
+                + "## Runtime metadata");
+        pages.put("railcraft.md", railcraftPage);
+
+        String thaumcraftPage = renderPage(
+            "thaumcraft",
+            "Thaumcraft aspect containers, essentia transport, nodes, jars, ovens, devices, infusion structures and related machine state. Sensor entity tables also gain read-only golem metadata.",
+            null,
+            Arrays.asList(
+                compose(new ThaumcraftAdvancedAlchemyFurnaceAdapter()),
+                compose(new ThaumcraftAlchemyFurnaceAdapter()),
+                compose(new ThaumcraftAlembicAdapter()),
+                compose(new ThaumcraftArcaneBoreAdapter()),
+                compose(new ThaumcraftArcaneEarAdapter()),
+                compose(new ThaumcraftArcaneFurnaceAdapter()),
+                compose(new ThaumcraftAspectContainerAdapter()),
+                compose(new ThaumcraftBellowsAdapter()),
+                compose(new ThaumcraftBrainJarAdapter()),
+                compose(new ThaumcraftCentrifugeAdapter()),
+                compose(new ThaumcraftCrucibleAdapter()),
+                compose(new ThaumcraftDeconstructionAdapter()),
+                compose(new ThaumcraftEssentiaCrystalizerAdapter()),
+                compose(new ThaumcraftEssentiaMirrorAdapter()),
+                compose(new ThaumcraftEssentiaReservoirAdapter()),
+                compose(new ThaumcraftEssentiaTransportAdapter()),
+                compose(new ThaumcraftEnergizedNodeAdapter()),
+                compose(new ThaumcraftFertilityLampAdapter()),
+                compose(new ThaumcraftFluxScrubberAdapter()),
+                compose(new ThaumcraftFocalManipulatorAdapter()),
+                compose(new ThaumcraftGrowthLampAdapter()),
+                compose(new ThaumcraftInfusionMatrixAdapter()),
+                compose(new ThaumcraftInfusionPillarAdapter()),
+                compose(new ThaumcraftJarAdapter()),
+                compose(new ThaumcraftMirrorAdapter()),
+                compose(new ThaumcraftNodeAdapter()),
+                compose(new ThaumcraftNodeConverterAdapter()),
+                compose(new ThaumcraftNodeStabilizerAdapter()),
+                compose(new ThaumcraftResearchTableAdapter()),
+                compose(new ThaumcraftThaumatoriumAdapter()),
+                compose(new ThaumcraftTubeBufferAdapter()),
+                compose(new ThaumcraftTubeFilterAdapter()),
+                compose(new ThaumcraftTubeValveAdapter()),
+                compose(new ThaumcraftWandPedestalAdapter()),
+                compose(new ThaumcraftVisRelayAdapter()),
+                compose(new ThaumcraftWardedAdapter()),
+                compose(new ThaumcraftWardingStoneAdapter())),
+            Arrays.asList(
+                "local jar = peripheral.wrap(\"left\")\n" + "for _, aspect in ipairs(jar.getAspects()) do\n"
+                    + "  print(aspect.tag, aspect.name, aspect.quantity)\n"
+                    + "end\n"
+                    + "print(jar.getAspectFilter(), jar.getAmount(), jar.getMaxAmount())",
+                "local tube = peripheral.wrap(\"right\")\n"
+                    + "print(tube.getEssentiaType(\"north\"), tube.getEssentiaAmount(\"north\"))\n"
+                    + "print(tube.getSuctionType(\"north\"), tube.getSuctionAmount(\"north\"))"));
+        thaumcraftPage = thaumcraftPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Item details add `essentia_container`, `wand_focus`, `runic`, `goggles`, `wand`, `research_note` "
+                + "and `thaumcraft_aspects` when the corresponding Thaumcraft interfaces or object-aspect registry provide data.\n\n"
+                + "Sensor entity tables add a read-only `golem` table with type, owner, carry limits, carried item/fluid, "
+                + "essentia, upgrades and colours.\n\n"
+                + "## Runtime metadata");
+        pages.put("thaumcraft.md", thaumcraftPage);
+
+        String forestryPage = renderPage(
+            "forestry",
+            "Forestry bee-housing state, the OpenPeripheral-compatible breeding catalogue, powered-machine progress, analyzers, raintanks, worktables, farms and engines.",
+            null,
+            Arrays.asList(
+                compose(new ForestryBeeHousingAdapter()),
+                compose(new ForestryPoweredMachineAdapter()),
+                compose(new ForestryAnalyzerAdapter()),
+                compose(new ForestryMoistenerAdapter()),
+                compose(new ForestryRaintankAdapter()),
+                compose(new ForestryWorktableAdapter()),
+                compose(new ForestryFarmAdapter()),
+                compose(new ForestryEngineAdapter())),
+            Arrays.asList(
+                "local apiary = peripheral.wrap(\"left\")\n" + "print(apiary.canBreed(), apiary.breedingProgress())\n"
+                    + "local queen = apiary.getQueen()\n"
+                    + "if queen then print(queen.displayName, queen.isAnalyzed) end\n"
+                    + "local centrifuge = peripheral.wrap(\"right\")\n"
+                    + "print(centrifuge.getProgress(), centrifuge.getStoredEnergy())"));
+        forestryPage = forestryPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Inventory item details add `individual` for Forestry bees, princesses, drones, saplings, germlings and butterflies. "
+                + "The table preserves the old `displayName`, `ident`, `isAnalyzed`, `isSecret`, `hasEffect`, living health and type-specific fields, "
+                + "and adds active/inactive genome tables when the individual is analyzed.\n\n"
+                + "Sensor entity tables add `bee` and `butterfly` tables with the individual data and entity-specific state.\n\n"
+                + "## Runtime metadata");
+        pages.put("forestry.md", forestryPage);
+
+        String binniePage = renderPage(
+            "binnie",
+            "Binnie machine package/process/power/tank state, Botany flower and soil state, and structure-safe Extra Bees alveary state.",
+            null,
+            Arrays.asList(
+                compose(new BinnieMachineAdapter()),
+                compose(new BinnieBreedingAdapter()),
+                compose(new BinnieFlowerAdapter()),
+                compose(new BinnieAlvearyAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n"
+                    + "print(machine.getPackageUID(), machine.getStoredEnergy())\n"
+                    + "print(machine.getProcessProgress(), machine.getProcessTime())\n"
+                    + "local flower = peripheral.wrap(\"right\")\n"
+                    + "print(flower.getFlower(), flower.getSoilPH())"));
+        binniePage = binniePage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Inventory item details add `individual` for Binnie flowers and Binnie genetic items that Forestry's registry does not expose directly, "
+                + "`flowerGenome` for flower genome mutations, `serum` for gene/serum items, `wood` for Extra Trees plank types and "
+                + "`comb`/`propolis`/`honey_drop` for Extra Bees products. Forestry/Forestry-style individual tables keep their existing shape.\n\n"
+                + "## Runtime metadata");
+        pages.put("binnie.md", binniePage);
+
+        String cofhPage = renderPage(
+            "cofh",
+            "CoFH API inventory, facing, side configuration, redstone, security, augment and ender transport state.",
+            null,
+            Arrays.asList(
+                compose(new CoFHInventoryAdapter()),
+                compose(new CoFHFacingAdapter()),
+                compose(new CoFHSidesAdapter()),
+                compose(new CoFHRedstoneAdapter()),
+                compose(new CoFHSecureAdapter()),
+                compose(new CoFHAugmentableAdapter()),
+                compose(new CoFHTransportAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getFacing(), machine.getNumConfig(0))\n"
+                    + "print(machine.getEnergyPerTick())\n"
+                    + "local tesseract = peripheral.wrap(\"right\")\n"
+                    + "print(tesseract.getFrequency(), tesseract.getChannelName())"));
+        cofhPage = cofhPage.replace(
+            "## Runtime metadata",
+            "## Item metadata\n\n"
+                + "Inventory item details add `energy_te`, `augumented`/`augmented`, `empowered`, `container` and `multi_mode` "
+                + "when the corresponding CoFH item interfaces are present.\n\n"
+                + "## Runtime metadata");
+        pages.put("cofh.md", cofhPage);
+
+        String thermalExpansionPage = renderPage(
+            "thermal_expansion",
+            "Thermal Expansion machine, dynamo, tesseract, cache, tank and light state.",
+            null,
+            Arrays.asList(
+                compose(new ThermalMachineAdapter()),
+                compose(new ThermalDynamoAdapter()),
+                compose(new ThermalTesseractAdapter()),
+                compose(new ThermalCacheAdapter()),
+                compose(new ThermalTankAdapter()),
+                compose(new ThermalLightAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getProgress(), machine.getSpeed())\n"
+                    + "local cache = peripheral.wrap(\"right\")\n"
+                    + "print(cache.getStoredItem(), cache.getStoredCount(), cache.getCapacity())"));
+        pages.put("thermal_expansion.md", thermalExpansionPage);
+
+        String thermalDynamicsPage = renderPage(
+            "thermal_dynamics",
+            "Thermal Dynamics duct type, side connection, attachment and filter state.",
+            null,
+            Collections.singletonList(compose(new ThermalDuctAdapter())),
+            Arrays.asList(
+                "local duct = peripheral.wrap(\"left\")\n"
+                    + "print(duct.getDuctType(), duct.getDuctName(), duct.getPathWeight())\n"
+                    + "for _, attachment in ipairs(duct.getAttachments()) do\n"
+                    + "  print(attachment.side, attachment.name, attachment.id)\n"
+                    + "end"));
+        pages.put("thermal_dynamics.md", thermalDynamicsPage);
+
+        String buildcraftPage = renderPage(
+            "buildcraft",
+            "BuildCraft pipe type, wire, gate and pluggable state, machine work state and control modes, facade item metadata and robot metadata.",
+            null,
+            Arrays.asList(
+                compose(new BuildCraftPipeAdapter()),
+                compose(new BuildCraftMachineAdapter()),
+                compose(new BuildCraftControllableAdapter())),
+            Arrays.asList(
+                "local pipe = peripheral.wrap(\"left\")\n"
+                    + "print(pipe.getPipeType(), pipe.getPipeColor(), pipe.isPipeConnected(\"north\"))\n"
+                    + "local quarry = peripheral.wrap(\"right\")\n"
+                    + "print(quarry.hasWork(), quarry.getControlMode())"));
+        buildcraftPage = buildcraftPage.replace(
+            "## Runtime metadata",
+            "## Item and entity metadata\n\n"
+                + "Inventory item details add `facade` for BuildCraft facade items, including facade type and the represented block/meta list.\n\n"
+                + "Sensor entity tables add `robot` for BuildCraft robots: id, energy, movement, inventory state, docking station and board.\n\n"
+                + "## Runtime metadata");
+        pages.put("buildcraft.md", buildcraftPage);
 
         pages.put(
             "debug_peripheral.md",
@@ -267,6 +625,24 @@ public final class DocGenerator {
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
         pages.put("xp.md", renderXpPage());
+        pages.put("feeder.md", renderFeederPage());
+        pages.put("gardener.md", renderGardenerPage());
+        pages.put("dispenser.md", renderDispenserPage());
+        pages.put("chunk_loader.md", renderChunkLoaderPage());
+        pages.put(
+            "me_bridge.md",
+            renderPage(
+                "me_bridge",
+                "Applied Energistics 2 network access: stored items, crafting jobs, energy, storage cells and CPUs.",
+                null,
+                Collections.singletonList(compose(new MEBridgeAdapter())),
+                Arrays.asList(
+                    "local bridge = peripheral.wrap(\"left\")\n"
+                        + "print(\"stored stone:\", bridge.getAvailableItemCount(\"minecraft:stone\"))\n"
+                        + "for _, entry in ipairs(bridge.listItems()) do\n"
+                        + "  print(entry.name, entry.amount)\n"
+                        + "end\n"
+                        + "print(\"moved:\", bridge.retrieve(\"minecraft:stone\", 16, \"south\"))")));
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
@@ -487,6 +863,111 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderFeederPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# feeder\n\n");
+        out.append(
+            "The Feeder turtle upgrade feeds one eligible adult animal in the turtle's immediate area using the "
+                + "selected slot. The animal must accept the selected item as food, and must not already be in love.\n\n");
+        out.append("**Methods:** 1\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append(
+            "| `feed()` | `boolean` | Feed one breeding animal in a 3x3x3 area and consume one selected item. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local feeder = peripheral.wrap(\"left\")\n");
+        out.append("while feeder.feed() do end\n");
+        out.append("```\n\n");
+        out.append(
+            "The Feeder does not scan or feed through a full pen in one call. Call `feed()` until it returns "
+                + "`false`, or stop when the selected stack is empty.\n");
+        return out.toString();
+    }
+
+    private static String renderGardenerPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# gardener\n\n");
+        out.append(
+            "The Gardener turtle upgrade reports growth and applies bonemeal to the block in front, above or below "
+                + "the turtle. It does not till soil or harvest crops; those remain ComputerCraft Farming Turtle "
+                + "actions.\n\n");
+        out.append("**Methods:** 6\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getGrowth()` | `number` | Growth percentage of the block in front. |\n");
+        out.append("| `getGrowthUp()` | `number` | Growth percentage of the block above. |\n");
+        out.append("| `getGrowthDown()` | `number` | Growth percentage of the block below. |\n");
+        out.append("| `fertilize()` | `boolean` | Apply bonemeal to the block in front. |\n");
+        out.append("| `fertilizeUp()` | `boolean` | Apply bonemeal to the block above. |\n");
+        out.append("| `fertilizeDown()` | `boolean` | Apply bonemeal to the block below. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local garden = peripheral.wrap(\"right\")\n");
+        out.append("print(\"growth\", garden.getGrowth())\n");
+        out.append("print(\"grew\", garden.fertilize())\n");
+        out.append("```\n\n");
+        out.append(
+            "Growth methods return `nil` for blocks that cannot grow. Fertilizing consumes one bonemeal from the "
+                + "selected slot and returns `false` when the target is not growable or the selected item is not "
+                + "bonemeal.\n");
+        return out.toString();
+    }
+
+    private static String renderDispenserPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# dispenser\n\n");
+        out.append(
+            "The Flinging turtle upgrade invokes Minecraft's dispenser behavior registry. It can fire arrows, "
+                + "fire charges, fireworks, eggs, snowballs, splash potions and experience bottles, equip armor, "
+                + "place TNT or buckets, and use modded dispenser behaviors without needing a block target. "
+                + "The peripheral type is `dispenser`; the legacy `flinging` type is also accepted.\n\n");
+        out.append("**Methods:** 4\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `dispense([slot])` | `boolean` | Dispense one item in the turtle's facing direction. |\n");
+        out.append("| `dispenseUp([slot])` | `boolean` | Dispense one item upward. |\n");
+        out.append("| `dispenseDown([slot])` | `boolean` | Dispense one item downward. |\n");
+        out.append(
+            "| `canDispense([slot])` | `boolean` | Check whether the slot has a registered, allowed behavior. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local dispenser = peripheral.wrap(\"left\")\n");
+        out.append("if dispenser.canDispense(2) then\n");
+        out.append("  print(\"fired\", dispenser.dispense(2))\n");
+        out.append("end\n");
+        out.append("```\n\n");
+        out.append(
+            "Slots are 1-based and default to the selected slot. Items without a registered dispenser behavior "
+                + "remain in the slot instead of being dropped. `turtle_upgrades.dispenser_allow_destructive` can "
+                + "block TNT, fire charges, flint and steel and lava buckets.\n");
+        return out.toString();
+    }
+
+    private static String renderChunkLoaderPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# chunk_loader\n\n");
+        out.append(
+            "The Chunky turtle upgrade keeps a bounded square of chunks around the turtle loaded. It has no Lua "
+                + "methods. The radius is controlled by `turtle_upgrades.chunk_loader_radius` and is clamped by "
+                + "Forge's per-ticket chunk limit.\n\n");
+        out.append("**Methods:** 0\n\n");
+        out.append("## Lifecycle\n\n");
+        out.append(
+            "The ticket is reused while the turtle moves, re-targeted when it changes chunks, released when the "
+                + "upgrade is removed, and adopted from a persisted ticket after a world reload. Tickets whose turtle "
+                + "is gone are released after a short grace period.\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local loader = peripheral.wrap(\"left\")\n");
+        out.append("print(loader.getType())\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -495,7 +976,7 @@ public final class DocGenerator {
         out.append("| Type | Page | Summary |\n");
         out.append("| --- | --- | --- |\n");
         out.append(
-            "| `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |\n");
+            "| `inventory` | [inventory](inventory.md) | Native inventory plus search, sorting, slot metadata and adjacent pull/push helpers. |\n");
         out.append(
             "| `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |\n");
         out.append(
@@ -505,10 +986,23 @@ public final class DocGenerator {
         out.append(
             "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
         out.append(
-            "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
+            "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |\n");
+        out.append(
+            "| `reactor` | [reactor](reactor.md) | IC2 reactor and chamber heat, output, cooling and tick state. |\n");
+        out.append("| `crop` | [crop](crop.md) | IC2 crop-tile statistics and crop-card metadata. |\n");
+        out.append("| `heat_source` | [heat_source](heat_source.md) | IC2 heat-source capacity. |\n");
+        out.append("| `kinetic_source` | [kinetic_source](kinetic_source.md) | IC2 kinetic-source capacity. |\n");
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
+        out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");
+        out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
+        out.append(
+            "| `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |\n");
+        out.append(
+            "| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |\n");
+        out.append(
+            "| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

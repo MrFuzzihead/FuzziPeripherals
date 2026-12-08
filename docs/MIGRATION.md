@@ -39,7 +39,7 @@ Pin an exact version; Postea's API is stable but the mod is a GTNH project and i
 ### In scope
 
 - Old **blocks** that have a direct FuzziPeripherals equivalent (sensor, environment sensor,
-  selector, chat box, sorter, player interface, resupply station, teleporter, rack, ME bridge,
+  selector, chat box, sorter, player interface, teleporter, rack, ME bridge,
   analyzers, RF charger, note block, debug block). The old PPP time sensor is deliberately not
   mapped: base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers.
 - Old **items** that have a direct equivalent (computer upgrade, tool host, permission card,
@@ -98,7 +98,7 @@ upstream long ago).
 | `PeripheralsPlusPlus:noteBlock` | `fuzziperipherals:note_block` | block |
 | `PeripheralsPlusPlus:interactiveSorter` | `fuzziperipherals:interactive_sorter` | block + NBT |
 | `PeripheralsPlusPlus:playerInterface` | `fuzziperipherals:player_interface` | block + NBT |
-| `PeripheralsPlusPlus:resupplyStation` | `fuzziperipherals:resupply_station` | block + NBT |
+| `PeripheralsPlusPlus:resupplyStation` | not mapped — resupply station is not planned | — |
 | `PeripheralsPlusPlus:teleporter` | `fuzziperipherals:turtle_teleporter` (mk I) | block + NBT |
 | `PeripheralsPlusPlus:teleporterT2` | `fuzziperipherals:turtle_teleporter` (mk II meta) | block + NBT |
 | `PeripheralsPlusPlus:peripheralContainer` | `fuzziperipherals:peripheral_rack` | block + NBT |

@@ -23,7 +23,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Method composition / indexed method map | OpenPeripheral | ♻️ Rework | `MethodComposer`, `IndexedMethodMap` | P0 | Stable order, cached `getMethodNames`, collision detection. |
 | Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack/TankInfo, UUID, enum, list/set/map, array, struct, GameProfile; nullable handling + recursion guard. |
 | Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies. |
-| Item/entity metadata registry | OpenPeripheral | ♻️ Rework | `core/meta` | P1 | Vanilla providers + integration providers. |
+| Item/entity metadata registry | OpenPeripheral | ✅ Core | `core/meta` | P1 | Item and entity provider registries landed; integration providers use them. Vanilla entity providers are still pending. |
 | Tile entity blacklist | OpenPeripheral | ♻️ Rework | `AdapterBlacklist` | P1 | Config + IMC; class and mod-tag based. |
 | Feature groups | OpenPeripheral | ♻️ Rework | `@FeatureGroup` | P2 | Lets pack authors disable a family without disabling the engine. |
 | `getAdvancedMethodsData()` | OpenPeripheral | Port | every peripheral | P0 | Method metadata for docs/NEI. |
@@ -53,11 +53,11 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Legacy type aliases | PPP / OP Addons | ♻️ Rework | `IMultiTypePeripheral.getTypes()` | P1 | Primary `snake_case` + old camelCase/OP names; keeps old Lua programs working. |
 | Peripheral Proxy block | OpenPeripheral-Addons | ❌ Close | — | — | Closed by design. The provider/decorator covers local composition and CC's full-block wired modem covers remote access. Revisit only for a concrete per-block opt-in or provider/decorator conflict. |
 | Peripheral Rack / Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | N modules; `list`, `wrap`; no static tile hacks. |
-| Inventory adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `inventory`; merge CC's module and add `find`, `count`, `sort`. Not proposed to CC. |
+| Inventory adapter (extra methods) | OpenPeripheral | ✅ Rework | composite | P1 | Native `inventory` stays primary; adds search, sorting, slot helpers and world pull/push. |
 | Fluid adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `fluid_storage`; merge CC's module and add tank/compare/fill helpers. Not proposed to CC. |
 | Energy adapter (extra methods) | OpenPeripheral / CoFH / IC2 | ♻️ Rework | composite | P1 | CC has `energy_storage` for CoFH RF only; add side-aware/per-tick RF extras and the IC2 EU storage, sink, source and conductor methods. EU tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. MJ remains deferred. |
 | Machine adapter | OpenPeripheral-Integration | ♻️ Rework | `machine` methods | P1 | Generic `isRunning`, `getProgress`, `getOwner`, side config. |
-| World inventory adapter | OpenPeripheral-Integration | Port | `world_inventory` | P2 | Push/pull into adjacent inventories; useful with proxy. |
+| World inventory adapter | OpenPeripheral-Integration | ✅ Port | `world_inventory` | P2 | `pullItem`/`pushItem` on the native inventory peripheral for adjacent inventories. |
 | Item metadata | OpenPeripheral-Integration | Port | `core/meta/item` | P1 | Enchantments, ore dict, burn time, fluid container, tool/armor/sword. |
 | Entity metadata | OpenPeripheral-Integration | Port | `core/meta/entity` | P1 | Living, player, item, frame, painting, villager, horse, etc. |
 | Block scanner | OpenPeripheral-Addons sensor | ♻️ Rework | `sensor.scan` | P1 | Sonic scan with type/colour. |
@@ -85,10 +85,10 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
 | Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
-| Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
+| Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
-| ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
+| ME Bridge | PPP | ✅ Port | `me_bridge` | P2 | AE2 network: item lists/details, retrieval, crafting, energy, cells and CPUs. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
 | Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
@@ -122,16 +122,16 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
-| Feeder | PPP | Port | `feeder` | P2 | `feed()`. |
+| Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
 | Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
 | Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
-| Dispenser | PPP | Port | `dispenser` | P2 | `dispense[Up/Down]`. |
-| Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
-| Chunk Loader | PPP | Port | `chunk_loader` | P2 | Forge chunk loading; radius config. |
+| Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
+| Resupply | PPP | ❌ Drop | — | — | Same reason as the station; not planned. |
+| Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
 | Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
-| Gardening | PPP | Port | `gardener` | P2 | Growth/fertilize. |
+| Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
 | ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
 | BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |
@@ -153,13 +153,14 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Mod | Decision | Priority | Notes |
 |---|---|---|---|
 | Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. Adapter batch implemented with unit and game coverage. |
-| Applied Energistics 2 | Port | P1 | Network details, item counts, crafting CPU, storage cells, interface export, `me_bridge`. |
-| IC2 | Port | P1 | Electric machine, energy storage/sink/source, reactor/chamber, crops, heat/kinetic. |
-| Railcraft | Port | P1 | Boilers, turbines, carts, fuel, temperature, ticket machine. |
-| Thaumcraft | Port | P1 | Jars, essentia transport, nodes, arcane bore/ear, deconstructor. |
-| Forestry | Port | P1 | Bee housing, analyzers, `IIndividual` metadata. |
-| CoFH / Thermal Expansion | Port | P1 | Energy, inventory, item metadata, tile config/security, ender transport, lamp. |
-| BuildCraft | Port | P2 | Pipes, machines, facades. |
+| Applied Energistics 2 | ✅ Port | P1 | ME Bridge with item search/retrieval, crafting jobs, energy, storage cells and CPUs; real AE grid test. |
+| IC2 | ✅ Port | P1 | EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
+| Railcraft | ✅ Port | P1 | Boilers, turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel and routing-ticket metadata. The custom Addons ticket-machine block is deferred to P3. |
+| Thaumcraft | ✅ Port | P1 | Aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata. |
+| Forestry | ✅ Port | P1 | Bee housing/breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata. |
+| Binnie | ✅ Port | P1 | Genetics/flower/gene/serum item metadata, generic machine package/process/power/tank state, structure-safe Extra Bees alveary, Botany flower/soil state and Extra Trees wood metadata. |
+| CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
+| BuildCraft | ✅ Port | P2 | Pipes, gates, wires, pluggables, machines, facade item metadata and robot sensor metadata. |
 | MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
 | EnderStorage | Port | P2 | Frequency/colours. |
 | Mystcraft | Port | P2 | Writing desk/notebook; version gate. |

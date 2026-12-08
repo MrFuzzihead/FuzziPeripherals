@@ -101,7 +101,7 @@ peripheral.
 | Generic `machine` | Furnace/brewing claimed by our provider (and once through a proxy); `isRunning`, `getProgress`, `getBurnTime`; missing methods omitted |
 | Generic split | `inventory`/`fluid_storage`/`energy_storage` keep their exact CC method sets; addon extras appear through the provider or decorator composite, and through a proxy where one is used |
 | Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
-| Integrations | CoFH/TE and IC2 integration game tests place real machines behind `Loader` guards; the tests compile against optional APIs but skip cleanly when the runtime mods are absent. |
+| Integrations | Per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH/TE/TD and Baubles. A cross-module matrix asserts every optional module is either loaded with a representative adapter or recorded as disabled when its mod is absent. Tests compile against optional APIs but skip cleanly when runtime mods are absent. |
 | Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
 
 ### 2.3 Lua script validation

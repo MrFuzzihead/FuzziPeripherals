@@ -7,8 +7,12 @@ import java.util.Locale;
 import java.util.Map;
 
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
@@ -19,6 +23,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.core.meta.ItemMetadata;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -215,6 +220,218 @@ public final class InventoryAdapter implements IPeripheralAdapter {
     }
 
     @ScriptCallable(
+        name = "getInventorySize",
+        description = "Get the number of slots in this inventory.",
+        returnTypes = { ReturnType.NUMBER })
+    public int getInventorySize(IInventory inventory) {
+        return inventory.getSizeInventory();
+    }
+
+    @ScriptCallable(
+        name = "getStackInSlot",
+        description = "Get item details from a 1-based slot, or nil when the slot is empty.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getStackInSlot(IInventory inventory,
+        @Arg(name = "slot", description = "1-based slot number.") int slot) throws LuaException {
+        checkSlot(slot, inventory.getSizeInventory(), "slot");
+        ItemStack stack = inventory.getStackInSlot(slot - 1);
+        return stack == null ? null : itemDetail(stack);
+    }
+
+    @ScriptCallable(
+        name = "getAllStacks",
+        description = "Get every occupied slot, keyed by its 1-based slot number.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getAllStacks(IInventory inventory) {
+        Map<Object, Object> result = new LinkedHashMap<>();
+        for (int slot = 0; slot < inventory.getSizeInventory(); slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack != null) {
+                result.put(slot + 1, itemDetail(stack));
+            }
+        }
+        return result;
+    }
+
+    @ScriptCallable(
+        name = "condenseItems",
+        description = "Alias for sort(): merge compatible stacks and compact them into the lowest slots.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean condenseItems(IInventory inventory) {
+        return sort(inventory);
+    }
+
+    @ScriptCallable(
+        name = "swapStacks",
+        description = "Swap the contents of two 1-based slots.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean swapStacks(IInventory inventory, @Arg(name = "from", description = "First 1-based slot.") int from,
+        @Arg(name = "to", description = "Second 1-based slot.") int to) throws LuaException {
+        checkSlot(from, inventory.getSizeInventory(), "from");
+        checkSlot(to, inventory.getSizeInventory(), "to");
+        if (from == to) {
+            return false;
+        }
+        int fromIndex = from - 1;
+        int toIndex = to - 1;
+        ItemStack first = inventory.getStackInSlot(fromIndex);
+        ItemStack second = inventory.getStackInSlot(toIndex);
+        if ((second != null && !inventory.isItemValidForSlot(fromIndex, second))
+            || (first != null && !inventory.isItemValidForSlot(toIndex, first))) {
+            throw new LuaException("One of the slots does not accept the other stack");
+        }
+        inventory.setInventorySlotContents(fromIndex, second);
+        inventory.setInventorySlotContents(toIndex, first);
+        inventory.markDirty();
+        return true;
+    }
+
+    @ScriptCallable(
+        name = "destroyStack",
+        description = "Delete the stack in a 1-based slot. Returns whether anything was destroyed.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean destroyStack(IInventory inventory,
+        @Arg(name = "slot", description = "1-based slot number.") int slot) throws LuaException {
+        checkSlot(slot, inventory.getSizeInventory(), "slot");
+        if (inventory.getStackInSlot(slot - 1) == null) {
+            return false;
+        }
+        inventory.setInventorySlotContents(slot - 1, null);
+        inventory.markDirty();
+        return true;
+    }
+
+    @ScriptCallable(
+        name = "expandStack",
+        description = "Return a full item table for an item table or item name argument.",
+        returnTypes = { ReturnType.TABLE })
+    public ItemStack expandStack(@Arg(name = "stack", description = "Item table to expand.") ItemStack stack) {
+        return stack;
+    }
+
+    @ScriptCallable(
+        name = "pullItem",
+        description = "Pull an item from a 1-based slot in an adjacent inventory into this inventory.",
+        returnTypes = { ReturnType.NUMBER })
+    public int pullItem(IInventory inventory,
+        @Arg(name = "direction", description = "Adjacent inventory direction.") ForgeDirection direction,
+        @Arg(name = "fromSlot", description = "1-based source slot in the adjacent inventory.") int fromSlot,
+        @Optionals @Arg(
+            name = "maxAmount",
+            description = "Maximum number of items to move; defaults to 64.",
+            isNullable = true) Integer maxAmount,
+        @Optionals @Arg(
+            name = "intoSlot",
+            description = "1-based destination slot; omitted means the first accepting slot.",
+            isNullable = true) Integer intoSlot)
+        throws LuaException {
+        TileEntity tile = requireTile(inventory);
+        IInventory source = neighbor(tile, direction);
+        checkSlot(fromSlot, source.getSizeInventory(), "fromSlot");
+        if (intoSlot != null) {
+            checkSlot(intoSlot, inventory.getSizeInventory(), "intoSlot");
+        }
+        int budget = maxAmount == null ? 64 : maxAmount;
+        if (budget <= 0) {
+            return 0;
+        }
+        int moved = move(
+            source,
+            fromSlot - 1,
+            inventory,
+            intoSlot,
+            budget,
+            direction.getOpposite()
+                .ordinal(),
+            direction.ordinal());
+        if (moved > 0) {
+            inventory.markDirty();
+            source.markDirty();
+        }
+        return moved;
+    }
+
+    @ScriptCallable(
+        name = "pullItemIntoSlot",
+        description = "OpenPeripheral-compatible alias for pullItem().",
+        returnTypes = { ReturnType.NUMBER })
+    public int pullItemIntoSlot(IInventory inventory,
+        @Arg(name = "direction", description = "Adjacent inventory direction.") ForgeDirection direction,
+        @Arg(name = "fromSlot", description = "1-based source slot in the adjacent inventory.") int fromSlot,
+        @Optionals @Arg(
+            name = "maxAmount",
+            description = "Maximum number of items to move; defaults to 64.",
+            isNullable = true) Integer maxAmount,
+        @Optionals @Arg(
+            name = "intoSlot",
+            description = "1-based destination slot; omitted means the first accepting slot.",
+            isNullable = true) Integer intoSlot)
+        throws LuaException {
+        return pullItem(inventory, direction, fromSlot, maxAmount, intoSlot);
+    }
+
+    @ScriptCallable(
+        name = "pushItem",
+        description = "Push an item from a 1-based slot in this inventory into an adjacent inventory.",
+        returnTypes = { ReturnType.NUMBER })
+    public int pushItem(IInventory inventory,
+        @Arg(name = "direction", description = "Adjacent inventory direction.") ForgeDirection direction,
+        @Arg(name = "fromSlot", description = "1-based source slot in this inventory.") int fromSlot,
+        @Optionals @Arg(
+            name = "maxAmount",
+            description = "Maximum number of items to move; defaults to 64.",
+            isNullable = true) Integer maxAmount,
+        @Optionals @Arg(
+            name = "intoSlot",
+            description = "1-based destination slot; omitted means the first accepting slot.",
+            isNullable = true) Integer intoSlot)
+        throws LuaException {
+        TileEntity tile = requireTile(inventory);
+        IInventory destination = neighbor(tile, direction);
+        checkSlot(fromSlot, inventory.getSizeInventory(), "fromSlot");
+        if (intoSlot != null) {
+            checkSlot(intoSlot, destination.getSizeInventory(), "intoSlot");
+        }
+        int budget = maxAmount == null ? 64 : maxAmount;
+        if (budget <= 0) {
+            return 0;
+        }
+        int moved = move(
+            inventory,
+            fromSlot - 1,
+            destination,
+            intoSlot,
+            budget,
+            direction.ordinal(),
+            direction.getOpposite()
+                .ordinal());
+        if (moved > 0) {
+            inventory.markDirty();
+            destination.markDirty();
+        }
+        return moved;
+    }
+
+    @ScriptCallable(
+        name = "pushItemIntoSlot",
+        description = "OpenPeripheral-compatible alias for pushItem().",
+        returnTypes = { ReturnType.NUMBER })
+    public int pushItemIntoSlot(IInventory inventory,
+        @Arg(name = "direction", description = "Adjacent inventory direction.") ForgeDirection direction,
+        @Arg(name = "fromSlot", description = "1-based source slot in this inventory.") int fromSlot,
+        @Optionals @Arg(
+            name = "maxAmount",
+            description = "Maximum number of items to move; defaults to 64.",
+            isNullable = true) Integer maxAmount,
+        @Optionals @Arg(
+            name = "intoSlot",
+            description = "1-based destination slot; omitted means the first accepting slot.",
+            isNullable = true) Integer intoSlot)
+        throws LuaException {
+        return pushItem(inventory, direction, fromSlot, maxAmount, intoSlot);
+    }
+
+    @ScriptCallable(
         name = "getItemMeta",
         description = "Get basic metadata for the item in a 1-based slot.",
         returnTypes = { ReturnType.TABLE })
@@ -233,6 +450,81 @@ public final class InventoryAdapter implements IPeripheralAdapter {
         return inventory.getInventoryName();
     }
 
+    private static TileEntity requireTile(IInventory inventory) throws LuaException {
+        if (!(inventory instanceof TileEntity)) {
+            throw new LuaException("World inventory methods require a tile entity inventory");
+        }
+        TileEntity tile = (TileEntity) inventory;
+        if (tile.getWorldObj() == null) {
+            throw new LuaException("Inventory has no world");
+        }
+        return tile;
+    }
+
+    private static IInventory neighbor(TileEntity tile, ForgeDirection direction) throws LuaException {
+        if (direction == null || direction == ForgeDirection.UNKNOWN) {
+            throw new LuaException("A valid adjacent direction is required");
+        }
+        World world = tile.getWorldObj();
+        TileEntity neighbor = world.getTileEntity(
+            tile.xCoord + direction.offsetX,
+            tile.yCoord + direction.offsetY,
+            tile.zCoord + direction.offsetZ);
+        if (!(neighbor instanceof IInventory)) {
+            throw new LuaException("No adjacent inventory in that direction");
+        }
+        return (IInventory) neighbor;
+    }
+
+    private static int move(IInventory source, int sourceSlot, IInventory destination, Integer destinationSlot,
+        int budget, int sourceSide, int destinationSide) throws LuaException {
+        ItemStack sourceStack = source.getStackInSlot(sourceSlot);
+        if (sourceStack == null || !canExtract(source, sourceSlot, sourceStack, sourceSide)) {
+            return 0;
+        }
+        ItemStack moving = sourceStack.copy();
+        moving.stackSize = Math.min(budget, sourceStack.stackSize);
+        int moved = insert(destination, moving, destinationSlot, destinationSide);
+        if (moved > 0) {
+            source.decrStackSize(sourceSlot, moved);
+        }
+        return moved;
+    }
+
+    private static boolean canExtract(IInventory inventory, int slot, ItemStack stack, int side) {
+        if (side == ForgeDirection.UNKNOWN.ordinal()) {
+            return true;
+        }
+        if (!(inventory instanceof ISidedInventory)) {
+            return true;
+        }
+        ISidedInventory sided = (ISidedInventory) inventory;
+        return contains(sided.getAccessibleSlotsFromSide(side), slot) && sided.canExtractItem(slot, stack, side);
+    }
+
+    private static boolean canInsert(IInventory inventory, int slot, ItemStack stack, int side) {
+        if (side == ForgeDirection.UNKNOWN.ordinal()) {
+            return inventory.isItemValidForSlot(slot, stack);
+        }
+        if (!(inventory instanceof ISidedInventory)) {
+            return inventory.isItemValidForSlot(slot, stack);
+        }
+        ISidedInventory sided = (ISidedInventory) inventory;
+        return contains(sided.getAccessibleSlotsFromSide(side), slot) && sided.canInsertItem(slot, stack, side);
+    }
+
+    private static boolean contains(int[] slots, int slot) {
+        if (slots == null) {
+            return false;
+        }
+        for (int candidate : slots) {
+            if (candidate == slot) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static Map<Object, Object> itemDetail(ItemStack stack) {
         Map<Object, Object> result = new LinkedHashMap<>();
         String name = Item.itemRegistry.getNameForObject(stack.getItem());
@@ -241,6 +533,7 @@ public final class InventoryAdapter implements IPeripheralAdapter {
         result.put("count", stack.stackSize);
         result.put("damage", stack.getItemDamage());
         result.put("maxStackSize", stack.getMaxStackSize());
+        ItemMetadata.append(stack, result);
         return result;
     }
 
@@ -260,6 +553,11 @@ public final class InventoryAdapter implements IPeripheralAdapter {
     }
 
     private static int insert(IInventory destination, ItemStack moving, Integer onlySlot) throws LuaException {
+        return insert(destination, moving, onlySlot, ForgeDirection.UNKNOWN.ordinal());
+    }
+
+    private static int insert(IInventory destination, ItemStack moving, Integer onlySlot, int side)
+        throws LuaException {
         int size = destination.getSizeInventory();
         int start = onlySlot == null ? 1 : onlySlot;
         int end = onlySlot == null ? size : onlySlot;
@@ -270,7 +568,7 @@ public final class InventoryAdapter implements IPeripheralAdapter {
             ItemStack existing = destination.getStackInSlot(index);
             int limit = Math.min(moving.getMaxStackSize(), destination.getInventoryStackLimit());
             if (existing == null) {
-                if (!destination.isItemValidForSlot(index, moving)) {
+                if (!canInsert(destination, index, moving, side)) {
                     continue;
                 }
                 int amount = Math.min(moving.stackSize, limit);
@@ -281,7 +579,7 @@ public final class InventoryAdapter implements IPeripheralAdapter {
                 moved += amount;
             } else if (canMerge(existing, moving)) {
                 int space = limit - existing.stackSize;
-                if (space > 0 && destination.isItemValidForSlot(index, moving)) {
+                if (space > 0 && canInsert(destination, index, moving, side)) {
                     int amount = Math.min(space, moving.stackSize);
                     existing.stackSize += amount;
                     moving.stackSize -= amount;

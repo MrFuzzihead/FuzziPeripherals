@@ -1,14 +1,24 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.AE2Module;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BinnieModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BuildCraftModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoFHModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ForestryModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.RailcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThaumcraftModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThermalDynamicsModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThermalExpansionModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TurtleUtilityModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.VanillaModule;
@@ -24,6 +34,15 @@ public final class Modules {
         ModuleRegistry.register(new CoreModule());
         ModuleRegistry.register(new ComputerUpgradeModule());
         ModuleRegistry.register(new GenericModule());
+        ModuleRegistry.register(new IC2Module());
+        ModuleRegistry.register(new RailcraftModule());
+        ModuleRegistry.register(new ThaumcraftModule());
+        ModuleRegistry.register(new ForestryModule());
+        ModuleRegistry.register(new BinnieModule());
+        ModuleRegistry.register(new BuildCraftModule());
+        ModuleRegistry.register(new CoFHModule());
+        ModuleRegistry.register(new ThermalExpansionModule());
+        ModuleRegistry.register(new ThermalDynamicsModule());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());
@@ -33,5 +52,6 @@ public final class Modules {
         ModuleRegistry.register(new ToolHostModule());
         ModuleRegistry.register(new TurtleUtilityModule());
         ModuleRegistry.register(new VanillaModule());
+        ModuleRegistry.register(new AE2Module());
     }
 }

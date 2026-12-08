@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
 import net.minecraft.entity.item.EntityXPOrb;
+import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -11,11 +12,20 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.ChunkLoaderPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.DispenserPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.FeederPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.GardenerPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.XPPeripheral;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.api.turtle.TurtleSide;
@@ -29,6 +39,10 @@ final class TurtleUtilityChecks {
     private static final int Z = 8;
     private static final int SHEARS_X = 260;
     private static final int XP_X = 264;
+    private static final int FEEDER_X = 268;
+    private static final int GARDENER_X = 272;
+    private static final int DISPENSER_X = 276;
+    private static final int CHUNK_LOADER_X = 280;
 
     private TurtleUtilityChecks() {}
 
@@ -45,6 +59,182 @@ final class TurtleUtilityChecks {
         if (Config.turtleXpEnabled) {
             checkXp(world);
         }
+        GameTestChecks.check(
+            "feeder turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeFeeder.UPGRADE_ID) != null);
+        GameTestChecks.check(
+            "gardener turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeGardener.UPGRADE_ID) != null);
+        if (Config.turtleFeederEnabled) {
+            checkFeeder(world);
+        }
+        if (Config.turtleGardenerEnabled) {
+            checkGardener(world);
+        }
+        GameTestChecks.check(
+            "dispenser turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeDispenser.UPGRADE_ID) != null);
+        if (Config.turtleDispenserEnabled) {
+            checkDispenser(world);
+        }
+        GameTestChecks.check(
+            "chunk loader turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeChunkLoader.UPGRADE_ID) != null);
+        if (Config.turtleChunkLoaderEnabled) {
+            checkChunkLoader(world);
+        }
+    }
+
+    private static void checkChunkLoader(World world) {
+        TileTurtle turtle = turtle(world, CHUNK_LOADER_X);
+        if (turtle == null) {
+            GameTestChecks.check("chunk loader turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeChunkLoader());
+        IPeripheral peripheral = access.getPeripheral(TurtleSide.Left);
+        if (!(peripheral instanceof ChunkLoaderPeripheral)) {
+            GameTestChecks.check("chunk loader peripheral exists", false);
+            world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
+            return;
+        }
+        ChunkLoaderPeripheral loader = (ChunkLoaderPeripheral) peripheral;
+        try {
+            loader.tick();
+            GameTestChecks.check("chunk loader reserves a ticket", loader.getTicket() != null);
+            GameTestChecks.check(
+                "chunk loader forces a bounded radius",
+                loader.getForcedChunks()
+                    .size() == 9);
+            GameTestChecks.check(
+                "chunk loader includes its own chunk",
+                loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+        } finally {
+            loader.release();
+            world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
+        }
+    }
+
+    private static void checkFeeder(World world) {
+        TileTurtle turtle = turtle(world, FEEDER_X);
+        if (turtle == null) {
+            GameTestChecks.check("feeder turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeFeeder());
+        access.getInventory()
+            .setInventorySlotContents(access.getSelectedSlot(), new ItemStack(Items.wheat, 2));
+        EntityCow cow = new EntityCow(world);
+        cow.setPosition(FEEDER_X + 0.5D, Y + 0.5D, Z - 0.5D);
+        cow.setGrowingAge(0);
+        world.spawnEntityInWorld(cow);
+        try {
+            GameTestChecks.check("feeder upgrade feeds an animal", new FeederPeripheral(access).feed());
+            GameTestChecks.check("feeder upgrade puts the animal in love", cow.isInLove());
+            GameTestChecks
+                .check("feeder upgrade consumes one item", countItem(access.getInventory(), Items.wheat) == 1);
+        } finally {
+            cow.setDead();
+        }
+        world.setBlockToAir(FEEDER_X, Y, Z);
+    }
+
+    private static void checkDispenser(World world) {
+        TileTurtle turtle = turtle(world, DISPENSER_X);
+        if (turtle == null) {
+            GameTestChecks.check("dispenser turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeDispenser());
+        DispenserPeripheral dispenser = new DispenserPeripheral(access);
+
+        access.getInventory()
+            .setInventorySlotContents(1, new ItemStack(Items.arrow, 2));
+        access.setSelectedSlot(0);
+        GameTestChecks.check("dispenser can dispense arrows from an arbitrary slot", dispenser.canDispense(1, 2));
+        GameTestChecks.check("dispenser dispenses an arrow", dispenser.dispense(1, 2));
+        GameTestChecks.check(
+            "dispenser consumes one arrow",
+            access.getInventory()
+                .getStackInSlot(1).stackSize == 1);
+
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(net.minecraft.init.Blocks.stone));
+        access.setSelectedSlot(0);
+        GameTestChecks.check("dispenser rejects an item with no dispenser behavior", !dispenser.canDispense(0, 2));
+        GameTestChecks.check("dispenser leaves a non-dispensable item in place", !dispenser.dispense(0, 2));
+        GameTestChecks.check(
+            "dispenser preserves a non-dispensable item",
+            access.getInventory()
+                .getStackInSlot(0) != null);
+
+        world.setBlock(DISPENSER_X, Y, Z - 1, Blocks.water, 0, 3);
+        access.getInventory()
+            .setInventorySlotContents(0, new ItemStack(Items.bucket, 2));
+        GameTestChecks.check("dispenser can fill an empty bucket", dispenser.dispense(0, 2));
+        GameTestChecks
+            .check("dispenser stores the filled bucket", countItem(access.getInventory(), Items.water_bucket) == 1);
+        GameTestChecks
+            .check("dispenser keeps the remaining empty bucket", countItem(access.getInventory(), Items.bucket) == 1);
+        world.setBlockToAir(DISPENSER_X, Y, Z - 1);
+
+        boolean oldDestructive = Config.turtleDispenserAllowDestructive;
+        try {
+            Config.turtleDispenserAllowDestructive = false;
+            access.getInventory()
+                .setInventorySlotContents(2, new ItemStack(net.minecraft.init.Blocks.tnt));
+            GameTestChecks
+                .check("dispenser policy blocks TNT", !dispenser.canDispense(2, 2) && !dispenser.dispense(2, 2));
+            GameTestChecks.check(
+                "dispenser policy preserves TNT",
+                access.getInventory()
+                    .getStackInSlot(2) != null);
+        } finally {
+            Config.turtleDispenserAllowDestructive = oldDestructive;
+        }
+
+        world.setBlockToAir(DISPENSER_X, Y, Z);
+    }
+
+    private static void checkGardener(World world) {
+        TileTurtle turtle = turtle(world, GARDENER_X);
+        if (turtle == null) {
+            GameTestChecks.check("gardener turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeGardener());
+        world.setBlock(GARDENER_X, Y, Z - 1, Blocks.wheat, 7, 3);
+        GardenerPeripheral garden = new GardenerPeripheral(access);
+        GameTestChecks.check(
+            "gardener reads crop growth",
+            Double.valueOf(100.0D)
+                .equals(garden.getGrowth(0)));
+
+        world.setBlockToAir(GARDENER_X, Y, Z - 1);
+        world.setBlock(GARDENER_X, Y, Z - 1, Blocks.wheat, 0, 3);
+        GameTestChecks.check("gardener crop reset to zero growth", world.getBlockMetadata(GARDENER_X, Y, Z - 1) == 0);
+        access.getInventory()
+            .setInventorySlotContents(access.getSelectedSlot(), new ItemStack(Items.dye, 1, 15));
+        ItemStack held = access.getInventory()
+            .getStackInSlot(access.getSelectedSlot());
+        GameTestChecks.check(
+            "gardener has bonemeal selected",
+            held != null && held.getItem() == Items.dye && held.getItemDamage() == 15);
+        GameTestChecks.check(
+            "gardener target is growable",
+            world.getBlock(GARDENER_X, Y, Z - 1) instanceof net.minecraft.block.IGrowable);
+        GameTestChecks.check("gardener applies bonemeal", garden.fertilize(3));
+        GameTestChecks.check(
+            "gardener consumes the bonemeal",
+            access.getInventory()
+                .getStackInSlot(access.getSelectedSlot()) == null);
+        world.setBlockToAir(GARDENER_X, Y, Z - 1);
+        world.setBlockToAir(GARDENER_X, Y, Z);
     }
 
     private static void checkShears(World world) {

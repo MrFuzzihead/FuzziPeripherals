@@ -2,9 +2,9 @@
 
 # inventory
 
-ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting and transfer helpers.
+ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting, slot metadata and adjacent-inventory pull/push helpers.
 
-**Methods:** 12
+**Methods:** 23
 
 ## ComputerCraft native methods
 
@@ -50,6 +50,12 @@ Returns: `number`
 
 Source adapter: `fuzziperipherals_generic_inventory` · feature group `fuzziperipherals-generic-inventory`
 
+### `condenseItems()`
+
+Alias for sort(): merge compatible stacks and compact them into the lowest slots.
+
+Returns: `boolean`
+
 ### `count(filter?)`
 
 Count items matching the filter. An empty filter counts every item.
@@ -59,6 +65,26 @@ Count items matching the filter. An empty filter counts every item.
 | `filter` | `string` | yes | Case-insensitive item name or display-name substring. |
 
 Returns: `number`
+
+### `destroyStack(slot)`
+
+Delete the stack in a 1-based slot. Returns whether anything was destroyed.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `slot` | `number` | no | 1-based slot number. |
+
+Returns: `boolean`
+
+### `expandStack(stack)`
+
+Return a full item table for an item table or item name argument.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `stack` | `table` | no | Item table to expand. |
+
+Returns: `table`
 
 ### `find(filter?)`
 
@@ -70,11 +96,23 @@ Find slots whose item name or display name contains the filter. An empty filter 
 
 Returns: `table`
 
+### `getAllStacks()`
+
+Get every occupied slot, keyed by its 1-based slot number.
+
+Returns: `table`
+
 ### `getInventoryName()`
 
 Get the inventory's localised name.
 
 Returns: `string`
+
+### `getInventorySize()`
+
+Get the number of slots in this inventory.
+
+Returns: `number`
 
 ### `getItemMeta(slot)`
 
@@ -86,9 +124,82 @@ Get basic metadata for the item in a 1-based slot.
 
 Returns: `table`
 
+### `getStackInSlot(slot)`
+
+Get item details from a 1-based slot, or nil when the slot is empty.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `slot` | `number` | no | 1-based slot number. |
+
+Returns: `table`
+
+### `pullItem(direction, fromSlot, maxAmount?, intoSlot?)`
+
+Pull an item from a 1-based slot in an adjacent inventory into this inventory.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `direction` | `string` | no | Adjacent inventory direction. |
+| `fromSlot` | `number` | no | 1-based source slot in the adjacent inventory. |
+| `maxAmount` | `number` | yes | Maximum number of items to move; defaults to 64. |
+| `intoSlot` | `number` | yes | 1-based destination slot; omitted means the first accepting slot. |
+
+Returns: `number`
+
+### `pullItemIntoSlot(direction, fromSlot, maxAmount?, intoSlot?)`
+
+OpenPeripheral-compatible alias for pullItem().
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `direction` | `string` | no | Adjacent inventory direction. |
+| `fromSlot` | `number` | no | 1-based source slot in the adjacent inventory. |
+| `maxAmount` | `number` | yes | Maximum number of items to move; defaults to 64. |
+| `intoSlot` | `number` | yes | 1-based destination slot; omitted means the first accepting slot. |
+
+Returns: `number`
+
+### `pushItem(direction, fromSlot, maxAmount?, intoSlot?)`
+
+Push an item from a 1-based slot in this inventory into an adjacent inventory.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `direction` | `string` | no | Adjacent inventory direction. |
+| `fromSlot` | `number` | no | 1-based source slot in this inventory. |
+| `maxAmount` | `number` | yes | Maximum number of items to move; defaults to 64. |
+| `intoSlot` | `number` | yes | 1-based destination slot; omitted means the first accepting slot. |
+
+Returns: `number`
+
+### `pushItemIntoSlot(direction, fromSlot, maxAmount?, intoSlot?)`
+
+OpenPeripheral-compatible alias for pushItem().
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `direction` | `string` | no | Adjacent inventory direction. |
+| `fromSlot` | `number` | no | 1-based source slot in this inventory. |
+| `maxAmount` | `number` | yes | Maximum number of items to move; defaults to 64. |
+| `intoSlot` | `number` | yes | 1-based destination slot; omitted means the first accepting slot. |
+
+Returns: `number`
+
 ### `sort()`
 
 Merge compatible stacks and compact the inventory into the lowest slots.
+
+Returns: `boolean`
+
+### `swapStacks(from, to)`
+
+Swap the contents of two 1-based slots.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `from` | `number` | no | First 1-based slot. |
+| `to` | `number` | no | Second 1-based slot. |
 
 Returns: `boolean`
 
@@ -113,6 +224,8 @@ for _, entry in ipairs(chest.find("stone")) do
   print(entry.slot, entry.item.displayName, entry.item.count)
 end
 print("stone:", chest.count("minecraft:stone"))
+print("pushed:", chest.pushItem("east", 1, 16))
+print("pulled:", chest.pullItem("east", 1, 16))
 ```
 
 ## Runtime metadata

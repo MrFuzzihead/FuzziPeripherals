@@ -6,6 +6,10 @@ import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 
@@ -15,7 +19,6 @@ import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.TemplateRecipeHandler;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
-import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.shared.computer.core.ComputerFamily;
 import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
 
@@ -24,12 +27,15 @@ import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
  *
  * <p>
  * ComputerCraft's {@code TurtleUpgradeRecipe} is a custom {@code IRecipe}, so NEI's shaped/shapeless handlers cannot
- * discover it. This handler mirrors the two supported input layouts: a base turtle plus one upgrade item, producing
- * either a left- or right-upgraded turtle. Both normal and advanced turtles are shown.
+ * discover it. This handler shows a base turtle plus one upgrade item, producing a left-upgraded turtle. Both normal
+ * and advanced turtles are shown. Right-side variants remain craftable, but are intentionally not listed: the left
+ * model is the one where the equipped upgrade is clearly visible.
  */
 public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
 
-    private static final int[] UPGRADE_IDS = { TurtleUpgradeShears.UPGRADE_ID, TurtleUpgradeXP.UPGRADE_ID };
+    private static final int[] UPGRADE_IDS = { TurtleUpgradeShears.UPGRADE_ID, TurtleUpgradeXP.UPGRADE_ID,
+        TurtleUpgradeFeeder.UPGRADE_ID, TurtleUpgradeGardener.UPGRADE_ID, TurtleUpgradeDispenser.UPGRADE_ID,
+        TurtleUpgradeChunkLoader.UPGRADE_ID };
 
     @Override
     public String getRecipeName() {
@@ -93,8 +99,7 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
                 if (turtle == null) {
                     continue;
                 }
-                addRecipe(recipes, turtle, upgrade, family, TurtleSide.Left);
-                addRecipe(recipes, turtle, upgrade, family, TurtleSide.Right);
+                addRecipe(recipes, turtle, upgrade, family);
             }
         }
         return recipes;
@@ -109,19 +114,10 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
     }
 
     private void addRecipe(List<CachedTurtleUpgradeRecipe> recipes, ItemStack turtle, ITurtleUpgrade upgrade,
-        ComputerFamily family, TurtleSide side) {
-        ItemStack result = TurtleItemFactory.create(
-            -1,
-            null,
-            null,
-            family,
-            side == TurtleSide.Left ? upgrade : null,
-            side == TurtleSide.Right ? upgrade : null,
-            0,
-            null,
-            null);
+        ComputerFamily family) {
+        ItemStack result = TurtleItemFactory.create(-1, null, null, family, upgrade, null, 0, null, null);
         if (result != null) {
-            recipes.add(new CachedTurtleUpgradeRecipe(turtle, upgrade.getCraftingItem(), result, family, side));
+            recipes.add(new CachedTurtleUpgradeRecipe(turtle, upgrade.getCraftingItem(), result, family));
         }
     }
 
@@ -132,13 +128,11 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
         private final PositionedStack result;
         private final String detail;
 
-        CachedTurtleUpgradeRecipe(ItemStack turtle, ItemStack upgrade, ItemStack result, ComputerFamily family,
-            TurtleSide side) {
+        CachedTurtleUpgradeRecipe(ItemStack turtle, ItemStack upgrade, ItemStack result, ComputerFamily family) {
             this.turtle = new PositionedStack(turtle, 25, 6, false);
             this.upgrade = new PositionedStack(upgrade, 43, 6, false);
             this.result = new PositionedStack(result, 119, 24, false);
-            this.detail = (family == ComputerFamily.Advanced ? "Advanced" : "Normal") + " / "
-                + (side == TurtleSide.Left ? "Left" : "Right");
+            this.detail = family == ComputerFamily.Advanced ? "Advanced (left)" : "Normal (left)";
         }
 
         @Override

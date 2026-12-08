@@ -1,12 +1,14 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
 import java.lang.reflect.Method;
+import java.util.Map;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import cofh.thermaldynamics.duct.TDDucts;
 import cpw.mods.fml.common.Loader;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
@@ -38,6 +40,8 @@ final class CoFHIntegrationChecks {
         checkFurnace(world, furnaceStack);
         checkCell(world, cellStack);
         checkDynamo(world, dynamoStack);
+        checkThermalExtras(world);
+        checkThermalDynamics(world);
     }
 
     private static void checkFurnace(World world, ItemStack stack) {
@@ -147,4 +151,119 @@ final class CoFHIntegrationChecks {
             // The assertion below reports the observable result.
         }
     }
+
+    private static void checkThermalExtras(World world) {
+        ItemStack tesseract = IntegrationTestSupport
+            .staticStack("cofh.thermalexpansion.block.ender.BlockEnder", "tesseract");
+        ItemStack light = IntegrationTestSupport
+            .staticStack("cofh.thermalexpansion.block.light.BlockLight", "lampLumium");
+        ItemStack cache = IntegrationTestSupport
+            .staticStack("cofh.thermalexpansion.block.cache.BlockCache", "cacheBasic");
+        ItemStack tank = IntegrationTestSupport.staticStack("cofh.thermalexpansion.block.tank.BlockTank", "tankBasic");
+        GameTestChecks.check("TE integration: tesseract item exists", tesseract != null);
+        GameTestChecks.check("TE integration: light item exists", light != null);
+        GameTestChecks.check("TE integration: cache item exists", cache != null);
+        GameTestChecks.check("TE integration: tank item exists", tank != null);
+
+        IPeripheral furnace = IntegrationTestSupport.resolve(world, X, Y, Z);
+        if (furnace != null) {
+            for (String method : new String[] { "getProgress", "getSpeed", "getMachineName", "getMachineType" }) {
+                GameTestChecks
+                    .check("TE integration: furnace has " + method, IntegrationTestSupport.hasMethod(furnace, method));
+            }
+            GameTestChecks.check(
+                "TE integration: furnace has thermal_machine type",
+                IntegrationTestSupport.hasType(furnace, "thermal_machine"));
+            GameTestChecks.check(
+                "TE integration: furnace has cofh_augmentable",
+                IntegrationTestSupport.hasType(furnace, "cofh_augmentable"));
+            GameTestChecks.check(
+                "TE integration: furnace has cofh_facing",
+                IntegrationTestSupport.hasType(furnace, "cofh_facing"));
+            GameTestChecks
+                .check("TE integration: furnace has cofh_sides", IntegrationTestSupport.hasType(furnace, "cofh_sides"));
+            GameTestChecks.check(
+                "TE integration: furnace has cofh_redstone",
+                IntegrationTestSupport.hasType(furnace, "cofh_redstone"));
+            GameTestChecks.check(
+                "TE integration: furnace has cofh_secure",
+                IntegrationTestSupport.hasType(furnace, "cofh_secure"));
+        }
+
+        checkThermalBlock(
+            world,
+            X + 6,
+            tesseract,
+            "tesseract",
+            "thermal_tesseract",
+            new String[] { "getItemMode", "getFluidMode", "getEnergyMode", "isOwner" });
+        if (IntegrationTestSupport.resolve(world, X + 6, Y, Z) != null) {
+            IPeripheral t = IntegrationTestSupport.resolve(world, X + 6, Y, Z);
+            GameTestChecks
+                .check("TE integration: tesseract has cofh_ender", IntegrationTestSupport.hasType(t, "cofh_ender"));
+            GameTestChecks
+                .check("TE integration: tesseract has frequency", IntegrationTestSupport.hasMethod(t, "getFrequency"));
+            GameTestChecks
+                .check("TE integration: tesseract has channel", IntegrationTestSupport.hasMethod(t, "getChannelName"));
+        }
+        checkThermalBlock(
+            world,
+            X + 8,
+            light,
+            "light",
+            "thermal_light",
+            new String[] { "getColor", "getLightValue", "getInternalLight", "getMode", "isPowered", "getStyle" });
+        checkThermalBlock(
+            world,
+            X + 10,
+            cache,
+            "cache",
+            "thermal_cache",
+            new String[] { "getStoredItem", "getStoredCount", "getCapacity", "isLocked" });
+        checkThermalBlock(
+            world,
+            X + 12,
+            tank,
+            "tank",
+            "thermal_tank",
+            new String[] { "getTankCapacity", "getTankFluidAmount", "getTankFluid" });
+    }
+
+    private static void checkThermalBlock(World world, int x, ItemStack stack, String label, String type,
+        String[] methods) {
+        if (!IntegrationTestSupport.placeStack(world, x, Y, Z, stack)) {
+            GameTestChecks.check("TE integration: " + label + " placed", false);
+            return;
+        }
+        IPeripheral p = IntegrationTestSupport.resolve(world, x, Y, Z);
+        GameTestChecks.check("TE integration: " + label + " resolves", p != null);
+        GameTestChecks.check("TE integration: " + label + " type", IntegrationTestSupport.hasType(p, type));
+        for (String method : methods) {
+            GameTestChecks
+                .check("TE integration: " + label + " has " + method, IntegrationTestSupport.hasMethod(p, method));
+        }
+    }
+
+    private static void checkThermalDynamics(World world) {
+        if (!Loader.isModLoaded("ThermalDynamics") || TDDucts.energyBasic == null
+            || TDDucts.energyBasic.itemStack == null) {
+            return;
+        }
+        ItemStack duct = TDDucts.energyBasic.itemStack.copy();
+        if (!IntegrationTestSupport.placeStack(world, X + 14, Y, Z, duct)) {
+            GameTestChecks.check("TD integration: duct placed", false);
+            return;
+        }
+        IPeripheral p = IntegrationTestSupport.resolve(world, X + 14, Y, Z);
+        GameTestChecks.check("TD integration: duct resolves", p != null);
+        GameTestChecks.check("TD integration: duct type", IntegrationTestSupport.hasType(p, "thermal_duct"));
+        for (String method : new String[] { "getDuctType", "getDuctName", "getPathWeight", "getConnection",
+            "getAttachments", "isInput", "isOutput", "isNode" }) {
+            GameTestChecks.check("TD integration: duct has " + method, IntegrationTestSupport.hasMethod(p, method));
+        }
+        Object[] connection = IntegrationTestSupport.call(p, "getConnection", 0);
+        GameTestChecks
+            .check("TD integration: duct connection is a table", connection != null && connection[0] instanceof Map);
+    }
+
 }
