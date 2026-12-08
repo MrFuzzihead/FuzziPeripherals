@@ -4,7 +4,7 @@
 
 Binnie machine package/process/power/tank state, Botany flower and soil state, and structure-safe Extra Bees alveary state.
 
-**Methods:** 27
+**Methods:** 36
 
 ## FuzziPeripherals methods
 
@@ -75,6 +75,98 @@ Returns: `number`
 Whether the machine process is active.
 
 Returns: `boolean`
+
+Source adapter: `fuzziperipherals_binnie_breeding` · feature group `fuzziperipherals-binnie`
+
+### `getBinnieBranches(system)`
+
+Branches in one breeding system.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+
+Returns: `table`
+
+### `getBinnieDiscoveredBranches(system)`
+
+Branches discovered by the housing owner.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+
+Returns: `table`
+
+### `getBinnieDiscoveredMutations(system)`
+
+Mutations discovered by the housing owner.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+
+Returns: `table`
+
+### `getBinnieDiscoveredSpecies(system)`
+
+Species discovered by the housing owner.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+
+Returns: `table`
+
+### `getBinnieFurtherMutations(system, species)`
+
+Further mutations involving one species.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+| `species` | `string` | no | Species uid or name. |
+
+Returns: `table`
+
+### `getBinnieMutations(system, includeSecret?)`
+
+Mutations in one breeding system.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+| `includeSecret` | `boolean` | yes | Include secret mutations. |
+
+Returns: `table`
+
+### `getBinnieResultantMutations(system, species)`
+
+Mutations producing one species.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident. |
+| `species` | `string` | no | Species uid or name. |
+
+Returns: `table`
+
+### `getBinnieSpecies(system, includeSecret?)`
+
+Species in one breeding system.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `system` | `string` | no | Breeding system ident, such as bees or trees. |
+| `includeSecret` | `boolean` | yes | Include secret species. |
+
+Returns: `table`
+
+### `getBinnieSystems()`
+
+Active Binnie breeding systems with counts.
+
+Returns: `table`
 
 Source adapter: `fuzziperipherals_binnie_flower` · feature group `fuzziperipherals-binnie`
 
@@ -188,7 +280,7 @@ print(flower.getFlower(), flower.getSoilPH())
 
 ## Entity and item metadata
 
-Inventory item details add `individual` for Binnie flowers and Binnie genetic items that Forestry's registry does not expose directly, `serum` for gene/serum items and `wood` for Extra Trees plank types. Forestry/Forestry-style individual tables keep their existing shape.
+Inventory item details add `individual` for Binnie flowers and Binnie genetic items that Forestry's registry does not expose directly, `flowerGenome` for flower genome mutations, `serum` for gene/serum items, `wood` for Extra Trees plank types and `comb`/`propolis`/`honey_drop` for Extra Bees products. Forestry/Forestry-style individual tables keep their existing shape.
 
 ## Runtime metadata
 

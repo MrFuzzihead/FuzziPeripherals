@@ -3,10 +3,12 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieBreedingAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieGeneMetadata;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieIndividualMetadata;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieProductMetadata;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieWoodMetadata;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.meta.ItemMetadata;
@@ -33,6 +35,7 @@ public final class BinnieModule implements IModule {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         if (Config.binnieGenetics) {
+            AdapterRegistry.register(new BinnieBreedingAdapter());
             ItemMetadata.register(new BinnieIndividualMetadata());
             if (Loader.isModLoaded("Genetics")) {
                 ItemMetadata.register(new BinnieGeneMetadata());
@@ -49,6 +52,9 @@ public final class BinnieModule implements IModule {
         }
         if (Config.binnieExtraTrees && Loader.isModLoaded("ExtraTrees")) {
             ItemMetadata.register(new BinnieWoodMetadata());
+        }
+        if (Config.binnieGenetics && Loader.isModLoaded("ExtraBees")) {
+            ItemMetadata.register(new BinnieProductMetadata());
         }
     }
 

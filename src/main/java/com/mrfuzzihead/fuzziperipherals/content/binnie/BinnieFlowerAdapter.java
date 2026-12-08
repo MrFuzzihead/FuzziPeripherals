@@ -88,7 +88,7 @@ public final class BinnieFlowerAdapter implements IPeripheralAdapter {
         description = "Primary flower colour.",
         returnTypes = { ReturnType.NUMBER })
     public int getPrimaryColor(TileEntityFlower tile) {
-        return tile.getPrimaryColor();
+        return tile.getFlower() == null ? 0 : tile.getPrimaryColor();
     }
 
     @ScriptCallable(
@@ -96,12 +96,12 @@ public final class BinnieFlowerAdapter implements IPeripheralAdapter {
         description = "Secondary flower colour.",
         returnTypes = { ReturnType.NUMBER })
     public int getSecondaryColor(TileEntityFlower tile) {
-        return tile.getSecondaryColor();
+        return tile.getFlower() == null ? 0 : tile.getSecondaryColor();
     }
 
     @ScriptCallable(name = "getStemColor", description = "Flower stem colour.", returnTypes = { ReturnType.NUMBER })
     public int getStemColor(TileEntityFlower tile) {
-        return tile.getStemColour();
+        return tile.getFlower() == null ? 0 : tile.getStemColour();
     }
 
     @ScriptCallable(

@@ -238,11 +238,13 @@ The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `
 | Target | Interface/class | Methods / metadata |
 |---|---|---|
 | Binnie machines | `TileEntityMachine` | `getPackageUID`, `getPackageName`, `getMachineOwnerName`, `getStoredEnergy`, `getMaxStoredEnergy`, `isInProgress`, `getProcessProgress`, `getProcessTime`, `getProcessEnergy`, `getProcessEnergyPerTick`, `getBinnieTanks` |
+| Breeding systems | `IBeeHousing` + `ManagerGenetics` | `getBinnieSystems`, `getBinnieSpecies`, `getBinnieBranches`, `getBinnieMutations`, `getBinnieResultantMutations`, `getBinnieFurtherMutations`, discovered species/mutations/branches |
 | Botany flower | `TileEntityFlower` | `getFlower`, `getAge`, `getMaxAge`, `isWilted`, `isFlowered`, `isPollinated`, `isBreeding`, colours, soil pH/moisture/type |
 | Extra Bees alveary | `TileExtraBeeAlveary` | `isAssembled`, `getAlvearyBlockCount`, `getBeeModifierCount` |
 | Individual metadata | item detail | Binnie flowers and Binnie genetic items via `individual` |
 | Gene/serum metadata | item detail | `serum` with gene chromosome, allele, root and corruption state |
 | Extra Trees metadata | item detail | `wood` with plank name, description and colour |
+| Extra Bees products | item detail | `comb`, `propolis` and `honey_drop` names/colours |
 
 All Binnie state is read-only. Machine process, power, tank and package data are snapshots. Alveary methods never touch an unformed controller. Botany soil and flower access is read-only; no fertilise, degrade, mate, age, shear, bonemeal or genome mutation paths are exposed.
 

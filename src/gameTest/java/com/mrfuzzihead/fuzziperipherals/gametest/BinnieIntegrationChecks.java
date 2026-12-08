@@ -90,7 +90,10 @@ final class BinnieIntegrationChecks {
         GameTestChecks.check("Binnie integration: alveary resolves", peripheral != null);
         GameTestChecks
             .check("Binnie integration: alveary type", IntegrationTestSupport.hasType(peripheral, "binnie_alveary"));
-        for (String method : new String[] { "isAssembled", "getAlvearyBlockCount", "getBeeModifierCount" }) {
+        for (String method : new String[] { "isAssembled", "getAlvearyBlockCount", "getBeeModifierCount",
+            "getBinnieSystems", "getBinnieSpecies", "getBinnieBranches", "getBinnieMutations",
+            "getBinnieResultantMutations", "getBinnieFurtherMutations", "getBinnieDiscoveredSpecies",
+            "getBinnieDiscoveredMutations", "getBinnieDiscoveredBranches" }) {
             GameTestChecks.check(
                 "Binnie integration: alveary has " + method,
                 IntegrationTestSupport.hasMethod(peripheral, method));

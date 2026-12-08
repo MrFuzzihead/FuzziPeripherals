@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieBreedingAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
@@ -472,6 +473,7 @@ public final class DocGenerator {
             null,
             Arrays.asList(
                 compose(new BinnieMachineAdapter()),
+                compose(new BinnieBreedingAdapter()),
                 compose(new BinnieFlowerAdapter()),
                 compose(new BinnieAlvearyAdapter())),
             Arrays.asList(
@@ -484,7 +486,8 @@ public final class DocGenerator {
             "## Runtime metadata",
             "## Entity and item metadata\n\n"
                 + "Inventory item details add `individual` for Binnie flowers and Binnie genetic items that Forestry's registry does not expose directly, "
-                + "`serum` for gene/serum items and `wood` for Extra Trees plank types. Forestry/Forestry-style individual tables keep their existing shape.\n\n"
+                + "`flowerGenome` for flower genome mutations, `serum` for gene/serum items, `wood` for Extra Trees plank types and "
+                + "`comb`/`propolis`/`honey_drop` for Extra Bees products. Forestry/Forestry-style individual tables keep their existing shape.\n\n"
                 + "## Runtime metadata");
         pages.put("binnie.md", binniePage);
 

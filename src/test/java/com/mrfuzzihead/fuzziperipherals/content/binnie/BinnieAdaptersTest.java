@@ -11,8 +11,14 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import binnie.Binnie;
 import binnie.botany.api.IFlower;
+import binnie.botany.api.IFlowerColor;
+import binnie.botany.api.IFlowerGenome;
+import binnie.botany.api.IFlowerType;
 import binnie.botany.flower.TileEntityFlower;
+import binnie.core.genetics.BreedingSystem;
+import binnie.core.genetics.ManagerGenetics;
 import binnie.core.machines.Machine;
 import binnie.core.machines.MachinePackage;
 import binnie.core.machines.TileEntityMachine;
@@ -21,6 +27,9 @@ import binnie.core.machines.power.PowerInfo;
 import binnie.core.machines.power.ProcessInfo;
 import binnie.core.machines.power.TankInfo;
 import binnie.extrabees.apiary.TileExtraBeeAlveary;
+import forestry.api.apiculture.IBeeHousing;
+import forestry.api.genetics.EnumTolerance;
+import forestry.api.genetics.IAlleleSpecies;
 import forestry.api.multiblock.IMultiblockLogicAlveary;
 
 class BinnieAdaptersTest {
@@ -37,11 +46,33 @@ class BinnieAdaptersTest {
         when(flower.getMaxAge()).thenReturn(10);
         when(flower.isWilted()).thenReturn(false);
         when(flower.hasFlowered()).thenReturn(true);
+        IFlowerGenome genome = mock(IFlowerGenome.class);
+        IFlowerColor primary = mock(IFlowerColor.class);
+        IFlowerType type = mock(IFlowerType.class);
+        when(primary.getID()).thenReturn(1);
+        when(primary.getName()).thenReturn("Red");
+        when(primary.getColor(false)).thenReturn(0xFF0000);
+        when(type.ordinal()).thenReturn(2);
+        when(type.getID()).thenReturn(2);
+        when(type.getSections()).thenReturn(1);
+        when(genome.getPrimaryColor()).thenReturn(primary);
+        when(genome.getSecondaryColor()).thenReturn(primary);
+        when(genome.getStemColor()).thenReturn(primary);
+        when(genome.getFertility()).thenReturn(2);
+        when(genome.getLifespan()).thenReturn(5);
+        when(genome.getType()).thenReturn(type);
+        when(genome.getToleranceTemperature()).thenReturn(EnumTolerance.NONE);
+        when(genome.getToleranceMoisture()).thenReturn(EnumTolerance.NONE);
+        when(genome.getTolerancePH()).thenReturn(EnumTolerance.NONE);
+        when(genome.getAgeChance()).thenReturn(0.5F);
+        when(genome.getSappiness()).thenReturn(0.25F);
+        when(flower.getGenome()).thenReturn(genome);
 
         Map<Object, Object> data = BinnieFlowerUtils.describe(flower, null);
         assertEquals("flower", data.get("type"));
         assertEquals(3, data.get("age"));
         assertEquals(10, data.get("maxAge"));
+        assertTrue(data.get("flowerGenome") instanceof Map);
 
         TileEntityFlower tile = mock(TileEntityFlower.class);
         when(tile.getFlower()).thenReturn(flower);
@@ -128,5 +159,46 @@ class BinnieAdaptersTest {
         assertFalse(adapter.isAssembled(alveary));
         assertEquals(0, adapter.getAlvearyBlockCount(alveary));
         assertEquals(0, adapter.getBeeModifierCount(alveary));
+    }
+
+    @Test
+    void breedingAdapterUsesBinnieSystems() {
+        ManagerGenetics previous = Binnie.Genetics;
+        ManagerGenetics genetics = mock(ManagerGenetics.class);
+        BreedingSystem system = mock(BreedingSystem.class);
+        IAlleleSpecies species = mock(IAlleleSpecies.class);
+        when(genetics.getSystem("bees")).thenReturn(system);
+        when(genetics.getActiveSystems()).thenReturn(java.util.Collections.singletonList(system));
+        when(system.getIdent()).thenReturn("bees");
+        when(system.getName()).thenReturn("Bees");
+        when(system.getAllSpecies()).thenReturn(java.util.Collections.singletonList(species));
+        when(system.getAllBranches()).thenReturn(java.util.Collections.emptyList());
+        when(system.getAllMutations()).thenReturn(java.util.Collections.emptyList());
+        when(species.getUID()).thenReturn("forestry.speciesForest");
+        when(species.getName()).thenReturn("Forest");
+        when(species.getBinomial()).thenReturn("Apis forestis");
+        when(species.getAuthority()).thenReturn("Author");
+        when(species.getComplexity()).thenReturn(1);
+        when(species.getTemperature()).thenReturn(forestry.api.core.EnumTemperature.NORMAL);
+        when(species.getHumidity()).thenReturn(forestry.api.core.EnumHumidity.NORMAL);
+        Binnie.Genetics = genetics;
+        try {
+            IBeeHousing housing = mock(IBeeHousing.class);
+            BinnieBreedingAdapter adapter = new BinnieBreedingAdapter();
+            assertEquals(
+                1,
+                adapter.getBinnieSystems(housing)
+                    .size());
+            assertEquals(
+                1,
+                adapter.getBinnieSpecies(housing, "bees", false)
+                    .size());
+            assertEquals(
+                0,
+                adapter.getBinnieMutations(housing, "bees", false)
+                    .size());
+        } finally {
+            Binnie.Genetics = previous;
+        }
     }
 }
