@@ -18,6 +18,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |
 | `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |
 | `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |
+| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |
 | `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |
 | `player_interface` | [player_interface](player_interface.md) | Permission-card remote player scopes, side transfer and local PIM plate events. |
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |

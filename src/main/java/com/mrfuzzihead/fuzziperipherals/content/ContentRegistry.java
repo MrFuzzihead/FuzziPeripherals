@@ -6,6 +6,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
+import com.mrfuzzihead.fuzziperipherals.content.ae2.BlockMEBridge;
+import com.mrfuzzihead.fuzziperipherals.content.ae2.TileMEBridge;
 import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
@@ -37,6 +39,7 @@ public final class ContentRegistry {
     public static final String ITEM_SELECTOR_NAME = "item_selector";
     public static final String PLAYER_INTERFACE_NAME = "player_interface";
     public static final String TELEPORTER_NAME = "teleporter";
+    public static final String ME_BRIDGE_NAME = "me_bridge";
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -49,6 +52,7 @@ public final class ContentRegistry {
     public static Block teleporter;
     public static Item teleporterLinker;
     public static Item teleporterUpgrade;
+    public static Block meBridge;
 
     private ContentRegistry() {}
 
@@ -110,6 +114,15 @@ public final class ContentRegistry {
         GameRegistry.registerBlock(environmentSensor, ItemBlockTooltip.class, ENVIRONMENT_SENSOR_NAME);
         GameRegistry
             .registerTileEntity(TileEnvironmentSensor.class, FuzziPeripherals.MODID + ":" + ENVIRONMENT_SENSOR_NAME);
+    }
+
+    public static void registerMEBridge() {
+        if (meBridge != null) {
+            return;
+        }
+        meBridge = new BlockMEBridge();
+        GameRegistry.registerBlock(meBridge, ItemBlockTooltip.class, ME_BRIDGE_NAME);
+        GameRegistry.registerTileEntity(TileMEBridge.class, FuzziPeripherals.MODID + ":" + ME_BRIDGE_NAME);
     }
 
     public static void registerSensor() {

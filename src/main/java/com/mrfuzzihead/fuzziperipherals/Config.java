@@ -18,6 +18,7 @@ public final class Config {
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
+    public static final String CATEGORY_AE2 = "ae2";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -58,6 +59,8 @@ public final class Config {
     public static int teleporterCooldownTicks = 40;
 
     public static boolean vanillaEnabled = true;
+    public static boolean ae2Enabled = true;
+    public static boolean ae2Crafting = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
@@ -244,6 +247,12 @@ public final class Config {
             CATEGORY_VANILLA,
             vanillaEnabled,
             "Enable decorator-only adapters for vanilla blocks (signs, beacons, comparators, sensors, spawners, jukeboxes, skulls and flower pots).");
+        ae2Enabled = config.getBoolean(
+            "enabled",
+            CATEGORY_AE2,
+            ae2Enabled,
+            "Enable the Applied Energistics 2 ME Bridge block and adapter when AE2 is installed.");
+        ae2Crafting = config.getBoolean("crafting", CATEGORY_AE2, ae2Crafting, "Enable the ME Bridge crafting recipe.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

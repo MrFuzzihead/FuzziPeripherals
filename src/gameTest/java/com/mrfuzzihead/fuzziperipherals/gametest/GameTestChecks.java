@@ -99,6 +99,10 @@ final class GameTestChecks {
         checkNoteBlockAdapter(world);
         CoFHIntegrationChecks.run(world);
         IC2IntegrationChecks.run(world);
+        if (cpw.mods.fml.common.Loader.isModLoaded("appenergistics2")
+            || cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")) {
+            AE2IntegrationChecks.run(world);
+        }
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);

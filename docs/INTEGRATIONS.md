@@ -116,7 +116,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Inventory | `IInventory` | `getInventoryName`, `getInventorySize`, `getStackInSlot`, `getAllStacks`, `condenseItems`, `swapStacks`, `destroyStack`, `expandStack` (composite only; CC `inventory` already covers basic access) |
 | World inventory | `IInventory` | `pullItem(side, slot, amount?)`, `pushItem(side, slot, amount?)` |
 
-### 3.2 Applied Energistics 2 (`ae2`)
+### 3.2 Applied Energistics 2 (`ae2`) — ✅ ME Bridge implemented
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -125,7 +125,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Storage cell | `IChestOrDrive` | `getCellCount`, `getCellStatus(slot)` |
 | Item stack | `IAEItemStack` | converter to/from Lua table |
 | Storage cell item | item metadata | cell metadata |
-| `me_bridge` block | `IGridHost` | `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`, `getEnergy`, `getCellCount`, `getCellStatus`, `getCraftingCPUs` |
+| `me_bridge` block | `IGridHost` | `listAll`, `listItems`, `listCraft`, `getItemDetail`, `getAvailableItemCount`, `retrieve`, `craft`, `getEnergy`, `getCellCount`, `getCellStatus`, `getCells`, `getCraftingCPUs` |
 
 Notes: AE2 grid hosts are not `IInventory`, so they attach directly; the `me_bridge` block is the
 convenience surface for programs that do not want to wrap the network block.

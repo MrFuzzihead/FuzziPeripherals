@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
@@ -273,6 +274,20 @@ public final class DocGenerator {
         pages.put("gardener.md", renderGardenerPage());
         pages.put("dispenser.md", renderDispenserPage());
         pages.put("chunk_loader.md", renderChunkLoaderPage());
+        pages.put(
+            "me_bridge.md",
+            renderPage(
+                "me_bridge",
+                "Applied Energistics 2 network access: stored items, crafting jobs, energy, storage cells and CPUs.",
+                null,
+                Collections.singletonList(compose(new MEBridgeAdapter())),
+                Arrays.asList(
+                    "local bridge = peripheral.wrap(\"left\")\n"
+                        + "print(\"stored stone:\", bridge.getAvailableItemCount(\"minecraft:stone\"))\n"
+                        + "for _, entry in ipairs(bridge.listItems()) do\n"
+                        + "  print(entry.name, entry.amount)\n"
+                        + "end\n"
+                        + "print(\"moved:\", bridge.retrieve(\"minecraft:stone\", 16, \"south\"))")));
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
@@ -626,6 +641,8 @@ public final class DocGenerator {
             "| `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |\n");
         out.append(
             "| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |\n");
+        out.append(
+            "| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

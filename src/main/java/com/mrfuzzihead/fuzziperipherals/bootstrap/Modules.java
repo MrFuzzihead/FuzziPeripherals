@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.AE2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
@@ -33,5 +34,6 @@ public final class Modules {
         ModuleRegistry.register(new ToolHostModule());
         ModuleRegistry.register(new TurtleUtilityModule());
         ModuleRegistry.register(new VanillaModule());
+        ModuleRegistry.register(new AE2Module());
     }
 }

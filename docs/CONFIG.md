@@ -267,6 +267,17 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     enabled = true
 ```
 
+## 10b. AE2
+
+```ini
+[ae2]
+    # ME Bridge block and adapter; only active when AE2 is installed
+    enabled = true
+
+    # ME Bridge recipe
+    crafting = true
+```
+
 ## 10c. Turtle upgrades
 
 ```ini

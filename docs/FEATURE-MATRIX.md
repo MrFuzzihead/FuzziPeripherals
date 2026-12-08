@@ -88,7 +88,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
-| ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
+| ME Bridge | PPP | ✅ Port | `me_bridge` | P2 | AE2 network: item lists/details, retrieval, crafting, energy, cells and CPUs. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
 | Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
@@ -153,7 +153,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Mod | Decision | Priority | Notes |
 |---|---|---|---|
 | Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. Adapter batch implemented with unit and game coverage. |
-| Applied Energistics 2 | Port | P1 | Network details, item counts, crafting CPU, storage cells, interface export, `me_bridge`. |
+| Applied Energistics 2 | ✅ Port | P1 | ME Bridge with item search/retrieval, crafting jobs, energy, storage cells and CPUs; real AE grid test. |
 | IC2 | Port | P1 | Electric machine, energy storage/sink/source, reactor/chamber, crops, heat/kinetic. |
 | Railcraft | Port | P1 | Boilers, turbines, carts, fuel, temperature, ticket machine. |
 | Thaumcraft | Port | P1 | Jars, essentia transport, nodes, arcane bore/ear, deconstructor. |

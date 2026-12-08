@@ -605,17 +605,19 @@ Rules:
 | GUI | none |
 | Textures | ME cable face |
 
+Status: ✅ implemented with GTNH AE2 APIs.
+
 Methods:
 
 ```
-listAll()                   -> { { name, count, damage, nbt }, ... }
-listItems()                 -> same, stored only
-listCraft()                 -> same, craftable only
-retrieve(item, amount?)     -> number
-craft(item, amount?)        -> boolean
-getEnergy() / getEnergyCapacity()
-getCellCount() / getCellStatus(slot)
-getCraftingCPUs()           -> { { name, storage, coprocessors, busy }, ... }
+listAll() / listItems() / listCraft()
+getItemDetail(item) / getAvailableItemCount(item)
+retrieve(item, amount, direction) -> number
+craft(item, amount) -> boolean
+getEnergy() -> { stored, maxStored, avgUsage, avgInjection, idleUsage, powered }
+getCellCount() / getCellStatus(index)
+getCells() -> { { slot, status, type, powered }, ... }
+getCraftingCPUs() -> { { name, busy, storage, coprocessors, output }, ... }
 ```
 
 ### 2.16 Forestry Analyzers
