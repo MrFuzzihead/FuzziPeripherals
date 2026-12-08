@@ -282,9 +282,10 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | `cofh-api-item` | CoFH | Augmented/Empowered item metadata, inventory container metadata | item metadata |
 | `cofh-api-tileentity` | CoFH | Augmentable, EnergyInfo, ReconfigurableFacing, ReconfigurableSides, RedstoneControl, SecureTile | `getAugmentSlots`/`getAugmentStatus`/`getAugmentInfo`, `getFacing`, `allowYAxisFacing`, `getNumConfig`, `getRedstoneControl`, `isPowered`, `getOwnerName`, `getOwnerUUID`, `getAccess` |
 | `cofh-api-transport` | CoFH | Ender energy/fluid/item attuned | `getChannelName`, `getFrequency`/`setFrequency`/`clearFrequency`, `canSend*`/`canReceive*` |
-| `buildcraft-api-transport` | BuildCraft | Pipe | `hasGate`, `isWired`, `isWireActive`, `getPipeType`, `isPipeConnected` |
-| `buildcraft-api-tileentity` | BuildCraft | Machine | `hasWork` |
-| `buildcraft-api-facades` | BuildCraft | Facade metadata | item metadata |
+| `buildcraft-api-transport` | BuildCraft | Pipe, IPipeTile, IPipe | `getPipeType`, `getPipeColor`, `isPipeConnected`, `hasGate`, `isWired`, `isWireActive`, pluggable and gate summaries |
+| `buildcraft-api-tileentity` | BuildCraft | IHasWork, IControllable | `hasWork`, `getControlMode` |
+| `buildcraft-api-facades` | BuildCraft | IFacadeItem | `facade` item metadata with represented blocks/metas |
+| `buildcraft-mod-robots` | BuildCraft | EntityRobotBase | sensor `robot` metadata |
 | `ic2-mod` | IC2 | Electric machine | `getProgress` |
 | `ic2-api` | IC2 | Crop, EnergyConductor, EnergySink, EnergySource, EnergyStorage, HeatSource, KineticSource, Reactor, ReactorChamber | `getID`/`getSize`/`getGrowth`/`getGain`/`getResistance`/`getScanLevel`/`getNutrientStorage`/`getHydrationStorage`/`getWeedExStorage`; `getEUConductionLoss`/`getEUConductorBreakdownEnergy`/`getEUInsulationBreakdownEnergy`/`getEUInsulationEnergyAbsorption`; `getDemandedEnergy`; `getOfferedEnergy`; `getEUCapacity`/`getEUStored`/`getEUOutputPerTick`; `getMaxKineticEnergy`; `getHeat`/`getMaxHeat`/`getEUOutput`/`isActive` |
 | `railcraft-mod` | Railcraft | BoilerFirebox, SteamTurbine, MultiBlockOven, SteamOven, RollingMachine, RockCrusher, Engine, AnchorWorld, HasCart, HasWork, NeedsFuel, NeedsMaintenance, Temperature | `isBurning`, `getHeat`/`getMaxHeat`/`getHeatLevel`/`isBoiling`/`isSuperHeated`/`hasFuel`/`getBurnProgress`, `getTurbineRotorStatus`/`getTurbineOutput`/`getOutput`/`getMainGauge`/`hasEnergy`/`getEnergy`, oven/steam-oven/rolling/crusher progress, engine energy/piston state, anchor fuel/ticket/sentinel state, `hasCart`, `hasWork`, `needsFuel`, `needsMaintenance`, `getTemperature` |

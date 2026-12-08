@@ -18,6 +18,9 @@ import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieBreedingAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftControllableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.buildcraft.BuildCraftPipeAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHAugmentableAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHFacingAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHInventoryAdapter;
@@ -559,6 +562,27 @@ public final class DocGenerator {
                     + "  print(attachment.side, attachment.name, attachment.id)\n"
                     + "end"));
         pages.put("thermal_dynamics.md", thermalDynamicsPage);
+
+        String buildcraftPage = renderPage(
+            "buildcraft",
+            "BuildCraft pipe type, wire, gate and pluggable state, machine work state and control modes, facade item metadata and robot metadata.",
+            null,
+            Arrays.asList(
+                compose(new BuildCraftPipeAdapter()),
+                compose(new BuildCraftMachineAdapter()),
+                compose(new BuildCraftControllableAdapter())),
+            Arrays.asList(
+                "local pipe = peripheral.wrap(\"left\")\n"
+                    + "print(pipe.getPipeType(), pipe.getPipeColor(), pipe.isPipeConnected(\"north\"))\n"
+                    + "local quarry = peripheral.wrap(\"right\")\n"
+                    + "print(quarry.hasWork(), quarry.getControlMode())"));
+        buildcraftPage = buildcraftPage.replace(
+            "## Runtime metadata",
+            "## Item and entity metadata\n\n"
+                + "Inventory item details add `facade` for BuildCraft facade items, including facade type and the represented block/meta list.\n\n"
+                + "Sensor entity tables add `robot` for BuildCraft robots: id, energy, movement, inventory state, docking station and board.\n\n"
+                + "## Runtime metadata");
+        pages.put("buildcraft.md", buildcraftPage);
 
         pages.put(
             "debug_peripheral.md",

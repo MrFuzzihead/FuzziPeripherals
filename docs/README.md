@@ -26,7 +26,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [CC-UPSTREAM.md](CC-UPSTREAM.md) | What to propose to ComputerCraft and what stays in the add-on |
 | [CONFIG.md](CONFIG.md) | Proposed config categories, keys, ids and GUI rules |
 | [MIGRATION.md](MIGRATION.md) | Postea-based world migration and old→new registry mapping |
-| [INTEGRATIONS.md](INTEGRATIONS.md) | Mod integration matrix (AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH, …) |
+| [INTEGRATIONS.md](INTEGRATIONS.md) | Mod integration matrix (AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH, …) |
 | [ROADMAP.md](ROADMAP.md) | Phased milestones with checklists and acceptance criteria |
 | [PHASE-1-STATUS.md](PHASE-1-STATUS.md) | What Phase 1 landed, its test coverage and CC gaps |
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |

@@ -415,7 +415,27 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     extraTrees = true
 ```
 
-## 10i. CoFH
+## 10i. BuildCraft
+
+```ini
+[buildcraft]
+    # Optional BuildCraft integration; only active when BuildCraft|Core is installed
+    enabled = true
+
+    # Pipe type, colour, wire, gate, pluggable and facade-pluggable state
+    pipes = true
+
+    # BuildCraft work state and control modes
+    machines = true
+
+    # Facade item metadata in inventory item details
+    facades = true
+
+    # Robot metadata in sensor entity tables
+    robots = true
+```
+
+## 10j. CoFH
 
 ```ini
 [cofh]
@@ -426,7 +446,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     items = true
 ```
 
-## 10j. Thermal Expansion
+## 10k. Thermal Expansion
 
 ```ini
 [thermal_expansion]
@@ -437,7 +457,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     light = true
 ```
 
-## 10k. Thermal Dynamics
+## 10l. Thermal Dynamics
 
 ```ini
 [thermal_dynamics]
@@ -446,7 +466,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     attachments = true
 ```
 
-## 10l. Turtle upgrades
+## 10m. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

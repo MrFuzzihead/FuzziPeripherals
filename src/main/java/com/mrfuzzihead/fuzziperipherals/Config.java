@@ -24,6 +24,7 @@ public final class Config {
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_BINNIE = "binnie";
+    public static final String CATEGORY_BUILDCRAFT = "buildcraft";
     public static final String CATEGORY_COFH = "cofh";
     public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
     public static final String CATEGORY_THERMAL_DYNAMICS = "thermal_dynamics";
@@ -108,6 +109,11 @@ public final class Config {
     public static boolean binnieAlveary = true;
     public static boolean binnieBotany = true;
     public static boolean binnieExtraTrees = true;
+    public static boolean buildcraftEnabled = true;
+    public static boolean buildcraftPipes = true;
+    public static boolean buildcraftMachines = true;
+    public static boolean buildcraftFacades = true;
+    public static boolean buildcraftRobots = true;
     public static boolean cofhEnabled = true;
     public static boolean cofhInventory = true;
     public static boolean cofhTile = true;

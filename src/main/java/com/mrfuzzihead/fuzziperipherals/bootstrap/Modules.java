@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.AE2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BinnieModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BuildCraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoFHModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
@@ -38,6 +39,7 @@ public final class Modules {
         ModuleRegistry.register(new ThaumcraftModule());
         ModuleRegistry.register(new ForestryModule());
         ModuleRegistry.register(new BinnieModule());
+        ModuleRegistry.register(new BuildCraftModule());
         ModuleRegistry.register(new CoFHModule());
         ModuleRegistry.register(new ThermalExpansionModule());
         ModuleRegistry.register(new ThermalDynamicsModule());

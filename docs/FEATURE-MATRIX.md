@@ -160,7 +160,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Forestry | ✅ Port | P1 | Bee housing/breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata. |
 | Binnie | ✅ Port | P1 | Genetics/flower/gene/serum item metadata, generic machine package/process/power/tank state, structure-safe Extra Bees alveary, Botany flower/soil state and Extra Trees wood metadata. |
 | CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
-| BuildCraft | Port | P2 | Pipes, machines, facades. |
+| BuildCraft | ✅ Port | P2 | Pipes, gates, wires, pluggables, machines, facade item metadata and robot sensor metadata. |
 | MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
 | EnderStorage | Port | P2 | Frequency/colours. |
 | Mystcraft | Port | P2 | Writing desk/notebook; version gate. |

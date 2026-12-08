@@ -15,6 +15,7 @@ final class IntegrationMatrixChecks {
         { "Thaumcraft", "thaumcraft", "thaumcraft_aspect_container" }, { "Forestry", "forestry", "forestry_bees" },
         { "BinnieCore", "binnie", "fuzziperipherals_binnie_machine" },
         { "CoFHCore", "cofh", "fuzziperipherals_cofh_inventory" },
+        { "BuildCraft|Core", "buildcraft", "fuzziperipherals_buildcraft_pipe" },
         { "ThermalExpansion", "thermal_expansion", "fuzziperipherals_thermal_machine" },
         { "ThermalDynamics", "thermal_dynamics", "fuzziperipherals_thermal_duct" } };
 

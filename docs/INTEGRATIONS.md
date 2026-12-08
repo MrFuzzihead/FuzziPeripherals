@@ -274,13 +274,16 @@ CoFH energy storage and per-tick methods remain in the generic `energy_storage` 
 
 All duct and attachment data is read-only. No duct connection, filter, servo, retriever or relay mutation is exposed.
 
-### 3.10 BuildCraft (`buildcraft`)
+### 3.10 BuildCraft (`buildcraft`) — ✅
 
-| Target | Interface/class | Methods |
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Pipe | `IPipeTile` | `hasGate(side)`, `isWired(wire)`, `isWireActive(wire)`, `getPipeType`, `isPipeConnected(side)` |
-| Machine | `IHasWork` | `hasWork` |
-| Facade | item metadata | facade metadata |
+| Pipes | `IPipeTile`, `IPipe` | `getPipeType`, `getPipeColor`, `isPipeConnected`, `hasGate`, `isWired`, `isWireActive`, `hasPipePluggable`, `hasBlockingPluggable`, `getPluggable`, `getGate` |
+| Machines | `IHasWork`, `IControllable` | `hasWork`, `getControlMode` |
+| Facades | `IFacadeItem` | item `facade` metadata with facade type and represented block/meta list |
+| Robots | `EntityRobotBase` | sensor `robot` metadata with id, energy, movement, inventory state, docking station and board |
+
+Pipe gates, wires and pluggables are read-only snapshots. No pipe injection, gate mutation, facade placement, robot docking or item transfer is exposed.
 
 ### 3.11 MineFactory Reloaded (`mfr`)
 
