@@ -85,7 +85,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
 | Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
-| Resupply Station | PPP | Port | `resupply_station` | P2 | Link to player interface; `link`, `resupply`. |
+| Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
 | RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
 | ME Bridge | PPP | Port | `me_bridge` | P2 | AE2 network: `listAll`, `listItems`, `listCraft`, `retrieve`, `craft`. |
@@ -128,7 +128,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Note Block | PPP | Port | `note_block` | P2 | — |
 | Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
 | Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
-| Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
+| Resupply | PPP | ❌ Drop | — | — | Same reason as the station; not planned. |
 | Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
 | Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |

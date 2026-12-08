@@ -345,7 +345,8 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     signReader = true
     dispenser = true
     chunkLoader = true
-    resupply = true
+    # Not planned: redundant with a chest/native inventory and balance-sensitive remote pulling
+    resupply = false
     noteBlock = true
     chatBox = true
     ttsSpeaker = false
@@ -368,6 +369,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     id.signReader = 411
     id.dispenser = 412
     id.chunkLoader = 413
+    # 414 is reserved and unused because the resupply feature is not planned
     id.resupply = 414
     id.noteBlock = 415
     id.chatBox = 416

@@ -149,7 +149,7 @@ mod-integration choices, not platform capabilities.
 | `chat_box` | enhanced CC `chatbox` with range/labels/events | CC's chatbox is global; range/labels are a gameplay choice. |
 | `tts_speaker` | offline TTS | Deferred; not platform material. |
 | Vanilla adapters: `sign`, `note_block`, `jukebox`, `beacon`, `furnace`, `brewing_stand`, `mob_spawner`, `daylight_sensor`, `comparator`, `skull`, `flower_pot` | vanilla tiles | Scope creep for CC; useful add-on content. |
-| Feature blocks: `item_selector`, `player_interface`, `interactive_sorter`, `resupply_station`, `turtle_teleporter`, `rf_charger`, `me_bridge`, analyzers | specific blocks | Gameplay features with GUI/items/migration. |
+| Feature blocks: `item_selector`, `player_interface`, `interactive_sorter`, `turtle_teleporter`, `rf_charger`, `me_bridge`, analyzers | specific blocks | Gameplay features with GUI/items/migration. |
 | `debug_peripheral` | test block | Development tool. |
 
 ---

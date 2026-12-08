@@ -123,7 +123,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | 🚧 XP and Shears landed; compass/sign reader deferred, ore dictionary deferred. |
-| 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | 🚧 feeder, gardener, dispenser and chunk loader landed; resupply pending. |
+| 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ✅ feeder, gardener, dispenser and chunk loader landed; resupply dropped as redundant and balance-sensitive. |
 | 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
 | 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ✅ bundled examples for the implemented blocks and turtle upgrades. |
 
@@ -156,11 +156,11 @@ in `/fuzziperipherals modules`.
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 5.1 | `peripheral_rack` + modules + GUI | L | ⏳ |
-| 5.2 | `resupply_station` | M | ⏳ |
+| 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
 | 5.3 | `rf_charger` | M | ⏳ |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ⏳ |
 | 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ⏳ |
-| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | ⏳ |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 resupply dropped; barrel/chat/note/speaker remain. |
 | 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
 | 5.8 | BuildCraft module | M | ⏳ |
 | 5.9 | MFR module | L | ⏳ |

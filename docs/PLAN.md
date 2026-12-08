@@ -108,7 +108,6 @@ com.mrfuzzihead.fuzziperipherals
 │   ├── rack/                     peripheral rack/container
 │   ├── player/                   player interface / PIM
 │   ├── sorter/                   interactive sorter
-│   ├── resupply/                 resupply station
 │   ├── teleporter/               turtle teleporter
 │   ├── charger/                  RF charger
 │   ├── debug/                    debug peripheral
@@ -379,8 +378,8 @@ The adapter engine wraps every world-touching method in a main-thread task by de
 |---|---|---|
 | **T0 Core** | Module registry, config, provider, adapter engine, proxy, docs, command, self-test | Everything else depends on it |
 | **T1 Generics** | Inventory/fluid/energy/machine adapters, metadata, block/entity sensors | The "generic peripherals" promise |
-| **T2 Signature blocks** | Sensor, tool manipulator, selector, proxy, rack, player interface, sorter, resupply, teleporter, charger | The unique content worth installing the mod for |
-| **T3 Turtle/pocket** | Compass, XP, tank, barrel, ore dictionary, shears, feeder, gardener, sign reader, dispenser, chunk loader, chat, speaker, note block, environment, player sensor, resupply | The "turtle upgrades" promise |
+| **T2 Signature blocks** | Sensor, tool manipulator, selector, proxy, rack, player interface, sorter, teleporter, charger | The unique content worth installing the mod for |
+| **T3 Turtle/pocket** | Compass, XP, tank, barrel, ore dictionary, shears, feeder, gardener, sign reader, dispenser, chunk loader, chat, speaker, note block, environment, player sensor | The "turtle upgrades" promise |
 | **T4 Integrations** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE, BuildCraft, MFR, EnderStorage, Mystcraft, TMechanics, vanilla | The standalone modpack value; GTNH gets these for free |
 | **T5 Wearables** | Terminal glasses, wireless keyboard, bridge, smart helmet/HUD, nano bots | High effort, high novelty; later |
 | **T6 Polish** | NEI docs, config GUI, examples, migration converter | Quality of life |
@@ -554,6 +553,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-04 | Require ComputerCraft-Legacy 3.5.0 and remove the registry/delayed-task workarounds | 3.5.0 snapshots the registry, coalesces owned peripheral sync, resolves wired-modem local peripherals on the server thread, pumps delayed tasks, and hardens the watchdog. Keeping the old workarounds would double-pump delayed tasks and touch a now-final registry map. | Accepted |
 | 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
 | 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
+| 2026-12-07 | Drop the resupply station and resupply turtle | A chest/native inventory already covers the useful resupply loop; the old unlimited remote coordinate pull is a balance-sensitive convenience, not a needed capability. | Accepted |
 | 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |
 
 Update this table whenever a decision is made or reversed.

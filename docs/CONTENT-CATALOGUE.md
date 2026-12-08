@@ -35,7 +35,6 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `note_block` | `noteBlock` | PPP |
 | `item_selector` | `openperipheral_selector` | OpenPeripheral Addons |
 | `interactive_sorter` | `interactiveSorter` | PPP |
-| `resupply_station` | `resupplyStation` | PPP |
 | `player_interface` | `playerInterfacePPP` | PPP |
 | `teleporter` | `turtle_teleporter` | PPP |
 | `peripheral_rack` | `peripheralContainer` | PPP |
@@ -49,7 +48,6 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 | `sign_reader` | `signReader` | PPP |
 | `dispenser` | `dispenser` | PPP |
 | `chunk_loader` | `chunkLoader` | PPP |
-| `resupply` | `resupply` | PPP |
 | `gardener` | `gardener` | PPP |
 
 The decorator adds adapter types alongside the target's own type. This is what lets
@@ -84,7 +82,6 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `slot_click` | item selector | `slot` (1-based) |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
-| `resupply` | resupply station | `player, itemCount` |
 
 Event generation is config-gated where it costs a scan per tick.
 
@@ -560,25 +557,16 @@ Rules:
 - The anchor has a configurable cooldown.
 - The linker stores only the pending source; links live on the source anchor.
 
-### 2.12 Resupply Station
+### 2.12 Resupply Station (not planned)
 
 | Property | Value |
 |---|---|
 | Block | `resupply_station` |
 | Type | `resupply_station` |
-| Priority | P2 |
-| Depends | player interface |
-| GUI | link config |
-| Textures | crate with a player icon |
+| Status | ❌ not planned — redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive |
 
-Methods:
-
-```
-link(side | x, y, z)        -> boolean
-unlink()                    -> boolean
-getLink()                   -> { x, y, z, dimension } or nil
-resupply()                  -> number (items moved)
-```
+No implementation surface is planned. The useful part is already covered by a chest, ComputerCraft's
+native inventory methods and normal turtle movement.
 
 ### 2.14 RF Charger
 
@@ -706,7 +694,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |
 | 412 | Dispenser | Peripheral | `dispenser` | ✅ `dispense[Up/Down]`, `canDispense` |
 | 413 | Chunk Loader | Peripheral | `chunk_loader` | ✅ no methods; radius config |
-| 414 | Resupply | Peripheral | `resupply` | `link`, `resupply` |
+| 414 | Resupply | Peripheral | `resupply` | ❌ not planned |
 | 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
 | 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
