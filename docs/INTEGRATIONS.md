@@ -70,6 +70,7 @@ Config keys are stable and namespaced:
     railcraft = true
     thaumcraft = true
     forestry = true
+    binnie = true
     cofh = true
     buildcraft = true
     mfr = true
@@ -88,7 +89,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Tier | Modules | Why |
 |---|---|---|
 | **P0** | vanilla, vanilla-inventory | Every world has them; needed by the sensor/proxy tests |
-| **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
+| **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
 | **P2** | BuildCraft, MFR, EnderStorage, Mystcraft, ComputerCraft | Common but narrower |
 | **P3** | TMechanics, GregTech, Galacticraft, Botania, Blood Magic | Later / speculative |
 
@@ -232,7 +233,20 @@ node setters are intentionally omitted.
 
 The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `allele1`/`allele2`/`result`, `chance`, `specialConditions`, and allele `{name, uid}` entries. Secret species and mutations are opt-in via `showHiddenBees`/`showHiddenMutations`. Genome tables are only built for analyzed individuals; no analysis, breeding, genome or inventory mutation is exposed.
 
-### 3.7 CoFH / Thermal Expansion (`cofh`)
+### 3.7 Binnie (`binnie`) — ✅
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| Binnie machines | `TileEntityMachine` | `getPackageUID`, `getPackageName`, `getMachineOwnerName`, `getStoredEnergy`, `getMaxStoredEnergy`, `isInProgress`, `getProcessProgress`, `getProcessTime`, `getProcessEnergy`, `getProcessEnergyPerTick`, `getBinnieTanks` |
+| Botany flower | `TileEntityFlower` | `getFlower`, `getAge`, `getMaxAge`, `isWilted`, `isFlowered`, `isPollinated`, `isBreeding`, colours, soil pH/moisture/type |
+| Extra Bees alveary | `TileExtraBeeAlveary` | `isAssembled`, `getAlvearyBlockCount`, `getBeeModifierCount` |
+| Individual metadata | item detail | Binnie flowers and Binnie genetic items via `individual` |
+| Gene/serum metadata | item detail | `serum` with gene chromosome, allele, root and corruption state |
+| Extra Trees metadata | item detail | `wood` with plank name, description and colour |
+
+All Binnie state is read-only. Machine process, power, tank and package data are snapshots. Alveary methods never touch an unformed controller. Botany soil and flower access is read-only; no fertilise, degrade, mate, age, shear, bonemeal or genome mutation paths are exposed.
+
+### 3.8 CoFH / Thermal Expansion (`cofh`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -250,7 +264,7 @@ The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `
 
 Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyConnection` storage/capacity and `IEnergyInfo` per-tick extras, including receiver-only machines such as the Redstone Furnace; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
 
-### 3.8 BuildCraft (`buildcraft`)
+### 3.9 BuildCraft (`buildcraft`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -258,7 +272,7 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 | Machine | `IHasWork` | `hasWork` |
 | Facade | item metadata | facade metadata |
 
-### 3.9 MineFactory Reloaded (`mfr`)
+### 3.10 MineFactory Reloaded (`mfr`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -274,13 +288,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 | Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
 | Safari net | item metadata | captured entity metadata |
 
-### 3.10 EnderStorage (`enderstorage`)
+### 3.11 EnderStorage (`enderstorage`)
 
 | Target | Methods |
 |---|---|
 | Frequency owner (chest/tank) | `getColors`, `getColorNames`, `setColors`, `setColorNames`, `getFrequency`, `setFrequency` |
 
-### 3.11 Mystcraft (`mystcraft`)
+### 3.12 Mystcraft (`mystcraft`)
 
 | Target | Methods |
 |---|---|
@@ -291,13 +305,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 Version gate: use `ModAPIManager`/`IMC` for v1 vs v2, as OpenPeripheral-Integration does. Keep the
 version table in one place.
 
-### 3.12 Tinkers' Mechworks (`tmechworks`)
+### 3.13 Tinkers' Mechworks (`tmechworks`)
 
 | Target | Methods |
 |---|---|
 | Drawbridge | `hasExtended` |
 
-### 3.13 ComputerCraft (`computercraft`)
+### 3.14 ComputerCraft (`computercraft`)
 
 | Target | Methods |
 |---|---|
@@ -309,7 +323,7 @@ version table in one place.
 This module is for *item/entity metadata*, not for attaching to CC blocks (CC's own provider
 already does that).
 
-### 3.14 Future / deferred
+### 3.15 Future / deferred
 
 | Mod | Why deferred |
 |---|---|

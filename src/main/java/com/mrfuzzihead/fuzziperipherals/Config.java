@@ -23,6 +23,7 @@ public final class Config {
     public static final String CATEGORY_RAILCRAFT = "railcraft";
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_FORESTRY = "forestry";
+    public static final String CATEGORY_BINNIE = "binnie";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -98,6 +99,12 @@ public final class Config {
     public static boolean forestryEntities = true;
     public static boolean forestryShowHiddenBees = false;
     public static boolean forestryShowHiddenMutations = false;
+    public static boolean binnieEnabled = true;
+    public static boolean binnieGenetics = true;
+    public static boolean binnieMachines = true;
+    public static boolean binnieAlveary = true;
+    public static boolean binnieBotany = true;
+    public static boolean binnieExtraTrees = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
@@ -419,6 +426,29 @@ public final class Config {
             CATEGORY_FORESTRY,
             forestryShowHiddenMutations,
             "Include secret mutations in breeding catalogue methods.");
+        binnieEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_BINNIE,
+            binnieEnabled,
+            "Enable Binnie genetics, machine, alveary, botany, Extra Trees and metadata integration.");
+        binnieGenetics = config.getBoolean(
+            "genetics",
+            CATEGORY_BINNIE,
+            binnieGenetics,
+            "Add Binnie flower/individual and gene/serum metadata.");
+        binnieMachines = config.getBoolean(
+            "machines",
+            CATEGORY_BINNIE,
+            binnieMachines,
+            "Add Binnie machine package, process, power and tank methods.");
+        binnieAlveary = config.getBoolean(
+            "alveary",
+            CATEGORY_BINNIE,
+            binnieAlveary,
+            "Add structure-safe Binnie Extra Bees alveary state.");
+        binnieBotany = config.getBoolean("botany", CATEGORY_BINNIE, binnieBotany, "Add Binnie flower and soil state.");
+        binnieExtraTrees = config
+            .getBoolean("extraTrees", CATEGORY_BINNIE, binnieExtraTrees, "Add Extra Trees wood/plank metadata.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

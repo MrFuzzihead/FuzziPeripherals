@@ -57,8 +57,12 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Whether the bees can currently breed.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean canBreed(IBeeHousing housing) {
-        return housing.getBeekeepingLogic() != null && housing.getBeekeepingLogic()
-            .canWork();
+        try {
+            return housing.getBeekeepingLogic() != null && housing.getBeekeepingLogic()
+                .canWork();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @ScriptCallable(
@@ -66,9 +70,13 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Breeding progress as a percentage.",
         returnTypes = { ReturnType.NUMBER })
     public int breedingProgress(IBeeHousing housing) {
-        return housing.getBeekeepingLogic() == null ? 0
-            : housing.getBeekeepingLogic()
-                .getBeeProgressPercent();
+        try {
+            return housing.getBeekeepingLogic() == null ? 0
+                : housing.getBeekeepingLogic()
+                    .getBeeProgressPercent();
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     @ScriptCallable(
@@ -76,11 +84,15 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Queen individual table, or nil.",
         returnTypes = { ReturnType.TABLE })
     public Map<Object, Object> getQueen(IBeeHousing housing) {
-        ItemStack queen = housing.getBeeInventory() == null ? null
-            : housing.getBeeInventory()
-                .getQueen();
-        IIndividual individual = ForestryIndividualUtils.getIndividual(queen);
-        return individual == null ? null : ForestryIndividualUtils.describe(individual);
+        try {
+            ItemStack queen = housing.getBeeInventory() == null ? null
+                : housing.getBeeInventory()
+                    .getQueen();
+            IIndividual individual = ForestryIndividualUtils.getIndividual(queen);
+            return individual == null ? null : ForestryIndividualUtils.describe(individual);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     @ScriptCallable(
@@ -88,11 +100,15 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Drone individual table, or nil.",
         returnTypes = { ReturnType.TABLE })
     public Map<Object, Object> getDrone(IBeeHousing housing) {
-        ItemStack drone = housing.getBeeInventory() == null ? null
-            : housing.getBeeInventory()
-                .getDrone();
-        IIndividual individual = ForestryIndividualUtils.getIndividual(drone);
-        return individual == null ? null : ForestryIndividualUtils.describe(individual);
+        try {
+            ItemStack drone = housing.getBeeInventory() == null ? null
+                : housing.getBeeInventory()
+                    .getDrone();
+            IIndividual individual = ForestryIndividualUtils.getIndividual(drone);
+            return individual == null ? null : ForestryIndividualUtils.describe(individual);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     @ScriptCallable(
@@ -131,7 +147,11 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Light level at the housing.",
         returnTypes = { ReturnType.NUMBER })
     public int getBlockLightValue(IBeeHousing housing) {
-        return housing.getBlockLightValue();
+        try {
+            return housing.getBlockLightValue();
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     @ScriptCallable(
@@ -139,7 +159,11 @@ public final class ForestryBeeHousingAdapter implements IPeripheralAdapter {
         description = "Whether the housing can see the sky.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean canSeeSky(IBeeHousing housing) {
-        return housing.canBlockSeeTheSky();
+        try {
+            return housing.canBlockSeeTheSky();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @ScriptCallable(

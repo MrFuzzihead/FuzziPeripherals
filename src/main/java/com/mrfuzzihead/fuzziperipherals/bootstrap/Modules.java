@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap;
 
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.AE2Module;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BinnieModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
@@ -33,6 +34,7 @@ public final class Modules {
         ModuleRegistry.register(new RailcraftModule());
         ModuleRegistry.register(new ThaumcraftModule());
         ModuleRegistry.register(new ForestryModule());
+        ModuleRegistry.register(new BinnieModule());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

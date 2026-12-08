@@ -112,6 +112,9 @@ final class GameTestChecks {
         if (cpw.mods.fml.common.Loader.isModLoaded("Forestry")) {
             ForestryIntegrationChecks.run(world);
         }
+        if (cpw.mods.fml.common.Loader.isModLoaded("BinnieCore")) {
+            BinnieIntegrationChecks.run(world);
+        }
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);

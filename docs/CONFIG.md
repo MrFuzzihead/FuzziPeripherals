@@ -392,7 +392,30 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     showHiddenMutations = false
 ```
 
-## 10h. Turtle upgrades
+## 10h. Binnie
+
+```ini
+[binnie]
+    # Optional Binnie integration; only active when BinnieCore and Forestry are installed
+    enabled = true
+
+    # Binnie flower/individual and gene/serum metadata
+    genetics = true
+
+    # Binnie machine package/process/power/tank methods
+    machines = true
+
+    # Structure-safe Extra Bees alveary state
+    alveary = true
+
+    # Botany flower and soil state
+    botany = true
+
+    # Extra Trees wood/plank metadata
+    extraTrees = true
+```
+
+## 10i. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

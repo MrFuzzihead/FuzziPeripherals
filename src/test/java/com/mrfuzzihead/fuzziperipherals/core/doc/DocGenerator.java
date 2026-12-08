@@ -14,6 +14,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryAnalyzerAdapter;
@@ -462,6 +465,28 @@ public final class DocGenerator {
                 + "Sensor entity tables add `bee` and `butterfly` tables with the individual data and entity-specific state.\n\n"
                 + "## Runtime metadata");
         pages.put("forestry.md", forestryPage);
+
+        String binniePage = renderPage(
+            "binnie",
+            "Binnie machine package/process/power/tank state, Botany flower and soil state, and structure-safe Extra Bees alveary state.",
+            null,
+            Arrays.asList(
+                compose(new BinnieMachineAdapter()),
+                compose(new BinnieFlowerAdapter()),
+                compose(new BinnieAlvearyAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n"
+                    + "print(machine.getPackageUID(), machine.getStoredEnergy())\n"
+                    + "print(machine.getProcessProgress(), machine.getProcessTime())\n"
+                    + "local flower = peripheral.wrap(\"right\")\n"
+                    + "print(flower.getFlower(), flower.getSoilPH())"));
+        binniePage = binniePage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Inventory item details add `individual` for Binnie flowers and Binnie genetic items that Forestry's registry does not expose directly, "
+                + "`serum` for gene/serum items and `wood` for Extra Trees plank types. Forestry/Forestry-style individual tables keep their existing shape.\n\n"
+                + "## Runtime metadata");
+        pages.put("binnie.md", binniePage);
 
         pages.put(
             "debug_peripheral.md",

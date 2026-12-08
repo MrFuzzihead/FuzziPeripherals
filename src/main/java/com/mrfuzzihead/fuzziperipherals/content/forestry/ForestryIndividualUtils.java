@@ -24,7 +24,7 @@ import forestry.api.genetics.IIndividualLiving;
 import forestry.api.lepidopterology.IButterfly;
 
 /** Converts Forestry individuals and genomes into stable Lua-friendly tables without mutating them. */
-final class ForestryIndividualUtils {
+public final class ForestryIndividualUtils {
 
     private ForestryIndividualUtils() {}
 
@@ -39,7 +39,7 @@ final class ForestryIndividualUtils {
         }
     }
 
-    static Map<Object, Object> describe(IIndividual individual) {
+    public static Map<Object, Object> describe(IIndividual individual) {
         Map<Object, Object> result = new LinkedHashMap<>();
         if (individual == null) {
             return result;
