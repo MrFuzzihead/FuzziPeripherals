@@ -1,0 +1,5 @@
+The ${**}Item Selector${**} displays nine item slots and
+reports player clicks as ${*}slot_click${*} events.
+
+It is experimental and disabled by default because its
+GUI and client rendering are still being reworked.

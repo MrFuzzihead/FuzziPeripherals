@@ -1,0 +1,9 @@
+The ${**}Tool Host${**} is a gripping turtle upgrade.
+
+While equipped, ${*}turtle.dig${*} and ${*}turtle.attack${*}
+use the turtle's selected item instead of a diamond
+tool. Enchantments, durability and special item
+behaviour therefore apply normally.
+
+Buckets can be used to pick up and place fluids,
+subject to the tool-host config settings.

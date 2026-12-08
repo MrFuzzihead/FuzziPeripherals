@@ -1,0 +1,9 @@
+The ${**}ME Bridge${**} connects a ComputerCraft computer to
+an Applied Energistics 2 network.
+
+It can list network items, read item details, retrieve
+and export items, request crafting jobs, read energy and
+CPU state and inspect storage cells.
+
+The bridge is owner-aware and requires an AE2 network
+connection.

@@ -1,0 +1,4 @@
+The ${**}Teleporter Link Upgrade${**} raises a Teleporter
+Anchor's link capacity from the default to eight.
+
+Right-click an anchor to apply the upgrade.

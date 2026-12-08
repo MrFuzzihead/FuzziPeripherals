@@ -34,6 +34,7 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TileSensor;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.PortalGunToolInteraction;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ToolHostPlayer;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ToolManipulatorPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
@@ -1802,6 +1803,13 @@ final class GameTestChecks {
                 manipulatorPeripheral.getMethodNames().length == 15);
             check("tool manipulator is the advanced upgrade", manipulator instanceof TurtleUpgradeToolManipulator);
             check("tool host is not a peripheral", host.createPeripheral(access, TurtleSide.Left) == null);
+            if (cpw.mods.fml.common.Loader.isModLoaded("PortalGun")) {
+                check("PortalGun tool integration is available", PortalGunToolInteraction.isAvailable());
+                check(
+                    "PortalGun tool integration recognises a portal gun",
+                    portalgun.common.PortalGun.itemPGBlue != null
+                        && PortalGunToolInteraction.isPortalGun(new ItemStack(portalgun.common.PortalGun.itemPGBlue)));
+            }
 
             ToolManipulatorPeripheral tool = (ToolManipulatorPeripheral) manipulatorPeripheral;
             world.setBlock(x, BASE_Y, BASE_Z - 1, Blocks.stone, 0, 3);

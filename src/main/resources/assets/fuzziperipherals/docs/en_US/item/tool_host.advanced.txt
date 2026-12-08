@@ -1,0 +1,16 @@
+The ${**}Tool Manipulator${**} is the advanced Tool Host.
+
+It exposes the ${*}tool_manipulator${*} peripheral, which
+can use or swing the selected item in the forward, up
+and down directions.
+
+***
+
+Pass a duration and sneak flag to ${*}use${*} when a
+program needs a held-item action. The ${*}canUse${*} and
+${*}canSwing${*} methods probe the target without changing
+the world.
+
+The ${*}getTarget${*} methods describe the block or entity
+that an action would hit, including its position and
+whether it is protected.

@@ -128,6 +128,9 @@ which CC version.
     allowPlace = true
     allowBucket = true
 
+    # Optional PortalGun support: fire portals with the selected item
+    allowPortalGun = true
+
     # Opt-out: allow empty-hand right-clicking of entities
     allowEmptyHandEntity = true
 

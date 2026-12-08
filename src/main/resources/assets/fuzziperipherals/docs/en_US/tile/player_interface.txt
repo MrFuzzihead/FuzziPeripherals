@@ -1,0 +1,12 @@
+The ${**}Player Interface${**} gives a computer controlled
+access to a player's inventory.
+
+Bind a ${*}Permission Card${*} to a player, insert it, and
+the computer can read or transfer items according to the
+card's permissions. Equipment, ender inventory and
+Baubles scopes are available when the matching mods and
+config options are present.
+
+A player standing on the block can also use it as a
+local PIM. Computers receive ${*}player_on${*} and
+${*}player_off${*} events.
