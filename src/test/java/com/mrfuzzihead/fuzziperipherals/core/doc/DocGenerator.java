@@ -24,6 +24,13 @@ import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasCartAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasWorkAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsFuelAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsMaintenanceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTemperatureAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTurbineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
@@ -281,6 +288,34 @@ public final class DocGenerator {
                 Collections.singletonList(compose(new IC2KineticSourceAdapter())),
                 Arrays.asList(
                     "local source = peripheral.wrap(\"left\")\n" + "print(source.getMaxKineticEnergy(\"up\"))")));
+
+        String railcraftPage = renderPage(
+            "railcraft",
+            "Railcraft boiler fireboxes, steam turbines and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.",
+            null,
+            Arrays.asList(
+                compose(new RailcraftBoilerAdapter()),
+                compose(new RailcraftTurbineAdapter()),
+                compose(new RailcraftHasCartAdapter()),
+                compose(new RailcraftHasWorkAdapter()),
+                compose(new RailcraftNeedsFuelAdapter()),
+                compose(new RailcraftNeedsMaintenanceAdapter()),
+                compose(new RailcraftTemperatureAdapter())),
+            Arrays.asList(
+                "local firebox = peripheral.wrap(\"left\")\n"
+                    + "print(firebox.isBurning(), firebox.getHeat(), firebox.getMaxHeat())\n"
+                    + "local turbine = peripheral.wrap(\"right\")\n"
+                    + "print(turbine.getTurbineOutput(), turbine.getTurbineRotorStatus())"));
+        railcraftPage = railcraftPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Railcraft cart providers add `energy_cart`, `explosive_cart`, `linkable_cart`, `liquid_cart`, "
+                + "`painted_cart`, `refuelable_cart` and `routable_cart` to sensor entity tables. "
+                + "Inventory item details add `boiler_fuel` for boiler fuels and `rail-ticket` for routing tickets.\n\n"
+                + "The `hasCart` and `hasWork` trigger methods require BuildCraft; the other trigger methods load "
+                + "whenever Railcraft is present.\n\n"
+                + "## Runtime metadata");
+        pages.put("railcraft.md", railcraftPage);
 
         pages.put(
             "debug_peripheral.md",

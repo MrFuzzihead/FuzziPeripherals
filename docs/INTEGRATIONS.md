@@ -152,20 +152,26 @@ non-inventory EU tiles are claimed by the pre-init provider. The `IEnergyStorage
 machine progress, reactor/chamber, crop statistics/actions, heat/kinetic and electric-item metadata.
 Reactor-component item metadata is not a block-peripheral surface and remains out of scope.
 
-### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`)
+### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`) — ✅
 
-| Target | Interface/class | Methods |
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Boiler firebox | `TileEntityBoilerFirebox` | `isBurning` |
-| Steam turbine | `TileEntitySteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput` |
-| Has cart | `IHasCart` | `hasCart` |
-| Has work | `IHasWork` | `hasWork` |
+| Boiler firebox | `TileBoilerFirebox` | `isBurning`, `getHeat`, `getMaxHeat`, `getHeatLevel`, `isBoiling`, `isSuperHeated`, `hasFuel`, `getBurnProgress` |
+| Steam turbine | `TileSteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput`/`getOutput`, `getMainGauge`, `hasEnergy`, `getEnergy` |
+| Has cart | `IHasCart` | `hasCart` (requires BuildCraft) |
+| Has work | `IHasWork` | `hasWork` (requires BuildCraft) |
 | Needs fuel | `INeedsFuel` | `needsFuel` |
 | Needs maintenance | `INeedsMaintenance` | `needsMaintenance` |
 | Temperature | `ITemperature` | `getTemperature` |
-| Carts | cart entities | energy, explosive, linkable, liquid, painted, refuelable, routable, ticket metadata |
-| Boiler fuel | item metadata | burn time/fuel value |
-| Ticket machine | block | `createTicket(destination, amount?)`, `getOwner` |
+| Carts | `IEnergyTransfer`, `IExplosiveCart`, `ILinkableCart`, `ILiquidTransfer`, `IPaintedCart`, `IRefuelableCart`, `IRoutableCart` | sensor entity fields `energy_cart`, `explosive_cart`, `linkable_cart`, `liquid_cart`, `painted_cart`, `refuelable_cart`, `routable_cart` |
+| Boiler fuel | item metadata | `boiler_fuel` (fluid heat value or solid burn time) |
+| Routing ticket | item metadata | `rail-ticket` (golden, destination, owner) |
+
+Railcraft integration uses the GTNH Railcraft API/common classes. Cart metadata keeps the original
+OpenPeripheral field names alongside the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`,
+`isFilling`), boiler fuel keeps `per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons
+`ticket_machine` block is not part of Railcraft and remains P3 content, separate from routing-ticket
+metadata.
 
 ### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`)
 
@@ -294,7 +300,7 @@ already does that).
 | CoFH augmented/empowered | CoFH | item detail |
 | Forestry individual | Forestry | analyzer |
 | AE2 storage cell | AE2 | item detail |
-| Railcraft cart/fuel | Railcraft | item detail |
+| Railcraft cart/fuel | Railcraft | entity/item detail |
 | Thaumcraft aspect/runic/wand | Thaumcraft | item detail |
 | Mystcraft book/page | Mystcraft | item detail |
 | MFR SafariNet | MFR | item detail |

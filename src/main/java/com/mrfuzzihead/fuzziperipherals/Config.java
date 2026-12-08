@@ -20,6 +20,7 @@ public final class Config {
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
     public static final String CATEGORY_IC2 = "ic2";
+    public static final String CATEGORY_RAILCRAFT = "railcraft";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -43,6 +44,7 @@ public final class Config {
     public static boolean sensorEntityEvents = false;
     public static boolean sensorPlayerEvents = false;
     public static boolean sensorRedstone = false;
+    public static boolean sensorMetadata = true;
 
     public static boolean environmentSensorEnabled = true;
 
@@ -68,6 +70,13 @@ public final class Config {
     public static boolean ic2Crops = true;
     public static boolean ic2HeatKinetic = true;
     public static boolean ic2ItemMetadata = true;
+    public static boolean railcraftEnabled = true;
+    public static boolean railcraftBoilers = true;
+    public static boolean railcraftTurbines = true;
+    public static boolean railcraftTriggers = true;
+    public static boolean railcraftCarts = true;
+    public static boolean railcraftFuel = true;
+    public static boolean railcraftTickets = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
@@ -185,6 +194,11 @@ public final class Config {
             CATEGORY_SENSOR,
             sensorRedstone,
             "Emit a weak redstone signal while a living entity is in range.");
+        sensorMetadata = config.getBoolean(
+            "metadata",
+            CATEGORY_SENSOR,
+            sensorMetadata,
+            "Include optional mod-specific entity metadata in sensor results.");
 
         environmentSensorEnabled = config.getBoolean(
             "enabled",
@@ -260,6 +274,38 @@ public final class Config {
             ae2Enabled,
             "Enable the Applied Energistics 2 ME Bridge block and adapter when AE2 is installed.");
         ae2Crafting = config.getBoolean("crafting", CATEGORY_AE2, ae2Crafting, "Enable the ME Bridge crafting recipe.");
+        railcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_RAILCRAFT,
+            railcraftEnabled,
+            "Enable Railcraft boiler, turbine, trigger, cart, fuel and ticket metadata integration.");
+        railcraftBoilers = config
+            .getBoolean("boilers", CATEGORY_RAILCRAFT, railcraftBoilers, "Add boiler firebox state and heat methods.");
+        railcraftTurbines = config.getBoolean(
+            "turbines",
+            CATEGORY_RAILCRAFT,
+            railcraftTurbines,
+            "Add steam turbine rotor and output methods.");
+        railcraftTriggers = config.getBoolean(
+            "triggers",
+            CATEGORY_RAILCRAFT,
+            railcraftTriggers,
+            "Add Railcraft BuildCraft trigger interfaces as peripheral methods.");
+        railcraftCarts = config.getBoolean(
+            "carts",
+            CATEGORY_RAILCRAFT,
+            railcraftCarts,
+            "Add Railcraft cart metadata to sensor entity results.");
+        railcraftFuel = config.getBoolean(
+            "fuel",
+            CATEGORY_RAILCRAFT,
+            railcraftFuel,
+            "Add Railcraft boiler fuel metadata to inventory item details.");
+        railcraftTickets = config.getBoolean(
+            "tickets",
+            CATEGORY_RAILCRAFT,
+            railcraftTickets,
+            "Add Railcraft routing-ticket metadata to inventory item details.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

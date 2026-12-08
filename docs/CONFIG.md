@@ -301,7 +301,33 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     crafting = true
 ```
 
-## 10e. Turtle upgrades
+## 10e. Railcraft
+
+```ini
+[railcraft]
+    # Optional Railcraft integration; only active when Railcraft is installed
+    enabled = true
+
+    # Boiler firebox state, heat and burn progress
+    boilers = true
+
+    # Steam turbine rotor, output and charge state
+    turbines = true
+
+    # BuildCraft trigger interfaces (hasCart/hasWork need BuildCraft)
+    triggers = true
+
+    # Sensor entity metadata for Railcraft carts
+    carts = true
+
+    # Boiler fuel values in inventory item details
+    fuel = true
+
+    # Routing-ticket metadata in inventory item details
+    tickets = true
+```
+
+## 10f. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

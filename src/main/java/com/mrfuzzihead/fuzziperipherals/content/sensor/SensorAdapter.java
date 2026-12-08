@@ -34,6 +34,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.core.meta.EntityMetadata;
 import com.mrfuzzihead.fuzziperipherals.core.util.EntityNames;
 
 import dan200.computercraft.api.lua.LuaException;
@@ -565,6 +566,9 @@ public final class SensorAdapter implements IPeripheralAdapter {
         }
         if (entity instanceof EntityItemFrame) {
             data.put("item", ((EntityItemFrame) entity).getDisplayedItem());
+        }
+        if (Config.sensorMetadata) {
+            EntityMetadata.append(entity, data);
         }
         return data;
     }

@@ -9,6 +9,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.RailcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
@@ -27,6 +28,7 @@ public final class Modules {
         ModuleRegistry.register(new ComputerUpgradeModule());
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new IC2Module());
+        ModuleRegistry.register(new RailcraftModule());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

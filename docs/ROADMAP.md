@@ -140,7 +140,7 @@ example, and game tests cover the block interaction paths.
 | 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
 | 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
-| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
+| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, BuildCraft triggers, sensor cart metadata, boiler-fuel item metadata and routing-ticket metadata landed. The custom Addons ticket-machine block remains a P3 content item. |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
 | 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |

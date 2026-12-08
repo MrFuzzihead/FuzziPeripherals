@@ -103,6 +103,9 @@ final class GameTestChecks {
             || cpw.mods.fml.common.Loader.isModLoaded("appliedenergistics2")) {
             AE2IntegrationChecks.run(world);
         }
+        if (cpw.mods.fml.common.Loader.isModLoaded("Railcraft")) {
+            RailcraftIntegrationChecks.run(world);
+        }
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);
