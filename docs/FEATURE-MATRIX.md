@@ -159,7 +159,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Thaumcraft | ✅ Port | P1 | Aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata. |
 | Forestry | ✅ Port | P1 | Bee housing/breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata. |
 | Binnie | ✅ Port | P1 | Genetics/flower/gene/serum item metadata, generic machine package/process/power/tank state, structure-safe Extra Bees alveary, Botany flower/soil state and Extra Trees wood metadata. |
-| CoFH / Thermal Expansion | Port | P1 | Energy, inventory, item metadata, tile config/security, ender transport, lamp. |
+| CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
 | BuildCraft | Port | P2 | Pipes, machines, facades. |
 | MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
 | EnderStorage | Port | P2 | Frequency/colours. |

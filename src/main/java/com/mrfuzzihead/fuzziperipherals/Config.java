@@ -24,6 +24,9 @@ public final class Config {
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_BINNIE = "binnie";
+    public static final String CATEGORY_COFH = "cofh";
+    public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
+    public static final String CATEGORY_THERMAL_DYNAMICS = "thermal_dynamics";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -105,6 +108,19 @@ public final class Config {
     public static boolean binnieAlveary = true;
     public static boolean binnieBotany = true;
     public static boolean binnieExtraTrees = true;
+    public static boolean cofhEnabled = true;
+    public static boolean cofhInventory = true;
+    public static boolean cofhTile = true;
+    public static boolean cofhTransport = true;
+    public static boolean cofhItems = true;
+    public static boolean thermalExpansionEnabled = true;
+    public static boolean thermalExpansionMachines = true;
+    public static boolean thermalExpansionTesseract = true;
+    public static boolean thermalExpansionStorage = true;
+    public static boolean thermalExpansionLight = true;
+    public static boolean thermalDynamicsEnabled = true;
+    public static boolean thermalDynamicsDucts = true;
+    public static boolean thermalDynamicsAttachments = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;

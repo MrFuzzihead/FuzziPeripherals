@@ -248,25 +248,33 @@ The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `
 
 All Binnie state is read-only. Machine process, power, tank and package data are snapshots. Alveary methods never touch an unformed controller. Botany soil and flower access is read-only; no fertilise, degrade, mate, age, shear, bonemeal or genome mutation paths are exposed.
 
-### 3.8 CoFH / Thermal Expansion (`cofh`)
+### 3.8 CoFH / Thermal Expansion (`cofh`, `thermal_expansion`) — ✅
+
+| Target | Interface/class | Methods / metadata |
+|---|---|---|
+| CoFH inventory | `IInventoryHandler` | `getInventoryContents`, `getSizeInventory`, `isEmpty`, `isFull`, `getInventoryConnection` |
+| Facing / sides | `IReconfigurableFacing`, `IReconfigurableSides` | `getFacing`, `allowYAxisFacing`, `getNumConfig` |
+| Redstone / security | `IRedstoneControl`, `ISecurable` | `getRedstoneControl`, `isPowered`, `getAccess`, `getOwnerName`, `getOwnerUUID` |
+| Augments | `IAugmentable` | `getAugmentSlots`, `getAugmentStatus`, `getAugmentInfo` |
+| Ender transport | `IEnderAttuned`, `IEnder*Handler` | `getChannelName`, `getFrequency`, `canSend*`, `canReceive*` |
+| TE machines | `TileMachineBase`, `TileDynamoBase` | progress, speed, machine name/type, stored energy/capacity, fuel duration |
+| TE tesseract | `TileTesseract` | item/fluid/energy mode, owner check |
+| TE storage | `TileCache`, `TileTank` | stored item/count/capacity/lock, tank capacity/amount/fluid/type |
+| TE light | `TileLight` | colour, light/internal light, mode, powered, style, alignment |
+| Item metadata | CoFH item interfaces | `energy_te`, `augumented`/`augmented`, `empowered`, `container`, `multi_mode` |
+
+CoFH energy storage and per-tick methods remain in the generic `energy_storage` adapter. The CoFH module adds prefix-safe state methods; no setter or security mutation is exposed.
+
+### 3.9 Thermal Dynamics (`thermal_dynamics`) — ✅
 
 | Target | Interface/class | Methods |
 |---|---|---|
-| Energy provider/receiver | `IEnergyProvider`/`IEnergyReceiver` | `getEnergyStored(side?)`, `getMaxEnergyStored(side?)` |
-| Inventory handler | `IInventoryHandler` | `getInventoryContents(from)`, `getSizeInventory(from)`, `isEmpty(from)`, `isFull(from)` |
-| Augmentable | `IAugmentable` | `getAugmentSlots`, `getAccess` |
-| Energy info | `IEnergyInfo` | `getEnergyPerTickInfo`, `getMaxEnergyPerTickInfo`, `getEnergyInfo`, `getMaxEnergyInfo` |
-| Reconfigurable facing | `IReconfigurableFacing` | `getFacing`, `setFacing(side)`, `rotateBlock`, `allowYAxisFacing` |
-| Reconfigurable sides | `IReconfigurableSides` | `decrSide(side)`, `incrSide(side)`, `setSide(side, mode)`, `resetSides`, `getNumConfig(side)` |
-| Redstone control | `IRedstoneControl` | `getRedstoneControl`, `setRedstoneControl(control)` |
-| Securable | `ISecurable` | `getOwnerName`, `getOwner`, `getAccess` |
-| Ender energy/fluid/item | `IEnder*Handler` | `getChannelName`, `getFrequency`, `setFrequency`, `clearFrequency`, `canSend*`, `canReceive*` |
-| Lamp | `TileLamp` | `setColor(rgb)` |
-| Item metadata | augmented/empowered items | metadata |
+| Duct | `TileTDBase` | `getDuctType`, `getDuctName`, `getPathWeight`, `getConnection`, `getAttachments`, `isInput`, `isOutput`, `isNode` |
+| Attachments | `ServoItem`, `RetrieverItem`, `Relay`, `ConnectionBase` | name/id/slots/redstone, servo speed/range/stuffed, relay power/invert/threshold, filter flags/levels/stacks |
 
-Notes: TE machines are the classic case a provider could not see before CC's generic layer moved last. The decorator merges these methods onto CC's `inventory` (or the provider claims a non-native tile); no proxy block is needed. The generic energy slice has landed the `IEnergyConnection` storage/capacity and `IEnergyInfo` per-tick extras, including receiver-only machines such as the Redstone Furnace; inventory-handler, side-config, security, ender-transport and lamp adapters are still pending.
+All duct and attachment data is read-only. No duct connection, filter, servo, retriever or relay mutation is exposed.
 
-### 3.9 BuildCraft (`buildcraft`)
+### 3.10 BuildCraft (`buildcraft`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -274,7 +282,7 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 | Machine | `IHasWork` | `hasWork` |
 | Facade | item metadata | facade metadata |
 
-### 3.10 MineFactory Reloaded (`mfr`)
+### 3.11 MineFactory Reloaded (`mfr`)
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -290,13 +298,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 | Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
 | Safari net | item metadata | captured entity metadata |
 
-### 3.11 EnderStorage (`enderstorage`)
+### 3.12 EnderStorage (`enderstorage`)
 
 | Target | Methods |
 |---|---|
 | Frequency owner (chest/tank) | `getColors`, `getColorNames`, `setColors`, `setColorNames`, `getFrequency`, `setFrequency` |
 
-### 3.12 Mystcraft (`mystcraft`)
+### 3.13 Mystcraft (`mystcraft`)
 
 | Target | Methods |
 |---|---|
@@ -307,13 +315,13 @@ Notes: TE machines are the classic case a provider could not see before CC's gen
 Version gate: use `ModAPIManager`/`IMC` for v1 vs v2, as OpenPeripheral-Integration does. Keep the
 version table in one place.
 
-### 3.13 Tinkers' Mechworks (`tmechworks`)
+### 3.14 Tinkers' Mechworks (`tmechworks`)
 
 | Target | Methods |
 |---|---|
 | Drawbridge | `hasExtended` |
 
-### 3.14 ComputerCraft (`computercraft`)
+### 3.15 ComputerCraft (`computercraft`)
 
 | Target | Methods |
 |---|---|
@@ -325,7 +333,7 @@ version table in one place.
 This module is for *item/entity metadata*, not for attaching to CC blocks (CC's own provider
 already does that).
 
-### 3.15 Future / deferred
+### 3.16 Future / deferred
 
 | Mod | Why deferred |
 |---|---|

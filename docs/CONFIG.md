@@ -415,7 +415,38 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     extraTrees = true
 ```
 
-## 10i. Turtle upgrades
+## 10i. CoFH
+
+```ini
+[cofh]
+    enabled = true
+    inventory = true
+    tile = true
+    transport = true
+    items = true
+```
+
+## 10j. Thermal Expansion
+
+```ini
+[thermal_expansion]
+    enabled = true
+    machines = true
+    tesseract = true
+    storage = true
+    light = true
+```
+
+## 10k. Thermal Dynamics
+
+```ini
+[thermal_dynamics]
+    enabled = true
+    ducts = true
+    attachments = true
+```
+
+## 10l. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

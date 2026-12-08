@@ -278,9 +278,9 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | `vanilla-inventory` | MC | Inventory, WorldInventory | `getInventoryName`, `getInventorySize`, `condenseItems`, `swapStacks`, `getStackInSlot`, `getAllStacks`, `destroyStack`, `expandStack`; `pullItem`, `pushItem` |
 | `vanilla-inventory-manipulation` | MC | inventory moves | push/pull helpers |
 | `cofh-api-energy` | CoFH | EnergyProvider, EnergyReceiver | `getEnergyStored(side?)`, `getMaxEnergyStored(side?)` |
-| `cofh-api-inventory` | CoFH | InventoryHandler | `getInventoryContents(from)`, `getSizeInventory(from)`, `isEmpty(from)`, `isFull(from)` |
+| `cofh-api-inventory` | CoFH | InventoryHandler | `getInventoryContents`, `getSizeInventory`, `isEmpty`, `isFull`, `getInventoryConnection` |
 | `cofh-api-item` | CoFH | Augmented/Empowered item metadata, inventory container metadata | item metadata |
-| `cofh-api-tileentity` | CoFH | Augmentable, EnergyInfo, ReconfigurableFacing, ReconfigurableSides, RedstoneControl, SecureTile | `getAugmentSlots`, `getAccess`, `getEnergyPerTickInfo`, `getFacing`/`setFacing`/`rotateBlock`, `decrSide`/`incrSide`/`setSide`/`resetSides`/`getNumConfig`, `setRedstoneControl`/`getRedstoneControl`, `getOwnerName`/`getOwner`/`getAccess` |
+| `cofh-api-tileentity` | CoFH | Augmentable, EnergyInfo, ReconfigurableFacing, ReconfigurableSides, RedstoneControl, SecureTile | `getAugmentSlots`/`getAugmentStatus`/`getAugmentInfo`, `getFacing`, `allowYAxisFacing`, `getNumConfig`, `getRedstoneControl`, `isPowered`, `getOwnerName`, `getOwnerUUID`, `getAccess` |
 | `cofh-api-transport` | CoFH | Ender energy/fluid/item attuned | `getChannelName`, `getFrequency`/`setFrequency`/`clearFrequency`, `canSend*`/`canReceive*` |
 | `buildcraft-api-transport` | BuildCraft | Pipe | `hasGate`, `isWired`, `isWireActive`, `getPipeType`, `isPipeConnected` |
 | `buildcraft-api-tileentity` | BuildCraft | Machine | `hasWork` |
@@ -300,7 +300,8 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | `binnie-mod` | Binnie | TileEntityMachine, TileEntityFlower, TileExtraBeeAlveary, Binnie genetics | Machine package/process/power/tank state, flower/soil state, structure-safe alveary state, flower/individual/gene/serum/wood metadata |
 | `mystcraft-mod` | Mystcraft | WritingDesk (v1/v2), NotebookWrapper | `getMaxNotebookCount`, `getNotebookName`, `getNotebookSize`, `getNotebookStackInSlot`, `getLastNotebookSlot`, `swapNotebookPages`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol`, `getNotebook` |
 | `tmechworks-mod` | Tinkers' Mechworks | Drawbridge | `hasExtended` |
-| `thermalexpansion-mod` | Thermal Expansion | Lamp | `setColor` |
+| `thermalexpansion-mod` | Thermal Expansion | TileMachineBase, TileDynamoBase, TileTesseract, TileCache, TileTank, TileLight | machine progress/speed, dynamo energy/duration, tesseract modes/owner, cache/tank state, light state |
+| `thermaldynamics-mod` | Thermal Dynamics | TileTDBase, Attachment | duct type/connection/attachments, servo/retriever/relay/filter summaries |
 | `ae2-mod` | Applied Energistics 2 | GridBase, Interface, Network, Storage | `requestCrafting`, `canExport`/`export`, `details`/`getAvailableItemCount`/`getItemDetail`, `getAvgPowerInjection`/`getAvgPowerUsage`/`getIdlePowerUsage`/`getMaxStoredPower`/`getStoredPower`/`getCraftingCPUs`, `getCellCount`/`getCellStatus` |
 
 ### 4.3 Metadata providers in Integration

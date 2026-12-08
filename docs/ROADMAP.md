@@ -144,7 +144,7 @@ example, and game tests cover the block interaction paths.
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ✅ aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata landed. |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
 | 4.8 | Binnie module (genetics, machines, Botany, Extra Trees, alveary) | L | ✅ cross-genus breeding catalogue, flower/genome and individual metadata, generic Binnie machine state, structure-safe alveary, Botany flower/soil state, Extra Trees wood metadata, gene/serum metadata and Extra Bees product metadata landed. |
-| 4.9 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |
+| 4.9 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ✅ CoFH inventory/config/security/augment/transport, Thermal Expansion machines/dynamos/tesseracts/cache/tank/light and Thermal Dynamics ducts/attachments landed. |
 | 4.10 | Integration game tests, one per mod | XL | ⏳ |
 
 **Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state

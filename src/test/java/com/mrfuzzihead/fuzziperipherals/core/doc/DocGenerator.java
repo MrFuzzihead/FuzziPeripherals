@@ -18,6 +18,20 @@ import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieAlvearyAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieBreedingAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieFlowerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.binnie.BinnieMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHAugmentableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHFacingAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHInventoryAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHRedstoneAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHSecureAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHSidesAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.CoFHTransportAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalCacheAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalDuctAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalDynamoAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalLightAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalTankAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.cofh.ThermalTesseractAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryAnalyzerAdapter;
@@ -490,6 +504,61 @@ public final class DocGenerator {
                 + "`comb`/`propolis`/`honey_drop` for Extra Bees products. Forestry/Forestry-style individual tables keep their existing shape.\n\n"
                 + "## Runtime metadata");
         pages.put("binnie.md", binniePage);
+
+        String cofhPage = renderPage(
+            "cofh",
+            "CoFH API inventory, facing, side configuration, redstone, security, augment and ender transport state.",
+            null,
+            Arrays.asList(
+                compose(new CoFHInventoryAdapter()),
+                compose(new CoFHFacingAdapter()),
+                compose(new CoFHSidesAdapter()),
+                compose(new CoFHRedstoneAdapter()),
+                compose(new CoFHSecureAdapter()),
+                compose(new CoFHAugmentableAdapter()),
+                compose(new CoFHTransportAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getFacing(), machine.getNumConfig(0))\n"
+                    + "print(machine.getEnergyPerTick())\n"
+                    + "local tesseract = peripheral.wrap(\"right\")\n"
+                    + "print(tesseract.getFrequency(), tesseract.getChannelName())"));
+        cofhPage = cofhPage.replace(
+            "## Runtime metadata",
+            "## Item metadata\n\n"
+                + "Inventory item details add `energy_te`, `augumented`/`augmented`, `empowered`, `container` and `multi_mode` "
+                + "when the corresponding CoFH item interfaces are present.\n\n"
+                + "## Runtime metadata");
+        pages.put("cofh.md", cofhPage);
+
+        String thermalExpansionPage = renderPage(
+            "thermal_expansion",
+            "Thermal Expansion machine, dynamo, tesseract, cache, tank and light state.",
+            null,
+            Arrays.asList(
+                compose(new ThermalMachineAdapter()),
+                compose(new ThermalDynamoAdapter()),
+                compose(new ThermalTesseractAdapter()),
+                compose(new ThermalCacheAdapter()),
+                compose(new ThermalTankAdapter()),
+                compose(new ThermalLightAdapter())),
+            Arrays.asList(
+                "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getProgress(), machine.getSpeed())\n"
+                    + "local cache = peripheral.wrap(\"right\")\n"
+                    + "print(cache.getStoredItem(), cache.getStoredCount(), cache.getCapacity())"));
+        pages.put("thermal_expansion.md", thermalExpansionPage);
+
+        String thermalDynamicsPage = renderPage(
+            "thermal_dynamics",
+            "Thermal Dynamics duct type, side connection, attachment and filter state.",
+            null,
+            Collections.singletonList(compose(new ThermalDuctAdapter())),
+            Arrays.asList(
+                "local duct = peripheral.wrap(\"left\")\n"
+                    + "print(duct.getDuctType(), duct.getDuctName(), duct.getPathWeight())\n"
+                    + "for _, attachment in ipairs(duct.getAttachments()) do\n"
+                    + "  print(attachment.side, attachment.name, attachment.id)\n"
+                    + "end"));
+        pages.put("thermal_dynamics.md", thermalDynamicsPage);
 
         pages.put(
             "debug_peripheral.md",
