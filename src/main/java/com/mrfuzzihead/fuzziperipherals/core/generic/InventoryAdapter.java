@@ -23,6 +23,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.core.meta.ItemMetadata;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -532,6 +533,7 @@ public final class InventoryAdapter implements IPeripheralAdapter {
         result.put("count", stack.stackSize);
         result.put("damage", stack.getItemDamage());
         result.put("maxStackSize", stack.getMaxStackSize());
+        ItemMetadata.append(stack, result);
         return result;
     }
 

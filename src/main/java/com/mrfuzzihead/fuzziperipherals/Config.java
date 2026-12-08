@@ -66,6 +66,8 @@ public final class Config {
     public static boolean ic2Machines = true;
     public static boolean ic2Reactor = true;
     public static boolean ic2Crops = true;
+    public static boolean ic2HeatKinetic = true;
+    public static boolean ic2ItemMetadata = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;

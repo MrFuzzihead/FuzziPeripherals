@@ -4,7 +4,7 @@
 
 IC2 crop-tile statistics and crop-card metadata.
 
-**Methods:** 19
+**Methods:** 20
 
 ## FuzziPeripherals methods
 
@@ -54,9 +54,9 @@ Returns: `number`
 
 ### `getID()`
 
-Numeric crop id.
+Crop card name, matching the OpenPeripheral contract; empty for an empty crop.
 
-Returns: `number`
+Returns: `string`
 
 ### `getLightLevel()`
 
@@ -75,6 +75,12 @@ Returns: `number`
 Crop card name, or an empty string for an empty crop.
 
 Returns: `string`
+
+### `getNumericID()`
+
+Numeric crop id.
+
+Returns: `number`
 
 ### `getNutrientStorage()`
 

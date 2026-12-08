@@ -26,6 +26,14 @@ public final class IC2ReactorChamberAdapter implements IPeripheralAdapter {
         return "fuzziperipherals_ic2_reactor_chamber";
     }
 
+    @ScriptCallable(
+        name = "isValid",
+        description = "Whether this chamber is connected to a reactor.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isValid(IReactorChamber chamber) {
+        return chamber.getReactor() != null;
+    }
+
     @ScriptCallable(name = "getHeat", description = "Current reactor heat.", returnTypes = { ReturnType.NUMBER })
     public int getHeat(IReactorChamber chamber) {
         IReactor reactor = chamber.getReactor();

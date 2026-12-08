@@ -282,6 +282,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Crop-tile statistics and crop-card metadata
     crops = true
+
+    # Heat and kinetic source capacity methods
+    heat_kinetic = true
+
+    # IC2 electric-item metadata in inventory item tables
+    item_metadata = true
 ```
 
 ## 10d. AE2

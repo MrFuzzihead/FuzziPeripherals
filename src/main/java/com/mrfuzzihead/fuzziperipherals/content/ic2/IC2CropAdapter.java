@@ -26,8 +26,16 @@ public final class IC2CropAdapter implements IPeripheralAdapter {
         return "fuzziperipherals_ic2_crop";
     }
 
-    @ScriptCallable(name = "getID", description = "Numeric crop id.", returnTypes = { ReturnType.NUMBER })
-    public int getID(ICropTile crop) {
+    @ScriptCallable(
+        name = "getID",
+        description = "Crop card name, matching the OpenPeripheral contract; empty for an empty crop.",
+        returnTypes = { ReturnType.STRING })
+    public String getID(ICropTile crop) {
+        return getName(crop);
+    }
+
+    @ScriptCallable(name = "getNumericID", description = "Numeric crop id.", returnTypes = { ReturnType.NUMBER })
+    public int getNumericID(ICropTile crop) {
         return crop.getID();
     }
 

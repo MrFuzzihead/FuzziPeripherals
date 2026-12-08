@@ -2,9 +2,9 @@
 
 # reactor
 
-IC2 reactor heat, output, cooling and tick state. Reactor chambers delegate the same view to their connected reactor.
+IC2 reactor heat, output, cooling and tick state. Reactor chambers expose validity and delegate the same view to their connected reactor.
 
-**Methods:** 7
+**Methods:** 12
 
 ## FuzziPeripherals methods
 
@@ -49,6 +49,38 @@ Returns: `boolean`
 ### `isFluidCooled()`
 
 Whether this reactor uses fluid cooling.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_ic2_reactor_chamber` · feature group `fuzziperipherals-ic2`
+
+### `getEUOutput()`
+
+Current reactor EU output.
+
+Returns: `number`
+
+### `getHeat()`
+
+Current reactor heat.
+
+Returns: `number`
+
+### `getMaxHeat()`
+
+Maximum reactor heat.
+
+Returns: `number`
+
+### `isActive()`
+
+Whether the connected reactor is producing energy.
+
+Returns: `boolean`
+
+### `isValid()`
+
+Whether this chamber is connected to a reactor.
 
 Returns: `boolean`
 

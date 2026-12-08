@@ -40,7 +40,8 @@ class IC2CropAdapterTest {
         when(card.canGrow(crop)).thenReturn(true);
         when(card.canBeHarvested(crop)).thenReturn(true);
 
-        assertEquals(7, adapter.getID(crop));
+        assertEquals("wheat", adapter.getID(crop));
+        assertEquals(7, adapter.getNumericID(crop));
         assertEquals(3, adapter.getSize(crop));
         assertEquals(4, adapter.getGrowth(crop));
         assertEquals(5, adapter.getGain(crop));

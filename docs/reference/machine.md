@@ -2,9 +2,9 @@
 
 # machine
 
-A generic machine view. Vanilla furnace state and IC2 electric-machine progress/energy are covered; optional adapters grow this surface.
+A generic machine view. Vanilla furnace state, IC2 electric-machine progress/energy, induction heat and blast-furnace state are covered.
 
-**Methods:** 14
+**Methods:** 21
 
 ## FuzziPeripherals methods
 
@@ -60,6 +60,18 @@ EU consumed per operation where the machine exposes it.
 
 Returns: `number`
 
+### `getHeat()`
+
+Current heat for induction-style machines, or 0 when not applicable.
+
+Returns: `number`
+
+### `getMaxHeat()`
+
+Maximum heat for induction-style machines, or 0 when not applicable.
+
+Returns: `number`
+
 ### `getOperationLength()`
 
 Ticks required for one operation where the machine exposes it.
@@ -93,6 +105,38 @@ Returns: `boolean`
 ### `isRunning()`
 
 Whether the machine is currently processing a recipe.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_ic2_blast_furnace` · feature group `fuzziperipherals-ic2`
+
+### `getHeat()`
+
+Current blast-furnace heat.
+
+Returns: `number`
+
+### `getMaxHeat()`
+
+Maximum blast-furnace heat.
+
+Returns: `number`
+
+### `getProgress()`
+
+Blast-furnace progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `isHot()`
+
+Whether the blast furnace is hot enough.
+
+Returns: `boolean`
+
+### `isRunning()`
+
+Whether the blast furnace is currently processing.
 
 Returns: `boolean`
 

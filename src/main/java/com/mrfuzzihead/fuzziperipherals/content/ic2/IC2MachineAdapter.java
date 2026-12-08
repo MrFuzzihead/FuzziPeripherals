@@ -9,6 +9,7 @@ import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 
 import ic2.api.recipe.RecipeOutput;
 import ic2.core.block.machine.tileentity.TileEntityElectricMachine;
+import ic2.core.block.machine.tileentity.TileEntityInduction;
 import ic2.core.block.machine.tileentity.TileEntityStandardMachine;
 
 /** Progress and energy view for IC2 electric machines. */
@@ -35,6 +36,9 @@ public final class IC2MachineAdapter implements IPeripheralAdapter {
         if (machine instanceof TileEntityStandardMachine) {
             return ((TileEntityStandardMachine) machine).getProgress() > 0.0F;
         }
+        if (machine instanceof TileEntityInduction) {
+            return ((TileEntityInduction) machine).progress > 0;
+        }
         return false;
     }
 
@@ -45,6 +49,9 @@ public final class IC2MachineAdapter implements IPeripheralAdapter {
     public double getProgress(TileEntityElectricMachine machine) {
         if (machine instanceof TileEntityStandardMachine) {
             return Math.max(0.0D, Math.min(100.0D, ((TileEntityStandardMachine) machine).getProgress() * 100.0D));
+        }
+        if (machine instanceof TileEntityInduction) {
+            return Math.max(0.0D, Math.min(100.0D, ((TileEntityInduction) machine).gaugeProgressScaled(100)));
         }
         return 0.0D;
     }
@@ -85,6 +92,22 @@ public final class IC2MachineAdapter implements IPeripheralAdapter {
     public int getOperationsPerTick(TileEntityElectricMachine machine) {
         return machine instanceof TileEntityStandardMachine ? ((TileEntityStandardMachine) machine).operationsPerTick
             : 0;
+    }
+
+    @ScriptCallable(
+        name = "getHeat",
+        description = "Current heat for induction-style machines, or 0 when not applicable.",
+        returnTypes = { ReturnType.NUMBER })
+    public int getHeat(TileEntityElectricMachine machine) {
+        return machine instanceof TileEntityInduction ? ((TileEntityInduction) machine).heat : 0;
+    }
+
+    @ScriptCallable(
+        name = "getMaxHeat",
+        description = "Maximum heat for induction-style machines, or 0 when not applicable.",
+        returnTypes = { ReturnType.NUMBER })
+    public int getMaxHeat(TileEntityElectricMachine machine) {
+        return machine instanceof TileEntityInduction ? TileEntityInduction.maxHeat : 0;
     }
 
     @ScriptCallable(name = "getTier", description = "EU sink tier of the machine.", returnTypes = { ReturnType.NUMBER })

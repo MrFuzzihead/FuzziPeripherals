@@ -43,6 +43,7 @@ class IC2ReactorAdapterTest {
         when(reactor.getHeat()).thenReturn(50);
         when(reactor.getReactorEUEnergyOutput()).thenReturn(3.0D);
 
+        assertTrue(chamberAdapter.isValid(chamber));
         assertEquals(50, chamberAdapter.getHeat(chamber));
         assertEquals(3.0D, chamberAdapter.getEUOutput(chamber));
         assertTrue(chamberAdapter.isActive(chamber));
@@ -52,6 +53,7 @@ class IC2ReactorAdapterTest {
     void disconnectedChamberIsSafe() {
         IReactorChamber chamber = mock(IReactorChamber.class);
 
+        assertFalse(chamberAdapter.isValid(chamber));
         assertEquals(0, chamberAdapter.getHeat(chamber));
         assertEquals(0, chamberAdapter.getMaxHeat(chamber));
         assertEquals(0.0D, chamberAdapter.getEUOutput(chamber));
