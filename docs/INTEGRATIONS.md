@@ -96,7 +96,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 
 ## 3. Per-mod catalogue
 
-### 3.1 Vanilla (`vanilla`, `vanilla-inventory`)
+### 3.1 Vanilla (`vanilla`, `vanilla-inventory`) — ✅ inventory/world inventory landed
 
 | Target | Interface/class | Methods |
 |---|---|---|

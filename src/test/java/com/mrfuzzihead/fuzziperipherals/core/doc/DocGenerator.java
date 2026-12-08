@@ -84,14 +84,16 @@ public final class DocGenerator {
             "inventory.md",
             renderPage(
                 "inventory",
-                "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting and transfer helpers.",
+                "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting, slot metadata and adjacent-inventory pull/push helpers.",
                 NativeSurfaces.INVENTORY,
                 Collections.singletonList(compose(new InventoryAdapter())),
                 Arrays.asList(
                     "local chest = peripheral.wrap(\"left\")\n" + "for _, entry in ipairs(chest.find(\"stone\")) do\n"
                         + "  print(entry.slot, entry.item.displayName, entry.item.count)\n"
                         + "end\n"
-                        + "print(\"stone:\", chest.count(\"minecraft:stone\"))")));
+                        + "print(\"stone:\", chest.count(\"minecraft:stone\"))\n"
+                        + "print(\"pushed:\", chest.pushItem(\"east\", 1, 16))\n"
+                        + "print(\"pulled:\", chest.pullItem(\"east\", 1, 16))")));
 
         pages.put(
             "fluid_storage.md",
@@ -604,7 +606,7 @@ public final class DocGenerator {
         out.append("| Type | Page | Summary |\n");
         out.append("| --- | --- | --- |\n");
         out.append(
-            "| `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |\n");
+            "| `inventory` | [inventory](inventory.md) | Native inventory plus search, sorting, slot metadata and adjacent pull/push helpers. |\n");
         out.append(
             "| `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |\n");
         out.append(

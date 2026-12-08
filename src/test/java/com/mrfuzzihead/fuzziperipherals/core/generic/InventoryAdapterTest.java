@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.core.generic;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -15,6 +16,9 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import org.junit.jupiter.api.Test;
 
@@ -114,11 +118,73 @@ class InventoryAdapterTest {
         assertThrows(LuaException.class, () -> adapter.transfer(source, computer, "other", null, null, null));
     }
 
+    @Test
+    void inventoryMetadataAndSlotHelpersWork() throws Exception {
+        FakeInventory inventory = new FakeInventory(3);
+        inventory.setInventorySlotContents(0, stack(2));
+        inventory.setInventorySlotContents(2, stack(5));
+
+        assertEquals(3, adapter.getInventorySize(inventory));
+        assertEquals(
+            2,
+            adapter.getStackInSlot(inventory, 1)
+                .get("count"));
+        assertEquals(
+            2,
+            adapter.getAllStacks(inventory)
+                .size());
+        assertTrue(adapter.swapStacks(inventory, 1, 3));
+        assertEquals(5, inventory.getStackInSlot(0).stackSize);
+        assertEquals(2, inventory.getStackInSlot(2).stackSize);
+        assertTrue(adapter.destroyStack(inventory, 1));
+        assertEquals(null, inventory.getStackInSlot(0));
+        ItemStack expanded = stack(2);
+        assertSame(expanded, adapter.expandStack(expanded));
+        assertTrue(adapter.condenseItems(inventory));
+    }
+
+    @Test
+    void worldInventoryPushesAndPullsAcrossANeighbour() throws Exception {
+        FakeInventory source = new FakeInventory(2);
+        FakeInventory neighbour = new FakeInventory(2);
+        source.setWorldObj(mock(World.class));
+        neighbour.setWorldObj(source.getWorldObj());
+        source.xCoord = 0;
+        source.yCoord = 0;
+        source.zCoord = 0;
+        neighbour.xCoord = 1;
+        neighbour.yCoord = 0;
+        neighbour.zCoord = 0;
+        when(
+            source.getWorldObj()
+                .getTileEntity(1, 0, 0)).thenReturn(neighbour);
+        when(
+            source.getWorldObj()
+                .getTileEntity(0, 0, 0)).thenReturn(source);
+        source.setInventorySlotContents(0, stack(5));
+
+        assertEquals(4, adapter.pushItem(source, ForgeDirection.EAST, 1, 4, null));
+        assertEquals(1, source.getStackInSlot(0).stackSize);
+        assertEquals(4, neighbour.getStackInSlot(0).stackSize);
+
+        assertEquals(4, adapter.pullItem(source, ForgeDirection.EAST, 1, null, null));
+        assertEquals(5, source.getStackInSlot(0).stackSize);
+    }
+
+    @Test
+    void worldInventoryRejectsMissingNeighboursAndBadDirections() {
+        FakeInventory source = new FakeInventory(1);
+        source.setWorldObj(mock(World.class));
+
+        assertThrows(LuaException.class, () -> adapter.pushItem(source, ForgeDirection.EAST, 1, 1, null));
+        assertThrows(LuaException.class, () -> adapter.pullItem(source, ForgeDirection.UNKNOWN, 1, 1, null));
+    }
+
     private static ItemStack stack(int size) {
         return new ItemStack(TEST_ITEM, size);
     }
 
-    private static final class FakeInventory implements IInventory {
+    private static final class FakeInventory extends TileEntity implements IInventory {
 
         private final ItemStack[] slots;
         private boolean dirty;

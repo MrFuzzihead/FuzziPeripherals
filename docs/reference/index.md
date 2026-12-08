@@ -6,7 +6,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 
 | Type | Page | Summary |
 | --- | --- | --- |
-| `inventory` | [inventory](inventory.md) | Native inventory plus `find`, `count`, `sort`, `transfer` and item metadata. |
+| `inventory` | [inventory](inventory.md) | Native inventory plus search, sorting, slot metadata and adjacent pull/push helpers. |
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |
 | `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |

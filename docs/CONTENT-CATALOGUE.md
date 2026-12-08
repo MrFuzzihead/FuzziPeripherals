@@ -736,10 +736,19 @@ the target's own methods.
 ```
 find(filter)                -> { { slot, item }, ... }
 count(filter)               -> number
-sort()                      -> boolean
+sort() / condenseItems()    -> boolean
 transfer(toName, fromSlot?, toSlot?, amount?) -> number
+getInventorySize()          -> number
+getStackInSlot(slot)        -> table or nil
+getAllStacks()              -> { [slot] = item, ... }
+swapStacks(from, to)        -> boolean
+destroyStack(slot)          -> boolean
+expandStack(item)           -> table
 getItemMeta(slot)           -> table (metadata registry)
 getInventoryName()          -> string
+pullItem(direction, fromSlot, maxAmount?, intoSlot?) -> number
+pushItem(direction, fromSlot, maxAmount?, intoSlot?) -> number
+pullItemIntoSlot / pushItemIntoSlot -> aliases
 ```
 
 ### 6.2 Fluid
