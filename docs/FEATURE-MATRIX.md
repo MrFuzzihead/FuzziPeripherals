@@ -154,7 +154,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 |---|---|---|---|
 | Vanilla | Port | P0 | Signs, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight sensor, skull, flower pot, comparator, fluid, inventory. Adapter batch implemented with unit and game coverage. |
 | Applied Energistics 2 | ✅ Port | P1 | ME Bridge with item search/retrieval, crafting jobs, energy, storage cells and CPUs; real AE grid test. |
-| IC2 | ✅ Port | P1 | EU energy, electric-machine progress/energy, reactor/chamber and crop adapters. Heat/kinetic sources remain optional follow-ups. |
+| IC2 | 🚧 Port | P1 | EU energy, standard electric-machine progress/energy, reactor/chamber and crop adapters landed. Heat/kinetic sources, electric-item metadata and non-standard machine progress remain. |
 | Railcraft | Port | P1 | Boilers, turbines, carts, fuel, temperature, ticket machine. |
 | Thaumcraft | Port | P1 | Jars, essentia transport, nodes, arcane bore/ear, deconstructor. |
 | Forestry | Port | P1 | Bee housing, analyzers, `IIndividual` metadata. |
