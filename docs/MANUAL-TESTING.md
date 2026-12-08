@@ -5,7 +5,7 @@
 
 Current validation queue: **NEI turtle-upgrade rendering**, **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **166 unit tests**, **601/601 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **171 unit tests**, **605/605 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -24,6 +24,12 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 - [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact family.
 - [ ] Press **U** on shears and on an enchanting table. Confirm the matching left-upgrade recipes appear.
 - [ ] Disable `turtle_upgrades.shears` or `turtle_upgrades.xp`, restart, and confirm the corresponding recipes disappear.
+
+## Chunk Loader reload
+
+- [ ] Equip a Chunk Loader turtle, move it away from spawn, save and restart the world.
+- [ ] Confirm the turtle's ticket is adopted after reload and the configured radius is loaded again.
+- [ ] Remove the upgrade, wait a few seconds, and confirm its chunks unload and no stale ticket remains.
 
 ## Config GUI
 

@@ -288,6 +288,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Allow TNT, fire charges, flint and steel, and lava buckets
     dispenser_allow_destructive = true
+
+    # Chunk Loader turtle upgrade
+    chunk_loader = true
+
+    # Square radius; clamped by Forge's per-ticket chunk limit
+    chunk_loader_radius = 1
 ```
 
 ## 11. Teleporter

@@ -65,6 +65,8 @@ public final class Config {
     public static boolean turtleGardenerEnabled = true;
     public static boolean turtleDispenserEnabled = true;
     public static boolean turtleDispenserAllowDestructive = true;
+    public static boolean turtleChunkLoaderEnabled = true;
+    public static int turtleChunkLoaderRadius = 1;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -270,6 +272,18 @@ public final class Config {
             CATEGORY_TURTLE_UPGRADES,
             turtleDispenserAllowDestructive,
             "Allow the Dispenser turtle upgrade to dispense TNT, fire charges, flint and steel, and lava buckets.");
+        turtleChunkLoaderEnabled = config.getBoolean(
+            "chunk_loader",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleChunkLoaderEnabled,
+            "Enable the Chunk Loader turtle upgrade.");
+        turtleChunkLoaderRadius = config.getInt(
+            "chunk_loader_radius",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleChunkLoaderRadius,
+            0,
+            8,
+            "Chunk radius around the turtle; clamped again by Forge's ticket chunk limit.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

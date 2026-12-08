@@ -12,9 +12,11 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.ChunkLoaderPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.DispenserPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.FeederPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.GardenerPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
@@ -23,6 +25,7 @@ import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.XPPeripheral;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.TurtleCommandResult;
 import dan200.computercraft.api.turtle.TurtleSide;
@@ -39,6 +42,7 @@ final class TurtleUtilityChecks {
     private static final int FEEDER_X = 268;
     private static final int GARDENER_X = 272;
     private static final int DISPENSER_X = 276;
+    private static final int CHUNK_LOADER_X = 280;
 
     private TurtleUtilityChecks() {}
 
@@ -72,6 +76,44 @@ final class TurtleUtilityChecks {
             ComputerCraft.getTurtleUpgrade(TurtleUpgradeDispenser.UPGRADE_ID) != null);
         if (Config.turtleDispenserEnabled) {
             checkDispenser(world);
+        }
+        GameTestChecks.check(
+            "chunk loader turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeChunkLoader.UPGRADE_ID) != null);
+        if (Config.turtleChunkLoaderEnabled) {
+            checkChunkLoader(world);
+        }
+    }
+
+    private static void checkChunkLoader(World world) {
+        TileTurtle turtle = turtle(world, CHUNK_LOADER_X);
+        if (turtle == null) {
+            GameTestChecks.check("chunk loader turtle fixture exists", false);
+            return;
+        }
+        ITurtleAccess access = turtle.getAccess();
+        access.setUpgrade(TurtleSide.Left, new TurtleUpgradeChunkLoader());
+        IPeripheral peripheral = access.getPeripheral(TurtleSide.Left);
+        if (!(peripheral instanceof ChunkLoaderPeripheral)) {
+            GameTestChecks.check("chunk loader peripheral exists", false);
+            world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
+            return;
+        }
+        ChunkLoaderPeripheral loader = (ChunkLoaderPeripheral) peripheral;
+        try {
+            loader.tick();
+            GameTestChecks.check("chunk loader reserves a ticket", loader.getTicket() != null);
+            GameTestChecks.check(
+                "chunk loader forces a bounded radius",
+                loader.getForcedChunks()
+                    .size() == 9);
+            GameTestChecks.check(
+                "chunk loader includes its own chunk",
+                loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+        } finally {
+            loader.release();
+            world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
         }
     }
 

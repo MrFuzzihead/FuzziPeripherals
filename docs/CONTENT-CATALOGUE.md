@@ -705,7 +705,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 410 | Environment Sensor | Peripheral | `environment_sensor` | environment methods |
 | 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |
 | 412 | Dispenser | Peripheral | `dispenser` | ✅ `dispense[Up/Down]`, `canDispense` |
-| 413 | Chunk Loader | Peripheral | `chunk_loader` | no methods; radius config |
+| 413 | Chunk Loader | Peripheral | `chunk_loader` | ✅ no methods; radius config |
 | 414 | Resupply | Peripheral | `resupply` | `link`, `resupply` |
 | 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
 | 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |

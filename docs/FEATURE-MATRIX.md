@@ -129,7 +129,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
 | Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
 | Resupply | PPP | Port | `resupply` | P2 | `link`, `resupply`. |
-| Chunk Loader | PPP | Port | `chunk_loader` | P2 | Forge chunk loading; radius config. |
+| Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
 | Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |

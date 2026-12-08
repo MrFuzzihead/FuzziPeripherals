@@ -270,6 +270,7 @@ public final class DocGenerator {
         pages.put("feeder.md", renderFeederPage());
         pages.put("gardener.md", renderGardenerPage());
         pages.put("dispenser.md", renderDispenserPage());
+        pages.put("chunk_loader.md", renderChunkLoaderPage());
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("index.md", renderIndex(pages));
@@ -574,6 +575,27 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderChunkLoaderPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# chunk_loader\n\n");
+        out.append(
+            "The Chunky turtle upgrade keeps a bounded square of chunks around the turtle loaded. It has no Lua "
+                + "methods. The radius is controlled by `turtle_upgrades.chunk_loader_radius` and is clamped by "
+                + "Forge's per-ticket chunk limit.\n\n");
+        out.append("**Methods:** 0\n\n");
+        out.append("## Lifecycle\n\n");
+        out.append(
+            "The ticket is reused while the turtle moves, re-targeted when it changes chunks, released when the "
+                + "upgrade is removed, and adopted from a persisted ticket after a world reload. Tickets whose turtle "
+                + "is gone are released after a short grace period.\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local loader = peripheral.wrap(\"left\")\n");
+        out.append("print(loader.getType())\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
     private static String renderIndex(Map<String, String> pages) {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# FuzziPeripherals Lua reference\n\n");
@@ -600,6 +622,8 @@ public final class DocGenerator {
         out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
         out.append(
             "| `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |\n");
+        out.append(
+            "| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(
