@@ -37,6 +37,7 @@ final class IC2IntegrationChecks {
         checkSink(world, furnace);
         checkSource(world, generator);
         checkConductor(world, cable);
+        IC2ContentChecks.run(world);
     }
 
     private static void checkBatbox(World world, ItemStack stack) {

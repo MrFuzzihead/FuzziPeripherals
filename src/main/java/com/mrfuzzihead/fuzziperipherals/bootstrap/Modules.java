@@ -6,6 +6,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
@@ -25,6 +26,7 @@ public final class Modules {
         ModuleRegistry.register(new CoreModule());
         ModuleRegistry.register(new ComputerUpgradeModule());
         ModuleRegistry.register(new GenericModule());
+        ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

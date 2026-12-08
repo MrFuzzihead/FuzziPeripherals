@@ -16,6 +16,9 @@ import java.util.stream.Collectors;
 import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2CropAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.SensorAdapter;
@@ -221,13 +224,37 @@ public final class DocGenerator {
             "machine.md",
             renderPage(
                 "machine",
-                "A generic machine view. The first implementation covers vanilla furnace state and is intended to grow through optional mod adapters.",
+                "A generic machine view. Vanilla furnace state and IC2 electric-machine progress/energy are covered; optional adapters grow this surface.",
                 null,
-                Collections.singletonList(compose(new FurnaceAdapter())),
+                Arrays.asList(compose(new FurnaceAdapter()), compose(new IC2MachineAdapter())),
                 Arrays.asList(
                     "local furnace = peripheral.wrap(\"back\")\n" + "print(furnace.getMachineType())\n"
                         + "print(\"running:\", furnace.isRunning())\n"
                         + "print(\"progress:\", furnace.getProgress() .. \"%\")")));
+
+        pages.put(
+            "reactor.md",
+            renderPage(
+                "reactor",
+                "IC2 reactor heat, output, cooling and tick state. Reactor chambers delegate the same view to their connected reactor.",
+                null,
+                Collections.singletonList(compose(new IC2ReactorAdapter())),
+                Arrays.asList(
+                    "local reactor = peripheral.wrap(\"left\")\n"
+                        + "print(reactor.getHeat(), reactor.getMaxHeat(), reactor.getEUOutput())\n"
+                        + "print(\"active:\", reactor.isActive())")));
+
+        pages.put(
+            "crop.md",
+            renderPage(
+                "crop",
+                "IC2 crop-tile statistics and crop-card metadata.",
+                null,
+                Collections.singletonList(compose(new IC2CropAdapter())),
+                Arrays.asList(
+                    "local crop = peripheral.wrap(\"left\")\n"
+                        + "print(crop.getName(), crop.getSize(), crop.getGrowth())\n"
+                        + "print(\"ready:\", crop.canBeHarvested())")));
 
         pages.put(
             "debug_peripheral.md",
@@ -631,7 +658,9 @@ public final class DocGenerator {
         out.append(
             "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
         out.append(
-            "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |\n");
+            "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |\n");
+        out.append("| `reactor` | [reactor](reactor.md) | IC2 reactor heat, output, cooling and tick state. |\n");
+        out.append("| `crop` | [crop](crop.md) | IC2 crop-tile statistics and crop-card metadata. |\n");
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");

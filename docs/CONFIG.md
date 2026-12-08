@@ -267,7 +267,24 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     enabled = true
 ```
 
-## 10b. AE2
+## 10c. IC2
+
+```ini
+[ic2]
+    # Optional IC2 integration; only active when IC2 is installed
+    enabled = true
+
+    # Electric-machine progress and energy
+    machines = true
+
+    # Reactor and reactor-chamber state
+    reactor = true
+
+    # Crop-tile statistics and crop-card metadata
+    crops = true
+```
+
+## 10d. AE2
 
 ```ini
 [ae2]
@@ -278,7 +295,7 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     crafting = true
 ```
 
-## 10c. Turtle upgrades
+## 10e. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

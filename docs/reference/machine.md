@@ -2,9 +2,9 @@
 
 # machine
 
-A generic machine view. The first implementation covers vanilla furnace state and is intended to grow through optional mod adapters.
+A generic machine view. Vanilla furnace state and IC2 electric-machine progress/energy are covered; optional adapters grow this surface.
 
-**Methods:** 5
+**Methods:** 14
 
 ## FuzziPeripherals methods
 
@@ -37,6 +37,62 @@ Returns: `table`
 ### `isRunning()`
 
 Whether the furnace is currently burning fuel.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_ic2_machine` · feature group `fuzziperipherals-ic2`
+
+### `getEnergy()`
+
+Stored EU in the machine.
+
+Returns: `number`
+
+### `getEnergyCapacity()`
+
+Maximum EU the machine can store.
+
+Returns: `number`
+
+### `getEnergyUse()`
+
+EU consumed per operation where the machine exposes it.
+
+Returns: `number`
+
+### `getOperationLength()`
+
+Ticks required for one operation where the machine exposes it.
+
+Returns: `number`
+
+### `getOperationsPerTick()`
+
+Operations completed per tick where the machine exposes it.
+
+Returns: `number`
+
+### `getProgress()`
+
+Current machine progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `getTier()`
+
+EU sink tier of the machine.
+
+Returns: `number`
+
+### `hasRecipe()`
+
+Whether the machine currently has a matching input recipe.
+
+Returns: `boolean`
+
+### `isRunning()`
+
+Whether the machine is currently processing a recipe.
 
 Returns: `boolean`
 

@@ -139,7 +139,7 @@ example, and game tests cover the block interaction paths.
 | 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ✅ sign, comparator, beacon, daylight sensor, spawner, jukebox, skull and flower-pot adapters; note block, furnace and brewing were already covered. |
 | 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
 | 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
-| 4.4 | IC2 module (machines, energy, reactor, crops) | L | 🚧 (EU energy interfaces landed; machines/reactor/crops pending) |
+| 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy interfaces plus machine progress/energy, reactor/chamber and crop adapters with real IC2 coverage. |
 | 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ⏳ |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ⏳ |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |

@@ -19,6 +19,7 @@ public final class Config {
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
+    public static final String CATEGORY_IC2 = "ic2";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -61,6 +62,10 @@ public final class Config {
     public static boolean vanillaEnabled = true;
     public static boolean ae2Enabled = true;
     public static boolean ae2Crafting = true;
+    public static boolean ic2Enabled = true;
+    public static boolean ic2Machines = true;
+    public static boolean ic2Reactor = true;
+    public static boolean ic2Crops = true;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;

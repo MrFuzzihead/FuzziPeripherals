@@ -130,7 +130,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 Notes: AE2 grid hosts are not `IInventory`, so they attach directly; the `me_bridge` block is the
 convenience surface for programs that do not want to wrap the network block.
 
-### 3.3 IndustrialCraft 2 (`ic2`)
+### 3.3 IndustrialCraft 2 (`ic2`) — ✅ machines, reactors and crops landed
 
 | Target | Interface/class | Methods |
 |---|---|---|
@@ -147,9 +147,9 @@ convenience surface for programs that do not want to wrap the network block.
 | Electric item | item metadata | charge/tier metadata |
 
 Notes: IC2 machines are often `IInventory`; they keep the native type through the decorator, while
-non-inventory EU tiles are claimed by the pre-init provider. The generic energy slice has landed the
-`IEnergyStorage`, `IEnergySink`, `IEnergySource` and `IEnergyConductor` rows. Electric-machine
-progress, reactors, crops, heat sources and kinetic sources are still pending.
+non-inventory EU tiles are claimed by the pre-init provider. The `IEnergyStorage`, `IEnergySink`,
+`IEnergySource` and `IEnergyConductor` rows are joined by electric-machine progress/energy and
+reactor/chamber/crop adapters. Heat and kinetic source methods remain optional follow-ups.
 
 ### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`)
 

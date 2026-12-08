@@ -11,7 +11,9 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |
 | `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |
 | `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |
-| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace is the first implementation. |
+| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |
+| `reactor` | [reactor](reactor.md) | IC2 reactor heat, output, cooling and tick state. |
+| `crop` | [crop](crop.md) | IC2 crop-tile statistics and crop-card metadata. |
 | `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |
 | `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |
 | `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |
