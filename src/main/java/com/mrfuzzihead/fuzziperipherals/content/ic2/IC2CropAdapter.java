@@ -152,4 +152,23 @@ public final class IC2CropAdapter implements IPeripheralAdapter {
         CropCard card = crop.getCrop();
         return card != null && card.canBeHarvested(crop);
     }
+
+    @ScriptCallable(
+        name = "harvest",
+        description = "Harvest the crop, using IC2's automated-harvest path.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean harvest(ICropTile crop) {
+        return crop.harvest(true);
+    }
+
+    @ScriptCallable(name = "pick", description = "Pick the crop.", returnTypes = { ReturnType.BOOLEAN })
+    public boolean pick(ICropTile crop) {
+        return crop.pick(true);
+    }
+
+    @ScriptCallable(name = "reset", description = "Reset the crop tile.", returnTypes = { ReturnType.BOOLEAN })
+    public boolean reset(ICropTile crop) {
+        crop.reset();
+        return true;
+    }
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,18 @@ class IC2CropAdapterTest {
         assertFalse(adapter.isWeed(crop));
         assertTrue(adapter.canGrow(crop));
         assertTrue(adapter.canBeHarvested(crop));
+    }
+
+    @Test
+    void cropActionsAreExposed() {
+        ICropTile crop = mock(ICropTile.class);
+        when(crop.harvest(true)).thenReturn(true);
+        when(crop.pick(true)).thenReturn(true);
+
+        assertTrue(adapter.harvest(crop));
+        assertTrue(adapter.pick(crop));
+        assertTrue(adapter.reset(crop));
+        verify(crop).reset();
     }
 
     @Test

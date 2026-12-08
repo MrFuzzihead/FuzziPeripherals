@@ -28,6 +28,7 @@ final class IC2ContentChecks {
         ItemStack macerator = IC2Items.getItem("macerator");
         ItemStack induction = IC2Items.getItem("inductionFurnace");
         ItemStack blast = IC2Items.getItem("blastfurnace");
+        ItemStack massFabricator = IC2Items.getItem("massFabricator");
         ItemStack reactor = IC2Items.getItem("nuclearReactor");
         ItemStack chamber = IC2Items.getItem("reactorChamber");
         ItemStack crop = IC2Items.getItem("crop");
@@ -38,6 +39,7 @@ final class IC2ContentChecks {
         GameTestChecks.check("IC2 content: macerator item exists", macerator != null);
         GameTestChecks.check("IC2 content: induction furnace item exists", induction != null);
         GameTestChecks.check("IC2 content: blast furnace item exists", blast != null);
+        GameTestChecks.check("IC2 content: mass fabricator item exists", massFabricator != null);
         GameTestChecks.check("IC2 content: heat source item exists", heat != null);
         GameTestChecks.check("IC2 content: kinetic source item exists", kinetic != null);
         GameTestChecks.check("IC2 content: electric item exists", battery != null);
@@ -49,6 +51,7 @@ final class IC2ContentChecks {
         checkMachine(world, X + 2, macerator, "macerator");
         checkMachine(world, X + 3, induction, "induction furnace");
         checkBlastFurnace(world, X + 4, blast);
+        checkMachine(world, X + 12, massFabricator, "mass fabricator");
         checkReactor(world, X + 5, reactor);
         checkChamber(world, X + 6, chamber);
         checkCrop(world, X + 8, crop);
@@ -125,7 +128,7 @@ final class IC2ContentChecks {
         GameTestChecks.check("IC2 content: crop resolves", p != null);
         GameTestChecks.check("IC2 content: crop has crop type", IntegrationTestSupport.hasType(p, "crop"));
         for (String method : new String[] { "getID", "getNumericID", "getSize", "getGrowth", "getNutrientStorage",
-            "canGrow" }) {
+            "canGrow", "harvest", "pick", "reset" }) {
             GameTestChecks.check("IC2 content: crop has " + method, IntegrationTestSupport.hasMethod(p, method));
         }
         Integer size = IntegrationTestSupport.number(IntegrationTestSupport.call(p, "getSize"), 0);

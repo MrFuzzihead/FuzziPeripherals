@@ -4,7 +4,7 @@
 
 IC2 crop-tile statistics and crop-card metadata.
 
-**Methods:** 20
+**Methods:** 23
 
 ## FuzziPeripherals methods
 
@@ -124,9 +124,27 @@ Stored weed-ex.
 
 Returns: `number`
 
+### `harvest()`
+
+Harvest the crop, using IC2's automated-harvest path.
+
+Returns: `boolean`
+
 ### `isWeed()`
 
 Whether the crop is a weed.
+
+Returns: `boolean`
+
+### `pick()`
+
+Pick the crop.
+
+Returns: `boolean`
+
+### `reset()`
+
+Reset the crop tile.
 
 Returns: `boolean`
 

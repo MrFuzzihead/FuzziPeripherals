@@ -10,6 +10,7 @@ import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 import ic2.api.recipe.RecipeOutput;
 import ic2.core.block.machine.tileentity.TileEntityElectricMachine;
 import ic2.core.block.machine.tileentity.TileEntityInduction;
+import ic2.core.block.machine.tileentity.TileEntityMatter;
 import ic2.core.block.machine.tileentity.TileEntityStandardMachine;
 
 /** Progress and energy view for IC2 electric machines. */
@@ -39,6 +40,9 @@ public final class IC2MachineAdapter implements IPeripheralAdapter {
         if (machine instanceof TileEntityInduction) {
             return ((TileEntityInduction) machine).progress > 0;
         }
+        if (machine instanceof TileEntityMatter) {
+            return machine.energy > 0.0D;
+        }
         return false;
     }
 
@@ -52,6 +56,9 @@ public final class IC2MachineAdapter implements IPeripheralAdapter {
         }
         if (machine instanceof TileEntityInduction) {
             return Math.max(0.0D, Math.min(100.0D, ((TileEntityInduction) machine).gaugeProgressScaled(100)));
+        }
+        if (machine instanceof TileEntityMatter && machine.maxEnergy > 0) {
+            return Math.max(0.0D, Math.min(100.0D, machine.energy * 100.0D / machine.maxEnergy));
         }
         return 0.0D;
     }

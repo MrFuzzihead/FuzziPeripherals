@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import ic2.core.block.machine.tileentity.TileEntityBlastFurnace;
 import ic2.core.block.machine.tileentity.TileEntityInduction;
+import ic2.core.block.machine.tileentity.TileEntityMatter;
 
 class IC2NonStandardMachineAdapterTest {
 
@@ -40,6 +41,16 @@ class IC2NonStandardMachineAdapterTest {
         assertEquals(30, adapter.getProgress(furnace));
         assertEquals(200, adapter.getHeat(furnace));
         assertTrue(adapter.isHot(furnace));
+    }
+
+    @Test
+    void massFabricatorProgressUsesStoredEnergy() {
+        TileEntityMatter machine = mock(TileEntityMatter.class);
+        machine.energy = 250.0D;
+        machine.maxEnergy = 1000;
+
+        assertTrue(new IC2MachineAdapter().isRunning(machine));
+        assertEquals(25.0D, new IC2MachineAdapter().getProgress(machine));
     }
 
     @Test
