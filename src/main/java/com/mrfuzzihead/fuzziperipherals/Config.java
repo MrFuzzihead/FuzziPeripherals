@@ -73,6 +73,8 @@ public final class Config {
     public static boolean railcraftEnabled = true;
     public static boolean railcraftBoilers = true;
     public static boolean railcraftTurbines = true;
+    public static boolean railcraftMachines = true;
+    public static boolean railcraftAnchors = true;
     public static boolean railcraftTriggers = true;
     public static boolean railcraftCarts = true;
     public static boolean railcraftFuel = true;
@@ -286,6 +288,16 @@ public final class Config {
             CATEGORY_RAILCRAFT,
             railcraftTurbines,
             "Add steam turbine rotor and output methods.");
+        railcraftMachines = config.getBoolean(
+            "machines",
+            CATEGORY_RAILCRAFT,
+            railcraftMachines,
+            "Add coke oven, blast furnace, steam oven, rolling machine, rock crusher and steam engine state methods.");
+        railcraftAnchors = config.getBoolean(
+            "anchors",
+            CATEGORY_RAILCRAFT,
+            railcraftAnchors,
+            "Add world/personal anchor fuel, ticket and sentinel methods.");
         railcraftTriggers = config.getBoolean(
             "triggers",
             CATEGORY_RAILCRAFT,

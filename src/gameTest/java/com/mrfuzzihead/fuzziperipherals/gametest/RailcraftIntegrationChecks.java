@@ -42,6 +42,45 @@ final class RailcraftIntegrationChecks {
         checkTicketMetadata(world, X + 4);
         checkCartMetadata(world, X + 6);
         checkSensorCartMetadata(world, X + 8);
+        checkOven(world, X + 10, EnumMachineAlpha.COKE_OVEN.getItem(), "coke oven", "railcraft_oven");
+        checkOven(world, X + 12, EnumMachineAlpha.BLAST_FURNACE.getItem(), "blast furnace", "railcraft_oven");
+        checkMachine(
+            world,
+            X + 14,
+            EnumMachineAlpha.STEAM_OVEN.getItem(),
+            "steam oven",
+            "railcraft_steam_oven",
+            new String[] { "getCookTime", "getProgress", "hasFinishedCycle" });
+        checkMachine(
+            world,
+            X + 16,
+            EnumMachineAlpha.ROLLING_MACHINE.getItem(),
+            "rolling machine",
+            "railcraft_rolling_machine",
+            new String[] { "getProgress", "getProgressTime", "canMakeMore", "getUseLast", "setUseLast" });
+        checkMachine(
+            world,
+            X + 18,
+            EnumMachineAlpha.ROCK_CRUSHER.getItem(),
+            "rock crusher",
+            "railcraft_rock_crusher",
+            new String[] { "getProgress", "getProcessTime", "isCrushing" });
+        checkMachine(
+            world,
+            X + 20,
+            EnumMachineBeta.ENGINE_STEAM_LOW.getItem(),
+            "steam engine",
+            "railcraft_steam_engine",
+            new String[] { "getEnergy", "getMaxEnergy", "getEnergyLevel", "getEnergyStage", "getCurrentOutput",
+                "getPistonSpeed", "getProgress", "isActive", "isPowered" });
+        checkMachine(
+            world,
+            X + 22,
+            EnumMachineAlpha.WORLD_ANCHOR.getItem(),
+            "world anchor",
+            "railcraft_anchor",
+            new String[] { "getAnchorFuel", "hasFuel", "hasActiveTicket", "hasSentinel", "getMaxSentinelChunks",
+                "isPowered" });
     }
 
     private static void checkBoiler(World world, int x) {
@@ -121,6 +160,42 @@ final class RailcraftIntegrationChecks {
             GameTestChecks.check(
                 "Railcraft integration: ticket destination is readable",
                 ticketData != null && "Spawn".equals(ticketData.get("destination")));
+        }
+    }
+
+    private static void checkOven(World world, int x, ItemStack stack, String label, String type) {
+        if (!IntegrationTestSupport.placeStack(world, x, Y, Z, stack)) {
+            GameTestChecks.check("Railcraft integration: " + label + " placed", false);
+            return;
+        }
+        IPeripheral peripheral = IntegrationTestSupport.resolve(world, x, Y, Z);
+        GameTestChecks.check("Railcraft integration: " + label + " resolves", peripheral != null);
+        GameTestChecks
+            .check("Railcraft integration: " + label + " type", IntegrationTestSupport.hasType(peripheral, type));
+        for (String method : new String[] { "isCooking", "isBurning", "getCookTime", "getTotalCookTime", "getProgress",
+            "getBurnProgress" }) {
+            GameTestChecks.check(
+                "Railcraft integration: " + label + " has " + method,
+                IntegrationTestSupport.hasMethod(peripheral, method));
+        }
+        Integer progress = IntegrationTestSupport.number(IntegrationTestSupport.call(peripheral, "getProgress"), 0);
+        GameTestChecks
+            .check("Railcraft integration: " + label + " progress is readable", progress != null && progress >= 0);
+    }
+
+    private static void checkMachine(World world, int x, ItemStack stack, String label, String type, String[] methods) {
+        if (!IntegrationTestSupport.placeStack(world, x, Y, Z, stack)) {
+            GameTestChecks.check("Railcraft integration: " + label + " placed", false);
+            return;
+        }
+        IPeripheral peripheral = IntegrationTestSupport.resolve(world, x, Y, Z);
+        GameTestChecks.check("Railcraft integration: " + label + " resolves", peripheral != null);
+        GameTestChecks
+            .check("Railcraft integration: " + label + " type", IntegrationTestSupport.hasType(peripheral, type));
+        for (String method : methods) {
+            GameTestChecks.check(
+                "Railcraft integration: " + label + " has " + method,
+                IntegrationTestSupport.hasMethod(peripheral, method));
         }
     }
 

@@ -2,13 +2,19 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftCartMetadata;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftEngineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftFuelMetadata;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasCartAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasWorkAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsFuelAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsMaintenanceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftOvenAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRockCrusherAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRollingMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftSteamOvenAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTemperatureAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTicketMetadata;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTurbineAdapter;
@@ -34,8 +40,13 @@ public final class RailcraftModule implements IModule {
             && Loader.isModLoaded("Railcraft");
     }
 
-    private static boolean buildCraftLoaded() {
-        return Loader.isModLoaded("BuildCraft|Core") || Loader.isModLoaded("BuildCraft");
+    private static boolean buildCraftAvailable() {
+        try {
+            Class.forName("buildcraft.api.statements.IActionExternal");
+            return true;
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            return false;
+        }
     }
 
     @Override
@@ -46,8 +57,21 @@ public final class RailcraftModule implements IModule {
         if (Config.railcraftTurbines) {
             AdapterRegistry.register(new RailcraftTurbineAdapter());
         }
+        if (Config.railcraftMachines) {
+            AdapterRegistry.register(new RailcraftEngineAdapter());
+            // These Railcraft tiles have BuildCraft statement fields in their class hierarchy.
+            if (buildCraftAvailable()) {
+                AdapterRegistry.register(new RailcraftOvenAdapter());
+                AdapterRegistry.register(new RailcraftSteamOvenAdapter());
+                AdapterRegistry.register(new RailcraftRollingMachineAdapter());
+                AdapterRegistry.register(new RailcraftRockCrusherAdapter());
+            }
+        }
+        if (Config.railcraftAnchors) {
+            AdapterRegistry.register(new RailcraftAnchorAdapter());
+        }
         if (Config.railcraftTriggers) {
-            if (buildCraftLoaded()) {
+            if (buildCraftAvailable()) {
                 AdapterRegistry.register(new RailcraftHasCartAdapter());
                 AdapterRegistry.register(new RailcraftHasWorkAdapter());
             }

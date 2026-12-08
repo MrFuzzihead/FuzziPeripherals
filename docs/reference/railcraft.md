@@ -2,9 +2,9 @@
 
 # railcraft
 
-Railcraft boiler fireboxes, steam turbines and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.
+Railcraft boiler fireboxes, steam turbines, ovens, rolling machines, rock crushers, steam engines, anchors and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.
 
-**Methods:** 19
+**Methods:** 51
 
 ## FuzziPeripherals methods
 
@@ -93,6 +93,214 @@ Returns: `number`
 ### `hasEnergy()`
 
 Whether the turbine has stored energy.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_oven` · feature group `fuzziperipherals-railcraft`
+
+### `getBurnProgress()`
+
+Fuel burn progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `getCookTime()`
+
+Ticks already spent on the current cooking cycle.
+
+Returns: `number`
+
+### `getProgress()`
+
+Cooking progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `getTotalCookTime()`
+
+Ticks required for one complete cooking cycle.
+
+Returns: `number`
+
+### `isBurning()`
+
+Whether the oven is currently burning fuel.
+
+Returns: `boolean`
+
+### `isCooking()`
+
+Whether the oven is currently cooking.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_steam_oven` · feature group `fuzziperipherals-railcraft`
+
+### `getCookTime()`
+
+Ticks already spent on the current steam-oven cycle.
+
+Returns: `number`
+
+### `getProgress()`
+
+Cooking progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `hasFinishedCycle()`
+
+Whether the last steam-oven batch has finished.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_rolling_machine` · feature group `fuzziperipherals-railcraft`
+
+### `canMakeMore()`
+
+Whether the machine can make another item with the current recipe.
+
+Returns: `boolean`
+
+### `getProgress()`
+
+Rolling progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `getProgressTime()`
+
+Ticks already spent on the current rolling operation.
+
+Returns: `number`
+
+### `getUseLast()`
+
+Whether the rolling machine keeps the last recipe.
+
+Returns: `boolean`
+
+### `setUseLast(useLast)`
+
+Set whether the rolling machine keeps the last recipe.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `useLast` | `boolean` | no | Whether to keep the last recipe. |
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_rock_crusher` · feature group `fuzziperipherals-railcraft`
+
+### `getProcessTime()`
+
+Ticks already spent on the current crushing operation.
+
+Returns: `number`
+
+### `getProgress()`
+
+Crushing progress as a percentage from 0 to 100.
+
+Returns: `number`
+
+### `isCrushing()`
+
+Whether the rock crusher is currently processing.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_steam_engine` · feature group `fuzziperipherals-railcraft`
+
+### `getCurrentOutput()`
+
+Current engine output.
+
+Returns: `number`
+
+### `getEnergy()`
+
+Stored engine energy.
+
+Returns: `number`
+
+### `getEnergyLevel()`
+
+Normalized engine energy level from 0 to 1.
+
+Returns: `number`
+
+### `getEnergyStage()`
+
+Current engine heat stage name.
+
+Returns: `string`
+
+### `getMaxEnergy()`
+
+Maximum engine energy.
+
+Returns: `number`
+
+### `getPistonSpeed()`
+
+Current piston speed.
+
+Returns: `number`
+
+### `getProgress()`
+
+Current piston progress from 0 to 1.
+
+Returns: `number`
+
+### `isActive()`
+
+Whether the engine is currently active.
+
+Returns: `boolean`
+
+### `isPowered()`
+
+Whether the engine has a redstone signal.
+
+Returns: `boolean`
+
+Source adapter: `fuzziperipherals_railcraft_anchor` · feature group `fuzziperipherals-railcraft`
+
+### `getAnchorFuel()`
+
+Remaining anchor fuel.
+
+Returns: `number`
+
+### `getMaxSentinelChunks()`
+
+Maximum chunks the sentinel can load.
+
+Returns: `number`
+
+### `hasActiveTicket()`
+
+Whether the anchor currently holds a chunk-loading ticket.
+
+Returns: `boolean`
+
+### `hasFuel()`
+
+Whether the anchor has fuel.
+
+Returns: `boolean`
+
+### `hasSentinel()`
+
+Whether a sentinel has been set.
+
+Returns: `boolean`
+
+### `isPowered()`
+
+Whether the anchor has a redstone signal.
 
 Returns: `boolean`
 

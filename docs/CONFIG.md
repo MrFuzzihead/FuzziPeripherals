@@ -314,6 +314,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     # Steam turbine rotor, output and charge state
     turbines = true
 
+    # Coke/blast ovens, steam oven, rolling machine, rock crusher and steam engines
+    machines = true
+
+    # World/personal anchor fuel, ticket and sentinel state
+    anchors = true
+
     # BuildCraft trigger interfaces (hasCart/hasWork need BuildCraft)
     triggers = true
 

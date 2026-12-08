@@ -158,6 +158,12 @@ Reactor-component item metadata is not a block-peripheral surface and remains ou
 |---|---|---|
 | Boiler firebox | `TileBoilerFirebox` | `isBurning`, `getHeat`, `getMaxHeat`, `getHeatLevel`, `isBoiling`, `isSuperHeated`, `hasFuel`, `getBurnProgress` |
 | Steam turbine | `TileSteamTurbine` | `getTurbineRotorStatus`, `getTurbineOutput`/`getOutput`, `getMainGauge`, `hasEnergy`, `getEnergy` |
+| Coke oven / blast furnace | `TileMultiBlockOven` | `isCooking`, `isBurning`, `getCookTime`, `getTotalCookTime`, `getProgress`, `getBurnProgress` |
+| Steam oven | `TileSteamOven` | `getCookTime`, `getProgress`, `hasFinishedCycle` |
+| Rolling machine | `TileRollingMachine` | `getProgress`, `getProgressTime`, `canMakeMore`, `getUseLast`, `setUseLast` |
+| Rock crusher | `TileRockCrusher` | `getProgress`, `getProcessTime`, `isCrushing` |
+| Steam engine | `TileEngine` | `getEnergy`/`getMaxEnergy`/`getEnergyLevel`/`getEnergyStage`, `getCurrentOutput`, `getPistonSpeed`, `getProgress`, `isActive`, `isPowered` |
+| World/personal anchor | `TileAnchorWorld` | `getAnchorFuel`, `hasFuel`, `hasActiveTicket`, `hasSentinel`, `getMaxSentinelChunks`, `isPowered` |
 | Has cart | `IHasCart` | `hasCart` (requires BuildCraft) |
 | Has work | `IHasWork` | `hasWork` (requires BuildCraft) |
 | Needs fuel | `INeedsFuel` | `needsFuel` |
@@ -167,11 +173,12 @@ Reactor-component item metadata is not a block-peripheral surface and remains ou
 | Boiler fuel | item metadata | `boiler_fuel` (fluid heat value or solid burn time) |
 | Routing ticket | item metadata | `rail-ticket` (golden, destination, owner) |
 
-Railcraft integration uses the GTNH Railcraft API/common classes. Cart metadata keeps the original
-OpenPeripheral field names alongside the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`,
-`isFilling`), boiler fuel keeps `per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons
-`ticket_machine` block is not part of Railcraft and remains P3 content, separate from routing-ticket
-metadata.
+Railcraft integration uses the GTNH Railcraft API/common classes. The oven, steam-oven, rolling-machine
+and rock-crusher adapters require the BuildCraft API classes that Railcraft's machine hierarchy references;
+the engine and anchor adapters do not. Cart metadata keeps the original OpenPeripheral field names alongside
+the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`, `isFilling`), boiler fuel keeps
+`per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons `ticket_machine` block is not part
+of Railcraft and remains P3 content, separate from routing-ticket metadata.
 
 ### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`)
 

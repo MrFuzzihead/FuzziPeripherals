@@ -24,11 +24,17 @@ import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftEngineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasCartAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftHasWorkAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsFuelAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftNeedsMaintenanceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftOvenAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRockCrusherAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftRollingMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftSteamOvenAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTemperatureAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftTurbineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
@@ -291,11 +297,17 @@ public final class DocGenerator {
 
         String railcraftPage = renderPage(
             "railcraft",
-            "Railcraft boiler fireboxes, steam turbines and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.",
+            "Railcraft boiler fireboxes, steam turbines, ovens, rolling machines, rock crushers, steam engines, anchors and BuildCraft trigger interfaces. Sensor entity tables also gain cart metadata when the sensor metadata option is enabled.",
             null,
             Arrays.asList(
                 compose(new RailcraftBoilerAdapter()),
                 compose(new RailcraftTurbineAdapter()),
+                compose(new RailcraftOvenAdapter()),
+                compose(new RailcraftSteamOvenAdapter()),
+                compose(new RailcraftRollingMachineAdapter()),
+                compose(new RailcraftRockCrusherAdapter()),
+                compose(new RailcraftEngineAdapter()),
+                compose(new RailcraftAnchorAdapter()),
                 compose(new RailcraftHasCartAdapter()),
                 compose(new RailcraftHasWorkAdapter()),
                 compose(new RailcraftNeedsFuelAdapter()),
