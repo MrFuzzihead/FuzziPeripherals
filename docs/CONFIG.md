@@ -359,7 +359,40 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     golems = true
 ```
 
-## 10g. Turtle upgrades
+## 10g. Forestry
+
+```ini
+[forestry]
+    # Optional Forestry integration; only active when Forestry is installed
+    enabled = true
+
+    # Bee-housing state and the breeding catalogue
+    bees = true
+
+    # Powered-machine progress/energy, raintank and worktable state
+    machines = true
+
+    # Analyzer display and individual methods
+    analyzer = true
+
+    # Farm layout, fertilizer and logic methods
+    farming = true
+
+    # Engine output, heat and burn state
+    engines = true
+
+    # Individual metadata for bee/tree/butterfly items
+    items = true
+
+    # Bee and butterfly sensor entity metadata
+    entities = true
+
+    # Include secret species/mutations in catalogue results
+    showHiddenBees = false
+    showHiddenMutations = false
+```
+
+## 10h. Turtle upgrades
 
 ```ini
 [turtle_upgrades]

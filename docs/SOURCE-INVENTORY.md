@@ -296,7 +296,7 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | `mfr-mod-storage` | MFR | deep storage | stored/max item counts |
 | `computercraft-mod` | CC | Computer, Media, Printout, Turtle metadata | item metadata |
 | `enderstorage-mod` | EnderStorage | FrequencyOwner | `getColors`/`getColorNames`/`setColors`/`setColorNames`, `getFrequency`/`setFrequency` |
-| `forestry-mod` | Forestry | BeeHousing | `canBreed`, `getQueen`, `getDrone`, `getBeeBreedingData`, `listAllSpecies`, `getBeeParents`, `getBeeChildren` |
+| `forestry-mod` | Forestry | BeeHousing, Individual, TilePowered, TileAnalyzer, TileMoistener, TileRaintank, TileWorktable, TileFarmControl, TileEngine | Bee housing/breeding catalogue, powered-machine progress/energy, analyzer/moistener/raintank/worktable/farm/engine state, `individual` item metadata and bee/butterfly entity metadata |
 | `mystcraft-mod` | Mystcraft | WritingDesk (v1/v2), NotebookWrapper | `getMaxNotebookCount`, `getNotebookName`, `getNotebookSize`, `getNotebookStackInSlot`, `getLastNotebookSlot`, `swapNotebookPages`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol`, `getNotebook` |
 | `tmechworks-mod` | Tinkers' Mechworks | Drawbridge | `hasExtended` |
 | `thermalexpansion-mod` | Thermal Expansion | Lamp | `setColor` |

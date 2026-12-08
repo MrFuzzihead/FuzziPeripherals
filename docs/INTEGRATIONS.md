@@ -214,13 +214,23 @@ The aspect converter preserves the OpenPeripheral-compatible `{name, quantity}` 
 `tag`; `getAspectsSum` remains name-keyed and `getAspectTable` is tag-keyed. Aspect mutations and
 node setters are intentionally omitted.
 
-### 3.6 Forestry (`forestry`)
+### 3.6 Forestry (`forestry`) — ✅
 
-| Target | Interface/class | Methods |
+| Target | Interface/class | Methods / metadata |
 |---|---|---|
-| Bee housing | `IBeeHousing` | `canBreed`, `getQueen`, `getDrone`, `getBeeBreedingData`, `listAllSpecies`, `getBeeParents(childType)`, `getBeeChildren(parentType)` |
-| Individual | `IIndividual` | converter + metadata |
-| Analyzer blocks | `bee_analyzer`, `tree_analyzer`, `butterfly_analyzer` | `analyze`, `isMember`, `getSpecies`, `getGenome` |
+| Bee housing | `IBeeHousing` | `canBreed`, `breedingProgress`, `getQueen`, `getDrone`, `getOwnerName`, `getTemperature`, `getHumidity`, `getBlockLightValue`, `canSeeSky`, `hasErrors` |
+| Breeding catalogue | `IBeeHousing` | `getBeeBreedingData`, `listAllSpecies`, `getBeeParents`, `getBeeChildren` |
+| Powered machines | `TilePowered` | `getProgress`, `getWorkCounter`, `getWorkCycleTicks`, `getEnergyPerWorkCycle`, `getStoredEnergy`, `getMaxStoredEnergy`, `isWorking` |
+| Analyzer | `TileAnalyzer` | `getDisplayedStack`, `getDisplayedIndividual` |
+| Moistener | `TileMoistener` | `isWorking`, `isProducing`, `getProgress`, `getConsumptionProgress`, `getResourceLevel` |
+| Raintank | `TileRaintank` | `isFilling`, `getProgress` |
+| Worktable | `TileWorktable` | `hasRecipeConflict`, `getResult`, `getIngredientsStorage` |
+| Farm control | `TileFarmControl` | `getCoords`, `getArea`, `getOffset`, `getStoredFertilizer`, `getFarmLogicName`, `getFarmLogicNames` |
+| Engine | `TileEngine` | `isActive`, `getCurrentOutput`, `getHeat`, `getTemperatureState`, `getProgress`, `getBurnTimeRemaining`, `getStoredEnergy`, `getMaxStoredEnergy` |
+| Individuals | item metadata | `individual` table for bees, princesses, drones, saplings, germlings and butterflies |
+| Bee/butterfly entities | sensor metadata | `bee` and `butterfly` tables |
+
+The breeding catalogue preserves the old OpenPeripheral table shapes: mutation `allele1`/`allele2`/`result`, `chance`, `specialConditions`, and allele `{name, uid}` entries. Secret species and mutations are opt-in via `showHiddenBees`/`showHiddenMutations`. Genome tables are only built for analyzed individuals; no analysis, breeding, genome or inventory mutation is exposed.
 
 ### 3.7 CoFH / Thermal Expansion (`cofh`)
 

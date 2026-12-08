@@ -22,6 +22,7 @@ public final class Config {
     public static final String CATEGORY_IC2 = "ic2";
     public static final String CATEGORY_RAILCRAFT = "railcraft";
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
+    public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
@@ -87,6 +88,16 @@ public final class Config {
     public static boolean thaumcraftDevices = true;
     public static boolean thaumcraftItems = true;
     public static boolean thaumcraftGolems = true;
+    public static boolean forestryEnabled = true;
+    public static boolean forestryBees = true;
+    public static boolean forestryMachines = true;
+    public static boolean forestryAnalyzer = true;
+    public static boolean forestryFarming = true;
+    public static boolean forestryEngines = true;
+    public static boolean forestryItems = true;
+    public static boolean forestryEntities = true;
+    public static boolean forestryShowHiddenBees = false;
+    public static boolean forestryShowHiddenMutations = false;
 
     public static boolean turtleShearsEnabled = true;
     public static boolean turtleXpEnabled = true;
@@ -358,6 +369,56 @@ public final class Config {
             CATEGORY_THAUMCRAFT,
             thaumcraftGolems,
             "Add read-only golem metadata to sensor entity results.");
+        forestryEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_FORESTRY,
+            forestryEnabled,
+            "Enable Forestry bee, machine, analyzer, farm, engine, item and entity integration.");
+        forestryBees = config.getBoolean(
+            "bees",
+            CATEGORY_FORESTRY,
+            forestryBees,
+            "Add bee-housing state and breeding catalogue methods.");
+        forestryMachines = config.getBoolean(
+            "machines",
+            CATEGORY_FORESTRY,
+            forestryMachines,
+            "Add shared progress and energy methods for Forestry powered machines, plus raintank and worktable state.");
+        forestryAnalyzer = config.getBoolean(
+            "analyzer",
+            CATEGORY_FORESTRY,
+            forestryAnalyzer,
+            "Add analyzer display and individual methods.");
+        forestryFarming = config.getBoolean(
+            "farming",
+            CATEGORY_FORESTRY,
+            forestryFarming,
+            "Add multi-farm layout, fertilizer and logic methods.");
+        forestryEngines = config.getBoolean(
+            "engines",
+            CATEGORY_FORESTRY,
+            forestryEngines,
+            "Add Forestry engine output, heat and burn state.");
+        forestryItems = config.getBoolean(
+            "items",
+            CATEGORY_FORESTRY,
+            forestryItems,
+            "Add Forestry individual metadata to inventory item details.");
+        forestryEntities = config.getBoolean(
+            "entities",
+            CATEGORY_FORESTRY,
+            forestryEntities,
+            "Add bee and butterfly metadata to sensor entity results.");
+        forestryShowHiddenBees = config.getBoolean(
+            "showHiddenBees",
+            CATEGORY_FORESTRY,
+            forestryShowHiddenBees,
+            "Include secret bee species in listAllSpecies().");
+        forestryShowHiddenMutations = config.getBoolean(
+            "showHiddenMutations",
+            CATEGORY_FORESTRY,
+            forestryShowHiddenMutations,
+            "Include secret mutations in breeding catalogue methods.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

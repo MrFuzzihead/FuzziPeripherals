@@ -157,7 +157,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | IC2 | ✅ Port | P1 | EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
 | Railcraft | ✅ Port | P1 | Boilers, turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel and routing-ticket metadata. The custom Addons ticket-machine block is deferred to P3. |
 | Thaumcraft | ✅ Port | P1 | Aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata. |
-| Forestry | Port | P1 | Bee housing, analyzers, `IIndividual` metadata. |
+| Forestry | ✅ Port | P1 | Bee housing/breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata. |
 | CoFH / Thermal Expansion | Port | P1 | Energy, inventory, item metadata, tile config/security, ender transport, lamp. |
 | BuildCraft | Port | P2 | Pipes, machines, facades. |
 | MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |

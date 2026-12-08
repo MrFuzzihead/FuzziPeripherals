@@ -5,6 +5,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ForestryModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
@@ -31,6 +32,7 @@ public final class Modules {
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
         ModuleRegistry.register(new ThaumcraftModule());
+        ModuleRegistry.register(new ForestryModule());
         ModuleRegistry.register(new DocsModule());
         ModuleRegistry.register(new SensorModule());
         ModuleRegistry.register(new EnvironmentModule());

@@ -142,7 +142,7 @@ example, and game tests cover the block interaction paths.
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
 | 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel item metadata and routing-ticket metadata landed. The custom Addons ticket-machine block remains a P3 content item. |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ✅ aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata landed. |
-| 4.7 | Forestry module (bee housing, analyzers) | L | ⏳ |
+| 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
 | 4.8 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | 🚧 (RF energy extras landed; tile config/security/transport pending) |
 | 4.9 | Integration game tests, one per mod | XL | ⏳ |
 
@@ -159,7 +159,7 @@ in `/fuzziperipherals modules`.
 | 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
 | 5.3 | `rf_charger` | M | ⏳ |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |
-| 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ⏳ |
+| 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ✅ general `TileAnalyzer` display/individual peripheral landed with 4.7; one Forestry analyzer block covers bee, tree and butterfly specimens. |
 | 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 resupply dropped; barrel/chat/note/speaker remain. |
 | 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
 | 5.8 | BuildCraft module | M | ⏳ |

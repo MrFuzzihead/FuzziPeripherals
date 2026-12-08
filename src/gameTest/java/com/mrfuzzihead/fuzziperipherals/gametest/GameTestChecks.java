@@ -109,6 +109,9 @@ final class GameTestChecks {
         if (cpw.mods.fml.common.Loader.isModLoaded("Thaumcraft")) {
             ThaumcraftIntegrationChecks.run(world);
         }
+        if (cpw.mods.fml.common.Loader.isModLoaded("Forestry")) {
+            ForestryIntegrationChecks.run(world);
+        }
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);

@@ -16,6 +16,14 @@ import java.util.stream.Collectors;
 import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryAnalyzerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryBeeHousingAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryEngineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryFarmAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryMoistenerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryPoweredMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryRaintankAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryWorktableAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2BlastFurnaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2CropAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2HeatSourceAdapter;
@@ -425,6 +433,35 @@ public final class DocGenerator {
                 + "essentia, upgrades and colours.\n\n"
                 + "## Runtime metadata");
         pages.put("thaumcraft.md", thaumcraftPage);
+
+        String forestryPage = renderPage(
+            "forestry",
+            "Forestry bee-housing state, the OpenPeripheral-compatible breeding catalogue, powered-machine progress, analyzers, raintanks, worktables, farms and engines.",
+            null,
+            Arrays.asList(
+                compose(new ForestryBeeHousingAdapter()),
+                compose(new ForestryPoweredMachineAdapter()),
+                compose(new ForestryAnalyzerAdapter()),
+                compose(new ForestryMoistenerAdapter()),
+                compose(new ForestryRaintankAdapter()),
+                compose(new ForestryWorktableAdapter()),
+                compose(new ForestryFarmAdapter()),
+                compose(new ForestryEngineAdapter())),
+            Arrays.asList(
+                "local apiary = peripheral.wrap(\"left\")\n" + "print(apiary.canBreed(), apiary.breedingProgress())\n"
+                    + "local queen = apiary.getQueen()\n"
+                    + "if queen then print(queen.displayName, queen.isAnalyzed) end\n"
+                    + "local centrifuge = peripheral.wrap(\"right\")\n"
+                    + "print(centrifuge.getProgress(), centrifuge.getStoredEnergy())"));
+        forestryPage = forestryPage.replace(
+            "## Runtime metadata",
+            "## Entity and item metadata\n\n"
+                + "Inventory item details add `individual` for Forestry bees, princesses, drones, saplings, germlings and butterflies. "
+                + "The table preserves the old `displayName`, `ident`, `isAnalyzed`, `isSecret`, `hasEffect`, living health and type-specific fields, "
+                + "and adds active/inactive genome tables when the individual is analyzed.\n\n"
+                + "Sensor entity tables add `bee` and `butterfly` tables with the individual data and entity-specific state.\n\n"
+                + "## Runtime metadata");
+        pages.put("forestry.md", forestryPage);
 
         pages.put(
             "debug_peripheral.md",
