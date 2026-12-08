@@ -115,6 +115,7 @@ final class GameTestChecks {
         if (cpw.mods.fml.common.Loader.isModLoaded("BinnieCore")) {
             BinnieIntegrationChecks.run(world);
         }
+        IntegrationMatrixChecks.run();
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);

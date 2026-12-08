@@ -145,7 +145,7 @@ example, and game tests cover the block interaction paths.
 | 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
 | 4.8 | Binnie module (genetics, machines, Botany, Extra Trees, alveary) | L | ✅ cross-genus breeding catalogue, flower/genome and individual metadata, generic Binnie machine state, structure-safe alveary, Botany flower/soil state, Extra Trees wood metadata, gene/serum metadata and Extra Bees product metadata landed. |
 | 4.9 | CoFH/TE module (energy, inventory, tile config, security, ender transport, lamp) | L | ✅ CoFH inventory/config/security/augment/transport, Thermal Expansion machines/dynamos/tesseracts/cache/tank/light and Thermal Dynamics ducts/attachments landed. |
-| 4.10 | Integration game tests, one per mod | XL | ⏳ |
+| 4.10 | Integration game tests, one per mod | XL | ✅ per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/TE/TD and Baubles, plus a cross-module matrix asserting loaded/disabled state and representative adapter registration. |
 
 **Done when:** each P1 module loads/skips cleanly, has a proxy-based game test, and logs its state
 in `/fuzziperipherals modules`.
