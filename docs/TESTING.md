@@ -34,6 +34,7 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Metadata | Item/entity providers, merge order, null safety, unknown item |
 | Docs | `getAdvancedMethodsData` shape, args/returns, source id, feature group |
 | NEI docs | Resource path mapping, language fallback, page splitting/markup, provider order |
+| Vanilla item metadata | Enchantments, enchanted books, fluid containers, burn time, ore dict, NBT fingerprint, tool/armor/sword/potion fields |
 | Config | Defaults, validation/clamping, category presence, config GUI coverage (every key appears) |
 | Turtle registry | Range checks, duplicate ids, `canLoad`, missing CC |
 | Pocket registry | Ids >= 7, duplicates, upgrade item round-trip |

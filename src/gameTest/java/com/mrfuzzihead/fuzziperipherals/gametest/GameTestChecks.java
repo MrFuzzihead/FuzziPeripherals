@@ -5,6 +5,7 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
+import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.passive.EntityPig;
@@ -18,6 +19,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemEnchantedBook;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.nbt.NBTTagCompound;
@@ -254,6 +256,50 @@ final class GameTestChecks {
             pulled != null && ((Number) pulled[0]).intValue() == 2
                 && chestInventory.getStackInSlot(0).stackSize == 5
                 && neighbor.getStackInSlot(0) == null);
+
+        ItemStack sword = new ItemStack(Items.diamond_sword);
+        sword.addEnchantment(Enchantment.sharpness, 3);
+        ItemStack pickaxe = new ItemStack(Items.diamond_pickaxe);
+        ItemStack book = new ItemStack(Items.enchanted_book);
+        ((ItemEnchantedBook) book.getItem())
+            .addEnchantment(book, new net.minecraft.enchantment.EnchantmentData(Enchantment.sharpness, 2));
+        chestInventory.setInventorySlotContents(2, sword);
+        chestInventory.setInventorySlotContents(3, pickaxe);
+        chestInventory.setInventorySlotContents(4, new ItemStack(Items.coal));
+        chestInventory.setInventorySlotContents(5, new ItemStack(Items.diamond));
+        chestInventory.setInventorySlotContents(6, book);
+
+        Map<?, ?> swordMeta = itemMeta(peripheral, 3);
+        check(
+            "vanilla metadata: sword enchantments",
+            swordMeta != null && swordMeta.get("ench") instanceof Map
+                && !((Map<?, ?>) swordMeta.get("ench")).isEmpty());
+        check("vanilla metadata: sword material", swordMeta != null && swordMeta.get("sword") instanceof Map);
+        Map<?, ?> pickaxeMeta = itemMeta(peripheral, 4);
+        check(
+            "vanilla metadata: pickaxe tool classes",
+            pickaxeMeta != null && pickaxeMeta.get("tool_class") instanceof Map);
+        check("vanilla metadata: pickaxe material", pickaxeMeta != null && pickaxeMeta.get("tool") instanceof Map);
+        Map<?, ?> coalMeta = itemMeta(peripheral, 5);
+        check(
+            "vanilla metadata: coal burn time",
+            coalMeta != null && coalMeta.get("burn_time") instanceof Number
+                && ((Number) coalMeta.get("burn_time")).intValue() > 0);
+        Map<?, ?> diamondMeta = itemMeta(peripheral, 6);
+        check(
+            "vanilla metadata: diamond ore dictionary",
+            diamondMeta != null && diamondMeta.get("ore_dict") instanceof Map
+                && !((Map<?, ?>) diamondMeta.get("ore_dict")).isEmpty());
+        Map<?, ?> bookMeta = itemMeta(peripheral, 7);
+        check(
+            "vanilla metadata: enchanted book contents",
+            bookMeta != null && bookMeta.get("enchanted_book") instanceof Map
+                && !((Map<?, ?>) bookMeta.get("enchanted_book")).isEmpty());
+    }
+
+    private static Map<?, ?> itemMeta(IPeripheral peripheral, int slot) {
+        Object[] result = call(peripheral, "getItemMeta", slot);
+        return result != null && result[0] instanceof Map ? (Map<?, ?>) result[0] : null;
     }
 
     /**

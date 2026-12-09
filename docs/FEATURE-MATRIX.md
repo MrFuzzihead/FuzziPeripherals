@@ -24,7 +24,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack, FluidTankInfo, UUID, enum, list/set/map, array, GameProfile; nullable handling + recursion guard. Struct/callable converters remain deferred. |
 | Method aliases and multiple returns | OpenPeripheral | ✅ Port | `@Alias`, `@MultipleReturn`, `IMultiReturn` | P1 | Additional Lua names and collection/array multi-value results. |
 | Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies; not used by current adapters. |
-| Item/entity metadata registry | OpenPeripheral | 🚧 Core | `core/meta` | P1 | Registry and integration providers landed; OPCore-compatible base keys landed. Vanilla item/entity provider catalogue remains pending. |
+| Item/entity metadata registry | OpenPeripheral | 🚧 Core | `core/meta` | P1 | Registry, OPCore-compatible base keys and the vanilla item provider catalogue landed. Vanilla entity providers remain pending. |
 | Tile entity blacklist | OpenPeripheral | ✅ Port | `AdapterBlacklist` | P1 | Config, `@Ignore`, marker field and IMC `ignoreTileEntity` support. |
 | Feature groups | OpenPeripheral | ✅ Port | `@FeatureGroup`, `FeatureGroups` | P2 | Package/class/method groups and a config blacklist for the ComputerCraft architecture. |
 | `getAdvancedMethodsData()` | OpenPeripheral | Port | every peripheral | P0 | Method metadata for docs/NEI. |

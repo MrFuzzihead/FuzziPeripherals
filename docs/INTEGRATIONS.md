@@ -116,6 +116,8 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 | Fluid tank | `IFluidTank` | `getInfo` |
 | Inventory | `IInventory` | `getInventoryName`, `getInventorySize`, `getStackInSlot`, `getAllStacks`, `condenseItems`, `swapStacks`, `destroyStack`, `expandStack` (composite only; CC `inventory` already covers basic access) |
 | World inventory | `IInventory` | `pullItem(side, slot, amount?)`, `pushItem(side, slot, amount?)` |
+| Item metadata | `ItemStack` | OPCore-compatible base keys plus enchantments, enchanted books, fluid containers, burn time, ore dictionary, NBT fingerprint, tool classes, tools, armor, swords and potions |
+| Entity metadata | `Entity` | Vanilla entity provider catalogue pending |
 
 ### 3.2 Applied Energistics 2 (`ae2`) — ✅ ME Bridge implemented
 
