@@ -18,6 +18,8 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `kinetic_source` | [kinetic_source](kinetic_source.md) | IC2 kinetic-source capacity. |
 | `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |
 | `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |
+| `compass` | [compass](compass.md) | Turtle compass facing direction. |
+| `sign_reader` | [sign_reader](sign_reader.md) | Forward, up and down sign reading. |
 | `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |
 | `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |
 | `dispenser` | [dispenser](dispenser.md) | Vanilla dispenser behaviors, including arrows and fire charges. |

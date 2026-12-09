@@ -4,9 +4,11 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.AE2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BinnieModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.BuildCraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoFHModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerCraftMetadataModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ComputerUpgradeModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.CoreModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.DocsModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnderStorageModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ForestryModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
@@ -33,6 +35,7 @@ public final class Modules {
     public static void registerBuiltins() {
         ModuleRegistry.register(new CoreModule());
         ModuleRegistry.register(new ComputerUpgradeModule());
+        ModuleRegistry.register(new ComputerCraftMetadataModule());
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
@@ -40,6 +43,7 @@ public final class Modules {
         ModuleRegistry.register(new ForestryModule());
         ModuleRegistry.register(new BinnieModule());
         ModuleRegistry.register(new BuildCraftModule());
+        ModuleRegistry.register(new EnderStorageModule());
         ModuleRegistry.register(new CoFHModule());
         ModuleRegistry.register(new ThermalExpansionModule());
         ModuleRegistry.register(new ThermalDynamicsModule());

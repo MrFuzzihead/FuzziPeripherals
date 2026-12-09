@@ -638,6 +638,8 @@ public final class DocGenerator {
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
         pages.put("xp.md", renderXpPage());
+        pages.put("compass.md", renderCompassPage());
+        pages.put("sign_reader.md", renderSignReaderPage());
         pages.put("feeder.md", renderFeederPage());
         pages.put("gardener.md", renderGardenerPage());
         pages.put("dispenser.md", renderDispenserPage());
@@ -876,6 +878,45 @@ public final class DocGenerator {
         return out.toString();
     }
 
+    private static String renderCompassPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# compass\n\n");
+        out.append("The Compass turtle upgrade reports the turtle's current facing direction.\n\n");
+        out.append("**Methods:** 1\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getFacing()` | `string` | Turtle facing: north, south, east or west. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local compass = peripheral.wrap(\"left\")\n");
+        out.append("print(compass.getFacing())\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
+    private static String renderSignReaderPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# sign_reader\n\n");
+        out.append(
+            "The Sign Reader turtle upgrade reads the four lines of a sign in front of, above or below the turtle.\n\n");
+        out.append("**Methods:** 3\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `read()` | `table` or `nil` | Read the sign ahead. |\n");
+        out.append("| `readUp()` | `table` or `nil` | Read the sign above. |\n");
+        out.append("| `readDown()` | `table` or `nil` | Read the sign below. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local reader = peripheral.wrap(\"left\")\n");
+        out.append("for i, line in ipairs(reader.read() or {}) do\n");
+        out.append("  print(i, line)\n");
+        out.append("end\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
     private static String renderFeederPage() {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# feeder\n\n");
@@ -1008,6 +1049,8 @@ public final class DocGenerator {
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
+        out.append("| `compass` | [compass](compass.md) | Turtle compass facing direction. |\n");
+        out.append("| `sign_reader` | [sign_reader](sign_reader.md) | Forward, up and down sign reading. |\n");
         out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");
         out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
         out.append(

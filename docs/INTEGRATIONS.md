@@ -303,7 +303,13 @@ Pipe gates, wires and pluggables are read-only snapshots. No pipe injection, gat
 | Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
 | Safari net | item metadata | captured entity metadata |
 
-### 3.12 EnderStorage (`enderstorage`)
+### 3.12 EnderStorage (`enderstorage`) — ✅
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Frequency owner | `TileFrequencyOwner` | `getFrequency`, `setFrequency`, `getColors`, `getColorNames`, `setColors`, `setColorNames` |
+
+Frequency is 0–4095. Colours use ComputerCraft colour bitmasks or EnderStorage colour names; the legacy `getColours`/`setColours` aliases are retained.
 
 | Target | Methods |
 |---|---|
@@ -326,7 +332,14 @@ version table in one place.
 |---|---|
 | Drawbridge | `hasExtended` |
 
-### 3.15 ComputerCraft (`computercraft`)
+### 3.15 ComputerCraft (`computercraft`) — ✅ metadata
+
+| Target | Metadata key | Fields |
+|---|---|---|
+| `IComputerItem` | `computer` | id, label, family |
+| `ITurtleItem` | `turtle` | left/right upgrade, fuel |
+| `IMedia` / disk | `disk` | label, audio record |
+| `ItemPrintout` | `printout` | title, pages, text |
 
 | Target | Methods |
 |---|---|

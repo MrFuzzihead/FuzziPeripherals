@@ -165,9 +165,9 @@ in `/fuzziperipherals modules`.
 | 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
 | 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
 | 5.9 | MFR module | L | ⏳ |
-| 5.10 | EnderStorage module | S | ⏳ |
+| 5.10 | EnderStorage module | S | ✅ frequency/colour adapter and chest game coverage. |
 | 5.11 | Mystcraft module (version gate) | M | ⏳ |
-| 5.12 | ComputerCraft metadata module | S | ⏳ |
+| 5.12 | ComputerCraft metadata module | S | ✅ computer/turtle/disk/printout metadata. |
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 

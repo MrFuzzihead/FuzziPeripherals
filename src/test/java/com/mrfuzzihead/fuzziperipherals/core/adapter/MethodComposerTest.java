@@ -104,6 +104,12 @@ class MethodComposerTest {
         public List<String> many() {
             return Arrays.asList("one", "two");
         }
+
+        @ScriptCallable(returnTypes = { ReturnType.NUMBER, ReturnType.NUMBER })
+        @MultipleReturn
+        public int[] manyPrimitive() {
+            return new int[] { 3, 4 };
+        }
     }
 
     public static final class GroupedAdapter implements IPeripheralAdapter {
@@ -240,12 +246,12 @@ class MethodComposerTest {
     void expandsAliasesAndMultipleReturns() throws Exception {
         ComposedAdapter composed = MethodComposer.compose(new AliasAdapter());
         assertEquals(
-            Arrays.asList("alternate", "legacy", "many", "primary"),
+            Arrays.asList("alternate", "legacy", "many", "manyPrimitive", "primary"),
             Arrays.asList(
                 composed.getMethods()
                     .getNames()));
         assertEquals(
-            4,
+            5,
             composed.getDocs()
                 .size());
         LuaMethod many = composed.getMethods()
@@ -254,6 +260,12 @@ class MethodComposerTest {
                     .indexOf("many"));
         Object[] values = many.invoke(new InvocationContext(null, null, new Target(), 0), new Object[0]);
         assertEquals(Arrays.asList("one", "two"), Arrays.asList(values));
+        LuaMethod primitive = composed.getMethods()
+            .get(
+                composed.getMethods()
+                    .indexOf("manyPrimitive"));
+        Object[] primitiveValues = primitive.invoke(new InvocationContext(null, null, new Target(), 0), new Object[0]);
+        assertEquals(Arrays.asList(3, 4), Arrays.asList(primitiveValues));
     }
 
     @Test

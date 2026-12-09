@@ -122,6 +122,7 @@ final class GameTestChecks {
             || cpw.mods.fml.common.Loader.isModLoaded("BuildCraft")) {
             BuildCraftIntegrationChecks.run(world);
         }
+        EnderStorageIntegrationChecks.run(world);
         IntegrationMatrixChecks.run();
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
@@ -268,6 +269,7 @@ final class GameTestChecks {
         chestInventory.setInventorySlotContents(4, new ItemStack(Items.coal));
         chestInventory.setInventorySlotContents(5, new ItemStack(Items.diamond));
         chestInventory.setInventorySlotContents(6, book);
+        chestInventory.setInventorySlotContents(7, ComputerItemFactory.create(123, "control", ComputerFamily.Advanced));
 
         Map<?, ?> swordMeta = itemMeta(peripheral, 3);
         check(
@@ -295,6 +297,13 @@ final class GameTestChecks {
             "vanilla metadata: enchanted book contents",
             bookMeta != null && bookMeta.get("enchanted_book") instanceof Map
                 && !((Map<?, ?>) bookMeta.get("enchanted_book")).isEmpty());
+        Map<?, ?> computerMeta = itemMeta(peripheral, 8);
+        check(
+            "ComputerCraft metadata: computer id and label",
+            computerMeta != null && computerMeta.get("computer") instanceof Map
+                && Integer.valueOf(123)
+                    .equals(((Map<?, ?>) computerMeta.get("computer")).get("id"))
+                && "control".equals(((Map<?, ?>) computerMeta.get("computer")).get("label")));
     }
 
     private static Map<?, ?> itemMeta(IPeripheral peripheral, int slot) {

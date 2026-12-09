@@ -502,6 +502,28 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Square radius; clamped by Forge's per-ticket chunk limit
     chunk_loader_radius = 1
+
+    # Compass turtle upgrade (getFacing)
+    compass = true
+
+    # Sign-reader turtle upgrade (read/readUp/readDown)
+    sign_reader = true
+```
+
+## 10n. EnderStorage
+
+```ini
+[enderstorage]
+    # Optional EnderStorage frequency and colour methods
+    enabled = true
+```
+
+## 10o. ComputerCraft metadata
+
+```ini
+[computercraft]
+    # Computer, turtle, disk and printout item metadata
+    metadata = true
 ```
 
 ## 11. Teleporter

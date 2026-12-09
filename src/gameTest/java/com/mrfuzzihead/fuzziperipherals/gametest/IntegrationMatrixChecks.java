@@ -16,6 +16,7 @@ final class IntegrationMatrixChecks {
         { "BinnieCore", "binnie", "fuzziperipherals_binnie_machine" },
         { "CoFHCore", "cofh", "fuzziperipherals_cofh_inventory" },
         { "BuildCraft|Core", "buildcraft", "fuzziperipherals_buildcraft_pipe" },
+        { "EnderStorage", "enderstorage", "fuzziperipherals_enderstorage_frequency" },
         { "ThermalExpansion", "thermal_expansion", "fuzziperipherals_thermal_machine" },
         { "ThermalDynamics", "thermal_dynamics", "fuzziperipherals_thermal_duct" } };
 

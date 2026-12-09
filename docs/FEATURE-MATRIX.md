@@ -117,7 +117,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
 | Chat Box | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
-| Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
+| Compass | PPP | ✅ Port | `compass` | P1 | `getFacing()` landed with a compass turtle upgrade. |
 | XP | PPP | ✅ Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`; unit/game coverage. |
 | Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
 | Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
@@ -131,7 +131,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
 | Resupply | PPP | ❌ Drop | — | — | Same reason as the station; not planned. |
 | Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
-| Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
+| Sign Reader | PPP | ✅ Port | `sign_reader` | P1 | `read[Up/Down]` landed with a sign-reader turtle upgrade. |
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
 | ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
@@ -163,10 +163,10 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
 | BuildCraft | ✅ Port | P2 | Pipes, gates, wires, pluggables, machines, facade item metadata and robot sensor metadata. |
 | MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
-| EnderStorage | Port | P2 | Frequency/colours. |
+| EnderStorage | ✅ Port | P2 | Frequency and colour get/set methods. |
 | Mystcraft | Port | P2 | Writing desk/notebook; version gate. |
 | Tinkers' Mechworks | Port | P3 | Drawbridge. |
-| ComputerCraft | Port | P2 | Computer/media/printout/turtle metadata. |
+| ComputerCraft | ✅ Port | P2 | Computer, turtle, disk/media and printout item metadata. |
 | OpenComputers | Drop | — | Out of scope. |
 | GregTech | Defer | P3 | GTNH-specific; needs its own module. |
 | Galacticraft | Defer | P3 | Not in the five sources; possible later. |

@@ -26,6 +26,8 @@ public final class Config {
     public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_BINNIE = "binnie";
     public static final String CATEGORY_BUILDCRAFT = "buildcraft";
+    public static final String CATEGORY_ENDER_STORAGE = "enderstorage";
+    public static final String CATEGORY_COMPUTERCRAFT = "computercraft";
     public static final String CATEGORY_COFH = "cofh";
     public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
     public static final String CATEGORY_THERMAL_DYNAMICS = "thermal_dynamics";
@@ -117,6 +119,8 @@ public final class Config {
     public static boolean buildcraftMachines = true;
     public static boolean buildcraftFacades = true;
     public static boolean buildcraftRobots = true;
+    public static boolean enderStorageEnabled = true;
+    public static boolean computercraftMetadata = true;
     public static boolean cofhEnabled = true;
     public static boolean cofhInventory = true;
     public static boolean cofhTile = true;
@@ -139,6 +143,8 @@ public final class Config {
     public static boolean turtleDispenserAllowDestructive = true;
     public static boolean turtleChunkLoaderEnabled = true;
     public static int turtleChunkLoaderRadius = 1;
+    public static boolean turtleCompassEnabled = true;
+    public static boolean turtleSignReaderEnabled = true;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;

@@ -3,10 +3,12 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeCompass;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeSignReader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -25,7 +27,9 @@ public final class TurtleUtilityModule implements IModule {
             || Config.turtleFeederEnabled
             || Config.turtleGardenerEnabled
             || Config.turtleDispenserEnabled
-            || Config.turtleChunkLoaderEnabled);
+            || Config.turtleChunkLoaderEnabled
+            || Config.turtleCompassEnabled
+            || Config.turtleSignReaderEnabled);
     }
 
     @Override
@@ -47,6 +51,12 @@ public final class TurtleUtilityModule implements IModule {
         }
         if (Config.turtleChunkLoaderEnabled) {
             dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeChunkLoader());
+        }
+        if (Config.turtleCompassEnabled) {
+            dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeCompass());
+        }
+        if (Config.turtleSignReaderEnabled) {
+            dan200.computercraft.api.ComputerCraftAPI.registerTurtleUpgrade(new TurtleUpgradeSignReader());
         }
     }
 }

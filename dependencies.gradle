@@ -47,6 +47,7 @@ dependencies {
     devOnlyNonPublishable("curse.maven:thermal-dynamics-227443:2388757")
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.24-GTNH:dev")
     devOnlyNonPublishable("com.github.GTNewHorizons:BuildCraft:7.1.63:dev")
+    devOnlyNonPublishable("com.github.GTNewHorizons:EnderStorage:1.9.0:dev")
     // Optional CCTweaks PortalGun interaction; iChunUtil is PortalGun's own dependency.
     devOnlyNonPublishable(rfg.deobf("curse.maven:PortalGun-229084:2480016"))
     devOnlyNonPublishable("curse.maven:iChunUtil-229060:2338149")
@@ -61,6 +62,7 @@ dependencies {
     testImplementation("curse.maven:thermal-expansion-69163:2388759")
     testImplementation("curse.maven:thermal-dynamics-227443:2388757")
     testImplementation("com.github.GTNewHorizons:BuildCraft:7.1.63:dev")
+    testImplementation("com.github.GTNewHorizons:EnderStorage:1.9.0:dev")
     testImplementation(rfg.deobf("curse.maven:PortalGun-229084:2480016"))
     testRuntimeOnly("curse.maven:iChunUtil-229060:2338149")
 
