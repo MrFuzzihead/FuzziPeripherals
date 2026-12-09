@@ -453,7 +453,7 @@ release covers every feature." Current coverage:
 | OpenPeripheral Core | Yes | OpenComputers path (deliberately dropped) |
 | OpenPeripheral Addons | Mostly | Terminal glasses, keyboard and bridge deferred; ticket machine implemented; narcissistic turtle dropped as CC-superseded |
 | OpenPeripheral Integration | Yes, once the P1 modules land | None planned; OC-only adapters are dropped |
-| Peripherals++ | Mostly | TTS speaker, AI chat, smart helmet/nano bots, ridable turtle, villagers, ProjectRed/BluePower tools (deferred/dropped) |
+| Peripherals++ | Mostly | TTS speaker, AI chat, smart helmet/nano bots and ProjectRed/BluePower tools deferred; ridable turtle and a FuzziPeripherals villager profession are planned; resupply/chat/time-sensor items dropped |
 
 Practical consequence: a pack that actually uses glasses/smart helmets/AI/TTS should keep those
 old mods with overlaps disabled until the deferred module lands. A pack that only uses the
@@ -555,5 +555,9 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
 | 2026-12-07 | Drop the resupply station and resupply turtle | A chest/native inventory already covers the useful resupply loop; the old unlimited remote coordinate pull is a balance-sensitive convenience, not a needed capability. | Accepted |
 | 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |
+| 2026-12-09 | Drop the narcissistic turtle | Base ComputerCraft turtle inventory/peripheral access covers the feature set; its duck-antenna item is not needed without glasses. | Accepted |
+| 2026-12-09 | Keep a FuzziPeripherals villager profession in scope | The P++ Computer Villager and AdvancedPeripherals Computer Scientist provide useful trade/profession references; this is planned content, not a dropped feature. | Accepted |
+| 2026-12-09 | Keep the ridable turtle in scope | It is a wanted P++ feature; implementation requires an entity, renderer, input packets and passenger synchronization. | Accepted |
+| 2026-12-09 | Treat `Defer`/`Drop` labels without an explicit user decision as planning proposals | The earlier matrix used those labels as defaults; only confirmed scope decisions should be treated as settled. | Accepted |
 
 Update this table whenever a decision is made or reversed.

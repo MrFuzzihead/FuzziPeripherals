@@ -190,7 +190,8 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.3 | Glasses bridge block | L | 🔎 design analysis complete; OPI-compatible bridge target |
 | 6.4 | Smart helmet + HUD + input | XL | ⏳ |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
-| 6.6 | Ridable turtle | L | ⏳ |
+| 6.6 | Ridable turtle | L | ⏳ planned — custom entity, renderer, input packets and passenger sync |
+| 6.7 | FuzziPeripherals villager profession + trades | M | ⏳ planned — P++ Computer Villager and AP Computer Scientist as references |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).
