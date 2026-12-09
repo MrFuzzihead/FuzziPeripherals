@@ -38,6 +38,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
 | [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
 | [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot features that go beyond Plethora’s kinetic augment |
+| [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review, FuzziTTS assessment and recommended self-hosted direction |
 
 ## Status legend
 
