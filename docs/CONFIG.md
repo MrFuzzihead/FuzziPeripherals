@@ -531,6 +531,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Sign-reader turtle upgrade (read/readUp/readDown)
     sign_reader = true
+
+    # Ridable turtle upgrade and mounted entity
+    ridable = true
+
+    # Fuel consumed per forward/up/down move while riding
+    ridable_fuel = 1
 ```
 
 ## 10n. EnderStorage

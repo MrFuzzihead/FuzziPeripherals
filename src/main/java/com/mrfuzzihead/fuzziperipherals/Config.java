@@ -162,6 +162,8 @@ public final class Config {
     public static int turtleChunkLoaderRadius = 1;
     public static boolean turtleCompassEnabled = true;
     public static boolean turtleSignReaderEnabled = true;
+    public static boolean turtleRidableEnabled = true;
+    public static int turtleRidableFuelPerMove = 1;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -594,6 +596,18 @@ public final class Config {
             0,
             8,
             "Chunk radius around the turtle; clamped again by Forge's ticket chunk limit.");
+        turtleRidableEnabled = config.getBoolean(
+            "ridable",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleRidableEnabled,
+            "Enable the Ridable turtle upgrade and its mount entity.");
+        turtleRidableFuelPerMove = config.getInt(
+            "ridable_fuel",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleRidableFuelPerMove,
+            0,
+            100,
+            "Fuel consumed per forward/up/down movement while riding a Ridable turtle.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

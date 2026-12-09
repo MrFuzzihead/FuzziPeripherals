@@ -744,6 +744,7 @@ public final class DocGenerator {
                         + "print(\"moved:\", bridge.retrieve(\"minecraft:stone\", 16, \"south\"))")));
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
+        pages.put("ridable_turtle.md", renderRidableTurtlePage());
         pages.put("index.md", renderIndex(pages));
         return pages;
     }
@@ -886,6 +887,34 @@ public final class DocGenerator {
         out.append("Returns: ")
             .append(returns)
             .append("\n\n");
+    }
+
+    private static String renderRidableTurtlePage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# ridable_turtle\n\n");
+        out.append(
+            "The Ridable turtle upgrade spawns a mount entity beside the turtle. A player can ride it with "
+                + "left-control or a stick/carrot-on-a-stick, or Lua can mount a nearby entity. Riders control "
+                + "the turtle with W/A/D/S/X; the turtle remains the source of truth for position and direction.\n\n");
+        out.append("**Methods:** 4\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getEntity()` | `table` | Rider name, type and UUID, or an empty table. |\n");
+        out.append("| `mountNearbyEntity()` | `boolean` | Mount the nearest living non-ridable entity. |\n");
+        out.append("| `unmount()` | `boolean` | Dismount the current rider. |\n");
+        out.append("| `up()` | `boolean` | Queue an ascent if the target is clear and fuel is available. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local ride = peripheral.find(\"ridable\")\n");
+        out.append("print(ride.getEntity().name)\n");
+        out.append("ride.mountNearbyEntity()\n");
+        out.append("ride.up()\n");
+        out.append("```\n\n");
+        out.append(
+            "Forward, up and down movements consume `turtle_upgrades.ridable_fuel` fuel units when the turtle "
+                + "needs fuel. Movement is rejected when the target block is not air. The upgrade id is 421.\n");
+        return out.toString();
     }
 
     private static String renderToolManipulatorPage() {

@@ -11,5 +11,10 @@ public class ClientProxy extends CommonProxy {
         if (cpw.mods.fml.common.Loader.isModLoaded("NotEnoughItems")) {
             com.mrfuzzihead.fuzziperipherals.client.nei.NeiIntegration.register();
         }
+        if (com.mrfuzzihead.fuzziperipherals.Config.turtleRidableEnabled) {
+            cpw.mods.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.mrfuzzihead.fuzziperipherals.content.turtle.RidableTurtleEntity.class,
+                new com.mrfuzzihead.fuzziperipherals.client.turtle.RenderRidableTurtle());
+        }
     }
 }

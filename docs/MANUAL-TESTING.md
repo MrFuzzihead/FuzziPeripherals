@@ -5,7 +5,7 @@
 
 Current validation queue: **peripheral rack and pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **311 unit tests**, **1475/1475 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **312 unit tests**, **1480/1480 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -42,6 +42,18 @@ print("types", table.concat(rack.getTypes(), ","))
 - [ ] Break the rack. Confirm every stored module drops and can be reinserted.
 - [ ] Confirm contained module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking.
 - [ ] Test with at least one adapter-backed module (sensor/player interface) and one direct `IPeripheral` module if available.
+
+## Ridable turtle
+
+The upgrade, entity registration, spawn path and Lua method surface are game-tested. These client and riding paths remain manual:
+
+- [ ] Craft and equip the Ridable turtle upgrade (saddle). Confirm the turtle adjective/icon and NEI recipe appear.
+- [ ] Hold a stick or carrot on a stick, or hold left control, and right-click the turtle. Confirm the mount entity appears and can be entered.
+- [ ] Ride with W/A/D/S/X. Confirm forward/turn/up/down, fuel consumption, air-only movement and turtle direction stay in sync.
+- [ ] Call `getEntity()`, `mountNearbyEntity()`, `unmount()` and `up()` from a computer and confirm the Lua results match the visible rider/mount.
+- [ ] Dismount, log out and reconnect, then confirm the entity and rider state recover or clean up correctly.
+- [ ] Remove the upgrade and confirm the mount entity disappears; break the turtle and confirm no orphan entity remains.
+- [ ] Confirm the client renderer, texture, nametag/riding offset and collision hitbox look correct.
 
 ## Railcraft ticket machine
 

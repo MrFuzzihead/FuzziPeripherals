@@ -135,6 +135,7 @@ final class GameTestChecks {
         TeleporterChecks.run(world);
         VanillaAdapterChecks.run(world);
         TurtleUtilityChecks.run(world);
+        RidableTurtleChecks.run(world);
         checkSensorTurtleUpgrade(world);
         checkEnvironmentSensor(world);
         checkComputerUpgrade(world);

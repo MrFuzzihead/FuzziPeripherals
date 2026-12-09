@@ -726,10 +726,11 @@ Proposed stable ids (config-overridable, validated at startup):
 | 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
 | 418 | Gardening | Peripheral | `gardener` | ✅ `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
-| 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
+| 419 | Compass | Peripheral | `compass` | `getFacing` |
 | 420 | Inventory (Narcissistic) | — | — | Dropped; native CC turtle inventory covers this. |
+| 421 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` |
 
-Ids 421–499 stay free. Never renumber.
+Ids 422–499 stay free. Never renumber.
 
 Every upgrade:
 
