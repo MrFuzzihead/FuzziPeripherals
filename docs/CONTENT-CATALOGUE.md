@@ -727,7 +727,7 @@ Proposed stable ids (config-overridable, validated at startup):
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
 | 418 | Gardening | Peripheral | `gardener` | ✅ `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
 | 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
-| 420 | Inventory (Narcissistic) | Peripheral | `inventory` | CC inventory methods (P3) |
+| 420 | Inventory (Narcissistic) | — | — | Dropped; native CC turtle inventory covers this. |
 
 Ids 421–499 stay free. Never renumber.
 

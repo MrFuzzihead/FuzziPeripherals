@@ -105,7 +105,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Nano Bots | PPP | Defer | wearables | P3 | Entity control; avoid mixins if possible. |
 | Ridable Turtle | PPP | Defer | turtle upgrade | P3 | Custom entity/input; fun but niche. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
-| Narcissistic turtle | OpenPeripheral-Addons | Defer | `inventory` turtle | P3 | Only if CC's own inventory access is insufficient. |
+| Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
 | Villagers | PPP | Drop | — | — | Not a peripheral feature. |
 
 ## D. Turtle upgrades
@@ -136,7 +136,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
 | ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
 | BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |
-| Narcissistic | OpenPeripheral-Addons | Defer | `inventory` | P3 | — |
+| Narcissistic | OpenPeripheral-Addons | ❌ Drop | — | — | Superseded by native CC turtle inventory access. |
 
 ## E. Pocket upgrades
 
@@ -217,9 +217,9 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
 | OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
 | OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
-| OpenPeripheral-Addons | Ticket machine | ⏸ deferred | Railcraft ticket creation still needs Addons |
-| OpenPeripheral-Addons | Item selector | ⏸ experimental | Disabled by default; not a replacement yet |
-| OpenPeripheral-Addons | Narcissistic turtle | ⏸ deferred | Niche turtle-inventory surface |
+| OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
+| OpenPeripheral-Addons | Item selector | ⏸ not ported | Disabled by default; not part of the supported surface |
+| OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
 | Peripherals++ | Interactive sorter | ⏸ deferred | GUI/sorting packs still need P++ |
