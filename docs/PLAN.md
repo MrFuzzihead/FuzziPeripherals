@@ -381,7 +381,7 @@ The adapter engine wraps every world-touching method in a main-thread task by de
 | **T2 Signature blocks** | Sensor, tool manipulator, selector, proxy, rack, player interface, sorter, teleporter, charger | The unique content worth installing the mod for |
 | **T3 Turtle/pocket** | Compass, XP, tank, barrel, ore dictionary, shears, feeder, gardener, sign reader, dispenser, chunk loader, chat, speaker, note block, environment, player sensor | The "turtle upgrades" promise |
 | **T4 Integrations** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE, BuildCraft, MFR, EnderStorage, Mystcraft, TMechanics, vanilla | The standalone modpack value; GTNH gets these for free |
-| **T5 Wearables** | Terminal glasses, wireless keyboard, bridge, smart helmet/HUD, nano bots | High effort, high novelty; later |
+| **T5 Wearables** | Terminal glasses, wireless keyboard, bridge and merged smart-helmet HUD; nano bots merged into the later kinetic augment | High effort, high novelty; later |
 | **T6 Polish** | NEI docs, config GUI, examples, migration converter | Quality of life |
 
 ### 7.2 What "generic" means in practice
@@ -453,7 +453,7 @@ release covers every feature." Current coverage:
 | OpenPeripheral Core | Yes | OpenComputers path (deliberately dropped) |
 | OpenPeripheral Addons | Mostly | Terminal glasses, keyboard and bridge deferred; ticket machine implemented; narcissistic turtle dropped as CC-superseded |
 | OpenPeripheral Integration | Yes, once the P1 modules land | None planned; OC-only adapters are dropped |
-| Peripherals++ | Mostly | TTS speaker, AI chat, smart helmet/nano bots and ProjectRed/BluePower tools deferred; ridable turtle and a FuzziPeripherals villager profession are planned; resupply/chat/time-sensor items dropped |
+| Peripherals++ | Mostly | TTS speaker, AI chat and ProjectRed/BluePower tools deferred; smart helmet/nano bots merged into terminal glasses/future kinetic augment; motion detector implemented; ridable turtle implemented; villager profession deferred; resupply/chat/time-sensor items dropped |
 
 Practical consequence: a pack that actually uses glasses/smart helmets/AI/TTS should keep those
 old mods with overlaps disabled until the deferred module lands. A pack that only uses the
@@ -518,7 +518,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | D2 | Target audience | **Standalone ComputerCraft add-on.** GTNH is a supported pack, not a dependency or design constraint. | Locked |
 | D3 | OpenPeripheral relationship | **Standalone engine.** No dependency on OP/OP Addons/OP Integration/OpenModsLib. The goal is that all five old mods can be removed. | Locked |
 | D4 | Rich provider mode | **`preInit` provider, scoped**: claim only tiles we have an adapter for and return `null` otherwise, so unclaimed blocks behave exactly as stock. No proxy block: the decorator extends CC-resolved tiles, the preInit provider claims non-native ones, and the full-block wired modem handles remote access. Re-confirmed 2026-11-28: the old "deferred until the proxy proves insufficient" framing assumed `init`-only registration, which is wrong (§6.1). | Locked |
-| D5 | Wearables | **Deferred.** Glasses/keyboard/bridge/smart helmet/nano bots are a later module. | Locked |
+| D5 | Wearables | **Deferred.** Glasses/keyboard/bridge are a later module. Smart helmet is merged into that surface; nano bots are merged into the future kinetic augment. | Locked |
 | D6 | TTS | **Deferred.** When it returns: offline synthesis only, disabled by default. | Locked |
 | D7 | AI chat | **Deferred.** Not part of the first release; no external service dependency. | Locked |
 | D8 | World migration | **Postea** (optional compatibility module) for like-block/item migration; no bespoke converter. | Locked |
@@ -558,6 +558,8 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-09 | Drop the narcissistic turtle | Base ComputerCraft turtle inventory/peripheral access covers the feature set; its duck-antenna item is not needed without glasses. | Accepted |
 | 2026-12-09 | Defer the FuzziPeripherals villager profession | The P++ Computer Villager and AdvancedPeripherals Computer Scientist remain useful references, but the feature is deferred to keep the current scope focused. | Accepted |
 | 2026-12-09 | Keep the ridable turtle in scope | It is a wanted P++ feature; implementation requires an entity, renderer, input packets and passenger synchronization. | Accepted |
+| 2026-12-09 | Merge the P++ smart helmet into the terminal-glasses track | The helmet/HUD is a surface mode, not a separate wearable stack; preserve its GUI-widget and resolution lessons in the terminal-glasses analysis. | Accepted |
+| 2026-12-09 | Merge P++ nano bots into the future kinetic augment | Do not port the infection/mixin subsystem; preserve its unique instruction-budget, player-input and mob-target/navigation requirements for the kinetic-augment design. | Accepted |
 | 2026-12-09 | Treat `Defer`/`Drop` labels without an explicit user decision as planning proposals | The earlier matrix used those labels as defaults; only confirmed scope decisions should be treated as settled. | Accepted |
 
 Update this table whenever a decision is made or reversed.

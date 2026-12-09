@@ -194,6 +194,36 @@ input ergonomics.
 auto-update/interpolation ideas and input ergonomics. Do not adopt the smart-glasses
 computer or module framework.
 
+## 4a. P++ Smart Helmet feature delta
+
+P++'s Smart Helmet is not being ported as a separate feature. It is merged into this
+terminal-glasses track. The parts worth carrying over are:
+
+- Helmet-linked HUD handles rather than a single shared surface.
+- Antenna-style player/HUD registry, with a label and `getPlayers`/`getHUD` lookups.
+- Resolution handshake so Lua can draw against the actual client GUI size.
+- GUI mode as a distinct surface from the passive HUD overlay:
+  - `open()` / `close()`
+  - background drawing
+  - buttons with stable IDs
+  - text fields with stable IDs
+  - button-click events and key/mouse input events
+- Texture drawing from a resource location or an item/block registry name.
+- A queued message area for chat-style lines.
+- Explicit `sync`/`clear`/`add` semantics and a per-player render stack.
+
+These are additive to the OPA-compatible bridge/keyboard contract:
+
+- OPA supplies the terminal ID, bridge, global/private surface, capture events and
+  component hit-testing.
+- P++ contributes the GUI-widget requirement and resolution/message details.
+- Plethora contributes groups, 3D/world-space objects and object-property ergonomics.
+- AdvancedPeripherals contributes the modern typed object model, texture objects and
+  interpolation/auto-update ideas.
+
+The helmet should therefore be a **surface mode**, not a fourth incompatible wearable
+stack. If terminal glasses remain deferred, smart-helmet work stays deferred with them.
+
 ## 5. Recommended contract
 
 ### 5.1 Keep for OPI compatibility

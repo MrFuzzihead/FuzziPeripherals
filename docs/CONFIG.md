@@ -660,6 +660,17 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     crafting = true
 ```
 
+## 14b. Pocket motion detector
+
+```ini
+[pocket_motion]
+    enabled = true
+    crafting = true
+```
+
+The motion detector has no Lua methods; its events are listed in
+[reference/motion_detector.md](reference/motion_detector.md).
+
 ## 15. Integrations
 
 ```ini

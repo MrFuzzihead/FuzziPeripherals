@@ -5,7 +5,7 @@
 
 Current validation queue: **peripheral rack and pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **312 unit tests**, **1480/1480 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **313 unit tests**, **1485/1485 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -54,6 +54,16 @@ The upgrade, entity registration, spawn path and Lua method surface are game-tes
 - [ ] Dismount, log out and reconnect, then confirm the entity and rider state recover or clean up correctly.
 - [ ] Remove the upgrade and confirm the mount entity disappears; break the turtle and confirm no orphan entity remains.
 - [ ] Confirm the client renderer, texture, nametag/riding offset and collision hitbox look correct.
+
+## Motion detector pocket upgrade
+
+Registration and the peripheral surface are game-tested; the event path is unit-tested. These in-game paths remain manual:
+
+- [ ] Craft the motion detector and install it on a pocket computer.
+- [ ] Hold the pocket computer and run a loop over `locationChanged`, `rotationChanged`, `worldChanged`, `blockHit` and `rightClick`. Confirm deltas, look angles, dimension IDs and interaction events are sensible.
+- [ ] Confirm no events are emitted while the computer is in a chest, dropped, or the player is logged out.
+- [ ] Confirm detaching the upgrade removes the event listener and does not leak events.
+- [ ] Confirm the item name, texture, recipe and pocket-upgrade adjective render correctly in NEI/client.
 
 ## Railcraft ticket machine
 

@@ -14,7 +14,7 @@ FuzziPeripherals is the replacement track for the overlapping parts of
 - **Specific peripherals** for sensors, environment state, player access/PIM, teleporters, the
   peripheral rack, pocket container, ME Bridge and Railcraft ticket machine. The OpenPeripheral item selector is not ported yet and remains disabled.
 - **Turtle and pocket upgrades** for tools, sensors, environment, shears, XP, feeding, gardening,
-  dispensers, chunk loading, compass, sign reading, ridable mounts and pocket peripheral aggregation.
+  dispensers, chunk loading, compass, sign reading, ridable mounts, motion detection and pocket peripheral aggregation.
 - **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft,
   CoFH/Thermal Expansion/Thermal Dynamics, MFR, EnderStorage, Mystcraft, Tinkers' Mechworks and
   ComputerCraft item metadata.

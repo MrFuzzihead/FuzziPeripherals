@@ -745,6 +745,7 @@ public final class DocGenerator {
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
         pages.put("ridable_turtle.md", renderRidableTurtlePage());
+        pages.put("motion_detector.md", renderMotionDetectorPage());
         pages.put("index.md", renderIndex(pages));
         return pages;
     }
@@ -887,6 +888,35 @@ public final class DocGenerator {
         out.append("Returns: ")
             .append(returns)
             .append("\n\n");
+    }
+
+    private static String renderMotionDetectorPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# motion_detector\n\n");
+        out.append(
+            "A pocket-computer upgrade that reports movement, look changes and block interactions of the "
+                + "player holding the pocket computer. It has no callable methods; use `os.pullEvent`.\n\n");
+        out.append("**Methods:** 0\n\n");
+        out.append("## Events\n\n");
+        out.append("| Event | Arguments | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `locationChanged` | `dx`, `dy`, `dz` | Position delta since the previous sample. |\n");
+        out.append("| `rotationChanged` | `yaw`, `pitch` | Current look angles. |\n");
+        out.append("| `worldChanged` | `oldDimension`, `newDimension` | Holder changed dimension. |\n");
+        out.append("| `blockHit` | none | Holder left-clicked a block. |\n");
+        out.append("| `rightClick` | none | Holder right-clicked a block or air. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("while true do\n");
+        out.append("  local event, a, b, c = os.pullEvent()\n");
+        out.append("  if event == \"locationChanged\" then\n");
+        out.append("    print(\"moved\", a, b, c)\n");
+        out.append("  elseif event == \"rotationChanged\" then\n");
+        out.append("    print(\"look\", a, b)\n");
+        out.append("  end\n");
+        out.append("end\n");
+        out.append("```\n");
+        return out.toString();
     }
 
     private static String renderRidableTurtlePage() {

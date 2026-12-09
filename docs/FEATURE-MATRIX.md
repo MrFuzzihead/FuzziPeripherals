@@ -101,8 +101,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Design analysis complete; start with network/render spike. |
 | Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Depends on glasses; preserve OPI capture events. |
 | Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPI-compatible surfaces/drawables/capture; see terminal-glasses analysis. |
-| Smart Helmet | PPP | Defer | wearables | P3 | HUD/overlay/input. |
-| Nano Bots | PPP | Defer | wearables | P3 | Entity control; avoid mixins if possible. |
+| Smart Helmet | PPP | ❌ Drop/merge | terminal glasses track | P3 | Merged into the future OPA/Plethora glasses surface; no separate helmet port. See `TERMINAL-GLASSES-ANALYSIS.md`. |
+| Nano Bots | PPP | ❌ Drop/merge | future kinetic augment | P3 | Merged into the future Plethora-style kinetic augment; P++-unique features preserved in `KINETIC-AUGMENT-DELTA.md`. |
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
@@ -143,7 +143,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Upgrade | Source | Decision | Target type | Priority | Notes |
 |---|---|---|---|---|---|
 | Peripheral Container | PPP | ✅ Port | `peripheral_container` | P2 | Pocket equivalent of the rack; aggregates other pocket upgrades through namespaced NBT. |
-| Motion Detector | PPP | Defer | `motion_detector` | P3 | Event-driven; no methods. |
+| Motion Detector | PPP | ✅ Port | `motion_detector` | P3 | Pocket upgrade ID 21; emits movement, look, dimension and interaction events; no methods. |
 | Sensor | OpenPeripheral-Addons (block/turtle only) | Defer | `sensor` | P3 | Add if pocket sensors are useful. |
 | Chat Box | PPP (turtle only) | Defer | `chat_box` | P3 | — |
 
@@ -217,6 +217,7 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
 | OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
 | OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
+| Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and future kinetic augment cover the tracks |
 | OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
 | OpenPeripheral-Addons | Item selector | ⏸ not ported | Disabled by default; not part of the supported surface |
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |

@@ -125,6 +125,7 @@ final class GameTestChecks {
         EnderStorageIntegrationChecks.run(world);
         PeripheralRackChecks.run(world);
         PocketContainerChecks.run();
+        PocketMotionChecks.run();
         MfrIntegrationChecks.run(world);
         MystcraftIntegrationChecks.run(world);
         TicketMachineChecks.run(world);

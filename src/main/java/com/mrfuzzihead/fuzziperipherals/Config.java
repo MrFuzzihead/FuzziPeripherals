@@ -19,6 +19,7 @@ public final class Config {
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
     public static final String CATEGORY_PERIPHERAL_RACK = "peripheral_rack";
     public static final String CATEGORY_POCKET_CONTAINER = "pocket_container";
+    public static final String CATEGORY_POCKET_MOTION = "pocket_motion";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
@@ -79,6 +80,8 @@ public final class Config {
     public static boolean peripheralRackTickModules = true;
     public static boolean pocketContainerEnabled = true;
     public static int pocketContainerSlots = 6;
+    public static boolean pocketMotionDetectorEnabled = true;
+    public static boolean pocketMotionDetectorCrafting = true;
 
     public static boolean teleporterEnabled = true;
     public static boolean teleporterCrafting = true;
@@ -363,6 +366,16 @@ public final class Config {
             1,
             6,
             "Maximum contained pocket upgrades.");
+        pocketMotionDetectorEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_POCKET_MOTION,
+            pocketMotionDetectorEnabled,
+            "Enable the motion-detector pocket upgrade.");
+        pocketMotionDetectorCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_POCKET_MOTION,
+            pocketMotionDetectorCrafting,
+            "Enable the motion-detector crafting recipe.");
         teleporterEnabled = config.getBoolean(
             "enabled",
             CATEGORY_TELEPORTER,

@@ -696,6 +696,7 @@ The legacy type alias `openperipheral_ticketmachine` is accepted.
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
 | `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
+| `motion_detector` | P3 | Pocket-upgrade crafting item; event-only motion detector. |
 | `glasses` / `keyboard` | P3 | Wearables (deferred). |
 | `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
 
@@ -746,7 +747,7 @@ Every upgrade:
 | Id | Upgrade | Peripheral type | Methods |
 |---|---|---|---|
 | 20 | Peripheral Container | `peripheral_container` | `list`, `getTypes`, `getCapacity`, `wrap`, `getContainedPeripherals`, `wrapPeripheral` |
-| 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
+| 21 | Motion Detector | `motion_detector` | ✅ no methods; events `locationChanged`, `rotationChanged`, `worldChanged`, `blockHit`, `rightClick` |
 | 22 | Sensor | `sensor` | sensor methods (P3) |
 | 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |
 

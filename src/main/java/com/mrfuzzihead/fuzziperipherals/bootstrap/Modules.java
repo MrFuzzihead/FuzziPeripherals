@@ -19,6 +19,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.MystcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PeripheralRackModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PocketContainerModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PocketMotionModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.RailcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
@@ -64,6 +65,7 @@ public final class Modules {
         ModuleRegistry.register(new PlayerInterfaceModule());
         ModuleRegistry.register(new PeripheralRackModule());
         ModuleRegistry.register(new PocketContainerModule());
+        ModuleRegistry.register(new PocketMotionModule());
         ModuleRegistry.register(new TeleporterModule());
         ModuleRegistry.register(new ToolHostModule());
         ModuleRegistry.register(new TurtleUtilityModule());
