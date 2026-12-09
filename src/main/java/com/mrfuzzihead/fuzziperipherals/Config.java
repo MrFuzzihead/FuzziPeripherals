@@ -18,6 +18,7 @@ public final class Config {
     public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
     public static final String CATEGORY_PERIPHERAL_RACK = "peripheral_rack";
+    public static final String CATEGORY_POCKET_CONTAINER = "pocket_container";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
@@ -72,6 +73,8 @@ public final class Config {
     public static boolean peripheralRackCrafting = true;
     public static int peripheralRackSlots = 6;
     public static boolean peripheralRackTickModules = true;
+    public static boolean pocketContainerEnabled = true;
+    public static int pocketContainerSlots = 6;
 
     public static boolean teleporterEnabled = true;
     public static boolean teleporterCrafting = true;
@@ -337,6 +340,18 @@ public final class Config {
             CATEGORY_PERIPHERAL_RACK,
             peripheralRackTickModules,
             "Tick contained module tiles.");
+        pocketContainerEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_POCKET_CONTAINER,
+            pocketContainerEnabled,
+            "Enable the pocket peripheral container upgrade.");
+        pocketContainerSlots = config.getInt(
+            "slots",
+            CATEGORY_POCKET_CONTAINER,
+            pocketContainerSlots,
+            1,
+            6,
+            "Maximum contained pocket upgrades.");
         teleporterEnabled = config.getBoolean(
             "enabled",
             CATEGORY_TELEPORTER,

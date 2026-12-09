@@ -257,6 +257,16 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     # Tick contained module tiles
     tick_modules = true
 ```
+## 9b. Pocket peripheral container
+
+```ini
+[pocket_container]
+    # Pocket computer upgrade that aggregates other pocket upgrades
+    enabled = true
+
+    # Maximum contained pocket upgrades
+    slots = 6
+```
 ## 10. Peripheral proxy (deferred) and rack
 
 ```ini

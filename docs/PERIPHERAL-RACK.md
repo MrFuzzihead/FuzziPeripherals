@@ -59,8 +59,12 @@ The GUI exposes the rack's module slots plus the player inventory. Slots accept 
 - `slots` (1-6)
 - `tick_modules`
 
-## Deferred
+## Pocket variant
 
-- Pocket peripheral container
+The pocket peripheral container uses the rack block as its crafting item, then aggregates other
+pocket upgrades through namespaced NBT. It exposes the same list/wrap-style surface as the block
+rack. See the generated `pocket_container.md` reference page.
+
+## Deferred
 - Automatic module crafting recipes
 - Cross-mod transport of arbitrary peripheral block entities where creating the tile has unsafe side effects

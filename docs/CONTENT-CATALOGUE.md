@@ -719,7 +719,7 @@ Every upgrade:
 
 | Id | Upgrade | Peripheral type | Methods |
 |---|---|---|---|
-| 20 | Peripheral Container | `peripheral_container` | `getContainedPeripherals`, `wrapPeripheral` |
+| 20 | Peripheral Container | `peripheral_container` | `list`, `getTypes`, `getCapacity`, `wrap`, `getContainedPeripherals`, `wrapPeripheral` |
 | 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
 | 22 | Sensor | `sensor` | sensor methods (P3) |
 | 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |

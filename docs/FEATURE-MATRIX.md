@@ -142,7 +142,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 
 | Upgrade | Source | Decision | Target type | Priority | Notes |
 |---|---|---|---|---|---|
-| Peripheral Container | PPP | ♻️ Rework | `peripheral_container` | P2 | Pocket equivalent of the rack. |
+| Peripheral Container | PPP | ✅ Port | `peripheral_container` | P2 | Pocket equivalent of the rack; aggregates other pocket upgrades through namespaced NBT. |
 | Motion Detector | PPP | Defer | `motion_detector` | P3 | Event-driven; no methods. |
 | Sensor | OpenPeripheral-Addons (block/turtle only) | Defer | `sensor` | P3 | Add if pocket sensors are useful. |
 | Chat Box | PPP (turtle only) | Defer | `chat_box` | P3 | — |

@@ -651,6 +651,7 @@ public final class DocGenerator {
                         + "end\n"
                         + "local sensor = rack.wrap(1)\n"
                         + "print(sensor.listMethods and \"wrapped\" or \"wrapped\")")));
+        pages.put("pocket_container.md", renderPocketContainerPage());
         pages.put("xp.md", renderXpPage());
         pages.put("compass.md", renderCompassPage());
         pages.put("sign_reader.md", renderSignReaderPage());
@@ -889,6 +890,33 @@ public final class DocGenerator {
         out.append(
             "The Shears upgrade is a tool-type upgrade and has no peripheral methods; it performs shears actions through "
                 + "the normal turtle tool verbs.\n");
+        return out.toString();
+    }
+
+    private static String renderPocketContainerPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# pocket_container\n\n");
+        out.append(
+            "The pocket peripheral container aggregates other pocket upgrades installed on the same pocket computer. "
+                + "It is installed with a peripheral rack item, then additional pocket upgrades are combined into it.\n\n");
+        out.append("**Methods:** 6\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `list()` | `table` | List contained peripheral modules. |\n");
+        out.append("| `getContainedPeripherals()` | `table` | Legacy alias for `list()`. |\n");
+        out.append("| `getTypes()` | `table` | List contained peripheral types. |\n");
+        out.append("| `getCapacity()` | `number` | Maximum contained upgrade count. |\n");
+        out.append("| `wrap(type)` | `object` | Wrap a contained peripheral by type. |\n");
+        out.append("| `wrapPeripheral(type)` | `object` | Legacy alias for `wrap()`. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local pocket = peripheral.wrap(\"back\")\n");
+        out.append("for _, module in ipairs(pocket.list()) do\n");
+        out.append("  print(module.index, module.type)\n");
+        out.append("end\n");
+        out.append("local speaker = pocket.wrap(\"speaker\")\n");
+        out.append("```\n");
         return out.toString();
     }
 
