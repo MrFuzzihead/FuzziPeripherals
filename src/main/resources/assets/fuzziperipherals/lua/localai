@@ -1,0 +1,253 @@
+-- FuzziPeripherals local-model helper.
+--
+-- OpenAI-compatible chat endpoint by default; Ollama's native /api/chat can
+-- be selected with provider = "ollama". This file deliberately does not ship
+-- credentials or choose a cloud provider.
+--
+--   os.loadAPI("/fuzzip/localai")
+--   local session = localai.new({
+--       endpoint = "http://localhost:11434/v1",
+--       model = "llama3.2",
+--       system = "You are a concise ComputerCraft assistant."
+--   })
+--   print(session:ask("What is a turtle?"))
+
+local ai = {
+    endpoint = nil,
+    model = nil,
+    api_key = nil,
+    provider = "openai",
+    temperature = nil,
+    max_tokens = nil,
+    max_history = 20
+}
+
+local function join_endpoint(endpoint, path)
+    endpoint = endpoint:gsub("/+$", "")
+    if endpoint:sub(-3) == "/v1" and path:sub(1, 3) == "/v1" then
+        return endpoint .. path:sub(4)
+    end
+    return endpoint .. path
+end
+
+local function option(options, key, default)
+    if options and options[key] ~= nil then
+        return options[key]
+    end
+    if ai[key] ~= nil then
+        return ai[key]
+    end
+    return default
+end
+
+local function headers(options)
+    local result = { ["Content-Type"] = "application/json" }
+    local key = option(options, "api_key", nil)
+    if key and key ~= "" then
+        result["Authorization"] = "Bearer " .. key
+    end
+    if options and type(options.headers) == "table" then
+        for name, value in pairs(options.headers) do
+            result[name] = value
+        end
+    end
+    return result
+end
+
+local function decode(response_body)
+    if not response_body or response_body == "" then
+        return nil, "Empty AI response"
+    end
+    local ok, data = pcall(textutils.unserializeJSON, response_body)
+    if not ok or type(data) ~= "table" then
+        return nil, "Invalid AI response: " .. response_body
+    end
+    return data
+end
+
+local function request_error(data)
+    if type(data.error) == "table" then
+        return data.error.message or data.error.type or "AI request failed"
+    end
+    if data.error ~= nil then
+        return tostring(data.error)
+    end
+    return nil
+end
+
+function ai.configure(options)
+    options = options or {}
+    for key, value in pairs(options) do
+        if ai[key] ~= nil or key == "endpoint" or key == "model" or key == "api_key" then
+            ai[key] = value
+        end
+    end
+    return ai
+end
+
+function ai.chat(messages, options)
+    options = options or {}
+    if type(messages) == "string" then
+        messages = { { role = "user", content = messages } }
+    end
+    if type(messages) ~= "table" then
+        return nil, "messages must be a table or string"
+    end
+    local endpoint = option(options, "endpoint", nil)
+    local model = option(options, "model", nil)
+    if type(endpoint) ~= "string" or endpoint == "" then
+        return nil, "Set ai.endpoint or pass options.endpoint"
+    end
+    if type(model) ~= "string" or model == "" then
+        return nil, "Set ai.model or pass options.model"
+    end
+    if not http then
+        return nil, "HTTP is disabled"
+    end
+
+    local provider = option(options, "provider", "openai")
+    local path, body
+    if provider == "ollama" then
+        path = "/api/chat"
+        body = { model = model, messages = messages, stream = false }
+    else
+        path = "/v1/chat/completions"
+        body = { model = model, messages = messages, stream = false }
+        if options.temperature ~= nil then
+            body.temperature = options.temperature
+        elseif ai.temperature ~= nil then
+            body.temperature = ai.temperature
+        end
+        if options.max_tokens ~= nil then
+            body.max_tokens = options.max_tokens
+        elseif ai.max_tokens ~= nil then
+            body.max_tokens = ai.max_tokens
+        end
+    end
+
+    local url = join_endpoint(endpoint, path)
+    local response, err = http.post(url, textutils.serializeJSON(body), headers(options))
+    if not response then
+        return nil, err or "AI request failed"
+    end
+    local response_body = response.readAll()
+    response.close()
+    local data, decode_error = decode(response_body)
+    if not data then
+        return nil, decode_error
+    end
+    local api_error = request_error(data)
+    if api_error then
+        return nil, api_error
+    end
+
+    local content
+    if provider == "ollama" then
+        content = data.message and data.message.content
+    else
+        local choice = data.choices and data.choices[1]
+        content = (choice and choice.message and choice.message.content) or (choice and choice.text)
+    end
+    if type(content) ~= "string" then
+        return nil, "AI response had no text content"
+    end
+    return content, data
+end
+
+function ai.ask(prompt, options)
+    options = options or {}
+    local messages = {}
+    local system = option(options, "system", nil)
+    if system then
+        messages[1] = { role = "system", content = system }
+    end
+    messages[#messages + 1] = { role = "user", content = prompt }
+    return ai.chat(messages, options)
+end
+
+function ai.models(options)
+    options = options or {}
+    local endpoint = option(options, "endpoint", nil)
+    if type(endpoint) ~= "string" then
+        return nil, "Set ai.endpoint"
+    end
+    if not http then
+        return nil, "HTTP is disabled"
+    end
+    local provider = option(options, "provider", "openai")
+    local path = provider == "ollama" and "/api/tags" or "/v1/models"
+    local handle, err = http.get(join_endpoint(endpoint, path), headers(options))
+    if not handle then
+        return nil, err or "Model-list request failed"
+    end
+    local body = handle.readAll()
+    handle.close()
+    local data, decode_error = decode(body)
+    if not data then
+        return nil, decode_error
+    end
+    local api_error = request_error(data)
+    if api_error then
+        return nil, api_error
+    end
+    if provider == "ollama" then
+        return data.models or {}
+    end
+    return data.data or {}
+end
+
+function ai.new(options)
+    options = options or {}
+    local session = {
+        messages = {},
+        max_history = option(options, "max_history", 20)
+    }
+    local system = option(options, "system", nil)
+    if system then
+        session.messages[1] = { role = "system", content = system }
+    end
+
+    function session:ask(prompt, request_options)
+        request_options = request_options or options
+        self.messages[#self.messages + 1] = { role = "user", content = prompt }
+        local reply, err = ai.chat(self.messages, request_options)
+        if not reply then
+            table.remove(self.messages)
+            return nil, err
+        end
+        self.messages[#self.messages + 1] = { role = "assistant", content = reply }
+        -- Keep the system prompt and the most recent exchanges.
+        if self.max_history and #self.messages > self.max_history + 1 then
+            local trimmed = {}
+            if self.messages[1] and self.messages[1].role == "system" then
+                trimmed[1] = self.messages[1]
+            end
+            local start = math.max(2, #self.messages - self.max_history)
+            for index = start, #self.messages do
+                trimmed[#trimmed + 1] = self.messages[index]
+            end
+            self.messages = trimmed
+        end
+        return reply
+    end
+
+    function session:reset(system_prompt)
+        self.messages = {}
+        local prompt = system_prompt or system
+        if prompt then
+            self.messages[1] = { role = "system", content = prompt }
+        end
+    end
+
+    function session:history()
+        local copy = {}
+        for index, message in ipairs(self.messages) do
+            copy[index] = { role = message.role, content = message.content }
+        end
+        return copy
+    end
+
+    return session
+end
+
+return ai

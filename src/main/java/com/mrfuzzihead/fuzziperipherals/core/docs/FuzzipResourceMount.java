@@ -27,13 +27,16 @@ final class FuzzipResourceMount implements IMount {
         "README",
         "docs",
         "multiperipheral",
+        "localai",
         "examples/computer_upgrade.lua",
         "examples/environment_sensor.lua",
         "examples/item_selector.lua",
         "examples/player_interface.lua",
         "examples/sensor.lua",
         "examples/teleporter.lua",
-        "examples/tool_manipulator.lua");
+        "examples/tool_manipulator.lua",
+        "examples/tts.lua",
+        "examples/localai.lua");
     private static final List<String> DIRECTORIES = Arrays.asList("", "examples");
 
     private final Map<String, byte[]> contents = new HashMap<>();

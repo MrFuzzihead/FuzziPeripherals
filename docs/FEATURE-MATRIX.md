@@ -75,9 +75,9 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Player sensor turtle | PPP | Merge into `sensor` | `sensor` (turtle) | P1 | — |
 | Enhanced Chat Box | PPP / CC | ❌ Drop separate block | `chatbox` (CC) | P1 | CC 3.4 already has say/tell, range, label and chat/command/death events. Upstream only the missing policy: rate limit, event read range, unlimitedY, logCoords, persistent label/range. |
 | Chat Box turtle | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
-| AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
-| Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
-| TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
+| AI Chat Box | PPP | 🧪 helper shipped | `/fuzzip/localai` | P3 | No block yet; optional Lua helper talks to a self-hosted OpenAI-compatible/Ollama endpoint. No Cleverbot or default cloud provider. |
+| Speaker (TTS) | PPP | ✅ Native CC | `cc.audio.tts` + FuzziTTS | P3 | No custom speaker block or helper; CC 3.5 ships `cc.audio.tts`, and FuzziTTS implements its `/say` contract. |
+| TTS Speaker turtle | PPP | ❌ Drop | CC native speaker | P3 | No custom TTS turtle; use CC's speaker turtle with `cc.audio.tts` and FuzziTTS. |
 | Iron Note Block | PPP | ✅ Vanilla adapter | `note_block` (`TileEntityNote`) | P1 | Stateful note/instrument methods on the vanilla block; no new iron block. CC speaker keeps the arbitrary-sound API. |
 | Note Block turtle | PPP | ❌ Drop | CC `speaker` turtle | P2 | CC already has a speaker turtle; no separate note-block turtle is needed. |
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
@@ -124,7 +124,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
-| TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
+| TTS Speaker | PPP | ✅ Native CC | `cc.audio.tts` + FuzziTTS | P3 | No custom TTS turtle; use CC's native speaker module. |
 | Tank | PPP | ⏸ Deferred | `tank` | P1 | Fluid storage/transfer; deferred with the barrel batch. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
 | Ridable | PPP | ✅ Port | `ridable` | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
@@ -223,7 +223,8 @@ Current gaps that still prevent a clean removal of a source mod:
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
 | Peripherals++ | Interactive sorter | ❌ dropped | Native CC/generic transfer covers it |
-| Peripherals++ | TTS / AI chat / villager profession | ⏸ deferred | P3 content remains absent |
+| Peripherals++ | TTS / AI chat | ✅ TTS via native CC; 🧪 local-AI helper | `cc.audio.tts` + FuzziTTS; optional `/fuzzip/localai` |
+| Peripherals++ | Villager profession | ⏸ hard deferred | Profession/trade content is not in the current release |
 | Peripherals++ | ProjectRed tools | ❌ dropped | Tool Manipulator covers generic tool use |
 | Peripherals++ | Drop Collector | ❌ dropped/covered | Tool Host/Manipulator drop capture |
 | OpenPeripheral Core | Properties/object/script adapter API | ⏸ deferred | Third-party/source-compatible adapters and future Addons objects |

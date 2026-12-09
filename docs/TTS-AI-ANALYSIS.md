@@ -1,6 +1,6 @@
 # TTS and AI — P++ Review and Direction
 
-Status: design analysis. Neither feature is being ported yet.
+Status: design analysis plus a local-AI Lua helper spike. No new TTS/AI blocks are being ported. ComputerCraft 3.5 already ships the TTS helper we would otherwise add.
 
 ## What P++ did
 
@@ -82,17 +82,58 @@ Current FuzziTTS concerns to fix before making it an official companion:
 The CC Lua side is sound: DFPWM is the right wire format, the speaker-native path avoids
 custom audio playback, and it remains usable from ordinary Lua without a new block.
 
+## Initial Lua helper spike
+
+Two optional Lua helpers are now mounted under `/fuzzip`. They do not add a new
+block, peripheral, or runtime mod dependency.
+
+### TTS: use ComputerCraft's built-in module
+
+No FuzziPeripherals TTS helper is needed. ComputerCraft 3.5 already ships
+`cc.audio.tts`:
+
+- It supports the same `/say` contract used by FuzziTTS.
+- It supports `dfpwm`, `pcm_u8` and `pcm_s8`.
+- It handles `speaker.playAudio` backpressure.
+- It includes a test tone and request URL helpers.
+
+Use:
+
+```lua
+local tts = require("cc.audio.tts")
+tts.endpoint = "http://localhost:8080/say"
+tts.speak(peripheral.find("speaker"), "Hello", { format = "dfpwm" })
+```
+
+FuzziTTS remains the recommended external service. The only TTS work left is
+fixing the FuzziTTS server process/voice/queue issues, not adding a mod helper.
+
+### `/fuzzip/localai`
+
+- OpenAI-compatible chat by default
+- Ollama native `/api/chat` via `provider = "ollama"`
+- `localai.ask(prompt, opts)`
+- `localai.new({ system = ..., max_history = ... })` with `ask`, `reset`,
+  `history`
+- `localai.models(opts)` for local model discovery
+- Optional API key and extra headers, never a shipped key
+- No external provider is assumed or selected by default
+
+This is deliberately a helper spike, not an in-game AI block. It is enough to
+validate local Ollama/OpenAI-compatible servers before deciding whether a block
+adds value beyond configuration and session ergonomics.
+
 ## Recommended direction
 
 ### TTS
 
-Do not port the P++ speaker block or FreeTTS path. Use the native CC speaker and a
-self-hosted TTS service:
+Do not port the P++ speaker block or FreeTTS path. Use the native CC speaker and
+ComputerCraft's built-in `cc.audio.tts` module:
 
 - Make FuzziTTS the official optional companion.
-- Ship or document `tts.lua` and `speak.lua` through the FuzziPeripherals docs/examples.
+- Document `cc.audio.tts` plus the FuzziTTS `/say` endpoint.
 - Keep the service external and optional; no runtime mod dependency.
-- Add only a small in-game TTS helper if it provides real value beyond the Lua library.
+- Do not add a duplicate `/fuzzip/tts` helper.
 - Fix the FuzziTTS process/voice/queue issues before advertising it as a stable bridge.
 
 ### AI

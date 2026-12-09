@@ -24,6 +24,9 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/player_interface.lua"));
         assertTrue(mount.exists("examples/teleporter.lua"));
         assertTrue(mount.exists("examples/tool_manipulator.lua"));
+        assertTrue(mount.exists("localai"));
+        assertTrue(mount.exists("examples/tts.lua"));
+        assertTrue(mount.exists("examples/localai.lua"));
         assertTrue(mount.exists("examples/computer_upgrade.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
@@ -43,6 +46,8 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("player_interface.lua"));
         assertTrue(examples.contains("teleporter.lua"));
         assertTrue(examples.contains("tool_manipulator.lua"));
+        assertTrue(examples.contains("tts.lua"));
+        assertTrue(examples.contains("localai.lua"));
         assertTrue(examples.contains("computer_upgrade.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {

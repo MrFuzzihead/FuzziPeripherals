@@ -55,6 +55,17 @@ The upgrade, entity registration, spawn path and Lua method surface are game-tes
 - [ ] Remove the upgrade and confirm the mount entity disappears; break the turtle and confirm no orphan entity remains.
 - [ ] Confirm the client renderer, texture, nametag/riding offset and collision hitbox look correct.
 
+## TTS and local-model Lua helpers
+
+These helpers require external services and therefore cannot be exercised by the automated game suite:
+
+- [ ] Start FuzziTTS/Piper/ffmpeg, whitelist the endpoint host in ComputerCraft, and run `/fuzzip/examples/tts.lua` with a speaker. This uses ComputerCraft's built-in `cc.audio.tts`, not a FuzziPeripherals TTS helper.
+- [ ] Confirm `cc.audio.tts.speak()` streams DFPWM without dropping audio and speaker backpressure is handled.
+- [ ] Change language/voice/volume and confirm the service response matches; test a bad endpoint and confirm a clean Lua error.
+- [ ] Start Ollama or an OpenAI-compatible local server, configure `/fuzzip/localai`, and run `/fuzzip/examples/localai.lua`.
+- [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
+- [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
+
 ## Motion detector pocket upgrade
 
 Registration and the peripheral surface are game-tested; the event path is unit-tested. These in-game paths remain manual:
