@@ -672,6 +672,12 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     mystcraft = true
     tmechworks = true
     computercraft = true
+
+[mfr]
+    enabled = true
+
+[mystcraft]
+    enabled = true
 ```
 
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are

@@ -8,9 +8,9 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 **Peripherals++**, reworked into one coherent mod instead of five overlapping ones.
 
 > **Status: implementation in progress; not release-ready.** The core engine, generic adapters,
-> vanilla metadata, P0/P1 content and most integrations are implemented. Full five-mod replacement
-> still needs MFR, Mystcraft, Tinkers’ Mechworks, migration/overlap hardening, and deliberate
-> decisions on deferred P++/Addons features. See [FEATURE-MATRIX.md](FEATURE-MATRIX.md),
+> vanilla metadata, P0/P1/P2 content and the remaining OpenPeripheral-Integration modules are
+> implemented. The release gate is now migration/overlap hardening plus explicit decisions on
+> deferred P++/Addons features. See [FEATURE-MATRIX.md](FEATURE-MATRIX.md),
 > [ROADMAP.md](ROADMAP.md) and [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). The mod remains a
 > standalone ComputerCraft add-on, not a GTNH-dependent mod.
 

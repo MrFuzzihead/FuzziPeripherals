@@ -16,13 +16,14 @@ FuzziPeripherals is the replacement track for the overlapping parts of
 - **Turtle and pocket upgrades** for tools, sensors, environment, shears, XP, feeding, gardening,
   dispensers, chunk loading, compass, sign reading and pocket peripheral aggregation.
 - **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft,
-  CoFH/Thermal Expansion/Thermal Dynamics, EnderStorage and ComputerCraft item metadata.
+  CoFH/Thermal Expansion/Thermal Dynamics, MFR, EnderStorage, Mystcraft, Tinkers' Mechworks and
+  ComputerCraft item metadata.
 - **In-game docs** (`/fuzzip/docs`), examples and a `/fuzziperipherals` diagnostic command.
 
 > **Status: implementation in progress; not release-ready.** The core engine, generic adapters,
-> vanilla metadata, P0/P1 content and most integrations are implemented. Full five-mod replacement
-> still needs MFR, Mystcraft, Tinkers’ Mechworks, migration/overlap hardening, and deliberate
-> decisions on deferred P++/Addons features. See [`docs/FEATURE-MATRIX.md`](docs/FEATURE-MATRIX.md),
+> vanilla metadata, P0/P1/P2 content and the remaining OpenPeripheral-Integration modules are
+> implemented. The release gate is now migration/overlap hardening plus explicit decisions on
+> deferred P++/Addons features. See [`docs/FEATURE-MATRIX.md`](docs/FEATURE-MATRIX.md),
 > [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/EXTERNAL-REFERENCES.md`](docs/EXTERNAL-REFERENCES.md).
 
 ## Read the plan

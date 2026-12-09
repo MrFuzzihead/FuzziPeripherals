@@ -18,6 +18,9 @@ final class IntegrationMatrixChecks {
         { "BuildCraft|Core", "buildcraft", "fuzziperipherals_buildcraft_pipe" },
         { "EnderStorage", "enderstorage", "fuzziperipherals_enderstorage_frequency" },
         { "ComputerCraft", "peripheral_rack", "fuzziperipherals_peripheral_rack" },
+        { "TConstruct", "tmechworks", "fuzziperipherals_tmechworks_drawbridge" },
+        { "MineFactoryReloaded", "mfr", "fuzziperipherals_mfr_deep_storage" },
+        { "Mystcraft", "mystcraft", "fuzziperipherals_mystcraft_desk" },
         { "ThermalExpansion", "thermal_expansion", "fuzziperipherals_thermal_machine" },
         { "ThermalDynamics", "thermal_dynamics", "fuzziperipherals_thermal_duct" } };
 

@@ -167,12 +167,13 @@ in `/fuzziperipherals modules`.
 | 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 shears landed; barrel/tank deferred; chat/note dropped as CC-covered; speaker/TTS deferred; resupply dropped. |
 | 5.7 | Pocket upgrades: peripheral container | M | ✅ aggregate other pocket upgrades, `list`/`wrap`, recipe and NBT lifecycle landed. |
 | 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
-| 5.9 | MFR module | L | ⏳ |
+| 5.9 | MFR module | L | ✅ machine toggles, chunk loader, deep storage and Safari Net metadata landed. |
 | 5.10 | EnderStorage module | S | ✅ frequency/colour adapter and chest game coverage. |
-| 5.11 | Mystcraft module (version gate) | M | ⏳ |
+| 5.11 | Mystcraft module (version gate) | M | ✅ v2 writing desk/notebook, page actions, book/page metadata; v2 version gate landed. |
 | 5.12 | ComputerCraft metadata module | S | ✅ computer/turtle/disk/printout metadata. |
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
-| 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+| 5.14 | Tinkers' Mechworks module | S | ✅ drawbridge extension and placement-direction state landed. |
+| 5.15 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 
 **Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
 recorded, and the pack can remove the five old mods for a new world or accept the documented skips.

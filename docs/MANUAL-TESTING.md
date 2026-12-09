@@ -5,7 +5,7 @@
 
 Current validation queue: **peripheral rack and pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **302 unit tests**, **1414/1414 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **308 unit tests**, **1461/1461 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -42,6 +42,20 @@ print("types", table.concat(rack.getTypes(), ","))
 - [ ] Break the rack. Confirm every stored module drops and can be reinserted.
 - [ ] Confirm contained module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking.
 - [ ] Test with at least one adapter-backed module (sensor/player interface) and one direct `IPeripheral` module if available.
+
+## MFR machines and writing desk
+
+MFR deep storage, representative machine resolution and the Mystcraft v2 writing desk are game-tested. These real interaction paths are not:
+
+- [ ] Place an MFR auto-anvil, auto-disenchanter, auto-enchanter, auto-jukebox, auto-spawner, chronotyper, chunk loader, ejector and harvester. Confirm each resolves to its `mfr_*` type and the getter returns the GUI's current value.
+- [ ] Toggle each setting through Lua and reopen the machine GUI; confirm the change persists.
+- [ ] Fill an MFR deep-storage unit; confirm `getStoredItems()` returns the item table and `getMaxStoredItems()` matches the configured capacity.
+- [ ] Catch a mob in an MFR Safari Net, inspect it through an inventory peripheral, and confirm the `safari_net` metadata shows type and captured entity.
+- [ ] Place a Mystcraft writing desk with ink and notebooks. Confirm `getMaxNotebookCount()`, `getNotebookName()`, `getNotebookSize()`, `getNotebookStackInSlot()` and `getLastNotebookSlot()` match the desk GUI.
+- [ ] Use `pushNotebookPage`/`pullNotebookPage` against an adjacent chest and confirm pages move without loss or duplication.
+- [ ] Put a symbol page in a notebook and call `writeSymbol`; confirm the desk surface receives the symbol and consumes ink as expected.
+- [ ] Inspect Mystcraft symbol pages, link panels, linkbooks and agebooks through an inventory peripheral and confirm `symbol`, `link_panel` and `myst_book` metadata.
+- [ ] Place a Tinkers' Mechworks drawbridge; confirm `hasExtended()` and `getPlacementDirection()` follow the block state.
 
 ## EnderStorage client and linking
 

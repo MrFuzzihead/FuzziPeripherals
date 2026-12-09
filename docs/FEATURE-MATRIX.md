@@ -162,10 +162,10 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Binnie | ✅ Port | P1 | Genetics/flower/gene/serum item metadata, generic machine package/process/power/tank state, structure-safe Extra Bees alveary, Botany flower/soil state and Extra Trees wood metadata. |
 | CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
 | BuildCraft | ✅ Port | P2 | Pipes, gates, wires, pluggables, machines, facade item metadata and robot sensor metadata. |
-| MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
+| MineFactory Reloaded | ✅ Port | P2 | Auto-anvil/disenchanter/enchanter/jukebox/spawner, chronotyper, chunk loader, ejector, harvester, deep storage and Safari Net metadata. |
 | EnderStorage | ✅ Port | P2 | Frequency and colour get/set methods. |
-| Mystcraft | Port | P2 | Writing desk/notebook; version gate. |
-| Tinkers' Mechworks | Port | P3 | Drawbridge. |
+| Mystcraft | ✅ Port | P2 | v2 writing desk, notebook object, push/pull/write pages, symbol/link-panel/book metadata; v2 version gate. |
+| Tinkers' Mechworks | ✅ Port | P3 | Drawbridge extension/direction state. |
 | ComputerCraft | ✅ Port | P2 | Computer, turtle, disk/media and printout item metadata. |
 | OpenComputers | Drop | — | Out of scope. |
 | GregTech | Defer | P3 | GTNH-specific; needs its own module. |
@@ -213,9 +213,9 @@ Current gaps that still prevent a clean removal of a source mod:
 
 | Source | Gap | Status | Consequence |
 |---|---|---|---|
-| OpenPeripheral-Integration | MFR module | ⏳ pending | Packs using MFR still need OPI |
-| OpenPeripheral-Integration | Mystcraft module | ⏳ pending | Packs using Mystcraft still need OPI |
-| OpenPeripheral-Integration | Tinkers' Mechworks | ⏳ pending | Small drawbridge gap |
+| OpenPeripheral-Integration | MFR module | ✅ implemented | No gap |
+| OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
+| OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
 | OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
 | OpenPeripheral-Addons | Ticket machine | ⏸ deferred | Railcraft ticket creation still needs Addons |
 | OpenPeripheral-Addons | Item selector | ⏸ experimental | Disabled by default; not a replacement yet |

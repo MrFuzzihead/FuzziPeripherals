@@ -29,6 +29,9 @@ public final class Config {
     public static final String CATEGORY_BINNIE = "binnie";
     public static final String CATEGORY_BUILDCRAFT = "buildcraft";
     public static final String CATEGORY_ENDER_STORAGE = "enderstorage";
+    public static final String CATEGORY_TINKERS_MECHWORKS = "tmechworks";
+    public static final String CATEGORY_MFR = "mfr";
+    public static final String CATEGORY_MYSTCRAFT = "mystcraft";
     public static final String CATEGORY_COMPUTERCRAFT = "computercraft";
     public static final String CATEGORY_COFH = "cofh";
     public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
@@ -128,6 +131,9 @@ public final class Config {
     public static boolean buildcraftFacades = true;
     public static boolean buildcraftRobots = true;
     public static boolean enderStorageEnabled = true;
+    public static boolean tinkersMechworksEnabled = true;
+    public static boolean mfrEnabled = true;
+    public static boolean mystcraftEnabled = true;
     public static boolean computercraftMetadata = true;
     public static boolean cofhEnabled = true;
     public static boolean cofhInventory = true;

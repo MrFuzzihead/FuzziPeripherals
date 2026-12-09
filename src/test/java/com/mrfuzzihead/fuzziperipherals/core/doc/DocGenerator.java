@@ -52,6 +52,17 @@ import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2KineticSourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoAnvilAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoDisenchanterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoEnchanterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoJukeboxAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoSpawnerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrChronotyperAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrChunkLoaderAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
@@ -107,6 +118,7 @@ import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftVisRelayAda
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWandPedestalAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardedAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardingStoneAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.tmechworks.TinkersDrawbridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
@@ -592,6 +604,51 @@ public final class DocGenerator {
                 + "Sensor entity tables add `robot` for BuildCraft robots: id, energy, movement, inventory state, docking station and board.\n\n"
                 + "## Runtime metadata");
         pages.put("buildcraft.md", buildcraftPage);
+
+        pages.put(
+            "mfr.md",
+            renderPage(
+                "mfr",
+                "MineFactory Reloaded machine toggles, chunk loading, deep storage and Safari Net metadata.",
+                null,
+                Arrays.asList(
+                    compose(new MfrAutoAnvilAdapter()),
+                    compose(new MfrAutoDisenchanterAdapter()),
+                    compose(new MfrAutoEnchanterAdapter()),
+                    compose(new MfrAutoJukeboxAdapter()),
+                    compose(new MfrAutoSpawnerAdapter()),
+                    compose(new MfrChronotyperAdapter()),
+                    compose(new MfrChunkLoaderAdapter()),
+                    compose(new MfrEjectorAdapter()),
+                    compose(new MfrHarvesterAdapter()),
+                    compose(new MfrDeepStorageAdapter())),
+                Arrays.asList(
+                    "local anvil = peripheral.wrap(\"left\")\n" + "print(anvil.getRepairOnly())\n"
+                        + "anvil.setRepairOnly(true)\n"
+                        + "local storage = peripheral.wrap(\"right\")\n"
+                        + "print(storage.getMaxStoredItems())")));
+
+        pages.put(
+            "mystcraft.md",
+            renderPage(
+                "mystcraft",
+                "Mystcraft v2 writing desk, notebook Lua object, symbol page and linkbook metadata.",
+                null,
+                Collections.singletonList(compose(new MystcraftWritingDeskAdapter())),
+                Arrays.asList(
+                    "local desk = peripheral.wrap(\"left\")\n" + "print(desk.getMaxNotebookCount())\n"
+                        + "local book = desk.getNotebook(1)\n"
+                        + "print(book.getName(), book.getSlotCount())\n"
+                        + "desk.writeSymbol(1, 1)")));
+
+        pages.put(
+            "tmechworks.md",
+            renderPage(
+                "tmechworks",
+                "Tinkers' Mechworks drawbridge state.",
+                null,
+                Collections.singletonList(compose(new TinkersDrawbridgeAdapter())),
+                Arrays.asList("local bridge = peripheral.wrap(\"left\")\nprint(bridge.hasExtended())")));
 
         pages.put(
             "debug_peripheral.md",
