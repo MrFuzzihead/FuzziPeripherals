@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **NEI turtle-upgrade rendering**, **config GUI** and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **peripheral rack GUI/client lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **299 unit tests**, **1411/1411 game checks**
 
@@ -15,6 +15,58 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
+
+## Peripheral rack
+
+Automated coverage already checks the block/tile, module insertion, invalid-module rejection, NBT round-trip, `list`/`wrap`, wrapper method names, container slot validation and module dropping. These client/UI and real-computer paths still need manual validation:
+
+- [ ] Place a peripheral rack and right-click it. Confirm the block icon, GUI texture, title, six module slots and player inventory align correctly.
+- [ ] Insert a debug or sensor block item through the GUI. Close and reopen the GUI; confirm the module remains.
+- [ ] Shift-click modules from the player inventory into the rack and back out. Confirm no module is duplicated or lost.
+- [ ] Remove a module through the GUI, then reinsert it. Confirm the contained module is recreated.
+- [ ] Insert a non-peripheral block through the GUI and confirm it is rejected.
+- [ ] From a real computer, call `list()`, `getTypes()` and `getCapacity()`:
+
+```lua
+local rack = peripheral.wrap("left")
+assert(rack, "No rack")
+for _, module in ipairs(rack.list()) do
+    print(module.index, module.type, module.name)
+end
+print("capacity", rack.getCapacity())
+print("types", table.concat(rack.getTypes(), ","))
+```
+
+- [ ] Wrap an actual module with `wrap(1)` or `wrap("debug_peripheral")`, call a real method through the returned object, then remove that module and confirm the old wrapper no longer operates against stale state cleanly.
+- [ ] Save and reload the world. Confirm rack contents and module-specific NBT survive.
+- [ ] Break the rack. Confirm every stored module drops and can be reinserted.
+- [ ] Confirm contained module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking.
+- [ ] Test with at least one adapter-backed module (sensor/player interface) and one direct `IPeripheral` module if available.
+
+## EnderStorage client and linking
+
+The adapter and frequency round-trip are automated. These visual/linking paths are not:
+
+- [ ] Place an EnderStorage chest and tank. Confirm the frequency/colour GUI still renders and links correctly.
+- [ ] Set frequency/colours through the GUI, then read them through the adapter.
+- [ ] Set a frequency through `setFrequency`/`setColors` and confirm the chest/tank updates and links to a matching frequency.
+- [ ] Confirm invalid frequency and colour inputs return Lua errors without changing the block.
+
+## ComputerCraft item metadata
+
+The computer item metadata is game-tested; turtle, disk and printout providers are unit-tested. Manually inspect real items:
+
+- [ ] Inspect a computer, turtle, floppy/disk and printed page in an inventory or NEI. Confirm the `computer`, `turtle`, `disk` and `printout` metadata is present and the client does not error.
+- [ ] Confirm a printout's title/pages/text and a turtle's left/right upgrade and fuel values match the item.
+
+## Compass and sign-reader turtle upgrades
+
+Server registration and reads are game-tested. These client/recipe paths are not:
+
+- [ ] Craft and equip the Compass upgrade. Confirm the turtle upgrade icon, adjective and NEI recipe appear.
+- [ ] Craft and equip the Sign Reader. Confirm its icon, adjective and NEI recipe appear.
+- [ ] Read signs ahead/up/down from several turtle facings; confirm the returned 1-based lines match the sign text.
+- [ ] Disable `turtle_upgrades.compass` or `turtle_upgrades.sign_reader`, restart, and confirm the upgrade/recipe disappears.
 
 ## NEI turtle-upgrade recipes
 
@@ -34,7 +86,7 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 ## Config GUI
 
 - [ ] Open **Mods → FuzziPeripherals → Config**.
-- [ ] Confirm all top-level categories are present: core, generic, sensor, environment_sensor, item_selector, player_interface, teleporter, vanilla, tool_host, computer_upgrade, debug.
+- [ ] Confirm all top-level categories are present, including core, generic, featureGroups, sensor, environment_sensor, item_selector, player_interface, peripheral_rack, teleporter, vanilla, tool_host, computer_upgrade, debug, enderstorage and computercraft.
 - [ ] Toggle a boolean, change an integer and a float, then click Done.
 - [ ] Reopen the GUI and confirm the values persisted.
 - [ ] Confirm `config/fuzziperipherals.cfg` contains the same values.
