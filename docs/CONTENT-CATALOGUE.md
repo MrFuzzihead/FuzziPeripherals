@@ -4,7 +4,7 @@ The target content of FuzziPeripherals: blocks, items, peripheral types, turtle 
 upgrades, methods and conventions. This is the implementable specification; it intentionally
 leaves recipes and textures for the implementation phase.
 
-Status: ⏳ planned unless noted. Priorities follow [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
+Status: target specification. Implementation state lives in [FEATURE-MATRIX.md](FEATURE-MATRIX.md) and [ROADMAP.md](ROADMAP.md); entries may be ahead of the current branch.
 Generic capability types (`inventory`, `fluid_storage`, `energy_storage`, `machine`, vanilla
 adapters) and the CC-vs-addon split are specified in
 [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md); this file covers concrete blocks, items and

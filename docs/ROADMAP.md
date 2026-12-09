@@ -3,6 +3,9 @@
 Phased plan from the boilerplate to a first playable release. Each phase has a **definition of
 done** and a **vertical slice** so progress is testable, not just a pile of classes.
 
+**Current status:** Phases 0–4 are complete; Phase 5 is partially complete; Phase 6 is deferred;
+Phase 7 release hardening has not started. Full five-mod replacement is not yet release-ready.
+
 Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
 
 ---
@@ -158,10 +161,10 @@ in `/fuzziperipherals modules`.
 |---|---|---|---|
 | 5.1 | `peripheral_rack` + modules + GUI | L | ✅ clean rack, `list`/`wrap`, module GUI and NBT persistence landed. |
 | 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
-| 5.3 | `rf_charger` | M | ⏳ |
+| 5.3 | `rf_charger` | M | ⏸ deferred — CC's RF battery `turtle.refuel` handler already covers normal charging; the block would only add passive adjacent charging. |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |
 | 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ✅ general `TileAnalyzer` display/individual peripheral landed with 4.7; one Forestry analyzer block covers bee, tree and butterfly specimens. |
-| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 resupply dropped; barrel/chat/note/speaker remain. |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 shears landed; barrel/tank deferred; chat/note dropped as CC-covered; speaker/TTS deferred; resupply dropped. |
 | 5.7 | Pocket upgrades: peripheral container | M | ✅ aggregate other pocket upgrades, `list`/`wrap`, recipe and NBT lifecycle landed. |
 | 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
 | 5.9 | MFR module | L | ⏳ |
@@ -171,8 +174,8 @@ in `/fuzziperipherals modules`.
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 
-**Done when:** the P2 catalogue is complete and the pack can remove the four old mods for a new
-world.
+**Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
+recorded, and the pack can remove the five old mods for a new world or accept the documented skips.
 
 ---
 
@@ -203,12 +206,24 @@ required (or the mixin is justified and documented).
 | 7.5 | Dedicated-server + client smoke tests in CI | M | ⏳ |
 | 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ |
 | 7.7 | Removal test: boot with all five old mods removed; assert only documented deferred features are absent | M | ⏳ |
-| 7.8 | First release candidate | M | ⏳ |
+| 7.8 | Full five-mod decommission gate: every feature implemented, deliberately dropped, or documented as not necessary; see [FEATURE-MATRIX § J](FEATURE-MATRIX.md#j-full-five-mod-decommission-gate) | M | ⏳ |
+| 7.9 | First release candidate | M | ⏳ |
 
 **Done when:** CI is green on Java 8/17/25, the pack can replace the old mods for a new world, and
 the coexistence path is documented.
 
 ---
+
+## After the initial five-mod replacement
+
+These are tracked in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) and are **not necessary for initial release**:
+
+- Plethora neural interface + kinetic augment (the main requested post-release feature)
+- Plethora module composition, laser and chat-capture modules
+- AdvancedPeripherals player stats/events/privacy extras
+- AdvancedPeripherals inventory-manager, NBT storage, distance/geo/redstone/smart-rail and Automata turtles
+- AdvancedPeripherals smart glasses/keyboard/overlay modules
+- AdvancedPeripherals modern-version-only integrations
 
 ## Cross-phase checklist
 

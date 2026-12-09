@@ -3,7 +3,7 @@
 Every feature from the five source mods, with a target decision. The **Decision** column is the
 contract; if a row changes, update [PLAN.md](PLAN.md#12-decision-log) as well.
 
-Legend: 🚧 in progress · ⏳ planned · 🔬 spike needed · ❌ dropped · ♻️ rework
+Legend: ✅ landed · 🚧 in progress · ⏳ planned · ⏸ deferred · 🔬 spike needed · ❌ dropped · ♻️ rework
 
 Priority: **P0** foundation / first playable · **P1** core content · **P2** polish / niche ·
 **P3** experimental / later.
@@ -88,7 +88,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
-| RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
+| RF Charger | PPP | ⏸ Deferred | `rf_charger` | P2 | Redundant for normal charging because CC's RF refuel handler drains RF battery items; only passive adjacent charging would be added. |
 | ME Bridge | PPP | ✅ Port | `me_bridge` | P2 | AE2 network: item lists/details, retrieval, crafting, energy, cells and CPUs. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
 | Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
@@ -119,13 +119,13 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
 | Compass | PPP | ✅ Port | `compass` | P1 | `getFacing()` landed with a compass turtle upgrade. |
 | XP | PPP | ✅ Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`; unit/game coverage. |
-| Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
+| Barrel | PPP | ⏸ Deferred | `barrel` | P2 | Single-item NBT storage; deferred with the tank batch. |
 | Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
 | TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
-| Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
+| Tank | PPP | ⏸ Deferred | `tank` | P1 | Fluid storage/transfer; deferred with the barrel batch. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
 | Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
 | Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
@@ -200,6 +200,41 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | OpenModsLib sync/network/config | OpenPeripheral | Replaced by local utilities + Forge config. |
 | CollectiveFramework | PPP | Replaced by Forge/CC APIs. |
 | Mixins for entity/GUI access | PPP | Avoid until a concrete feature requires them. |
+
+## J. Full five-mod decommission gate
+
+Before calling the replacement complete, every row in sections A–H must be one of:
+
+- implemented,
+- deliberately dropped with a documented reason, or
+- explicitly deferred as **not necessary for initial release** with its user-facing consequence.
+
+Current gaps that still prevent a clean removal of a source mod:
+
+| Source | Gap | Status | Consequence |
+|---|---|---|---|
+| OpenPeripheral-Integration | MFR module | ⏳ pending | Packs using MFR still need OPI |
+| OpenPeripheral-Integration | Mystcraft module | ⏳ pending | Packs using Mystcraft still need OPI |
+| OpenPeripheral-Integration | Tinkers' Mechworks | ⏳ pending | Small drawbridge gap |
+| OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
+| OpenPeripheral-Addons | Ticket machine | ⏸ deferred | Railcraft ticket creation still needs Addons |
+| OpenPeripheral-Addons | Item selector | ⏸ experimental | Disabled by default; not a replacement yet |
+| OpenPeripheral-Addons | Narcissistic turtle | ⏸ deferred | Niche turtle-inventory surface |
+| Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
+| Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
+| Peripherals++ | Interactive sorter | ⏸ deferred | GUI/sorting packs still need P++ |
+| Peripherals++ | TTS / AI chat / ridable / wearables | ⏸ deferred | P3 content remains absent |
+| OpenPeripheral Core | Properties/object/script adapter API | ⏸ deferred | Third-party/source-compatible adapters and future Addons objects |
+| CCTweaks | Network graph/cables/modems | ❌ deliberately dropped | CC 3.5 has the replacement stack |
+| CCTweaks | Portal Gun interaction | ✅ implemented | No gap |
+| CCTweaks | NEI docs | ✅ implemented | No gap |
+
+`RF Charger` is deliberately not a blocker: ComputerCraft's RF refuel handler already covers
+battery-based turtle charging, and the block would only add passive adjacent charging.
+
+Plethora and AdvancedPeripherals are **not part of the five-mod decommission gate**. Their
+coverage, and the tracked **Not necessary for initial release** backlog, is in
+[EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md).
 
 ## I. Naming and compatibility decisions
 

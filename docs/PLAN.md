@@ -1,6 +1,6 @@
 # FuzziPeripherals — Master Plan
 
-> **Status:** planning. This document is the source of truth for *what* the mod should be and
+> **Status:** implementation in progress. This document is the source of truth for *what* the mod should be and
 > *why*. Feature-level decisions live in [FEATURE-MATRIX.md](FEATURE-MATRIX.md); concrete content
 > lives in [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md).
 
@@ -28,7 +28,7 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 
 | # | Goal |
 |---|---|
-| G1 | One jar, one config, one creative tab, one docs system — not four overlapping mods. |
+| G1 | One jar, one config, one creative tab, one docs system — not five overlapping mods. |
 | G2 | Generic adapters for vanilla and modded blocks, merged through ComputerCraft's provider/decorator. The proxy block is closed by design; CC's full-block wired modem handles remote access. |
 | G3 | Reimplement the genuinely unique content: CCTweaks Tool Host/Manipulator, OpenPeripheral sensor/metadata/selector, Peripherals++ automation and turtle upgrades. |
 | G4 | Keep the public surface small and stable: a documented adapter API, turtle/pocket upgrade registry, and a separate API package. |

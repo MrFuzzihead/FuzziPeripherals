@@ -3,7 +3,7 @@
 An all-in-one peripherals add-on for **ComputerCraft-Legacy** on Minecraft 1.7.10. It is a
 standalone ComputerCraft mod that also works in GTNH.
 
-FuzziPeripherals is planned as the single replacement for the overlapping parts of
+FuzziPeripherals is the replacement track for the overlapping parts of
 [CCTweaks-Legacy](https://github.com/MrFuzzihead/CCTweaks-Legacy),
 [OpenPeripheral](https://github.com/MrFuzzihead/OpenPeripheral) (+ Addons and Integration) and
 [Peripherals++](https://github.com/MrFuzzihead/PeripheralsPlusPlus):
@@ -11,20 +11,19 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 - **Generic peripherals** for inventories, fluids, energy and machines, merged onto ComputerCraft's
   native peripherals through the provider and decorator. The proxy block is closed by design;
   CC's full-block wired modem supersedes it for remote access.
-- **Specific peripherals** for the jobs CC does not cover: sensors, chat, item selection, player
-  access, sorting, teleporting turtles, RF charging and more.
-- **Turtle and pocket upgrades** for tools, sensors, fluids, XP, ore dictionaries, farming,
-  chunk loading, teleporting and the rest.
-- **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/Thermal Expansion,
-  BuildCraft, MineFactory Reloaded, EnderStorage and Mystcraft.
+- **Specific peripherals** for sensors, environment state, player access/PIM, teleporters, the
+  peripheral rack and pocket container, the ME Bridge, and the experimental item selector.
+- **Turtle and pocket upgrades** for tools, sensors, environment, shears, XP, feeding, gardening,
+  dispensers, chunk loading, compass, sign reading and pocket peripheral aggregation.
+- **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft,
+  CoFH/Thermal Expansion/Thermal Dynamics, EnderStorage and ComputerCraft item metadata.
 - **In-game docs** (`/fuzzip/docs`), examples and a `/fuzziperipherals` diagnostic command.
 
-> **Status: Phase 2 in progress** on `feature/phase-2-foundation`. Phase 1 landed the provider,
-> decorator, adapter engine and test harness. The current Phase 2 slice adds generic inventory,
-> fluid, vanilla-furnace machine, CoFH RF and IC2 EU methods to existing peripherals without adding
-> blocks or items.
-> See [`docs/PHASE-1-STATUS.md`](docs/PHASE-1-STATUS.md) and
-> [`docs/PHASE-2-STATUS.md`](docs/PHASE-2-STATUS.md).
+> **Status: implementation in progress; not release-ready.** The core engine, generic adapters,
+> vanilla metadata, P0/P1 content and most integrations are implemented. Full five-mod replacement
+> still needs MFR, Mystcraft, Tinkers’ Mechworks, migration/overlap hardening, and deliberate
+> decisions on deferred P++/Addons features. See [`docs/FEATURE-MATRIX.md`](docs/FEATURE-MATRIX.md),
+> [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/EXTERNAL-REFERENCES.md`](docs/EXTERNAL-REFERENCES.md).
 
 ## Read the plan
 
@@ -38,12 +37,13 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 | [docs/CC-UPSTREAM.md](docs/CC-UPSTREAM.md) | What to propose to ComputerCraft and what stays in the add-on |
 | [docs/CONFIG.md](docs/CONFIG.md) | Proposed config categories, keys, ids and GUI rules |
 | [docs/MIGRATION.md](docs/MIGRATION.md) | Postea-based world migration and old→new registry mapping |
+| [docs/PERIPHERAL-RACK.md](docs/PERIPHERAL-RACK.md) | Clean peripheral rack design and lifecycle |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Mod integration matrix |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phased milestones and acceptance criteria |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, game, smoke and in-world test strategy |
 | [docs/EXTERNAL-REFERENCES.md](docs/EXTERNAL-REFERENCES.md) | Plethora and AdvancedPeripherals as behavioural references |
-| [docs/PHASE-1-STATUS.md](docs/PHASE-1-STATUS.md) | What Phase 1 landed, what the game test covers, CC gaps |
-| [docs/PHASE-2-STATUS.md](docs/PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
+| [docs/PHASE-1-STATUS.md](docs/PHASE-1-STATUS.md) | Historical Phase 1 snapshot |
+| [docs/PHASE-2-STATUS.md](docs/PHASE-2-STATUS.md) | Historical Phase 2 snapshot |
 | [docs/reference/index.md](docs/reference/index.md) | Generated Lua reference: native and FuzziPeripherals methods |
 
 ## Requirements
@@ -54,7 +54,7 @@ FuzziPeripherals is planned as the single replacement for the overlapping parts 
 | Minecraft Forge | 10.13.4.1614 |
 | ComputerCraft-Legacy | `[3.5.0, )` |
 | lwjgl3ify | Required by ComputerCraft 3.x at runtime (Java 17+) |
-| Postea | Optional, for migrating worlds that used the old mods |
+| Postea | Optional target for migrating old worlds; mapping module still pending |
 
 ## Building
 

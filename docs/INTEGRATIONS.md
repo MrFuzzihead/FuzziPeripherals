@@ -11,7 +11,7 @@ the machine-specific methods on top.
 This is an independent implementation. It does not depend on OpenPeripheral,
 OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.
 
-Status: ⏳ planned unless noted. Priority: P0/P1/P2/P3.
+Status marks the current implementation state; an unmarked row is planned. Priority: P0/P1/P2/P3.
 
 ---
 

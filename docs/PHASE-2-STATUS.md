@@ -1,5 +1,7 @@
 # Phase 2 status — generic composition
 
+> **Historical snapshot.** This records the Phase 2 slice; use [ROADMAP.md](ROADMAP.md) and [FEATURE-MATRIX.md](FEATURE-MATRIX.md) for current status.
+
 Branch: `feature/phase-2-foundation`. Target: ComputerCraft-Legacy **3.5.0**.
 
 **Status:** Phase 2 implementation is complete. CoFH/IC2 in-game validation is tracked in
