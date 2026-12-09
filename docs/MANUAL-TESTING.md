@@ -5,7 +5,7 @@
 
 Current validation queue: **peripheral rack and pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **308 unit tests**, **1462/1462 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **311 unit tests**, **1475/1475 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -42,6 +42,17 @@ print("types", table.concat(rack.getTypes(), ","))
 - [ ] Break the rack. Confirm every stored module drops and can be reinserted.
 - [ ] Confirm contained module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking.
 - [ ] Test with at least one adapter-backed module (sensor/player interface) and one direct `IPeripheral` module if available.
+
+## Railcraft ticket machine
+
+The block, adapter, NBT, recipe registration and real Railcraft ticket creation are game-tested. These GUI/visual paths remain manual:
+
+- [ ] Craft and place the ticket machine. Confirm its front texture changes when the output slot contains a ticket.
+- [ ] Open the GUI and confirm the paper, ink and output slots, labels, player inventory and shift-click behavior.
+- [ ] Insert paper and black dye, call `createTicket("My Base", 4)` from a computer, and confirm four valid routing tickets appear with the machine owner and destination.
+- [ ] Confirm non-paper, non-black-ink and non-ticket items are rejected by the GUI and sided automation.
+- [ ] Break the machine and confirm all three slots drop and can be recovered.
+- [ ] Save/reload and confirm the owner, slots and full/empty texture state persist.
 
 ## MFR machines and writing desk
 

@@ -127,6 +127,7 @@ final class GameTestChecks {
         PocketContainerChecks.run();
         MfrIntegrationChecks.run(world);
         MystcraftIntegrationChecks.run(world);
+        TicketMachineChecks.run(world);
         IntegrationMatrixChecks.run();
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);

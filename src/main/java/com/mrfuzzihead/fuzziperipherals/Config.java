@@ -24,6 +24,7 @@ public final class Config {
     public static final String CATEGORY_AE2 = "ae2";
     public static final String CATEGORY_IC2 = "ic2";
     public static final String CATEGORY_RAILCRAFT = "railcraft";
+    public static final String CATEGORY_TICKET_MACHINE = "ticket_machine";
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_BINNIE = "binnie";
@@ -102,6 +103,8 @@ public final class Config {
     public static boolean railcraftCarts = true;
     public static boolean railcraftFuel = true;
     public static boolean railcraftTickets = true;
+    public static boolean ticketMachineEnabled = true;
+    public static boolean ticketMachineCrafting = true;
     public static boolean thaumcraftEnabled = true;
     public static boolean thaumcraftAspects = true;
     public static boolean thaumcraftEssentia = true;
@@ -436,6 +439,16 @@ public final class Config {
             CATEGORY_RAILCRAFT,
             railcraftTickets,
             "Add Railcraft routing-ticket metadata to inventory item details.");
+        ticketMachineEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_TICKET_MACHINE,
+            ticketMachineEnabled,
+            "Enable the Railcraft ticket machine block and peripheral.");
+        ticketMachineCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TICKET_MACHINE,
+            ticketMachineCrafting,
+            "Enable the ticket machine recipe.");
         thaumcraftEnabled = config.getBoolean(
             "enabled",
             CATEGORY_THAUMCRAFT,

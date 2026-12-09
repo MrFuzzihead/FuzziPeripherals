@@ -36,6 +36,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
 | [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
+| [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
 
 ## Status legend
 

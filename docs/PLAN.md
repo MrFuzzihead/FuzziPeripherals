@@ -451,7 +451,7 @@ release covers every feature." Current coverage:
 |---|---|---|
 | CCTweaks | Mostly | Portal Gun turtle interaction (optional, deferred) |
 | OpenPeripheral Core | Yes | OpenComputers path (deliberately dropped) |
-| OpenPeripheral Addons | Mostly | Terminal glasses, keyboard, bridge, ticket machine, narcissistic turtle (deferred) |
+| OpenPeripheral Addons | Mostly | Terminal glasses, keyboard, bridge, ticket machine, narcissistic turtle (terminal glasses/keyboard/bridge deferred) |
 | OpenPeripheral Integration | Yes, once the P1 modules land | None planned; OC-only adapters are dropped |
 | Peripherals++ | Mostly | TTS speaker, AI chat, smart helmet/nano bots, ridable turtle, villagers, ProjectRed/BluePower tools (deferred/dropped) |
 

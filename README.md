@@ -12,7 +12,7 @@ FuzziPeripherals is the replacement track for the overlapping parts of
   native peripherals through the provider and decorator. The proxy block is closed by design;
   CC's full-block wired modem supersedes it for remote access.
 - **Specific peripherals** for sensors, environment state, player access/PIM, teleporters, the
-  peripheral rack and pocket container, the ME Bridge, and the experimental item selector.
+  peripheral rack, pocket container, ME Bridge and Railcraft ticket machine. The OpenPeripheral item selector is not ported yet and remains disabled.
 - **Turtle and pocket upgrades** for tools, sensors, environment, shears, XP, feeding, gardening,
   dispensers, chunk loading, compass, sign reading and pocket peripheral aggregation.
 - **Mod integrations** for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft,

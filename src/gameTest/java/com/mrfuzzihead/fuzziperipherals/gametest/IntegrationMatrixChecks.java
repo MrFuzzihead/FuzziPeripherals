@@ -21,6 +21,7 @@ final class IntegrationMatrixChecks {
         { "TConstruct", "tmechworks", "fuzziperipherals_tmechworks_drawbridge" },
         { "MineFactoryReloaded", "mfr", "fuzziperipherals_mfr_deep_storage" },
         { "Mystcraft", "mystcraft", "fuzziperipherals_mystcraft_desk" },
+        { "Railcraft", "ticket_machine", "fuzziperipherals_ticket_machine" },
         { "ThermalExpansion", "thermal_expansion", "fuzziperipherals_thermal_machine" },
         { "ThermalDynamics", "thermal_dynamics", "fuzziperipherals_thermal_duct" } };
 

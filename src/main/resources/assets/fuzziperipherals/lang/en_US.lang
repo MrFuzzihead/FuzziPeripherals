@@ -45,4 +45,7 @@ upgrade.fuzziperipherals.compass.adjective=Navigating
 upgrade.fuzziperipherals.sign_reader.adjective=Literate
 tile.fuzziperipherals.peripheral_rack.name=Peripheral Rack
 tile.fuzziperipherals.peripheral_rack.tooltip=Stores and exposes several peripheral modules through list() and wrap().
+tile.fuzziperipherals.ticket_machine.name=Ticket Machine
+tile.fuzziperipherals.ticket_machine.tooltip=Railcraft routing-ticket machine; consumes paper and black ink.
+container.fuzziperipherals.ticket_machine=Ticket Machine
 upgrade.fuzziperipherals.peripheral_container.adjective=Containing

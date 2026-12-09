@@ -200,7 +200,7 @@ Metadata is exposed as tables and used by sensors, inventory methods and item de
 | **Sensor** | `sensors/BlockSensor.java`, `sensors/TileEntitySensor.java`, `sensors/AdapterSensor.java`, `sensors/TurtleUpgradeSensor.java`, `sensors/ISensorEnvironment.java` | `sensor` (adapter methods below) | Block + turtle upgrade. Range 5 (storm 5 by default); sonic scan returns block type/colour. |
 | **Item Selector** | `selector/BlockSelector.java`, `selector/TileEntitySelector.java`, `selector/GuiSelector.java` | `openperipheral_selector`: `getSlot`, `getSlots`, `setSlot`, `setSlots` | 9 slots, dynamic 1×1/2×2/3×3 display, click events, GUI. |
 | **Peripheral Proxy** | `peripheralproxy/BlockPeripheralProxy.java`, `TileEntityPeripheralProxy.java`, `WrappedPeripheral.java` | target type / target methods | Wraps the peripheral on the block it faces; refreshes the modem cache on neighbour change. Does **not** merge adapter methods on its own. |
-| **Ticket Machine** | `ticketmachine/*` | `openperipheral_ticketmachine`: `createTicket(destination, amount?)`, `getOwner` | Railcraft only; creates routing tickets from paper + ink. |
+| **Ticket Machine** | `ticketmachine/*` | `openperipheral_ticketmachine`: `createTicket(destination, amount?)`, `getOwner` | ✅ Ported as `ticket_machine`; Railcraft only; creates routing tickets from paper + black ink. |
 | **Narcissistic turtle** | `narcissistic/TurtleUpgradeNarcissistic.java`, `TurtleInventoryDelegate.java` | turtle inventory as `inventory` | Lets a turtle expose its own inventory as a peripheral. |
 | **Terminal API** | `api/ITerminalIdAccess.java`, `ITerminalIdGetter/Setter`, `TerminalRegisterEvent` | API | Third-party integration for terminal ids. |
 

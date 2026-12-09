@@ -121,7 +121,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
-| 3.5 | `item_selector` + GUI + click events | M | ⏸ deferred/broken — implementation exists but the GUI and rendering are not acceptable; disabled by default. Revisit after the Phase 3 interaction blocks. |
+| 3.5 | `item_selector` + GUI + click events | M | ⏸ not ported — partial code exists but the GUI and rendering are unfinished; permanently disabled by default. Revisit only as a separate feature. |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
 | 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
@@ -143,7 +143,7 @@ example, and game tests cover the block interaction paths.
 | 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
 | 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
-| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel item metadata and routing-ticket metadata landed. The custom Addons ticket-machine block remains a P3 content item. |
+| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel/routing-ticket metadata and the Addons ticket-machine block landed. |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ✅ aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata landed. |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
 | 4.8 | Binnie module (genetics, machines, Botany, Extra Trees, alveary) | L | ✅ cross-genus breeding catalogue, flower/genome and individual metadata, generic Binnie machine state, structure-safe alveary, Botany flower/soil state, Extra Trees wood metadata, gene/serum metadata and Extra Bees product metadata landed. |
@@ -173,7 +173,8 @@ in `/fuzziperipherals modules`.
 | 5.12 | ComputerCraft metadata module | S | ✅ computer/turtle/disk/printout metadata. |
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Tinkers' Mechworks module | S | ✅ drawbridge extension and placement-direction state landed. |
-| 5.15 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+| 5.15 | Ticket machine | S | ✅ Railcraft ticket machine block, GUI, adapter, recipe, NBT and real ticket-generation coverage landed. |
+| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 
 **Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
 recorded, and the pack can remove the five old mods for a new world or accept the documented skips.
@@ -184,9 +185,9 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ |
-| 6.2 | Wireless keyboard + GUI capture | L | ⏳ |
-| 6.3 | Glasses bridge block | L | ⏳ |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | 🔎 design analysis complete; network/render spike next |
+| 6.2 | Wireless keyboard + GUI capture | L | 🔎 design analysis complete; OPI event contract preserved |
+| 6.3 | Glasses bridge block | L | 🔎 design analysis complete; OPI-compatible bridge target |
 | 6.4 | Smart helmet + HUD + input | XL | ⏳ |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
 | 6.6 | Ridable turtle | L | ⏳ |

@@ -118,6 +118,7 @@ import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftVisRelayAda
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWandPedestalAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardedAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardingStoneAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.tmechworks.TinkersDrawbridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
@@ -251,7 +252,7 @@ public final class DocGenerator {
             "item_selector.md",
             renderPage(
                 "item_selector",
-                "Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.",
+                "Not ported yet. A partial nine-slot display block exists internally, but its GUI and rendering are unfinished and it is disabled by default. Do not rely on it in released packs.",
                 null,
                 Collections.singletonList(compose(new ItemSelectorAdapter())),
                 Arrays.asList(
@@ -415,6 +416,17 @@ public final class DocGenerator {
                 + "whenever Railcraft is present.\n\n"
                 + "## Runtime metadata");
         pages.put("railcraft.md", railcraftPage);
+
+        pages.put(
+            "ticket_machine.md",
+            renderPage(
+                "ticket_machine",
+                "Railcraft routing-ticket machine. Paper and black ink are consumed; the owner is stamped into every ticket.",
+                null,
+                Collections.singletonList(compose(new TicketMachineAdapter())),
+                Arrays.asList(
+                    "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getOwner())\n"
+                        + "print(machine.createTicket(\"My Base\", 4))")));
 
         String thaumcraftPage = renderPage(
             "thaumcraft",
@@ -1137,7 +1149,7 @@ public final class DocGenerator {
         out.append(
             "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
         out.append(
-            "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
+            "| `item_selector` | [item_selector](item_selector.md) | Not ported yet; partial display-slot code is disabled by default. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |\n");
         out.append(
@@ -1160,6 +1172,8 @@ public final class DocGenerator {
             "| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |\n");
         out.append(
             "| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |\n");
+        out.append(
+            "| `ticket_machine` | [ticket_machine](ticket_machine.md) | Railcraft routing tickets from paper and black ink. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

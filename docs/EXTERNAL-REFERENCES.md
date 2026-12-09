@@ -144,7 +144,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | Plethora chat capture/formatting | CC chat box and vanilla adapters | ⏸ Not necessary for initial release |
 | Plethora neural interface + kinetic augment | None | ⏸ Not necessary for initial release — top post-release candidate |
 | Plethora manipulator/module framework | Tool Manipulator covers the tool surface; module composition does not | ⏸ Not necessary for initial release |
-| Plethora laser/glasses modules | Glasses are already deferred | ⏸ Not necessary for initial release |
+| Plethora laser/glasses modules | Glasses analysis in `TERMINAL-GLASSES-ANALYSIS.md` | ⏳ Next target (glasses only) |
 | AP player detector core | `sensor` player range/cubic/position queries | ✅ Covered |
 | AP player stats, owner, join/leave/dimension/death/click events | None | ⏸ Not necessary for initial release |
 | AP environment detector core | `environment_sensor` | ✅ Covered |
@@ -156,7 +156,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | AP NBT storage, distance detector, geo scanner, redstone integrator, smart rail | None | ⏸ Not necessary for initial release |
 | AP energy/fluid detectors | Generic `energy_storage`/`fluid_storage` | ✅ Covered for the 1.7.10 equivalents |
 | AP automata turtles | Tool Manipulator covers only the tool-like surface | ⏸ Not necessary for initial release |
-| AP smart glasses/keyboard/overlay/night vision/hotkey modules | Wearables are deferred | ⏸ Not necessary for initial release |
+| AP smart glasses/keyboard/overlay/night vision/hotkey modules | Object/input ideas adopted for OPI-compatible terminal glasses; smart-glasses computer not adopted | ⏳ Next target (terminal glasses only) |
 | AP compass/environment/chunk-loader turtles | Compass, environment and chunk-loader upgrades | ✅ Covered |
 | AP geo-scanner/player/saddle/chatty turtles | None or CC-covered | ⏸ Not necessary for initial release |
 | AP Botania/Create/Powah/Refined Storage integrations | Outside the five-mod target / modern-version-specific | ⏸ Not necessary for initial release |
@@ -186,7 +186,7 @@ and treat it as a new wearable/entity-control subsystem rather than a direct por
 - Manipulator/module-container composition beyond the existing Tool Manipulator.
 - Laser module.
 - Chat capture and chat-formatting module.
-- Glasses canvas/module surface (already covered by the deferred Addons wearables track).
+- Glasses canvas/module surface: see [`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md); the OPI-compatible terminal track is the next target.
 - Clock/daylight/noteblock modules are redundant with CC time APIs, our environment sensor and the
   vanilla note-block adapter.
 - Introspection is already covered by player/entity metadata and the player interface.
@@ -205,7 +205,7 @@ and treat it as a new wearable/entity-control subsystem rather than a direct por
 - Distance detector, geo scanner, redstone integrator and smart rail.
 - Energy/fluid/gas detector blocks where generic adapters already cover the 1.7.10 equivalents.
 - Weak/Husbandry/End/Overpowered Automata turtles.
-- Smart glasses, keyboard, overlay, night-vision and hotkey modules.
+- Smart glasses, keyboard, overlay, night-vision and hotkey modules; only the overlay/input ideas are used by the OPI-compatible terminal track.
 - Geo-scanner, player, saddle and chatty turtle variants.
 - Refined Storage, Create, Powah, Colony and other modern-version integrations.
 - AP’s owner/plugin/operation/cooldown framework; our simpler module/config/adapter model is intentional.

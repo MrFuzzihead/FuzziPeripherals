@@ -25,6 +25,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThaumcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThermalDynamicsModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ThermalExpansionModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TicketMachineModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TinkersMechworksModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ToolHostModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TurtleUtilityModule;
@@ -44,6 +45,7 @@ public final class Modules {
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
+        ModuleRegistry.register(new TicketMachineModule());
         ModuleRegistry.register(new ThaumcraftModule());
         ModuleRegistry.register(new ForestryModule());
         ModuleRegistry.register(new BinnieModule());

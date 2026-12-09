@@ -81,7 +81,7 @@ upstream long ago).
 | `OpenPeripheral:selector` | `fuzziperipherals:item_selector` | block |
 | `OpenPeripheral:pim` | `fuzziperipherals:player_interface` (PIM mode) | block + NBT |
 | `OpenPeripheral:glassesbridge` | deferred (wearables) | block |
-| `OpenPeripheral:ticketmachine` | `fuzziperipherals:ticket_machine` (deferred) | block + NBT |
+| `OpenPeripheral:ticketmachine` | `fuzziperipherals:ticket_machine` | block + NBT |
 | `OpenPeripheral:glasses` | deferred | item |
 | `OpenPeripheral:keyboard` | deferred | item |
 | `OpenPeripheral:generic` | no equivalent; leave alone | item |

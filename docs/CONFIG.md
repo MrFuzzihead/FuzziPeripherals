@@ -678,6 +678,10 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
 [mystcraft]
     enabled = true
+
+[ticket_machine]
+    enabled = true
+    crafting = true
 ```
 
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are

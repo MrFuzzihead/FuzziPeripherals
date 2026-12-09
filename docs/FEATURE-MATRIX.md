@@ -83,7 +83,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
+| Item Selector | OpenPeripheral-Addons | ⏸ Not ported | `item_selector` | P1 | Never enabled in normal play. A partial implementation exists only as an internal experiment; GUI and rendering are unfinished. The legacy alias remains `openperipheral_selector` for future migration work. |
 | Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
@@ -98,13 +98,13 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
-| Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
-| Glasses Bridge | OpenPeripheral-Addons | Defer | `glasses_bridge` | P3 | Drawables/surfaces/capture. |
+| Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Design analysis complete; start with network/render spike. |
+| Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Depends on glasses; preserve OPI capture events. |
+| Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPI-compatible surfaces/drawables/capture; see terminal-glasses analysis. |
 | Smart Helmet | PPP | Defer | wearables | P3 | HUD/overlay/input. |
 | Nano Bots | PPP | Defer | wearables | P3 | Entity control; avoid mixins if possible. |
 | Ridable Turtle | PPP | Defer | turtle upgrade | P3 | Custom entity/input; fun but niche. |
-| Ticket Machine | OpenPeripheral-Addons | Defer | `ticket_machine` | P3 | Railcraft integration. |
+| Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | Defer | `inventory` turtle | P3 | Only if CC's own inventory access is insufficient. |
 | Villagers | PPP | Drop | — | — | Not a peripheral feature. |
 
@@ -176,9 +176,9 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | Defer | P3 | Large; needs networking, client rendering, capture. |
-| Wireless keyboard | OpenPeripheral-Addons | Defer | P3 | Depends on glasses. |
-| Glasses bridge | OpenPeripheral-Addons | Defer | P3 | — |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ⏳ Next target | P3 | Design analysis complete; needs networking, client rendering and capture. |
+| Wireless keyboard | OpenPeripheral-Addons | ⏳ Next target | P3 | Depends on glasses; preserve OPI capture events. |
+| Glasses bridge | OpenPeripheral-Addons | ⏳ Next target | P3 | OPI-compatible bridge and private/global surfaces. |
 | Smart helmet + HUD | PPP | Defer | P3 | HUD Lua object, GUI overlay, input packets. |
 | Nano bots | PPP | Defer | P3 | Entity control; avoid mixins. |
 | Ridable turtle | PPP | Defer | P3 | Custom entity/input. |

@@ -335,9 +335,10 @@ World time and calendar methods are deliberately omitted: ComputerCraft's `os.ti
 
 ### 2.7 Item Selector
 
-**Status: deferred/broken.** The block, adapter and ghost-slot model exist, but the GUI and client rendering
-still need rework. It is disabled by default via `item_selector.enabled=false`. The legacy type alias remains
-`openperipheral_selector`.
+**Status: not ported.** The block, adapter and ghost-slot model exist only as an internal partial
+implementation; the GUI and client rendering are unfinished. The feature is disabled by default via
+`item_selector.enabled=false` and is not part of the supported release surface. The legacy type alias
+remains `openperipheral_selector` for future migration work.
 
 | Property | Value |
 |---|---|
@@ -658,6 +659,30 @@ getPosition()               -> { x, y, z, dimension }
 getComputerId()             -> number
 echo(...)                   -> ...
 ```
+
+### 2.18 Ticket Machine
+
+| Property | Value |
+|---|---|
+| Block | `ticket_machine` |
+| Type | `ticket_machine` |
+| Priority | P3 |
+| Depends | Railcraft (optional) |
+| GUI | paper, black ink, ticket output and player inventory |
+| Textures | `ticket_machine`, `ticket_machine_full` |
+
+Status: ✅ implemented when Railcraft is present.
+
+Methods:
+
+```
+createTicket(destination, amount?) -> boolean
+getOwner()                          -> string
+```
+
+The machine consumes one paper and one black ink per ticket, validates a 1-32 character
+destination and stamps the placing player's name/UUID into every Railcraft routing ticket.
+The legacy type alias `openperipheral_ticketmachine` is accepted.
 
 ---
 
