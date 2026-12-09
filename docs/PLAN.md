@@ -556,7 +556,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-07 | Drop the resupply station and resupply turtle | A chest/native inventory already covers the useful resupply loop; the old unlimited remote coordinate pull is a balance-sensitive convenience, not a needed capability. | Accepted |
 | 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |
 | 2026-12-09 | Drop the narcissistic turtle | Base ComputerCraft turtle inventory/peripheral access covers the feature set; its duck-antenna item is not needed without glasses. | Accepted |
-| 2026-12-09 | Keep a FuzziPeripherals villager profession in scope | The P++ Computer Villager and AdvancedPeripherals Computer Scientist provide useful trade/profession references; this is planned content, not a dropped feature. | Accepted |
+| 2026-12-09 | Defer the FuzziPeripherals villager profession | The P++ Computer Villager and AdvancedPeripherals Computer Scientist remain useful references, but the feature is deferred to keep the current scope focused. | Accepted |
 | 2026-12-09 | Keep the ridable turtle in scope | It is a wanted P++ feature; implementation requires an entity, renderer, input packets and passenger synchronization. | Accepted |
 | 2026-12-09 | Treat `Defer`/`Drop` labels without an explicit user decision as planning proposals | The earlier matrix used those labels as defaults; only confirmed scope decisions should be treated as settled. | Accepted |
 

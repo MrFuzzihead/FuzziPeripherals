@@ -106,7 +106,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
-| Villagers | PPP + AdvancedPeripherals | ⏳ Planned | villager profession + trades | P3 | FuzziPeripherals profession/trades inspired by P++'s Computer Villager and AP's Computer Scientist. |
+| Villagers | PPP + AdvancedPeripherals | ⏸ Deferred | villager profession + trades | P3 | Deferred. P++ Computer Villager and AP Computer Scientist remain references for a later profession/trade feature. |
 
 ## D. Turtle upgrades
 
