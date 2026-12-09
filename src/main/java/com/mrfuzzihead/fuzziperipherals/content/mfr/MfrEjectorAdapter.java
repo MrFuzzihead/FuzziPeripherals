@@ -53,12 +53,13 @@ public final class MfrEjectorAdapter implements IPeripheralAdapter {
         description = "Whether metadata must match.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean getMatchMeta(TileEntityEjector ejector) {
-        return ejector.getIsIDMatch();
+        // MFR's getIsIDMatch returns _ignoreDamage, the inverse of the GUI "match damage" button.
+        return !ejector.getIsIDMatch();
     }
 
     @ScriptCallable(name = "setMatchMeta", description = "Set metadata matching.")
     public void setMatchMeta(TileEntityEjector ejector,
         @Arg(name = "matchMeta", description = "Metadata matching.") boolean matchMeta) {
-        ejector.setIsIDMatch(matchMeta);
+        ejector.setIsIDMatch(!matchMeta);
     }
 }

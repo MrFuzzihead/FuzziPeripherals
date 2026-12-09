@@ -45,7 +45,8 @@ final class MfrIntegrationChecks {
             "getMoveAdults", "getRadius", "getIsWhitelist", "getShearLeaves" };
         String[] setters = { "setRepairOnly", "setRepeat", "setTargetLevel", "copy", "setSpawnExact", "setMoveAdults",
             "setRadius", "setIsWhitelist", "setShearLeaves" };
-        Object[][] setterArgs = { { true }, { true }, { 10 }, {}, { true }, { true }, { 2 }, { true }, { true } };
+        Object[][] setterArgs = { { true }, { true }, { 10 }, {}, { true }, { true }, { (short) 2 }, { true },
+            { true } };
         for (int i = 0; i < machines.length; i++) {
             Machine machine = machines[i];
             int x = X + 4 + i * 2;
@@ -62,5 +63,12 @@ final class MfrIntegrationChecks {
             GameTestChecks
                 .check("MFR integration: " + machine.getInternalName() + " setter callable", setterResult != null);
         }
+
+        IPeripheral ejector = IntegrationTestSupport.resolve(world, X + 4 + 7 * 2, Y, Z);
+        IntegrationTestSupport.call(ejector, "setMatchMeta", true);
+        Object[] meta = IntegrationTestSupport.call(ejector, "getMatchMeta");
+        GameTestChecks.check(
+            "MFR integration: ejector match-meta follows GUI semantics",
+            meta != null && meta.length > 0 && Boolean.TRUE.equals(meta[0]));
     }
 }

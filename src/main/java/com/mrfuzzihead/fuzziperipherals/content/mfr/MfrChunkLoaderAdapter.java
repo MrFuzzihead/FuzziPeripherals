@@ -24,13 +24,13 @@ public final class MfrChunkLoaderAdapter implements IPeripheralAdapter {
     }
 
     @ScriptCallable(name = "getRadius", description = "Chunk-loader radius.", returnTypes = { ReturnType.NUMBER })
-    public int getRadius(TileEntityChunkLoader loader) {
+    public short getRadius(TileEntityChunkLoader loader) {
         return loader.getRadius();
     }
 
     @ScriptCallable(name = "setRadius", description = "Set chunk-loader radius.")
     public void setRadius(TileEntityChunkLoader loader,
-        @Arg(name = "radius", description = "Radius in chunks.") int radius) {
-        loader.setRadius((short) radius);
+        @Arg(name = "radius", description = "Radius in chunks.") short radius) {
+        loader.setRadius(radius);
     }
 }

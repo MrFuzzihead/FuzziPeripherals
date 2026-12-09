@@ -45,7 +45,18 @@ public final class MfrModule implements IModule {
         AdapterRegistry.register(new MfrChunkLoaderAdapter());
         AdapterRegistry.register(new MfrEjectorAdapter());
         AdapterRegistry.register(new MfrHarvesterAdapter());
-        AdapterRegistry.register(new MfrDeepStorageAdapter());
+        if (classExists("powercrystals.minefactoryreloaded.api.IDeepStorageUnit")) {
+            AdapterRegistry.register(new MfrDeepStorageAdapter());
+        }
         ItemMetadata.register(new MfrSafariNetMetadata());
+    }
+
+    private static boolean classExists(String name) {
+        try {
+            Class.forName(name, false, MfrModule.class.getClassLoader());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }
