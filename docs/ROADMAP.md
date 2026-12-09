@@ -136,7 +136,7 @@ example, and game tests cover the block interaction paths.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ✅ sign, comparator, beacon, daylight sensor, spawner, jukebox, skull and flower-pot adapters; note block, furnace and brewing were already covered. |
+| 4.1 | Vanilla module (sign, noteblock, beacon, furnace, brewing, spawner, jukebox, daylight, skull, flower pot, comparator) | L | ✅ sign, comparator, beacon, daylight sensor, spawner, jukebox, skull and flower-pot adapters; note block, furnace and brewing were already covered. Vanilla item and entity metadata providers landed. |
 | 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
 | 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |

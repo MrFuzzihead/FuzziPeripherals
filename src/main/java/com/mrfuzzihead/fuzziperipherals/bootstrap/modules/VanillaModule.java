@@ -11,6 +11,10 @@ import com.mrfuzzihead.fuzziperipherals.core.generic.JukeboxAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.MobSpawnerAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.SignAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.generic.SkullAdapter;
+import com.mrfuzzihead.fuzziperipherals.core.meta.EntityMetadata;
+import com.mrfuzzihead.fuzziperipherals.core.meta.ItemMetadata;
+import com.mrfuzzihead.fuzziperipherals.core.meta.vanilla.VanillaEntityMetadata;
+import com.mrfuzzihead.fuzziperipherals.core.meta.vanilla.VanillaItemMetadata;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
@@ -37,5 +41,7 @@ public final class VanillaModule implements IModule {
         AdapterRegistry.register(new JukeboxAdapter());
         AdapterRegistry.register(new SkullAdapter());
         AdapterRegistry.register(new FlowerPotAdapter());
+        ItemMetadata.register(new VanillaItemMetadata());
+        EntityMetadata.register(new VanillaEntityMetadata());
     }
 }

@@ -345,7 +345,7 @@ merged object rather than a parallel implementation.
 - **Method collisions**: target methods win by default (`compat.proxyCollision = target`); log
   collisions once.
 - **Attach/detach**: forward exactly once per computer; cache the target peripheral.
-- **Blacklist**: class/tag blacklist from config + IMC; a blacklisted tile is never adapted.
+- **Blacklist**: class-name blacklist from config + IMC; a blacklisted tile is never adapted.
 - **Threading**: every world read/write goes through a main-thread task.
 - **Docs**: every adapter method has `@ScriptCallable` metadata; `getAdvancedMethodsData` and
   `/fuzzip/docs` are generated from it.

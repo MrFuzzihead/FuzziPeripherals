@@ -534,7 +534,16 @@ public final class SensorAdapter implements IPeripheralAdapter {
         data.put("creative", player.capabilities.isCreativeMode);
         data.put("sneaking", player.isSneaking());
         data.put("sprinting", player.isSprinting());
+        data.put("position", position(player.posX, player.posY, player.posZ));
         return data;
+    }
+
+    static Map<Object, Object> position(double x, double y, double z) {
+        Map<Object, Object> position = new LinkedHashMap<>();
+        position.put("x", x);
+        position.put("y", y);
+        position.put("z", z);
+        return position;
     }
 
     private static Map<Object, Object> entityData(ISensorEnvironment sensor, Entity entity, SensorEntityType type) {
@@ -554,18 +563,19 @@ public final class SensorAdapter implements IPeripheralAdapter {
         data.put("z", entity.posZ);
         data.put("distance", Math.sqrt(distanceSq(sensor, entity)));
         data.put("player", entity instanceof EntityPlayer);
+        data.put("position", position(entity.posX, entity.posY, entity.posZ));
+        if (entity.riddenByEntity != null) {
+            data.put("riddenBy", entity.riddenByEntity.getEntityId());
+        }
+        if (entity.ridingEntity != null) {
+            data.put("ridingEntity", entity.ridingEntity.getEntityId());
+        }
         EntityNames.putEntity(data, entity);
         if (entity instanceof EntityLivingBase) {
             EntityLivingBase living = (EntityLivingBase) entity;
             data.put("health", living.getHealth());
             data.put("maxHealth", living.getMaxHealth());
             data.put("heldItem", living.getHeldItem());
-        }
-        if (entity instanceof EntityItem) {
-            data.put("item", ((EntityItem) entity).getEntityItem());
-        }
-        if (entity instanceof EntityItemFrame) {
-            data.put("item", ((EntityItemFrame) entity).getDisplayedItem());
         }
         if (Config.sensorMetadata) {
             EntityMetadata.append(entity, data);

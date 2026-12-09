@@ -87,7 +87,13 @@ which CC version.
     blockReader = false
     redstoneIo = false
 
-    # Blacklist tile entity classes or mod tags (comma-separated)
+    # Blacklist tile entity class names (comma-separated)
+    blacklist = ""
+
+[featureGroups]
+    # Disable a feature group for the ComputerCraft architecture.
+    # Use either "group" or "group:ComputerCraft".
+    # Applied when adapters are composed; restart after changing this list.
     blacklist = ""
 
     # Maximum number of methods a composite may expose (sanity cap)

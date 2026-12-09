@@ -10,7 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraftforge.fluids.FluidTankInfo;
+
 import org.junit.jupiter.api.Test;
+
+import com.mojang.authlib.GameProfile;
 
 import dan200.computercraft.api.lua.LuaException;
 
@@ -71,6 +75,28 @@ class LuaTypeConverterTest {
         lua.put(2.0, "b");
         List<?> list = (List<?>) LuaTypeConverter.fromLua(lua, List.class, "items", false);
         assertEquals(Arrays.asList("a", "b"), list);
+    }
+
+    @Test
+    void convertsProfilesAndTanks() {
+        UUID id = UUID.randomUUID();
+        GameProfile profile = new GameProfile(id, "Tester");
+        Map<Object, Object> convertedProfile = (Map<Object, Object>) LuaTypeConverter.toLua(profile);
+        assertEquals(id.toString(), convertedProfile.get("id"));
+        assertEquals("Tester", convertedProfile.get("name"));
+
+        FluidTankInfo tank = new FluidTankInfo(null, 1000);
+        Map<Object, Object> convertedTank = (Map<Object, Object>) LuaTypeConverter.toLua(tank);
+        assertEquals(1000, convertedTank.get("capacity"));
+        assertNull(convertedTank.get("fluid"));
+    }
+
+    @Test
+    void recursionGuardStopsSelfReferentialTables() {
+        Map<Object, Object> map = new LinkedHashMap<>();
+        map.put("self", map);
+        Map<Object, Object> converted = (Map<Object, Object>) LuaTypeConverter.toLua(map);
+        assertNull(converted.get("self"));
     }
 
     @Test

@@ -96,5 +96,22 @@ final class BuildCraftIntegrationChecks {
         GameTestChecks.check(
             "BuildCraft integration: facade metadata is present",
             result != null && result[0] instanceof Map && ((Map<?, ?>) result[0]).get("facade") instanceof Map);
+        if (result != null && result[0] instanceof Map) {
+            Map<?, ?> metadata = (Map<?, ?>) result[0];
+            GameTestChecks.check(
+                "BuildCraft integration: facade has an OPCore id",
+                metadata.get("id") instanceof String && !((String) metadata.get("id")).isEmpty());
+            GameTestChecks.check(
+                "BuildCraft integration: facade has OPCore quantity",
+                Integer.valueOf(1)
+                    .equals(metadata.get("qty")));
+            GameTestChecks.check(
+                "BuildCraft integration: facade has an OPCore display name",
+                metadata.get("display_name") instanceof String);
+            GameTestChecks.check(
+                "BuildCraft integration: facade keeps the FuzziPeripherals registry name",
+                metadata.get("registryName") instanceof String && metadata.get("registryName")
+                    .equals(metadata.get("id")));
+        }
     }
 }

@@ -7,16 +7,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Alias;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Env;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.MultipleReturn;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Optionals;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
+import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 import com.mrfuzzihead.fuzziperipherals.core.doc.MethodDoc;
 
@@ -74,6 +78,55 @@ class MethodComposerTest {
         @ScriptCallable(name = "same")
         public String second() {
             return "b";
+        }
+    }
+
+    public static final class AliasAdapter implements IPeripheralAdapter {
+
+        @Override
+        public Class<?> getTargetClass() {
+            return Target.class;
+        }
+
+        @Override
+        public String getSourceId() {
+            return "alias";
+        }
+
+        @ScriptCallable(name = "primary", returnTypes = { ReturnType.STRING })
+        @Alias({ "alternate", "legacy" })
+        public String primary() {
+            return "value";
+        }
+
+        @ScriptCallable(returnTypes = { ReturnType.STRING, ReturnType.STRING })
+        @MultipleReturn
+        public List<String> many() {
+            return Arrays.asList("one", "two");
+        }
+    }
+
+    public static final class GroupedAdapter implements IPeripheralAdapter {
+
+        @Override
+        public Class<?> getTargetClass() {
+            return Target.class;
+        }
+
+        @Override
+        public String getSourceId() {
+            return "grouped";
+        }
+
+        @ScriptCallable
+        @FeatureGroup("test.disabled")
+        public String grouped() {
+            return "grouped";
+        }
+
+        @ScriptCallable
+        public String always() {
+            return "always";
         }
     }
 
@@ -181,6 +234,41 @@ class MethodComposerTest {
             "ab",
             optional.invoke(new InvocationContext(null, null, new Target(), 0), new Object[] { "a", "b" })[0]);
         assertEquals("a", optional.invoke(new InvocationContext(null, null, new Target(), 0), new Object[] { "a" })[0]);
+    }
+
+    @Test
+    void expandsAliasesAndMultipleReturns() throws Exception {
+        ComposedAdapter composed = MethodComposer.compose(new AliasAdapter());
+        assertEquals(
+            Arrays.asList("alternate", "legacy", "many", "primary"),
+            Arrays.asList(
+                composed.getMethods()
+                    .getNames()));
+        assertEquals(
+            4,
+            composed.getDocs()
+                .size());
+        LuaMethod many = composed.getMethods()
+            .get(
+                composed.getMethods()
+                    .indexOf("many"));
+        Object[] values = many.invoke(new InvocationContext(null, null, new Target(), 0), new Object[0]);
+        assertEquals(Arrays.asList("one", "two"), Arrays.asList(values));
+    }
+
+    @Test
+    void filtersDisabledFeatureGroups() {
+        FeatureGroups.reload(new String[] { "test.disabled:ComputerCraft" });
+        try {
+            ComposedAdapter composed = MethodComposer.compose(new GroupedAdapter());
+            assertEquals(
+                Collections.singletonList("always"),
+                Arrays.asList(
+                    composed.getMethods()
+                        .getNames()));
+        } finally {
+            FeatureGroups.clear();
+        }
     }
 
     private static MethodDoc findDoc(ComposedAdapter composed, String name) {

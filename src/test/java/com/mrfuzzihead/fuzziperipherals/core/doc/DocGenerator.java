@@ -167,20 +167,28 @@ public final class DocGenerator {
     public static Map<String, String> generate() {
         Map<String, String> pages = new LinkedHashMap<>();
 
-        pages.put(
-            "inventory.md",
-            renderPage(
-                "inventory",
-                "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting, slot metadata and adjacent-inventory pull/push helpers.",
-                NativeSurfaces.INVENTORY,
-                Collections.singletonList(compose(new InventoryAdapter())),
-                Arrays.asList(
-                    "local chest = peripheral.wrap(\"left\")\n" + "for _, entry in ipairs(chest.find(\"stone\")) do\n"
-                        + "  print(entry.slot, entry.item.displayName, entry.item.count)\n"
-                        + "end\n"
-                        + "print(\"stone:\", chest.count(\"minecraft:stone\"))\n"
-                        + "print(\"pushed:\", chest.pushItem(\"east\", 1, 16))\n"
-                        + "print(\"pulled:\", chest.pullItem(\"east\", 1, 16))")));
+        String inventoryPage = renderPage(
+            "inventory",
+            "ComputerCraft's native inventory peripheral, extended by FuzziPeripherals with search, sorting, slot metadata and adjacent-inventory pull/push helpers.",
+            NativeSurfaces.INVENTORY,
+            Collections.singletonList(compose(new InventoryAdapter())),
+            Arrays.asList(
+                "local chest = peripheral.wrap(\"left\")\n" + "for _, entry in ipairs(chest.find(\"stone\")) do\n"
+                    + "  print(entry.slot, entry.item.displayName, entry.item.count)\n"
+                    + "end\n"
+                    + "print(\"stone:\", chest.count(\"minecraft:stone\"))\n"
+                    + "print(\"pushed:\", chest.pushItem(\"east\", 1, 16))\n"
+                    + "print(\"pulled:\", chest.pullItem(\"east\", 1, 16))"));
+        inventoryPage = inventoryPage.replace(
+            "## Runtime metadata",
+            "## Item metadata\n\n"
+                + "Item tables include OPCore-compatible `id`, `name`, `mod_id`, `display_name`, `raw_name`, "
+                + "`qty`, `dmg`, `max_dmg`, `max_size` and `health_bar` keys, alongside the existing "
+                + "`registryName`, `displayName`, `count`, `damage` and `maxStackSize` aliases.\n\n"
+                + "Vanilla providers add `ench`, `enchanted_book`, `fluid_container`, `burn_time`, `ore_dict`, "
+                + "`nbt_hash`, `tool_class`, `tool`, `armor`, `sword` and `potion` where applicable.\n\n"
+                + "## Runtime metadata");
+        pages.put("inventory.md", inventoryPage);
 
         pages.put(
             "fluid_storage.md",
@@ -595,22 +603,27 @@ public final class DocGenerator {
                     "local p = peripheral.wrap(\"left\")\n" + "print(p.getSide())\n"
                         + "print(p.getDebugValue(\"test\"))")));
 
-        pages.put(
-            "sensor.md",
-            renderPage(
-                "sensor",
-                "A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).",
-                null,
-                Collections.singletonList(compose(new SensorAdapter())),
-                Arrays.asList(
-                    "local sensor = peripheral.wrap(\"left\")\n"
-                        + "for _, id in ipairs(sensor.getEntityIds(\"mob\")) do\n"
-                        + "  local data = sensor.getEntityData(id, \"mob\")\n"
-                        + "  print(data.name, data.distance, data.health)\n"
-                        + "end\n"
-                        + "for _, block in ipairs(sensor.sonicScan()) do\n"
-                        + "  print(block.x, block.y, block.z, block.type, block.color)\n"
-                        + "end")));
+        String sensorPage = renderPage(
+            "sensor",
+            "A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).",
+            null,
+            Collections.singletonList(compose(new SensorAdapter())),
+            Arrays.asList(
+                "local sensor = peripheral.wrap(\"left\")\n" + "for _, id in ipairs(sensor.getEntityIds(\"mob\")) do\n"
+                    + "  local data = sensor.getEntityData(id, \"mob\")\n"
+                    + "  print(data.name, data.distance, data.health)\n"
+                    + "end\n"
+                    + "for _, block in ipairs(sensor.sonicScan()) do\n"
+                    + "  print(block.x, block.y, block.z, block.type, block.color)\n"
+                    + "end"));
+        sensorPage = sensorPage.replace(
+            "## Runtime metadata",
+            "## Entity metadata\n\n"
+                + "Entity tables include `position`, `riddenBy` and `ridingEntity`, plus provider tables for "
+                + "`item`, `painting`, `item_frame`, `bat`, `creeper`, `horse`, `living`, `pig`, `player`, "
+                + "`sheep`, `tameable`, `villager`, `witch`, `wolf`, `zombie` and `boss` where applicable.\n\n"
+                + "## Runtime metadata");
+        pages.put("sensor.md", sensorPage);
 
         pages.put(
             "environment_sensor.md",

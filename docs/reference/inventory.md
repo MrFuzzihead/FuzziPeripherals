@@ -228,6 +228,12 @@ print("pushed:", chest.pushItem("east", 1, 16))
 print("pulled:", chest.pullItem("east", 1, 16))
 ```
 
+## Item metadata
+
+Item tables include OPCore-compatible `id`, `name`, `mod_id`, `display_name`, `raw_name`, `qty`, `dmg`, `max_dmg`, `max_size` and `health_bar` keys, alongside the existing `registryName`, `displayName`, `count`, `damage` and `maxStackSize` aliases.
+
+Vanilla providers add `ench`, `enchanted_book`, `fluid_container`, `burn_time`, `ore_dict`, `nbt_hash`, `tool_class`, `tool`, `armor`, `sword` and `potion` where applicable.
+
 ## Runtime metadata
 
 Every adapted peripheral also exposes `getAdvancedMethodsData()`, which returns the same method metadata as a Lua table. See `/fuzzip/docs` in-game.

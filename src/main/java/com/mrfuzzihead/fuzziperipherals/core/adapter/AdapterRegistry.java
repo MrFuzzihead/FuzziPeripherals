@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.tileentity.TileEntity;
 
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IAdapterWithConstraints;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
@@ -43,6 +44,10 @@ public final class AdapterRegistry {
 
         // Compose first: a malformed adapter must not reserve a source id that a later, valid one cannot use.
         ComposedAdapter composed = MethodComposer.compose(adapter);
+        if (composed.getMethods()
+            .size() == 0) {
+            return;
+        }
         String sourceId = adapter.getSourceId();
         IPeripheralAdapter previous = BY_SOURCE.putIfAbsent(sourceId, adapter);
         if (previous != null) {
@@ -98,6 +103,9 @@ public final class AdapterRegistry {
      * </p>
      */
     public static List<ComposedAdapter> adaptersFor(Class<?> targetClass) {
+        if (AdapterBlacklist.isBlacklisted(targetClass)) {
+            return Collections.emptyList();
+        }
         List<ComposedAdapter> cached = RESOLUTION_CACHE.get(targetClass);
         if (cached != null) {
             return cached;
@@ -105,44 +113,50 @@ public final class AdapterRegistry {
 
         List<ComposedAdapter> resolved = new ArrayList<>();
         java.util.Set<String> seenSources = new java.util.HashSet<>();
-        collectClass(targetClass, resolved, seenSources);
+        collectClass(targetClass, targetClass, resolved, seenSources);
 
         List<ComposedAdapter> immutable = Collections.unmodifiableList(resolved);
         RESOLUTION_CACHE.put(targetClass, immutable);
         return immutable;
     }
 
-    private static void collectClass(Class<?> type, List<ComposedAdapter> result, java.util.Set<String> seenSources) {
+    private static void collectClass(Class<?> type, Class<?> requestedTarget, List<ComposedAdapter> result,
+        java.util.Set<String> seenSources) {
         if (type == null || type == Object.class) {
             return;
         }
-        addAll(BY_TARGET.get(type), result, seenSources);
-        collectClass(type.getSuperclass(), result, seenSources);
+        addAll(BY_TARGET.get(type), requestedTarget, result, seenSources);
+        collectClass(type.getSuperclass(), requestedTarget, result, seenSources);
         for (Class<?> iface : type.getInterfaces()) {
-            collectInterface(iface, result, seenSources);
+            collectInterface(iface, requestedTarget, result, seenSources);
         }
     }
 
-    private static void collectInterface(Class<?> iface, List<ComposedAdapter> result,
+    private static void collectInterface(Class<?> iface, Class<?> requestedTarget, List<ComposedAdapter> result,
         java.util.Set<String> seenSources) {
         if (iface == null) {
             return;
         }
-        addAll(BY_TARGET.get(iface), result, seenSources);
+        addAll(BY_TARGET.get(iface), requestedTarget, result, seenSources);
         for (Class<?> parent : iface.getInterfaces()) {
-            collectInterface(parent, result, seenSources);
+            collectInterface(parent, requestedTarget, result, seenSources);
         }
     }
 
-    private static void addAll(List<ComposedAdapter> found, List<ComposedAdapter> result,
+    private static void addAll(List<ComposedAdapter> found, Class<?> requestedTarget, List<ComposedAdapter> result,
         java.util.Set<String> seenSources) {
         if (found == null) {
             return;
         }
         for (ComposedAdapter adapter : found) {
-            if (seenSources.add(adapter.getSourceId())) {
-                result.add(adapter);
+            if (!seenSources.add(adapter.getSourceId())) {
+                continue;
             }
+            if (adapter.getAdapter() instanceof IAdapterWithConstraints
+                && !((IAdapterWithConstraints) adapter.getAdapter()).canApply(requestedTarget)) {
+                continue;
+            }
+            result.add(adapter);
         }
     }
 

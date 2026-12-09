@@ -20,12 +20,13 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Feature | Source | Decision | Target | Priority | Notes |
 |---|---|---|---|---|---|
 | Annotation-based adapter engine | OpenPeripheral | ♻️ Rework | `core/adapter` | P0 | Keep OP annotation names (`@ScriptCallable`, `@Arg`, `@Optionals`, `@ReturnType`, `@Env`, `@Asynchronous`, `@PeripheralTypeId`, `@FeatureGroup`) for mechanical porting; drop OpenModsLib. |
-| Method composition / indexed method map | OpenPeripheral | ♻️ Rework | `MethodComposer`, `IndexedMethodMap` | P0 | Stable order, cached `getMethodNames`, collision detection. |
-| Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack/TankInfo, UUID, enum, list/set/map, array, struct, GameProfile; nullable handling + recursion guard. |
-| Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies. |
-| Item/entity metadata registry | OpenPeripheral | ✅ Core | `core/meta` | P1 | Item and entity provider registries landed; integration providers use them. Vanilla entity providers are still pending. |
-| Tile entity blacklist | OpenPeripheral | ♻️ Rework | `AdapterBlacklist` | P1 | Config + IMC; class and mod-tag based. |
-| Feature groups | OpenPeripheral | ♻️ Rework | `@FeatureGroup` | P2 | Lets pack authors disable a family without disabling the engine. |
+| Method composition / indexed method map | OpenPeripheral | ♻️ Rework | `MethodComposer`, `IndexedMethodMap` | P0 | Stable order, cached `getMethodNames`, collision detection, aliases and multiple-return unpacking. |
+| Type converters (in/out) | OpenPeripheral | ♻️ Rework | `core/converter` | P0 | ItemStack, FluidStack, FluidTankInfo, UUID, enum, list/set/map, array, GameProfile; nullable handling + recursion guard. Struct/callable converters remain deferred. |
+| Method aliases and multiple returns | OpenPeripheral | ✅ Port | `@Alias`, `@MultipleReturn`, `IMultiReturn` | P1 | Additional Lua names and collection/array multi-value results. |
+| Properties (single/indexed) | OpenPeripheral | ♻️ Rework | `@Property`, `@IndexedProperty` | P2 | Needed for machine side configs/frequencies; not used by current adapters. |
+| Item/entity metadata registry | OpenPeripheral | ✅ Core | `core/meta` | P1 | Registry, OPCore-compatible base keys and the vanilla item and entity provider catalogues landed. |
+| Tile entity blacklist | OpenPeripheral | ✅ Port | `AdapterBlacklist` | P1 | Config, `@Ignore`, marker field and IMC `ignoreTileEntity` support. |
+| Feature groups | OpenPeripheral | ✅ Port | `@FeatureGroup`, `FeatureGroups` | P2 | Package/class/method groups and a config blacklist for the ComputerCraft architecture. |
 | `getAdvancedMethodsData()` | OpenPeripheral | Port | every peripheral | P0 | Method metadata for docs/NEI. |
 | `/fuzzip/docs` program | OpenPeripheral | Port | `assets/fuzziperipherals/lua/docs` | P1 | Rename from `docs`; keep OP output shape. |
 | `/fuzzip/multiperipheral` | OpenPeripheral | Port | bundled Lua | P1 | Merge peripherals behind one object. |
