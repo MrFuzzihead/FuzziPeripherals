@@ -603,22 +603,27 @@ public final class DocGenerator {
                     "local p = peripheral.wrap(\"left\")\n" + "print(p.getSide())\n"
                         + "print(p.getDebugValue(\"test\"))")));
 
-        pages.put(
-            "sensor.md",
-            renderPage(
-                "sensor",
-                "A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).",
-                null,
-                Collections.singletonList(compose(new SensorAdapter())),
-                Arrays.asList(
-                    "local sensor = peripheral.wrap(\"left\")\n"
-                        + "for _, id in ipairs(sensor.getEntityIds(\"mob\")) do\n"
-                        + "  local data = sensor.getEntityData(id, \"mob\")\n"
-                        + "  print(data.name, data.distance, data.health)\n"
-                        + "end\n"
-                        + "for _, block in ipairs(sensor.sonicScan()) do\n"
-                        + "  print(block.x, block.y, block.z, block.type, block.color)\n"
-                        + "end")));
+        String sensorPage = renderPage(
+            "sensor",
+            "A block or turtle sensor for entities, players and surrounding blocks. The same adapter backs the sensor turtle upgrade (id 402).",
+            null,
+            Collections.singletonList(compose(new SensorAdapter())),
+            Arrays.asList(
+                "local sensor = peripheral.wrap(\"left\")\n" + "for _, id in ipairs(sensor.getEntityIds(\"mob\")) do\n"
+                    + "  local data = sensor.getEntityData(id, \"mob\")\n"
+                    + "  print(data.name, data.distance, data.health)\n"
+                    + "end\n"
+                    + "for _, block in ipairs(sensor.sonicScan()) do\n"
+                    + "  print(block.x, block.y, block.z, block.type, block.color)\n"
+                    + "end"));
+        sensorPage = sensorPage.replace(
+            "## Runtime metadata",
+            "## Entity metadata\n\n"
+                + "Entity tables include `position`, `riddenBy` and `ridingEntity`, plus provider tables for "
+                + "`item`, `painting`, `item_frame`, `bat`, `creeper`, `horse`, `living`, `pig`, `player`, "
+                + "`sheep`, `tameable`, `villager`, `witch`, `wolf`, `zombie` and `boss` where applicable.\n\n"
+                + "## Runtime metadata");
+        pages.put("sensor.md", sensorPage);
 
         pages.put(
             "environment_sensor.md",

@@ -282,6 +282,10 @@ for _, block in ipairs(sensor.sonicScan()) do
 end
 ```
 
+## Entity metadata
+
+Entity tables include `position`, `riddenBy` and `ridingEntity`, plus provider tables for `item`, `painting`, `item_frame`, `bat`, `creeper`, `horse`, `living`, `pig`, `player`, `sheep`, `tameable`, `villager`, `witch`, `wolf`, `zombie` and `boss` where applicable.
+
 ## Runtime metadata
 
 Every adapted peripheral also exposes `getAdvancedMethodsData()`, which returns the same method metadata as a Lua table. See `/fuzzip/docs` in-game.

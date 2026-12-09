@@ -525,7 +525,7 @@ public final class InventoryAdapter implements IPeripheralAdapter {
         return false;
     }
 
-    static Map<Object, Object> itemDetail(ItemStack stack) {
+    public static Map<Object, Object> itemDetail(ItemStack stack) {
         Map<Object, Object> result = new LinkedHashMap<>();
         String registryName = Item.itemRegistry.getNameForObject(stack.getItem());
         if (registryName == null) {

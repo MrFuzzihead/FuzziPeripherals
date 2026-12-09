@@ -577,12 +577,6 @@ public final class SensorAdapter implements IPeripheralAdapter {
             data.put("maxHealth", living.getMaxHealth());
             data.put("heldItem", living.getHeldItem());
         }
-        if (entity instanceof EntityItem) {
-            data.put("item", ((EntityItem) entity).getEntityItem());
-        }
-        if (entity instanceof EntityItemFrame) {
-            data.put("item", ((EntityItemFrame) entity).getDisplayedItem());
-        }
         if (Config.sensorMetadata) {
             EntityMetadata.append(entity, data);
         }

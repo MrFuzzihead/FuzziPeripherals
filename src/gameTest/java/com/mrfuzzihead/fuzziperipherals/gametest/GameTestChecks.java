@@ -570,8 +570,10 @@ final class GameTestChecks {
                 && ((Map<?, ?>) itemIds[0]).containsValue(itemEntity.getEntityId()));
         Object[] itemData = call(peripheral, "getEntityData", itemEntity.getEntityId(), "item");
         check(
-            "sensor item data includes the item stack",
-            itemData != null && itemData[0] instanceof Map && ((Map<?, ?>) itemData[0]).get("item") instanceof Map);
+            "sensor item data includes the OPCore item table",
+            itemData != null && itemData[0] instanceof Map
+                && ((Map<?, ?>) itemData[0]).get("item") instanceof Map
+                && ((Map<?, ?>) ((Map<?, ?>) itemData[0]).get("item")).get("stack") instanceof Map);
         check(
             "sensor rejects an entity with the wrong type",
             callExpectError(peripheral, "getEntityData", pigId, "item") == null);
@@ -638,6 +640,16 @@ final class GameTestChecks {
             data != null && data[0] instanceof Map
                 && ((Map<?, ?>) data[0]).get("position") instanceof Map
                 && ((Map<?, ?>) ((Map<?, ?>) data[0]).get("position")).get("x") instanceof Number);
+        check(
+            "sensor entity data has pig metadata",
+            data != null && data[0] instanceof Map
+                && ((Map<?, ?>) data[0]).get("pig") instanceof Map
+                && ((Map<?, ?>) ((Map<?, ?>) data[0]).get("pig")).containsKey("isSaddled"));
+        check(
+            "sensor entity data has living metadata",
+            data != null && data[0] instanceof Map
+                && ((Map<?, ?>) data[0]).get("living") instanceof Map
+                && ((Map<?, ?>) ((Map<?, ?>) data[0]).get("living")).get("health") instanceof Number);
 
         world.setBlock(x + 1, BASE_Y, BASE_Z, Blocks.stone, 2, 3);
         Object[] target = call(peripheral, "sonicScanTarget", 1, 0, 0);
