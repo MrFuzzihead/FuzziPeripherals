@@ -133,8 +133,8 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
 | Sign Reader | PPP | ✅ Port | `sign_reader` | P1 | `read[Up/Down]` landed with a sign-reader turtle upgrade. |
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
-| Drop Collector | PPP | ❌ Drop/covered | — | — | Not a standalone upgrade; Tool Host/Manipulator already captures block/entity drops via `ToolHostEvents`. |
-| ProjectRed tools | PPP | ⏳ Planned | ProjectRed tool upgrades | P3 | 15 dedicated tool upgrades (3 materials × 5 types); must enforce the real ProjectRed harvest level with `Block.canHarvestBlock`/the actual fake-player tool. |
+| Drop Collector | PPP | ❌ Drop | — | — | Not a standalone upgrade; Tool Host/Manipulator already captures block/entity drops via `ToolHostEvents`. |
+| ProjectRed tools | PPP | ❌ Drop | — | — | Dedicated 15-upgrade parity is not worth the maintenance; Tool Manipulator covers generic tool use. |
 | BluePower tools | PPP | ❌ Drop | — | — | Optional tool family dropped; Tool Manipulator covers generic tool use. |
 | Narcissistic | OpenPeripheral-Addons | ❌ Drop | — | — | Superseded by native CC turtle inventory access. |
 
@@ -224,8 +224,8 @@ Current gaps that still prevent a clean removal of a source mod:
 | Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
 | Peripherals++ | Interactive sorter | ❌ dropped | Native CC/generic transfer covers it |
 | Peripherals++ | TTS / AI chat / villager profession | ⏸ deferred | P3 content remains absent |
-| Peripherals++ | ProjectRed tools | ⏳ planned | Optional tool-family parity; Tool Manipulator covers generic use |
-| Peripherals++ | Drop Collector | ✅ covered | Tool Host/Manipulator drop capture |
+| Peripherals++ | ProjectRed tools | ❌ dropped | Tool Manipulator covers generic tool use |
+| Peripherals++ | Drop Collector | ❌ dropped/covered | Tool Host/Manipulator drop capture |
 | OpenPeripheral Core | Properties/object/script adapter API | ⏸ deferred | Third-party/source-compatible adapters and future Addons objects |
 | CCTweaks | Network graph/cables/modems | ❌ deliberately dropped | CC 3.5 has the replacement stack |
 | CCTweaks | Portal Gun interaction | ✅ implemented | No gap |
