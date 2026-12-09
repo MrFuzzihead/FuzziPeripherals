@@ -13,6 +13,7 @@ import net.minecraft.tileentity.TileEntityFurnace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IAdapterWithConstraints;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
@@ -40,6 +41,30 @@ class AdapterRegistryTest {
         @Override
         public String getSourceId() {
             return "base";
+        }
+
+        @ScriptCallable
+        public String ping(BaseTile tile) {
+            return "pong";
+        }
+    }
+
+    @PeripheralTypeId("constrained")
+    public static final class ConstrainedAdapter implements IPeripheralAdapter, IAdapterWithConstraints {
+
+        @Override
+        public Class<?> getTargetClass() {
+            return BaseTile.class;
+        }
+
+        @Override
+        public String getSourceId() {
+            return "constrained";
+        }
+
+        @Override
+        public boolean canApply(Class<?> target) {
+            return target == ChildTile.class;
         }
 
         @ScriptCallable
@@ -78,6 +103,34 @@ class AdapterRegistryTest {
                 modules.get(0)
                     .getMethodNames())
                 .contains("ping"));
+    }
+
+    @Test
+    void blacklistedTargetsHaveNoAdapters() {
+        AdapterRegistry.register(new BaseAdapter());
+        AdapterBlacklist.reload(new String[] { BaseTile.class.getName() });
+        try {
+            assertTrue(
+                AdapterRegistry.adaptersFor(BaseTile.class)
+                    .isEmpty());
+            assertTrue(
+                AdapterRegistry.modulesFor(new BaseTile(), 0)
+                    .isEmpty());
+        } finally {
+            AdapterBlacklist.clear();
+        }
+    }
+
+    @Test
+    void constraintsFilterAdaptersForTheConcreteClass() {
+        AdapterRegistry.register(new ConstrainedAdapter());
+        assertEquals(
+            1,
+            AdapterRegistry.adaptersFor(ChildTile.class)
+                .size());
+        assertTrue(
+            AdapterRegistry.adaptersFor(BaseTile.class)
+                .isEmpty());
     }
 
     @Test

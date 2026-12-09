@@ -587,6 +587,11 @@ final class GameTestChecks {
             data != null && data[0] instanceof Map
                 && ((Map<?, ?>) data[0]).get("id")
                     .equals(pigId));
+        check(
+            "sensor entity data has an OPCore position table",
+            data != null && data[0] instanceof Map
+                && ((Map<?, ?>) data[0]).get("position") instanceof Map
+                && ((Map<?, ?>) ((Map<?, ?>) data[0]).get("position")).get("x") instanceof Number);
 
         world.setBlock(x + 1, BASE_Y, BASE_Z, Blocks.stone, 2, 3);
         Object[] target = call(peripheral, "sonicScanTarget", 1, 0, 0);

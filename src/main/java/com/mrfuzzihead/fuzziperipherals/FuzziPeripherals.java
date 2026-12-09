@@ -4,10 +4,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import com.mrfuzzihead.fuzziperipherals.content.turtle.ChunkLoaderManager;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterBlacklist;
 
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLInterModComms;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
@@ -51,5 +53,14 @@ public class FuzziPeripherals {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         proxy.serverStarting(event);
+    }
+
+    @Mod.EventHandler
+    public void processIMC(FMLInterModComms.IMCEvent event) {
+        for (FMLInterModComms.IMCMessage message : event.getMessages()) {
+            if (message.isStringMessage() && "ignoreTileEntity".equalsIgnoreCase(message.key)) {
+                AdapterBlacklist.add(message.getStringValue());
+            }
+        }
     }
 }

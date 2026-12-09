@@ -527,9 +527,44 @@ public final class InventoryAdapter implements IPeripheralAdapter {
 
     static Map<Object, Object> itemDetail(ItemStack stack) {
         Map<Object, Object> result = new LinkedHashMap<>();
-        String name = Item.itemRegistry.getNameForObject(stack.getItem());
-        result.put("name", name == null ? "" : name);
-        result.put("displayName", stack.getDisplayName());
+        String registryName = Item.itemRegistry.getNameForObject(stack.getItem());
+        if (registryName == null) {
+            registryName = "";
+        }
+        String modId = "minecraft";
+        String shortName = registryName;
+        int separator = registryName.indexOf(':');
+        if (separator >= 0) {
+            modId = registryName.substring(0, separator);
+            shortName = registryName.substring(separator + 1);
+        }
+        String displayName = stack.getDisplayName();
+        String rawName = stack.getUnlocalizedName();
+        if (rawName == null) {
+            rawName = "";
+        }
+
+        // OpenPeripheral-compatible basic keys, alongside the original flat-table keys.
+        result.put("id", registryName);
+        result.put("name", shortName);
+        result.put("mod_id", modId);
+        result.put("display_name", displayName);
+        result.put("raw_name", rawName.toLowerCase(Locale.ENGLISH));
+        result.put("qty", stack.stackSize);
+        result.put("dmg", stack.getItemDamage());
+        result.put("max_dmg", stack.getMaxDamage());
+        result.put("max_size", stack.getMaxStackSize());
+        if (stack.getItem()
+            .showDurabilityBar(stack)) {
+            result.put(
+                "health_bar",
+                stack.getItem()
+                    .getDurabilityForDisplay(stack));
+        }
+
+        // Keep the existing FuzziPeripherals keys for current programs.
+        result.put("registryName", registryName);
+        result.put("displayName", displayName);
         result.put("count", stack.stackSize);
         result.put("damage", stack.getItemDamage());
         result.put("maxStackSize", stack.getMaxStackSize());

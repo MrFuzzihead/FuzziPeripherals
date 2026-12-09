@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.core.adapter;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -15,9 +17,11 @@ import java.util.Set;
 
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Alias;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ArgType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Env;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.MultipleReturn;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Optionals;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
@@ -41,11 +45,12 @@ public final class MethodComposer {
             throw new AdapterCompositionException(adapter.getClass() + " returned an empty source id");
         }
 
-        String featureGroup = featureGroups(adapter.getClass());
         String type = peripheralType(adapter);
 
         Map<String, LuaMethod> methods = new LinkedHashMap<>();
         List<MethodDoc> docs = new ArrayList<>();
+        Set<String> adapterFeatureGroups = new LinkedHashSet<>();
+        boolean callableSeen = false;
 
         Method[] candidates = adapter.getClass()
             .getMethods();
@@ -62,6 +67,14 @@ public final class MethodComposer {
             if (Modifier.isAbstract(method.getModifiers())) {
                 throw new AdapterCompositionException("@ScriptCallable method must not be abstract: " + method);
             }
+            callableSeen = true;
+
+            Set<String> methodFeatureGroups = featureGroups(adapter.getClass(), method);
+            if (!FeatureGroups.isEnabled(methodFeatureGroups)) {
+                continue;
+            }
+            adapterFeatureGroups.addAll(methodFeatureGroups);
+            String featureGroup = String.join(",", methodFeatureGroups);
 
             String luaName = ScriptCallable.USE_METHOD_NAME.equals(callable.name()) ? method.getName()
                 : callable.name();
@@ -85,20 +98,31 @@ public final class MethodComposer {
                 callable,
                 returnTypes);
 
-            LuaMethod previous = methods.put(luaName, composed);
-            if (previous != null) {
-                throw new AdapterCompositionException(
-                    "Adapter " + sourceId
-                        + " declares method '"
-                        + luaName
-                        + "' twice ("
-                        + previous.getSourceId()
-                        + "); rename one method or use a distinct @ScriptCallable(name = ...)");
+            putMethod(methods, docs, luaName, composed, sourceId);
+
+            Alias aliases = method.getAnnotation(Alias.class);
+            if (aliases != null) {
+                for (String alias : aliases.value()) {
+                    if (alias == null || alias.trim()
+                        .isEmpty()) {
+                        throw new AdapterCompositionException("Empty @Alias on " + method);
+                    }
+                    putMethod(methods, docs, alias.trim(), composed.renamed(alias.trim()), sourceId);
+                }
             }
-            docs.add(composed.getDoc());
         }
 
         if (methods.isEmpty()) {
+            if (callableSeen) {
+                return new ComposedAdapter(
+                    adapter,
+                    sourceId,
+                    type,
+                    "",
+                    adapter.getAdditionalTypes(),
+                    new IndexedMethodMap(methods),
+                    docs);
+            }
             throw new AdapterCompositionException("Adapter " + sourceId + " has no @ScriptCallable methods");
         }
 
@@ -106,7 +130,7 @@ public final class MethodComposer {
             adapter,
             sourceId,
             type,
-            featureGroup,
+            String.join(",", adapterFeatureGroups),
             adapter.getAdditionalTypes(),
             new IndexedMethodMap(methods),
             docs);
@@ -173,10 +197,26 @@ public final class MethodComposer {
             luaName,
             sourceId,
             asynchronous,
+            method.isAnnotationPresent(MultipleReturn.class),
             callable.validateReturn(),
             bindings,
             returnTypes,
             doc);
+    }
+
+    private static void putMethod(Map<String, LuaMethod> methods, List<MethodDoc> docs, String name, LuaMethod method,
+        String sourceId) {
+        LuaMethod previous = methods.put(name, method);
+        if (previous != null) {
+            throw new AdapterCompositionException(
+                "Adapter " + sourceId
+                    + " declares method '"
+                    + name
+                    + "' twice ("
+                    + previous.getSourceId()
+                    + "); rename one method or use a distinct @ScriptCallable(name = ...)");
+        }
+        docs.add(method.getDoc());
     }
 
     private static void validateEnvType(Method method, String name, Class<?> type) {
@@ -217,12 +257,28 @@ public final class MethodComposer {
         return asynchronous != null && asynchronous.value();
     }
 
-    private static String featureGroups(Class<?> type) {
-        FeatureGroup group = type.getAnnotation(FeatureGroup.class);
-        if (group == null || group.value().length == 0) {
-            return "";
+    private static Set<String> featureGroups(Class<?> type, Method method) {
+        Set<String> groups = new LinkedHashSet<>();
+        addFeatureGroup(groups, type.getPackage());
+        addFeatureGroup(groups, type);
+        addFeatureGroup(groups, method);
+        return groups;
+    }
+
+    private static void addFeatureGroup(Set<String> groups, AnnotatedElement element) {
+        if (element == null) {
+            return;
         }
-        return String.join(",", group.value());
+        FeatureGroup group = element.getAnnotation(FeatureGroup.class);
+        if (group == null) {
+            return;
+        }
+        for (String value : group.value()) {
+            if (value != null && !value.trim()
+                .isEmpty()) {
+                groups.add(value.trim());
+            }
+        }
     }
 
     private static String peripheralType(IPeripheralAdapter adapter) {

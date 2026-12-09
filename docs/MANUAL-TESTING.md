@@ -5,7 +5,7 @@
 
 Current validation queue: **NEI turtle-upgrade rendering**, **config GUI** and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **266 unit tests**, **1363/1363 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **276 unit tests**, **1368/1368 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -459,7 +459,7 @@ end
 if type(p.size) == "function" then
     for slot = 1, p.size() do
         local item = p.getItemDetail(slot)
-        if item and item.name == "fuzziperipherals:permission_card" then
+        if item and item.id == "fuzziperipherals:permission_card" then
             print("FAIL card leaked into native inventory at", slot)
         end
     end

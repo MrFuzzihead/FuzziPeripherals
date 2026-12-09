@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.core.adapter;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.IMultiReturn;
 import com.mrfuzzihead.fuzziperipherals.core.converter.LuaTypeConverter;
 import com.mrfuzzihead.fuzziperipherals.core.doc.ArgDoc;
 import com.mrfuzzihead.fuzziperipherals.core.doc.MethodDoc;
@@ -48,18 +50,20 @@ public final class LuaMethod {
     private final String name;
     private final String sourceId;
     private final boolean asynchronous;
+    private final boolean multipleReturn;
     private final boolean validateReturn;
     private final List<Binding> bindings;
     private final List<String> returnTypes;
     private final MethodDoc doc;
 
-    LuaMethod(Object adapter, Method method, String name, String sourceId, boolean asynchronous, boolean validateReturn,
-        List<Binding> bindings, List<String> returnTypes, MethodDoc doc) {
+    LuaMethod(Object adapter, Method method, String name, String sourceId, boolean asynchronous, boolean multipleReturn,
+        boolean validateReturn, List<Binding> bindings, List<String> returnTypes, MethodDoc doc) {
         this.adapter = adapter;
         this.method = method;
         this.name = name;
         this.sourceId = sourceId;
         this.asynchronous = asynchronous;
+        this.multipleReturn = multipleReturn;
         this.validateReturn = validateReturn;
         this.bindings = Collections.unmodifiableList(new ArrayList<>(bindings));
         this.returnTypes = Collections.unmodifiableList(new ArrayList<>(returnTypes));
@@ -80,6 +84,27 @@ public final class LuaMethod {
 
     public List<String> getReturnTypes() {
         return returnTypes;
+    }
+
+    LuaMethod renamed(String alias) {
+        MethodDoc aliasDoc = new MethodDoc(
+            alias,
+            doc.getDescription(),
+            doc.getSource(),
+            doc.getFeatureGroup(),
+            doc.getReturnTypes(),
+            doc.getArgs());
+        return new LuaMethod(
+            adapter,
+            method,
+            alias,
+            sourceId,
+            asynchronous,
+            multipleReturn,
+            validateReturn,
+            bindings,
+            returnTypes,
+            aliasDoc);
     }
 
     public MethodDoc getDoc() {
@@ -191,7 +216,11 @@ public final class LuaMethod {
         }
 
         Object[] values;
-        if (result instanceof Object[]) {
+        if (result instanceof IMultiReturn) {
+            values = ((IMultiReturn) result).getObjects();
+        } else if (multipleReturn && result instanceof Collection) {
+            values = ((Collection<?>) result).toArray();
+        } else if (result instanceof Object[]) {
             values = (Object[]) result;
         } else {
             values = new Object[] { result };

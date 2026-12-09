@@ -39,7 +39,10 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Pocket registry | Ids >= 7, duplicates, upgrade item round-trip |
 | NBT | Every tile/item round-trips; unknown keys ignored; old keys migrated |
 | Overlap detection | Each old mod id disables the right groups; `forceEnableOverlaps` |
-| Blacklist | Class/tag blacklist, IMC message, case sensitivity |
+| Blacklist | Class-name blacklist, `@Ignore`, marker field, IMC message, case sensitivity |
+| Feature groups | Bare and architecture-qualified entries, package/class/method filtering |
+| Method aliases | Alias expansion, collision detection and docs |
+| Multiple returns | Array, collection and `IMultiReturn` result unpacking |
 | Proxy merge | Target methods + adapter methods, collision modes, `equals`, `getType` |
 | Rack | Module add/remove, NBT, unknown module id, capacity |
 | Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |

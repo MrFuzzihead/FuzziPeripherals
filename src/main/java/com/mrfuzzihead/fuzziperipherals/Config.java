@@ -11,6 +11,7 @@ public final class Config {
 
     public static final String CATEGORY_CORE = "core";
     public static final String CATEGORY_GENERIC = "generic";
+    public static final String CATEGORY_FEATURE_GROUPS = "featureGroups";
     public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
@@ -43,6 +44,8 @@ public final class Config {
     public static boolean genericMachine = true;
     public static boolean genericEnergy = true;
     public static boolean genericNoteBlock = true;
+    public static String[] genericBlacklist = new String[0];
+    public static String[] featureGroupBlacklist = new String[0];
 
     public static boolean sensorEnabled = true;
     public static int sensorRange = 5;
@@ -216,6 +219,18 @@ public final class Config {
             CATEGORY_GENERIC,
             genericNoteBlock,
             "Add stateful note/instrument methods to vanilla note blocks.");
+        genericBlacklist = config.getStringList(
+            "blacklist",
+            CATEGORY_GENERIC,
+            genericBlacklist,
+            "Tile entity classes that must never be adapted.");
+        featureGroupBlacklist = config.getStringList(
+            "blacklist",
+            CATEGORY_FEATURE_GROUPS,
+            featureGroupBlacklist,
+            "Feature groups to disable, as group or group:ComputerCraft.");
+        com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterBlacklist.reload(genericBlacklist);
+        com.mrfuzzihead.fuzziperipherals.core.adapter.FeatureGroups.reload(featureGroupBlacklist);
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");

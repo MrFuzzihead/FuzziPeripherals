@@ -82,6 +82,11 @@ class InventoryAdapterTest {
         inventory.setInventorySlotContents(0, stack(4));
         Map<Object, Object> meta = adapter.getItemMeta(inventory, 1);
         assertEquals(4, meta.get("count"));
+        assertEquals(4, meta.get("qty"));
+        assertNotNull(meta.get("id"));
+        assertNotNull(meta.get("name"));
+        assertEquals(meta.get("id"), meta.get("registryName"));
+        assertNotNull(meta.get("display_name"));
         assertEquals("fake", adapter.getInventoryName(inventory));
         assertThrows(LuaException.class, () -> adapter.getItemMeta(inventory, 3));
     }

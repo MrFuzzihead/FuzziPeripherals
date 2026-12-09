@@ -2,6 +2,8 @@ package com.mrfuzzihead.fuzziperipherals.core.converter;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +16,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidTankInfo;
+
+import com.mojang.authlib.GameProfile;
 
 import dan200.computercraft.api.lua.LuaException;
 
@@ -37,6 +42,8 @@ public final class LuaTypeConverter {
         CONVERTERS.add(new ForgeDirectionConverter());
         CONVERTERS.add(new ItemStackConverter());
         CONVERTERS.add(new FluidStackConverter());
+        CONVERTERS.add(new GameProfileConverter());
+        CONVERTERS.add(new FluidTankInfoConverter());
         CONVERTERS.add(new CollectionConverter());
     }
 
@@ -74,6 +81,10 @@ public final class LuaTypeConverter {
     }
 
     public static Object toLua(Object value) {
+        return toLua(value, Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    private static Object toLua(Object value, Set<Object> seen) {
         if (value == null) {
             return null;
         }
@@ -86,28 +97,49 @@ public final class LuaTypeConverter {
         }
 
         if (value instanceof Map) {
-            Map<Object, Object> result = new LinkedHashMap<>();
-            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-                result.put(toLua(entry.getKey()), toLua(entry.getValue()));
+            if (!seen.add(value)) {
+                return null;
             }
-            return result;
+            try {
+                Map<Object, Object> result = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+                    result.put(toLua(entry.getKey(), seen), toLua(entry.getValue(), seen));
+                }
+                return result;
+            } finally {
+                seen.remove(value);
+            }
         }
         if (value instanceof Iterable) {
-            Map<Object, Object> result = new LinkedHashMap<>();
-            int index = 1;
-            for (Object element : (Iterable<?>) value) {
-                result.put(index++, toLua(element));
+            if (!seen.add(value)) {
+                return null;
             }
-            return result;
+            try {
+                Map<Object, Object> result = new LinkedHashMap<>();
+                int index = 1;
+                for (Object element : (Iterable<?>) value) {
+                    result.put(index++, toLua(element, seen));
+                }
+                return result;
+            } finally {
+                seen.remove(value);
+            }
         }
         if (value.getClass()
             .isArray()) {
-            Map<Object, Object> result = new LinkedHashMap<>();
-            int length = java.lang.reflect.Array.getLength(value);
-            for (int i = 0; i < length; i++) {
-                result.put(i + 1, toLua(java.lang.reflect.Array.get(value, i)));
+            if (!seen.add(value)) {
+                return null;
             }
-            return result;
+            try {
+                Map<Object, Object> result = new LinkedHashMap<>();
+                int length = java.lang.reflect.Array.getLength(value);
+                for (int i = 0; i < length; i++) {
+                    result.put(i + 1, toLua(java.lang.reflect.Array.get(value, i), seen));
+                }
+                return result;
+            } finally {
+                seen.remove(value);
+            }
         }
         return value;
     }
@@ -130,7 +162,7 @@ public final class LuaTypeConverter {
         if (type.isEnum()) return "string";
         if (type == UUID.class) return "string";
         if (type == ItemStack.class) return "table";
-        if (type == FluidStack.class) return "table";
+        if (type == FluidStack.class || type == FluidTankInfo.class || type == GameProfile.class) return "table";
         if (Map.class.isAssignableFrom(type) || Collection.class.isAssignableFrom(type) || type.isArray())
             return "table";
         return type.getSimpleName();
@@ -319,7 +351,7 @@ public final class LuaTypeConverter {
                 throw mismatch("table", value, argument);
             }
             Map<?, ?> table = (Map<?, ?>) value;
-            Object name = table.containsKey("name") ? table.get("name") : table.get("id");
+            Object name = table.containsKey("id") ? table.get("id") : table.get("name");
             if (!(name instanceof String)) {
                 throw new LuaException("Argument '" + argument + "' needs a string 'name' field");
             }
@@ -392,6 +424,60 @@ public final class LuaTypeConverter {
             Map<Object, Object> result = new LinkedHashMap<>();
             result.put("name", FluidRegistry.getFluidName(stack));
             result.put("amount", stack.amount);
+            return result;
+        }
+    }
+
+    private static final class GameProfileConverter implements ITypeConverter {
+
+        @Override
+        public boolean canConvertFromLua(Class<?> type) {
+            return type == GameProfile.class;
+        }
+
+        @Override
+        public Object fromLua(Object value, Class<?> type, String argument, boolean nullable) throws LuaException {
+            throw mismatch("table", value, argument);
+        }
+
+        @Override
+        public Object toLua(Object value) {
+            if (!(value instanceof GameProfile)) {
+                return null;
+            }
+            GameProfile profile = (GameProfile) value;
+            Map<Object, Object> result = new LinkedHashMap<>();
+            result.put(
+                "id",
+                profile.getId() == null ? ""
+                    : profile.getId()
+                        .toString());
+            result.put("name", profile.getName() == null ? "" : profile.getName());
+            return result;
+        }
+    }
+
+    private static final class FluidTankInfoConverter implements ITypeConverter {
+
+        @Override
+        public boolean canConvertFromLua(Class<?> type) {
+            return type == FluidTankInfo.class;
+        }
+
+        @Override
+        public Object fromLua(Object value, Class<?> type, String argument, boolean nullable) throws LuaException {
+            throw mismatch("table", value, argument);
+        }
+
+        @Override
+        public Object toLua(Object value) {
+            if (!(value instanceof FluidTankInfo)) {
+                return null;
+            }
+            FluidTankInfo tank = (FluidTankInfo) value;
+            Map<Object, Object> result = new LinkedHashMap<>();
+            result.put("fluid", toLua(tank.fluid));
+            result.put("capacity", tank.capacity);
             return result;
         }
     }
