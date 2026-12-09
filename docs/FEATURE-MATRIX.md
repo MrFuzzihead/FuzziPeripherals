@@ -84,7 +84,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
 | Item Selector | OpenPeripheral-Addons | ⏸ Not ported | `item_selector` | P1 | Never enabled in normal play. A partial implementation exists only as an internal experiment; GUI and rendering are unfinished. The legacy alias remains `openperipheral_selector` for future migration work. |
-| Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
+| Interactive Sorter | PPP | ❌ Drop | — | — | Duplicates native CC inventory transfer and our generic `transfer` adapter; not worth a legacy block. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
@@ -106,7 +106,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
-| Villagers | PPP + AdvancedPeripherals | ⏸ Deferred | villager profession + trades | P3 | Deferred. P++ Computer Villager and AP Computer Scientist remain references for a later profession/trade feature. |
+| Villagers | PPP + AdvancedPeripherals | ⏸ Hard deferred | villager profession + trades | P3 | Hard deferred for now. P++ Computer Villager and AP Computer Scientist remain references if this returns. |
 
 ## D. Turtle upgrades
 
@@ -135,7 +135,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
 | Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
 | ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
-| BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |
+| BluePower tools | PPP | ❌ Drop | — | — | Optional tool family dropped; Tool Manipulator covers generic tool use. |
 | Narcissistic | OpenPeripheral-Addons | ❌ Drop | — | — | Superseded by native CC turtle inventory access. |
 
 ## E. Pocket upgrades
@@ -195,7 +195,6 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | OpenComputers support | OpenPeripheral | Out of scope. |
 | Online Cleverbot API | PPP | External service; AI chat itself is deferred behind an optional provider. |
 | Online Google TTS | PPP | Network dependency; offline only if TTS returns. |
-| Villagers | PPP | Not a peripheral feature. |
 | `@ExposeInterface` dynamic proxies | OpenPeripheral | Not needed by our targets. |
 | OpenModsLib sync/network/config | OpenPeripheral | Replaced by local utilities + Forge config. |
 | CollectiveFramework | PPP | Replaced by Forge/CC APIs. |
@@ -223,8 +222,8 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
-| Peripherals++ | Interactive sorter | ⏸ deferred | GUI/sorting packs still need P++ |
-| Peripherals++ | TTS / AI chat / ridable / wearables | ⏸ deferred | P3 content remains absent |
+| Peripherals++ | Interactive sorter | ❌ dropped | Native CC/generic transfer covers it |
+| Peripherals++ | TTS / AI chat / villager profession | ⏸ deferred | P3 content remains absent |
 | OpenPeripheral Core | Properties/object/script adapter API | ⏸ deferred | Third-party/source-compatible adapters and future Addons objects |
 | CCTweaks | Network graph/cables/modems | ❌ deliberately dropped | CC 3.5 has the replacement stack |
 | CCTweaks | Portal Gun interaction | ✅ implemented | No gap |

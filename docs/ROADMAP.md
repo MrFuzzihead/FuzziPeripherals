@@ -123,7 +123,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
 | 3.5 | `item_selector` + GUI + click events | M | ⏸ not ported — partial code exists but the GUI and rendering are unfinished; permanently disabled by default. Revisit only as a separate feature. |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
-| 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
+| 3.7 | `interactive_sorter` + GUI | M | ❌ dropped — its transfer/analyze surface is covered by CC native inventory methods, our generic `transfer` adapter and the player-interface scopes. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | 🚧 XP and Shears landed; compass/sign reader deferred, ore dictionary deferred. |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ✅ feeder, gardener, dispenser and chunk loader landed; resupply dropped as redundant and balance-sensitive. |

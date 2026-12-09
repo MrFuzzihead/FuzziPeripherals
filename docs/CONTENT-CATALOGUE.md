@@ -496,14 +496,13 @@ Rules:
 | Block | `interactive_sorter` |
 | Type | `interactive_sorter` |
 | Priority | P1 |
-| Status | ⏸ deferred |
+| Status | ❌ dropped |
 | Depends | none |
 | GUI | 1-slot buffer + side config |
 | Textures | hopper-like front |
 
-> Deferred: the PPP sorter's transfer/analyze surface is mostly covered by CC's native inventory
-> methods and our generic `transfer` adapter. This is a legacy-compatibility candidate, not a
-> flagship block.
+> Dropped: the PPP sorter's transfer/analyze surface is covered by CC's native inventory methods
+> and our generic `transfer` adapter. It is not a planned block.
 
 Methods:
 
