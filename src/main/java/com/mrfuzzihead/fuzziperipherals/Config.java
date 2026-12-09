@@ -17,6 +17,7 @@ public final class Config {
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
     public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
+    public static final String CATEGORY_PERIPHERAL_RACK = "peripheral_rack";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
@@ -67,6 +68,10 @@ public final class Config {
     public static boolean playerInterfaceCrafting = true;
     public static boolean playerInterfaceRequireCard = true;
     public static boolean playerInterfaceLocalAccess = true;
+    public static boolean peripheralRackEnabled = true;
+    public static boolean peripheralRackCrafting = true;
+    public static int peripheralRackSlots = 6;
+    public static boolean peripheralRackTickModules = true;
 
     public static boolean teleporterEnabled = true;
     public static boolean teleporterCrafting = true;
@@ -310,6 +315,28 @@ public final class Config {
             playerInterfaceLocalAccess,
             "Expose the inventory of a player standing on the block and emit player_on/player_off.");
 
+        peripheralRackEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackEnabled,
+            "Enable the peripheral_rack block and its Lua wrapper.");
+        peripheralRackCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackCrafting,
+            "Enable the peripheral_rack crafting recipe.");
+        peripheralRackSlots = config.getInt(
+            "slots",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackSlots,
+            1,
+            6,
+            "Number of peripheral module slots in a rack.");
+        peripheralRackTickModules = config.getBoolean(
+            "tick_modules",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackTickModules,
+            "Tick contained module tiles.");
         teleporterEnabled = config.getBoolean(
             "enabled",
             CATEGORY_TELEPORTER,

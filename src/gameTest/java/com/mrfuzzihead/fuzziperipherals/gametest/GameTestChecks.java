@@ -123,6 +123,7 @@ final class GameTestChecks {
             BuildCraftIntegrationChecks.run(world);
         }
         EnderStorageIntegrationChecks.run(world);
+        PeripheralRackChecks.run(world);
         IntegrationMatrixChecks.run();
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);

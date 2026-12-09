@@ -15,6 +15,8 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSenso
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
+import com.mrfuzzihead.fuzziperipherals.content.rack.BlockPeripheralRack;
+import com.mrfuzzihead.fuzziperipherals.content.rack.TilePeripheralRack;
 import com.mrfuzzihead.fuzziperipherals.content.selector.BlockItemSelector;
 import com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector;
 import com.mrfuzzihead.fuzziperipherals.content.sensor.BlockSensor;
@@ -38,6 +40,7 @@ public final class ContentRegistry {
     public static final String ENVIRONMENT_SENSOR_NAME = "environment_sensor";
     public static final String ITEM_SELECTOR_NAME = "item_selector";
     public static final String PLAYER_INTERFACE_NAME = "player_interface";
+    public static final String PERIPHERAL_RACK_NAME = "peripheral_rack";
     public static final String TELEPORTER_NAME = "teleporter";
     public static final String ME_BRIDGE_NAME = "me_bridge";
 
@@ -46,6 +49,7 @@ public final class ContentRegistry {
     public static Block environmentSensor;
     public static Block itemSelector;
     public static Block playerInterface;
+    public static Block peripheralRack;
     public static Item computerUpgrade;
     public static Item toolHost;
     public static Item permissionCard;
@@ -91,6 +95,15 @@ public final class ContentRegistry {
         GameRegistry.registerBlock(playerInterface, ItemBlockTooltip.class, PLAYER_INTERFACE_NAME);
         GameRegistry
             .registerTileEntity(PlayerInterfaceTile.class, FuzziPeripherals.MODID + ":" + PLAYER_INTERFACE_NAME);
+    }
+
+    public static void registerPeripheralRack() {
+        if (peripheralRack != null) {
+            return;
+        }
+        peripheralRack = new BlockPeripheralRack();
+        GameRegistry.registerBlock(peripheralRack, ItemBlockTooltip.class, PERIPHERAL_RACK_NAME);
+        GameRegistry.registerTileEntity(TilePeripheralRack.class, FuzziPeripherals.MODID + ":" + PERIPHERAL_RACK_NAME);
     }
 
     public static void registerTeleporter() {

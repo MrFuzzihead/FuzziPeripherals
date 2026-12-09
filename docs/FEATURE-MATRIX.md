@@ -53,7 +53,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Composite peripheral | OpenPeripheral | ♻️ Rework | CC's `api.peripheral.generic.GenericCombinedPeripheral` | P0 | **Do not reimplement.** CC publishes the merge primitive: target forwarding, every module's type, attach/detach fan-out, duplicate-method rejection and an `equals` that moves with the method set. Our adapter engine only decides *which* methods to add. |
 | Legacy type aliases | PPP / OP Addons | ♻️ Rework | `IMultiTypePeripheral.getTypes()` | P1 | Primary `snake_case` + old camelCase/OP names; keeps old Lua programs working. |
 | Peripheral Proxy block | OpenPeripheral-Addons | ❌ Close | — | — | Closed by design. The provider/decorator covers local composition and CC's full-block wired modem covers remote access. Revisit only for a concrete per-block opt-in or provider/decorator conflict. |
-| Peripheral Rack / Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | N modules; `list`, `wrap`; no static tile hacks. |
+| Peripheral Rack / Container | PPP | ✅ Port | `peripheral_rack` | P2 | N modules; `list`, `wrap`; GUI, NBT persistence, no static tile hacks. |
 | Inventory adapter (extra methods) | OpenPeripheral | ✅ Rework | composite | P1 | Native `inventory` stays primary; adds search, sorting, slot helpers and world pull/push. |
 | Fluid adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `fluid_storage`; merge CC's module and add tank/compare/fill helpers. Not proposed to CC. |
 | Energy adapter (extra methods) | OpenPeripheral / CoFH / IC2 | ♻️ Rework | composite | P1 | CC has `energy_storage` for CoFH RF only; add side-aware/per-tick RF extras and the IC2 EU storage, sink, source and conductor methods. EU tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. MJ remains deferred. |
@@ -93,7 +93,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
 | Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
-| Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
+| Peripheral Container | PPP | ✅ Port | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |

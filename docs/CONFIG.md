@@ -244,6 +244,19 @@ Remote access is always player-scoped. A permission card carries `read`, `withdr
 flags (right-click to bind, sneak-right-click to cycle). Local PIM access is physical-presence
 access and does not require a card; disable `localAccess` if a pack must not expose it.
 
+## 9a. Peripheral rack
+
+```ini
+[peripheral_rack]
+    enabled = true
+    crafting = true
+
+    # Module slots (1-6)
+    slots = 6
+
+    # Tick contained module tiles
+    tick_modules = true
+```
 ## 10. Peripheral proxy (deferred) and rack
 
 ```ini

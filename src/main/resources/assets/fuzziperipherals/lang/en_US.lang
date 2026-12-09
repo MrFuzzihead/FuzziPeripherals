@@ -43,3 +43,5 @@ tile.fuzziperipherals.me_bridge.name=ME Bridge
 tile.fuzziperipherals.me_bridge.tooltip=Connects a ComputerCraft computer to an Applied Energistics 2 network.
 upgrade.fuzziperipherals.compass.adjective=Navigating
 upgrade.fuzziperipherals.sign_reader.adjective=Literate
+tile.fuzziperipherals.peripheral_rack.name=Peripheral Rack
+tile.fuzziperipherals.peripheral_rack.tooltip=Stores and exposes several peripheral modules through list() and wrap().

@@ -49,7 +49,7 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Method aliases | Alias expansion, collision detection and docs |
 | Multiple returns | Array, collection and `IMultiReturn` result unpacking |
 | Proxy merge | Target methods + adapter methods, collision modes, `equals`, `getType` |
-| Rack | Module add/remove, NBT, unknown module id, capacity |
+| Rack | Module add/remove, invalid module rejection, wrapper dispatch, GUI container, NBT round-trip and capacity |
 | Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |
 
 ### 1.3 Headless traps (learned from CCTweaks)

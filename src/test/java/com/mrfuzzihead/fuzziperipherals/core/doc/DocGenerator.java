@@ -53,6 +53,7 @@ import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftEngineAdapter;
@@ -637,6 +638,19 @@ public final class DocGenerator {
                         + "print(env.getBiome(), env.getTemp(), env.getWeather())\n"
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
+        pages.put(
+            "peripheral_rack.md",
+            renderPage(
+                "peripheral_rack",
+                "A block that stores peripheral block items and exposes them through a list and Lua wrapper.",
+                null,
+                Collections.singletonList(compose(new PeripheralRackAdapter())),
+                Arrays.asList(
+                    "local rack = peripheral.wrap(\"left\")\n" + "for _, module in ipairs(rack.list()) do\n"
+                        + "  print(module.index, module.type)\n"
+                        + "end\n"
+                        + "local sensor = rack.wrap(1)\n"
+                        + "print(sensor.listMethods and \"wrapped\" or \"wrapped\")")));
         pages.put("xp.md", renderXpPage());
         pages.put("compass.md", renderCompassPage());
         pages.put("sign_reader.md", renderSignReaderPage());
@@ -1049,6 +1063,8 @@ public final class DocGenerator {
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
+        out.append(
+            "| `peripheral_rack` | [peripheral_rack](peripheral_rack.md) | Module container with `list` and `wrap`. |\n");
         out.append("| `compass` | [compass](compass.md) | Turtle compass facing direction. |\n");
         out.append("| `sign_reader` | [sign_reader](sign_reader.md) | Forward, up and down sign reading. |\n");
         out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");

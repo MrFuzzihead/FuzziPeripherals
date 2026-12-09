@@ -156,7 +156,7 @@ in `/fuzziperipherals modules`.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 5.1 | `peripheral_rack` + modules + GUI | L | ⏳ |
+| 5.1 | `peripheral_rack` + modules + GUI | L | ✅ clean rack, `list`/`wrap`, module GUI and NBT persistence landed. |
 | 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
 | 5.3 | `rf_charger` | M | ⏳ |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |

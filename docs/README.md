@@ -28,6 +28,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [MIGRATION.md](MIGRATION.md) | Postea-based world migration and old→new registry mapping |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | Mod integration matrix (AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH, …) |
 | [ROADMAP.md](ROADMAP.md) | Phased milestones with checklists and acceptance criteria |
+| [PERIPHERAL-RACK.md](PERIPHERAL-RACK.md) | Clean peripheral rack design and lifecycle |
 | [PHASE-1-STATUS.md](PHASE-1-STATUS.md) | What Phase 1 landed, its test coverage and CC gaps |
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Current Phase 2 generic-adapter slice |
 | [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
