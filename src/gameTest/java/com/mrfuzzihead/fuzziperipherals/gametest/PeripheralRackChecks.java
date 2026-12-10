@@ -89,8 +89,13 @@ final class PeripheralRackChecks {
         GameTestChecks.check("peripheral rack: turtle is rejected", external.getModule(0) == null);
         external.setInventorySlotContents(0, PeripheralItemFactory.create(PeripheralType.WirelessModem, null, 1));
         GameTestChecks.check("peripheral rack: wireless modem is accepted", external.getModule(0) != null);
+        GameTestChecks.check(
+            "peripheral rack: wireless modem survives NBT round-trip",
+            modemSurvivesRoundTrip(external, "modem"));
         external.setInventorySlotContents(0, new ItemStack(ComputerCraft.Blocks.advancedWirelessModem));
         GameTestChecks.check("peripheral rack: ender modem is accepted", external.getModule(0) != null);
+        GameTestChecks
+            .check("peripheral rack: ender modem survives NBT round-trip", modemSurvivesRoundTrip(external, "modem"));
         external.setInventorySlotContents(0, null);
 
         checkRejected(external, "chest", new ItemStack(Blocks.chest));
@@ -107,6 +112,21 @@ final class PeripheralRackChecks {
         external.updateEntity();
         GameTestChecks.check("peripheral rack: CC modules tick safely", true);
         world.setBlockToAir(cx, Y, Z);
+    }
+
+    private static boolean modemSurvivesRoundTrip(TilePeripheralRack rack, String type) {
+        NBTTagCompound saved = new NBTTagCompound();
+        rack.writeToNBT(saved);
+        TilePeripheralRack reloaded = new TilePeripheralRack();
+        reloaded.readFromNBT(saved);
+        if (reloaded.getModule(0) != null) {
+            return false;
+        }
+        reloaded.setWorldObj(rack.getWorldObj());
+        reloaded.xCoord = rack.xCoord;
+        reloaded.yCoord = rack.yCoord;
+        reloaded.zCoord = rack.zCoord;
+        return type.equals(reloaded.getModuleType(0));
     }
 
     private static void checkRejected(TilePeripheralRack rack, String name, ItemStack stack) {

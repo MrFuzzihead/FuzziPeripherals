@@ -16,12 +16,14 @@ public class TilePeripheralRack extends TileEntity {
 
     private final ItemStack[] stacks = new ItemStack[slotCount()];
     private final RackModule[] modules = new RackModule[slotCount()];
+    private NBTTagList pendingModules;
 
     public static int slotCount() {
         return Math.max(1, Math.min(6, Config.peripheralRackSlots));
     }
 
     public RackModule getModule(int index) {
+        ensureModulesLoaded();
         return index >= 0 && index < modules.length ? modules[index] : null;
     }
 
@@ -31,6 +33,7 @@ public class TilePeripheralRack extends TileEntity {
     }
 
     public RackModule getModule(String type) {
+        ensureModulesLoaded();
         for (RackModule module : modules) {
             if (module != null && module.getType()
                 .equalsIgnoreCase(type)) {
@@ -63,6 +66,7 @@ public class TilePeripheralRack extends TileEntity {
     }
 
     public void setInventorySlotContents(int slot, ItemStack stack) {
+        ensureModulesLoaded();
         if (slot < 0 || slot >= stacks.length) {
             return;
         }
@@ -132,10 +136,18 @@ public class TilePeripheralRack extends TileEntity {
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        NBTTagList list = new NBTTagList();
-        for (RackModule module : modules) {
-            if (module != null) {
-                list.appendTag(module.writeToNBT());
+        ensureModulesLoaded();
+        NBTTagList list;
+        if (pendingModules != null) {
+            // The tile was saved before its world object was assigned. Preserve the raw module
+            // records rather than dropping them.
+            list = (NBTTagList) pendingModules.copy();
+        } else {
+            list = new NBTTagList();
+            for (RackModule module : modules) {
+                if (module != null) {
+                    list.appendTag(module.writeToNBT());
+                }
             }
         }
         tag.setTag("modules", list);
@@ -151,7 +163,22 @@ public class TilePeripheralRack extends TileEntity {
             modules[i] = null;
             stacks[i] = null;
         }
-        NBTTagList list = tag.getTagList("modules", 10);
+        pendingModules = (NBTTagList) tag.getTagList("modules", 10)
+            .copy();
+        ensureModulesLoaded();
+    }
+
+    /**
+     * Module construction is deferred until the world object exists. Vanilla's tile entity loader
+     * calls readFromNBT before assigning a world, and some CC modem peripherals need that world to
+     * resolve their facing metadata.
+     */
+    private void ensureModulesLoaded() {
+        if (pendingModules == null || worldObj == null) {
+            return;
+        }
+        NBTTagList list = pendingModules;
+        pendingModules = null;
         for (int i = 0; i < list.tagCount() && i < modules.length; i++) {
             RackModule module = RackModule.load(list.getCompoundTagAt(i), worldObj, xCoord, yCoord, zCoord);
             if (module != null) {
@@ -164,6 +191,7 @@ public class TilePeripheralRack extends TileEntity {
     @Override
     public void updateEntity() {
         super.updateEntity();
+        ensureModulesLoaded();
         if (!Config.peripheralRackTickModules || worldObj == null || worldObj.isRemote) {
             return;
         }
@@ -186,6 +214,7 @@ public class TilePeripheralRack extends TileEntity {
     }
 
     public List<ItemStack> dropContents() {
+        ensureModulesLoaded();
         List<ItemStack> drops = new ArrayList<>();
         for (int i = 0; i < modules.length; i++) {
             if (modules[i] != null) {
