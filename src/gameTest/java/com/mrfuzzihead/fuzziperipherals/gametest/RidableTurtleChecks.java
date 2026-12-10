@@ -1,7 +1,5 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.content.turtle.RidableTurtleEntity;
@@ -13,8 +11,6 @@ import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.ITurtleUpgrade;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
-import dan200.computercraft.shared.turtle.items.ITurtleItem;
-import dan200.computercraft.shared.util.ImpostorRecipe;
 
 /** Real turtle upgrade, entity-spawn and peripheral checks for the Ridable upgrade. */
 final class RidableTurtleChecks {
@@ -25,30 +21,12 @@ final class RidableTurtleChecks {
 
     private RidableTurtleChecks() {}
 
-    private static boolean hasUpgradeRecipe() {
-        for (Object recipe : CraftingManager.getInstance()
-            .getRecipeList()) {
-            if (recipe instanceof ImpostorRecipe) {
-                ItemStack output = ((ImpostorRecipe) recipe).getRecipeOutput();
-                if (output != null && output.getItem() instanceof ITurtleItem) {
-                    ITurtleItem item = (ITurtleItem) output.getItem();
-                    if (item.getUpgrade(output, TurtleSide.Left) instanceof TurtleUpgradeRidable
-                        || item.getUpgrade(output, TurtleSide.Right) instanceof TurtleUpgradeRidable) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
     static void run(World world) {
         ITurtleUpgrade upgrade = ComputerCraft.getTurtleUpgrade(TurtleUpgradeRidable.UPGRADE_ID);
         GameTestChecks.check("Ridable turtle: upgrade registered", upgrade instanceof TurtleUpgradeRidable);
         if (!(upgrade instanceof TurtleUpgradeRidable)) {
             return;
         }
-        GameTestChecks.check("Ridable turtle: NEI recipe registered", hasUpgradeRecipe());
         world.setBlock(X, Y, Z, ComputerCraft.Blocks.turtle, 0, 3);
         if (!(world.getTileEntity(X, Y, Z) instanceof TileTurtle)) {
             GameTestChecks.check("Ridable turtle: tile exists", false);

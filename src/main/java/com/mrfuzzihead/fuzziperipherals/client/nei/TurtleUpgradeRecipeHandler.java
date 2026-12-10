@@ -10,6 +10,7 @@ import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeRidable;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 
@@ -35,7 +36,7 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
 
     private static final int[] UPGRADE_IDS = { TurtleUpgradeShears.UPGRADE_ID, TurtleUpgradeXP.UPGRADE_ID,
         TurtleUpgradeFeeder.UPGRADE_ID, TurtleUpgradeGardener.UPGRADE_ID, TurtleUpgradeDispenser.UPGRADE_ID,
-        TurtleUpgradeChunkLoader.UPGRADE_ID };
+        TurtleUpgradeChunkLoader.UPGRADE_ID, TurtleUpgradeRidable.UPGRADE_ID };
 
     @Override
     public String getRecipeName() {

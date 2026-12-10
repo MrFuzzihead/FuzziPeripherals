@@ -1,7 +1,5 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 
-import net.minecraft.item.ItemStack;
-
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.RidableTurtleEntity;
@@ -18,12 +16,6 @@ import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeSignReader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.registry.GameRegistry;
-import dan200.computercraft.ComputerCraft;
-import dan200.computercraft.api.turtle.ITurtleUpgrade;
-import dan200.computercraft.shared.computer.core.ComputerFamily;
-import dan200.computercraft.shared.turtle.items.TurtleItemFactory;
-import dan200.computercraft.shared.util.ImpostorRecipe;
 
 /** Standalone turtle upgrades including tools, sensors, utilities and the ridable mount. */
 public final class TurtleUtilityModule implements IModule {
@@ -89,30 +81,8 @@ public final class TurtleUtilityModule implements IModule {
             0,
             com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.instance,
             80,
-            3,
+            1,
             true);
-        registerRidableRecipes();
     }
 
-    /**
-     * ComputerCraft's dynamic turtle-upgrade recipe is not visible to NEI. Add display-only
-     * impostor recipes for the normal and advanced turtles so the saddle upgrade can be found.
-     */
-    private static void registerRidableRecipes() {
-        ITurtleUpgrade upgrade = ComputerCraft.getTurtleUpgrade(TurtleUpgradeRidable.UPGRADE_ID);
-        if (upgrade == null || upgrade.getCraftingItem() == null) {
-            return;
-        }
-        registerRidableRecipe(upgrade, ComputerFamily.Normal);
-        registerRidableRecipe(upgrade, ComputerFamily.Advanced);
-    }
-
-    private static void registerRidableRecipe(ITurtleUpgrade upgrade, ComputerFamily family) {
-        ItemStack base = TurtleItemFactory.create(-1, null, null, family, null, null, 0, null, null);
-        ItemStack result = TurtleItemFactory.create(-1, null, null, family, upgrade, null, 0, null, null);
-        if (base != null && result != null) {
-            GameRegistry
-                .addRecipe(new ImpostorRecipe(2, 1, new ItemStack[] { base, upgrade.getCraftingItem() }, result));
-        }
-    }
 }
