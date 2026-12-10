@@ -18,26 +18,52 @@ Each rack slot holds one peripheral block item. The rack does **not** place bloc
 
 On insertion the rack:
 
-1. Reads the block and metadata from the item.
-2. Creates the block's tile entity in memory at the rack position.
-3. Resolves a peripheral using:
-   - direct `IPeripheral` first;
-   - otherwise the adapter registry's composed modules for that tile.
-4. Stores the item, block metadata and a copy of the tile NBT.
+1. Looks up the item in the explicit `RackModules` registry.
+2. Calls the registered provider to create a detached module handle.
+3. Stores the item and, when the handle has a tile, a copy of the tile NBT.
 
-On load the same path recreates the tile and applies the saved NBT.
+There is **no fallback to generic inventory, fluid, energy or machine adapters**. A chest, MFSU or
+other block does not become a rack module merely because it has an adapter. If a mod wants its block
+to be a rack module, it must register it explicitly.
 
-Only the **wireless modem and ender modem** CC block items are accepted through `IPeripheralTile`;
-they can operate from the rack's world position. Computers, turtles, wired modems, monitors, printers, disk drives, redstone
-relays, speakers and chat boxes are rejected because they need a live block, network, display, disk or
-GUI. Missing blocks, non-module blocks, the rack itself and invalid module stacks are rejected safely.
+The built-in registrations are the FuzziPeripherals debug peripheral, sensor, environment sensor and
+player interface, plus the CC wireless and ender modems. Computers, turtles, wired modems, monitors,
+printers, disk drives, redstone relays, speakers and chat boxes are rejected because they need a live
+block, network, display, disk or GUI.
+
+On load the same registry path recreates the module and applies saved NBT. Older racks containing
+modules that are no longer registered will reject those entries.
+
+## Module API
+
+Third-party mods can opt in through `com.mrfuzzihead.fuzziperipherals.api.rack`:
+
+```java
+RackModules.registerTile(MyBlocks.sensor);
+
+// Or provide a custom detached-safe peripheral:
+RackModules.register(MyItems.customModule, (stack, world, x, y, z) -> new RackModuleHandle() {
+    @Override
+    public IPeripheral getPeripheral() {
+        return customPeripheral;
+    }
+
+    @Override
+    public TileEntity getTileEntity() {
+        return customTile;
+    }
+});
+```
+
+`RackModuleHandle.isTickable()` controls whether the rack ticks the contained tile. A provider can
+return `null` to reject a particular metadata variant or unsupported configuration.
 
 ## Lifecycle
 
 - Contained tiles are attached/detached with the rack's computer.
 - Contained tiles are ticked only when the rack is loaded and `tick_modules` is enabled.
 - Wireless and ender modem modules are intentionally not ticked while detached; FuzziPeripherals/adapter-backed
-  modules use the tick path.
+  modules use the tick path unless their provider opts out.
 - Removing a module invalidates its contained tile.
 - Breaking the rack drops every contained module item.
 - No static maps, no per-world tile caches, no block-ID hacks outside the saved item/NBT.

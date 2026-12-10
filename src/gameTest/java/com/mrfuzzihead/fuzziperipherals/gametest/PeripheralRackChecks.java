@@ -93,6 +93,7 @@ final class PeripheralRackChecks {
         GameTestChecks.check("peripheral rack: ender modem is accepted", external.getModule(0) != null);
         external.setInventorySlotContents(0, null);
 
+        checkRejected(external, "chest", new ItemStack(Blocks.chest));
         checkRejected(external, "wired modem", PeripheralItemFactory.create(PeripheralType.WiredModem, null, 1));
         checkRejected(external, "monitor", PeripheralItemFactory.create(PeripheralType.Monitor, null, 1));
         checkRejected(
