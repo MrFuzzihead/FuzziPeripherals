@@ -25,7 +25,7 @@ public final class RenderRidableTurtle extends Render {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
-        GL11.glTranslated(x, y, z);
+        GL11.glTranslated(x - 0.5D, y, z - 0.5D);
         GL11.glTranslatef(0.5F, 0.5F, 0.5F);
         GL11.glRotatef(entity.rotationYaw, 0.0F, -1.0F, 0.0F);
         GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
