@@ -41,10 +41,6 @@ public class RidableTurtleEntity extends Entity {
     private int queuedAction = -1;
     private int actionCooldown;
     private int clientPacketCooldown;
-    private double targetX;
-    private double targetY;
-    private double targetZ;
-    private boolean interpolating;
 
     public RidableTurtleEntity(World world) {
         super(world);
@@ -135,7 +131,6 @@ public class RidableTurtleEntity extends Entity {
     public void onUpdate() {
         super.onUpdate();
         if (worldObj.isRemote) {
-            interpolateClientPosition();
             sendClientMovement();
             return;
         }
@@ -176,23 +171,6 @@ public class RidableTurtleEntity extends Entity {
         if (riddenByEntity != null) {
             riddenByEntity.setPosition(posX, posY + getMountedYOffset() + riddenByEntity.getYOffset(), posZ);
         }
-    }
-
-    private void interpolateClientPosition() {
-        if (!interpolating) {
-            return;
-        }
-        double dx = targetX - posX;
-        double dy = targetY - posY;
-        double dz = targetZ - posZ;
-        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (distance <= 0.01D) {
-            setPosition(targetX, targetY, targetZ);
-            interpolating = false;
-            return;
-        }
-        double step = Math.min(1.0D, FOLLOW_STEP / distance);
-        setPosition(posX + dx * step, posY + dy * step, posZ + dz * step);
     }
 
     private void sendClientMovement() {
@@ -330,23 +308,6 @@ public class RidableTurtleEntity extends Entity {
     @Override
     public boolean canAttackWithItem() {
         return false;
-    }
-
-    @Override
-    public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
-        double dx = x - posX;
-        double dy = y - posY;
-        double dz = z - posZ;
-        if (Math.abs(dx) > SNAP_DISTANCE || Math.abs(dy) > SNAP_DISTANCE || Math.abs(dz) > SNAP_DISTANCE) {
-            setPosition(x, y, z);
-            interpolating = false;
-        } else {
-            targetX = x;
-            targetY = y;
-            targetZ = z;
-            interpolating = true;
-        }
-        setRotation(yaw, pitch);
     }
 
     @Override
