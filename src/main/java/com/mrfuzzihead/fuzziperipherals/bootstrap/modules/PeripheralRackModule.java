@@ -118,12 +118,15 @@ public final class PeripheralRackModule implements IModule {
                 tile.xCoord = x;
                 tile.yCoord = y;
                 tile.zCoord = z;
-                final IPeripheral peripheral = ((IPeripheralTile) tile)
-                    .getPeripheral(((IPeripheralTile) tile).getDirection());
-                if (peripheral == null) {
+                IPeripheral found = null;
+                for (int side = 0; side < 6 && found == null; side++) {
+                    found = ((IPeripheralTile) tile).getPeripheral(side);
+                }
+                if (found == null) {
                     tile.invalidate();
                     return null;
                 }
+                final IPeripheral peripheral = found;
                 return new RackModuleHandle() {
 
                     @Override
