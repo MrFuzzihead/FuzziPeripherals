@@ -5,7 +5,7 @@
 
 Current validation queue: **peripheral rack and pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **313 unit tests**, **1492/1492 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **313 unit tests**, **1495/1495 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -26,7 +26,8 @@ Automated coverage already checks the block/tile, module insertion, invalid-modu
 - [ ] Remove a module through the GUI, then reinsert it. Confirm the contained module is recreated.
 - [ ] Insert a non-peripheral block through the GUI and confirm it is rejected.
 - [ ] Insert a computer or turtle and confirm it is rejected without crashing the server.
-- [ ] Insert a CC disk drive, redstone relay, speaker and chat box. Confirm they are accepted and their methods are available through `wrap`; confirm a wired modem is rejected as a networking component.
+- [ ] Insert a wireless modem and confirm it is accepted and its modem methods are available through `wrap`.
+- [ ] Insert a wired modem, disk drive, monitor, printer, redstone relay, speaker and chat box. Confirm each is rejected: detached blocks would have no live network/display/disk/GUI/world connection.
 - [ ] From a real computer, call `list()`, `getTypes()` and `getCapacity()`:
 
 ```lua
@@ -42,7 +43,7 @@ print("types", table.concat(rack.getTypes(), ","))
 - [ ] Wrap an actual module with `wrap(1)` or `wrap("debug_peripheral")`, call a real method through the returned object, then remove that module and confirm the old wrapper no longer operates against stale state cleanly.
 - [ ] Save and reload the world. Confirm rack contents and module-specific NBT survive.
 - [ ] Break the rack. Confirm every stored module drops and can be reinserted.
-- [ ] Confirm contained FuzziPeripherals/adapter module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking. CC `IPeripheralTile` modules are intentionally not ticked while detached.
+- [ ] Confirm contained FuzziPeripherals/adapter module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking. The wireless modem module is intentionally not ticked while detached.
 - [ ] Test with at least one adapter-backed module (sensor/player interface) and one direct `IPeripheral` module if available.
 
 ## Ridable turtle

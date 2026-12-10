@@ -15,7 +15,12 @@ import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.generic.GenericCombinedPeripheral;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.peripheral.PeripheralType;
+import dan200.computercraft.shared.peripheral.common.BlockPeripheral;
+import dan200.computercraft.shared.peripheral.common.IPeripheralItem;
 import dan200.computercraft.shared.peripheral.common.IPeripheralTile;
+import dan200.computercraft.shared.peripheral.modem.TileAdvancedWirelessModem;
+import dan200.computercraft.shared.peripheral.modem.TileWirelessModem;
 
 /** One in-memory peripheral module stored by a rack. */
 final class RackModule {
@@ -45,13 +50,35 @@ final class RackModule {
             return null;
         }
         try {
-            TileEntity tile = block.createTileEntity(world, stack.getItemDamage());
+            int metadata = stack.getItemDamage();
+            if (stack.getItem() instanceof IPeripheralItem) {
+                PeripheralType type = ((IPeripheralItem) stack.getItem()).getPeripheralType(stack);
+                // A wireless modem can operate from the rack's world position. The other
+                // CC peripheral items need a placed block, network, disk, display or GUI.
+                if (type != PeripheralType.WirelessModem) {
+                    return null;
+                }
+                if (block instanceof BlockPeripheral) {
+                    metadata = ((BlockPeripheral) block).getDefaultMetadata(type, 2);
+                }
+            }
+            TileEntity tile = block.createTileEntity(world, metadata);
             if (tile == null) {
                 return null;
             }
             // A computer/turtle is not a peripheral module. Detached computer tiles
             // cannot create a server computer without their block in the world.
             if (tile instanceof TileComputerBase) {
+                tile.invalidate();
+                return null;
+            }
+            // CC peripherals that depend on a placed block/network/display are not
+            // useful when detached. A wireless modem is the one safe exception: its
+            // modem peripheral can operate from the rack's world position.
+            if (tile.getClass()
+                .getName()
+                .startsWith("dan200.computercraft.") && !(tile instanceof TileWirelessModem)
+                && !(tile instanceof TileAdvancedWirelessModem)) {
                 tile.invalidate();
                 return null;
             }
@@ -66,7 +93,11 @@ final class RackModule {
             }
             ItemStack display = stack.copy();
             display.stackSize = 1;
-            return new RackModule(display, tile, peripheral, !(tile instanceof IPeripheralTile));
+            return new RackModule(
+                display,
+                tile,
+                peripheral,
+                !(tile instanceof TileWirelessModem) && !(tile instanceof TileAdvancedWirelessModem));
         } catch (RuntimeException | LinkageError ignored) {
             return null;
         }

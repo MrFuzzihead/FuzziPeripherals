@@ -21,24 +21,23 @@ On insertion the rack:
 1. Reads the block and metadata from the item.
 2. Creates the block's tile entity in memory at the rack position.
 3. Resolves a peripheral using:
-   - CC's `IPeripheralTile.getPeripheral(direction)` first;
-   - direct `IPeripheral` next;
+   - direct `IPeripheral` first;
    - otherwise the adapter registry's composed modules for that tile.
 4. Stores the item, block metadata and a copy of the tile NBT.
 
 On load the same path recreates the tile and applies the saved NBT.
 
-Computers and turtles are rejected: a detached `TileComputerBase` cannot create a server computer
-without a live block in the world. Wired modems are rejected as networking components rather than
-standalone modules. Missing blocks, non-module blocks, the rack itself and invalid module stacks are
-rejected safely.
+Only the **wireless modem** CC block item is accepted through `IPeripheralTile`; it can operate from
+the rack's world position. Computers, turtles, wired modems, monitors, printers, disk drives, redstone
+relays, speakers and chat boxes are rejected because they need a live block, network, display, disk or
+GUI. Missing blocks, non-module blocks, the rack itself and invalid module stacks are rejected safely.
 
 ## Lifecycle
 
 - Contained tiles are attached/detached with the rack's computer.
 - Contained tiles are ticked only when the rack is loaded and `tick_modules` is enabled.
-- CC `IPeripheralTile` modules are intentionally not ticked while detached; only FuzziPeripherals/adapter-backed
-  tiles use the tick path.
+- Wireless modem modules are intentionally not ticked while detached; FuzziPeripherals/adapter-backed
+  modules use the tick path.
 - Removing a module invalidates its contained tile.
 - Breaking the rack drops every contained module item.
 - No static maps, no per-world tile caches, no block-ID hacks outside the saved item/NBT.
