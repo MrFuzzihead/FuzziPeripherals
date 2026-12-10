@@ -1,5 +1,9 @@
 package com.mrfuzzihead.fuzziperipherals.content.rack;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -10,6 +14,7 @@ import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleHandle;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleProvider;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
 
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
 /** One explicitly registered, detached-safe peripheral module stored by a rack. */
@@ -19,6 +24,9 @@ final class RackModule {
     private final TileEntity tile;
     private final IPeripheral peripheral;
     private final boolean tickable;
+    private final Set<IComputerAccess> computers = Collections
+        .newSetFromMap(new IdentityHashMap<IComputerAccess, Boolean>());
+    private boolean valid = true;
 
     static RackModule forTest(IPeripheral peripheral) {
         return peripheral == null ? null : new RackModule(new ItemStack(new Item()), null, peripheral, false);
@@ -96,6 +104,32 @@ final class RackModule {
         return peripheral.getType();
     }
 
+    boolean isValid() {
+        return valid;
+    }
+
+    void attach(IComputerAccess computer) {
+        if (!valid || computer == null || !computers.add(computer)) {
+            return;
+        }
+        try {
+            peripheral.attach(computer);
+        } catch (RuntimeException ignored) {
+            computers.remove(computer);
+        }
+    }
+
+    void detach(IComputerAccess computer) {
+        if (computer == null || !computers.remove(computer)) {
+            return;
+        }
+        try {
+            peripheral.detach(computer);
+        } catch (RuntimeException ignored) {
+            // The computer or tile may already be shutting down.
+        }
+    }
+
     void update() {
         if (tickable && tile != null) {
             tile.updateEntity();
@@ -103,6 +137,11 @@ final class RackModule {
     }
 
     void invalidate() {
+        valid = false;
+        for (IComputerAccess computer : new java.util.ArrayList<>(computers)) {
+            detach(computer);
+        }
+        computers.clear();
         if (tile != null) {
             tile.invalidate();
         }

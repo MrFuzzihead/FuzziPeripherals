@@ -60,11 +60,13 @@ return `null` to reject a particular metadata variant or unsupported configurati
 
 ## Lifecycle
 
-- Contained tiles are attached/detached with the rack's computer.
+- Wrapping a module attaches its peripheral to the requesting computer. Attach is deduplicated per computer, so wrapping
+  the same module twice does not attach it twice.
+- Removing or breaking the rack detaches every wrapper attached to that module, invalidates the contained tile and
+  marks the old wrapper stale. Later calls on a stale wrapper throw `Peripheral module was removed from the rack`.
 - Contained tiles are ticked only when the rack is loaded and `tick_modules` is enabled.
 - Wireless and ender modem modules are intentionally not ticked while detached; FuzziPeripherals/adapter-backed
   modules use the tick path unless their provider opts out.
-- Removing a module invalidates its contained tile.
 - Breaking the rack drops every contained module item.
 - No static maps, no per-world tile caches, no block-ID hacks outside the saved item/NBT.
 
@@ -77,7 +79,9 @@ Type: `peripheral_rack`
 | `list()` | table | Module entries with index, type and display name |
 | `wrap(indexOrType)` | Lua object | Calls the selected module's peripheral methods |
 
-The wrapper is an `ILuaObject`; it forwards method calls to the contained peripheral with the requesting computer.
+The wrapper is an `ILuaObject`; it attaches the contained peripheral to the requesting computer and forwards method
+calls to it. An old wrapper is invalidated when its module is removed, so it cannot keep operating after the module is
+gone.
 
 ## GUI
 

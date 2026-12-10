@@ -14,6 +14,7 @@ final class RackPeripheralObject implements ILuaObject {
     RackPeripheralObject(RackModule module, IComputerAccess computer) {
         this.module = module;
         this.computer = computer;
+        module.attach(computer);
     }
 
     @Override
@@ -25,6 +26,9 @@ final class RackPeripheralObject implements ILuaObject {
     @Override
     public Object[] callMethod(ILuaContext context, int method, Object[] arguments)
         throws LuaException, InterruptedException {
+        if (!module.isValid()) {
+            throw new LuaException("Peripheral module was removed from the rack");
+        }
         return module.getPeripheral()
             .callMethod(computer, context, method, arguments);
     }

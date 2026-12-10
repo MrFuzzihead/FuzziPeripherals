@@ -41,7 +41,7 @@ print("capacity", rack.getCapacity())
 print("types", table.concat(rack.getTypes(), ","))
 ```
 
-- [ ] Wrap an actual module with `wrap(1)` or `wrap("debug_peripheral")`, call a real method through the returned object, then remove that module and confirm the old wrapper no longer operates against stale state cleanly.
+- [ ] Wrap an actual module with `wrap(1)` or `wrap("debug_peripheral")`, call a real method through the returned object, then remove that module and confirm the old wrapper throws `Peripheral module was removed from the rack` instead of continuing against stale state.
 - [ ] Save and reload the world. Confirm rack contents and module-specific NBT survive.
 - [ ] Break the rack. Confirm every stored module drops and can be reinserted.
 - [ ] Confirm contained FuzziPeripherals/adapter module tiles tick while the rack is loaded. Disable `peripheral_rack.tick_modules`, restart, and confirm they stop ticking. The wireless modem module is intentionally not ticked while detached.

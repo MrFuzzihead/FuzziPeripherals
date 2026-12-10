@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -53,6 +54,22 @@ class PeripheralRackTest {
         RackModule module = RackModule.forTest(peripheral);
         RackPeripheralObject object = new RackPeripheralObject(module, null);
         assertEquals("pong", object.callMethod(null, 0, new Object[0])[0]);
+    }
+
+    @Test
+    void removingModuleDetachesWrappersAndRejectsStaleCalls() throws Exception {
+        IPeripheral peripheral = mock(IPeripheral.class);
+        when(peripheral.getMethodNames()).thenReturn(new String[] { "ping" });
+        RackModule module = RackModule.forTest(peripheral);
+        IComputerAccess computer = mock(IComputerAccess.class);
+        RackPeripheralObject object = new RackPeripheralObject(module, computer);
+
+        verify(peripheral).attach(computer);
+
+        module.invalidate();
+
+        verify(peripheral).detach(computer);
+        assertThrows(LuaException.class, () -> object.callMethod(null, 0, new Object[0]));
     }
 
     @Test
