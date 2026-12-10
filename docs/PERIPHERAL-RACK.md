@@ -27,8 +27,8 @@ On insertion the rack:
 
 On load the same path recreates the tile and applies the saved NBT.
 
-Only the **wireless modem** CC block item is accepted through `IPeripheralTile`; it can operate from
-the rack's world position. Computers, turtles, wired modems, monitors, printers, disk drives, redstone
+Only the **wireless modem and ender modem** CC block items are accepted through `IPeripheralTile`;
+they can operate from the rack's world position. Computers, turtles, wired modems, monitors, printers, disk drives, redstone
 relays, speakers and chat boxes are rejected because they need a live block, network, display, disk or
 GUI. Missing blocks, non-module blocks, the rack itself and invalid module stacks are rejected safely.
 
@@ -36,7 +36,7 @@ GUI. Missing blocks, non-module blocks, the rack itself and invalid module stack
 
 - Contained tiles are attached/detached with the rack's computer.
 - Contained tiles are ticked only when the rack is loaded and `tick_modules` is enabled.
-- Wireless modem modules are intentionally not ticked while detached; FuzziPeripherals/adapter-backed
+- Wireless and ender modem modules are intentionally not ticked while detached; FuzziPeripherals/adapter-backed
   modules use the tick path.
 - Removing a module invalidates its contained tile.
 - Breaking the rack drops every contained module item.

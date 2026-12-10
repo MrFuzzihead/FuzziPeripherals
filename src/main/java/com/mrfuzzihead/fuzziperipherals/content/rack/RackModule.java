@@ -55,7 +55,7 @@ final class RackModule {
                 PeripheralType type = ((IPeripheralItem) stack.getItem()).getPeripheralType(stack);
                 // A wireless modem can operate from the rack's world position. The other
                 // CC peripheral items need a placed block, network, disk, display or GUI.
-                if (type != PeripheralType.WirelessModem) {
+                if (type != PeripheralType.WirelessModem && type != PeripheralType.AdvancedWirelessModem) {
                     return null;
                 }
                 if (block instanceof BlockPeripheral) {

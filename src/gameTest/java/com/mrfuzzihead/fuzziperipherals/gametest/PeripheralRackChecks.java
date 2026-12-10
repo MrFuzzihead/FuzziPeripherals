@@ -89,6 +89,8 @@ final class PeripheralRackChecks {
         GameTestChecks.check("peripheral rack: turtle is rejected", external.getModule(0) == null);
         external.setInventorySlotContents(0, PeripheralItemFactory.create(PeripheralType.WirelessModem, null, 1));
         GameTestChecks.check("peripheral rack: wireless modem is accepted", external.getModule(0) != null);
+        external.setInventorySlotContents(0, new ItemStack(ComputerCraft.Blocks.advancedWirelessModem));
+        GameTestChecks.check("peripheral rack: ender modem is accepted", external.getModule(0) != null);
         external.setInventorySlotContents(0, null);
 
         checkRejected(external, "wired modem", PeripheralItemFactory.create(PeripheralType.WiredModem, null, 1));
