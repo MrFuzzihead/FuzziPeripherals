@@ -164,7 +164,7 @@ in `/fuzziperipherals modules`.
 | 5.3 | `rf_charger` | M | ⏸ deferred — CC's RF battery `turtle.refuel` handler already covers normal charging; the block would only add passive adjacent charging. |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |
 | 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ✅ general `TileAnalyzer` display/individual peripheral landed with 4.7; one Forestry analyzer block covers bee, tree and butterfly specimens. |
-| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 shears landed; barrel/tank deferred; chat/note dropped as CC-covered; speaker/TTS deferred; resupply dropped. |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 shears landed; barrel/tank deferred; chat/note/ore-dictionary dropped or covered; TTS handled by native CC + FuzziTTS; resupply dropped. |
 | 5.7 | Pocket upgrades: peripheral container | M | ✅ aggregate other pocket upgrades, `list`/`wrap`, recipe and NBT lifecycle landed. |
 | 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
 | 5.9 | MFR module | L | ✅ machine toggles, chunk loader, deep storage and Safari Net metadata landed. |

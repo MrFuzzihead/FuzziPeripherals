@@ -453,7 +453,7 @@ release covers every feature." Current coverage:
 | OpenPeripheral Core | Yes | OpenComputers path (deliberately dropped) |
 | OpenPeripheral Addons | Mostly | Terminal glasses, keyboard and bridge deferred; ticket machine implemented; narcissistic turtle dropped as CC-superseded |
 | OpenPeripheral Integration | Yes, once the P1 modules land | None planned; OC-only adapters are dropped |
-| Peripherals++ | Mostly | TTS speaker and AI chat deferred; ProjectRed/BluePower tool families and interactive sorter dropped; smart helmet/nano bots merged; motion detector and ridable turtle implemented; villager profession hard deferred; Drop Collector covered by Tool Host; resupply/chat/time-sensor items dropped |
+| Peripherals++ | Mostly | TTS/AI handled through native CC/FuzziTTS and the local-AI helper; ProjectRed/BluePower tools, ore-dictionary turtle and interactive sorter dropped; smart helmet/nano bots merged; motion detector and ridable turtle implemented; villager profession hard deferred; Drop Collector covered by Tool Host; resupply/chat/time-sensor items dropped |
 
 Practical consequence: a pack that actually uses glasses/smart helmets/AI/TTS should keep those
 old mods with overlaps disabled until the deferred module lands. A pack that only uses the

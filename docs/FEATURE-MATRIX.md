@@ -120,7 +120,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Compass | PPP | ✅ Port | `compass` | P1 | `getFacing()` landed with a compass turtle upgrade. |
 | XP | PPP | ✅ Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`; unit/game coverage. |
 | Barrel | PPP | ⏸ Deferred | `barrel` | P2 | Single-item NBT storage; deferred with the tank batch. |
-| Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
+| Ore Dictionary | PPP | ❌ Drop | — | — | UniDict-Legacy canonicalizes the pack's resources, and Forge Lexicon covers explicit conversion; the turtle's arbitrary transmute is not needed. Item metadata still exposes ore-dictionary names. |
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
@@ -221,7 +221,7 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Addons | Item selector | ⏸ not ported | Disabled by default; not part of the supported surface |
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
-| Peripherals++ | Ore-dictionary turtle | ⏸ deferred | UniDict-Legacy reduces but does not remove the gap |
+| Peripherals++ | Ore-dictionary turtle | ❌ dropped | UniDict-Legacy + Forge Lexicon cover the conversion surface |
 | Peripherals++ | Interactive sorter | ❌ dropped | Native CC/generic transfer covers it |
 | Peripherals++ | TTS / AI chat | ✅ TTS via native CC; 🧪 local-AI helper | `cc.audio.tts` + FuzziTTS; optional `/fuzzip/localai` |
 | Peripherals++ | Villager profession | ⏸ hard deferred | Profession/trade content is not in the current release |
