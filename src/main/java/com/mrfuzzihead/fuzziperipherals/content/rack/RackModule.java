@@ -16,6 +16,7 @@ import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.shared.common.TileGeneric;
 
 /** One explicitly registered, detached-safe peripheral module stored by a rack. */
 final class RackModule {
@@ -143,6 +144,9 @@ final class RackModule {
         }
         computers.clear();
         if (tile != null) {
+            if (tile instanceof TileGeneric) {
+                ((TileGeneric) tile).destroy();
+            }
             tile.invalidate();
         }
     }
