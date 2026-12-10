@@ -12,8 +12,11 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.rack.TilePeripheralRack;
 
+import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.shared.peripheral.PeripheralType;
+import dan200.computercraft.shared.peripheral.common.PeripheralItemFactory;
 
 /** Real rack block, module lifecycle and wrapper checks. */
 final class PeripheralRackChecks {
@@ -76,5 +79,26 @@ final class PeripheralRackChecks {
             rack.dropContents()
                 .size() == 1);
         world.setBlockToAir(X, Y, Z);
+
+        // Computer tiles are not peripheral modules; accepting one used to crash when the detached
+        // TileTurtle tried to create its server computer during rack ticking.
+        int cx = X + 2;
+        world.setBlock(cx, Y, Z, ContentRegistry.peripheralRack, 0, 3);
+        TilePeripheralRack external = (TilePeripheralRack) world.getTileEntity(cx, Y, Z);
+        external.setInventorySlotContents(0, new ItemStack(ComputerCraft.Blocks.turtle));
+        GameTestChecks.check("peripheral rack: turtle is rejected", external.getModule(0) == null);
+        external.setInventorySlotContents(1, new ItemStack(ComputerCraft.Blocks.speaker));
+        external.setInventorySlotContents(2, new ItemStack(ComputerCraft.Blocks.chatBox));
+        external.setInventorySlotContents(3, new ItemStack(ComputerCraft.Blocks.redstoneRelay));
+        external.setInventorySlotContents(4, PeripheralItemFactory.create(PeripheralType.DiskDrive, null, 1));
+        external.setInventorySlotContents(5, PeripheralItemFactory.create(PeripheralType.WiredModem, null, 1));
+        GameTestChecks.check("peripheral rack: speaker is accepted", external.getModule(1) != null);
+        GameTestChecks.check("peripheral rack: chat box is accepted", external.getModule(2) != null);
+        GameTestChecks.check("peripheral rack: relay is accepted", external.getModule(3) != null);
+        GameTestChecks.check("peripheral rack: disk drive is accepted", external.getModule(4) != null);
+        GameTestChecks.check("peripheral rack: wired modem is rejected", external.getModule(5) == null);
+        external.updateEntity();
+        GameTestChecks.check("peripheral rack: CC modules tick safely", true);
+        world.setBlockToAir(cx, Y, Z);
     }
 }

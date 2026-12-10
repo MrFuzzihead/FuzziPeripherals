@@ -14,6 +14,8 @@ import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.generic.GenericCombinedPeripheral;
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.peripheral.common.IPeripheralTile;
 
 /** One in-memory peripheral module stored by a rack. */
 final class RackModule {
@@ -21,15 +23,17 @@ final class RackModule {
     private final ItemStack display;
     private final TileEntity tile;
     private final IPeripheral peripheral;
+    private final boolean tickable;
 
     static RackModule forTest(IPeripheral peripheral) {
-        return peripheral == null ? null : new RackModule(new ItemStack(new Item()), null, peripheral);
+        return peripheral == null ? null : new RackModule(new ItemStack(new Item()), null, peripheral, false);
     }
 
-    private RackModule(ItemStack display, TileEntity tile, IPeripheral peripheral) {
+    private RackModule(ItemStack display, TileEntity tile, IPeripheral peripheral, boolean tickable) {
         this.display = display;
         this.tile = tile;
         this.peripheral = peripheral;
+        this.tickable = tickable;
     }
 
     static RackModule create(ItemStack stack, World world, int x, int y, int z) {
@@ -45,6 +49,12 @@ final class RackModule {
             if (tile == null) {
                 return null;
             }
+            // A computer/turtle is not a peripheral module. Detached computer tiles
+            // cannot create a server computer without their block in the world.
+            if (tile instanceof TileComputerBase) {
+                tile.invalidate();
+                return null;
+            }
             tile.setWorldObj(world);
             tile.xCoord = x;
             tile.yCoord = y;
@@ -56,7 +66,7 @@ final class RackModule {
             }
             ItemStack display = stack.copy();
             display.stackSize = 1;
-            return new RackModule(display, tile, peripheral);
+            return new RackModule(display, tile, peripheral, !(tile instanceof IPeripheralTile));
         } catch (RuntimeException | LinkageError ignored) {
             return null;
         }
@@ -78,6 +88,12 @@ final class RackModule {
     }
 
     private static IPeripheral resolve(TileEntity tile) {
+        if (tile instanceof IPeripheralTile) {
+            IPeripheral peripheral = ((IPeripheralTile) tile).getPeripheral(((IPeripheralTile) tile).getDirection());
+            if (peripheral != null) {
+                return peripheral;
+            }
+        }
         if (tile instanceof IPeripheral) {
             return (IPeripheral) tile;
         }
@@ -115,7 +131,9 @@ final class RackModule {
     }
 
     void update() {
-        tile.updateEntity();
+        if (tickable) {
+            tile.updateEntity();
+        }
     }
 
     void invalidate() {
