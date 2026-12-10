@@ -17,6 +17,7 @@ import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.TurtleAnimation;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
+import dan200.computercraft.shared.util.DirectionUtil;
 
 /**
  * The mount entity attached to a Ridable turtle. The turtle remains the source of
@@ -32,12 +33,18 @@ public class RidableTurtleEntity extends Entity {
 
     private static final int ACTION_COOLDOWN = 10;
     private static final int CLIENT_PACKET_INTERVAL = 4;
+    private static final double FOLLOW_STEP = 0.25D;
+    private static final double SNAP_DISTANCE = 2.0D;
 
     private ITurtleAccess turtle;
     private int[] turtlePosition;
     private int queuedAction = -1;
     private int actionCooldown;
     private int clientPacketCooldown;
+    private double targetX;
+    private double targetY;
+    private double targetZ;
+    private boolean interpolating;
 
     public RidableTurtleEntity(World world) {
         super(world);
@@ -92,6 +99,19 @@ public class RidableTurtleEntity extends Entity {
 
     private boolean resolveTurtle() {
         if (turtle != null) {
+            if (worldObj == null) {
+                return false;
+            }
+            ChunkCoordinates position = turtle.getPosition();
+            if (position == null) {
+                turtle = null;
+                return false;
+            }
+            TileEntity tile = worldObj.getTileEntity(position.posX, position.posY, position.posZ);
+            if (!(tile instanceof TileTurtle) || ((TileTurtle) tile).getAccess() != turtle) {
+                turtle = null;
+                return false;
+            }
             return true;
         }
         ChunkCoordinates position = turtlePosition();
@@ -107,14 +127,15 @@ public class RidableTurtleEntity extends Entity {
     }
 
     private boolean hasRidableUpgrade() {
-        return turtle.getUpgrade(TurtleSide.Left) instanceof TurtleUpgradeRidable
-            || turtle.getUpgrade(TurtleSide.Right) instanceof TurtleUpgradeRidable;
+        return turtle != null && (turtle.getUpgrade(TurtleSide.Left) instanceof TurtleUpgradeRidable
+            || turtle.getUpgrade(TurtleSide.Right) instanceof TurtleUpgradeRidable);
     }
 
     @Override
     public void onUpdate() {
         super.onUpdate();
         if (worldObj.isRemote) {
+            interpolateClientPosition();
             sendClientMovement();
             return;
         }
@@ -141,13 +162,37 @@ public class RidableTurtleEntity extends Entity {
         double targetX = position.posX + 0.5D;
         double targetY = position.posY;
         double targetZ = position.posZ + 0.5D;
-        if (Math.abs(posX - targetX) > 0.001D || Math.abs(posY - targetY) > 0.001D
-            || Math.abs(posZ - targetZ) > 0.001D) {
+        double dx = targetX - posX;
+        double dy = targetY - posY;
+        double dz = targetZ - posZ;
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance > SNAP_DISTANCE) {
             setPosition(targetX, targetY, targetZ);
-            if (riddenByEntity != null) {
-                riddenByEntity.setPosition(targetX, targetY + riddenByEntity.getYOffset(), targetZ);
-            }
+        } else if (distance > 0.001D) {
+            double step = Math.min(1.0D, FOLLOW_STEP / distance);
+            setPosition(posX + dx * step, posY + dy * step, posZ + dz * step);
         }
+        rotationYaw = DirectionUtil.toYawAngle(turtle.getDirection());
+        if (riddenByEntity != null) {
+            riddenByEntity.setPosition(posX, posY + getMountedYOffset() + riddenByEntity.getYOffset(), posZ);
+        }
+    }
+
+    private void interpolateClientPosition() {
+        if (!interpolating) {
+            return;
+        }
+        double dx = targetX - posX;
+        double dy = targetY - posY;
+        double dz = targetZ - posZ;
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance <= 0.01D) {
+            setPosition(targetX, targetY, targetZ);
+            interpolating = false;
+            return;
+        }
+        double step = Math.min(1.0D, FOLLOW_STEP / distance);
+        setPosition(posX + dx * step, posY + dy * step, posZ + dz * step);
     }
 
     private void sendClientMovement() {
@@ -289,7 +334,18 @@ public class RidableTurtleEntity extends Entity {
 
     @Override
     public void setPositionAndRotation2(double x, double y, double z, float yaw, float pitch, int increments) {
-        setPosition(x, y, z);
+        double dx = x - posX;
+        double dy = y - posY;
+        double dz = z - posZ;
+        if (Math.abs(dx) > SNAP_DISTANCE || Math.abs(dy) > SNAP_DISTANCE || Math.abs(dz) > SNAP_DISTANCE) {
+            setPosition(x, y, z);
+            interpolating = false;
+        } else {
+            targetX = x;
+            targetY = y;
+            targetZ = z;
+            interpolating = true;
+        }
         setRotation(yaw, pitch);
     }
 

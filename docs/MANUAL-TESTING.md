@@ -5,7 +5,7 @@
 
 Current validation queue: **pocket container client/GUI lifecycle**, **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1499/1499 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1501/1501 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
