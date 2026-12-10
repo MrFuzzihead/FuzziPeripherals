@@ -33,8 +33,6 @@ public class RidableTurtleEntity extends Entity {
 
     private static final int ACTION_COOLDOWN = 10;
     private static final int CLIENT_PACKET_INTERVAL = 4;
-    private static final double FOLLOW_STEP = 0.25D;
-    private static final double SNAP_DISTANCE = 2.0D;
 
     private ITurtleAccess turtle;
     private int[] turtlePosition;
@@ -157,15 +155,9 @@ public class RidableTurtleEntity extends Entity {
         double targetX = position.posX + 0.5D;
         double targetY = position.posY;
         double targetZ = position.posZ + 0.5D;
-        double dx = targetX - posX;
-        double dy = targetY - posY;
-        double dz = targetZ - posZ;
-        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (distance > SNAP_DISTANCE) {
+        if (Math.abs(posX - targetX) > 0.001D || Math.abs(posY - targetY) > 0.001D
+            || Math.abs(posZ - targetZ) > 0.001D) {
             setPosition(targetX, targetY, targetZ);
-        } else if (distance > 0.001D) {
-            double step = Math.min(1.0D, FOLLOW_STEP / distance);
-            setPosition(posX + dx * step, posY + dy * step, posZ + dz * step);
         }
         rotationYaw = DirectionUtil.toYawAngle(turtle.getDirection());
         if (riddenByEntity != null) {
@@ -308,6 +300,14 @@ public class RidableTurtleEntity extends Entity {
     @Override
     public boolean canAttackWithItem() {
         return false;
+    }
+
+    @Override
+    public double getMountedYOffset() {
+        // The turtle block occupies the mount entity's space. The player's own
+        // y-offset already accounts for their height, so adding the entity's
+        // default 0.75-block mount offset leaves the rider floating.
+        return 0.0D;
     }
 
     @Override
