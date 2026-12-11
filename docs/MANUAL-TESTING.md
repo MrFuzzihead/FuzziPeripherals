@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **compass/sign-reader turtle upgrades**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1522/1522 game checks**
 
@@ -26,15 +26,6 @@ These helpers require external services and therefore cannot be exercised by the
 - [ ] Start Ollama or an OpenAI-compatible local server, configure `/fuzzip/localai`, and run `/fuzzip/examples/localai.lua`.
 - [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
 - [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
-
-## Compass and sign-reader turtle upgrades
-
-Server registration and reads are game-tested. These client/recipe paths are not:
-
-- [ ] Craft and equip the Compass upgrade. Confirm the turtle upgrade icon, adjective and NEI recipe appear.
-- [ ] Craft and equip the Sign Reader. Confirm its icon, adjective and NEI recipe appear.
-- [ ] Read signs ahead/up/down from several turtle facings; confirm the returned 1-based lines match the sign text.
-- [ ] Disable `turtle_upgrades.compass` or `turtle_upgrades.sign_reader`, restart, and confirm the upgrade/recipe disappears.
 
 ## 0. Setup
 
