@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Railcraft ticket machine**, **MFR/Mystcraft**, **EnderStorage client/linking**, **item metadata and compass/sign-reader upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **MFR/Mystcraft**, **EnderStorage client/linking**, **item metadata and compass/sign-reader upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1500/1500 game checks**
 
@@ -26,17 +26,6 @@ These helpers require external services and therefore cannot be exercised by the
 - [ ] Start Ollama or an OpenAI-compatible local server, configure `/fuzzip/localai`, and run `/fuzzip/examples/localai.lua`.
 - [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
 - [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
-
-## Railcraft ticket machine
-
-The block, adapter, NBT, recipe registration and real Railcraft ticket creation are game-tested. These GUI/visual paths remain manual:
-
-- [ ] Craft and place the ticket machine. Confirm its front texture changes when the output slot contains a ticket.
-- [ ] Open the GUI and confirm the paper, ink and output slots, labels, player inventory and shift-click behavior.
-- [ ] Insert paper and black dye, call `createTicket("My Base", 4)` from a computer, and confirm four valid routing tickets appear with the machine owner and destination.
-- [ ] Confirm non-paper, non-black-ink and non-ticket items are rejected by the GUI and sided automation.
-- [ ] Break the machine and confirm all three slots drop and can be recovered.
-- [ ] Save/reload and confirm the owner, slots and full/empty texture state persist.
 
 ## MFR machines and writing desk
 
