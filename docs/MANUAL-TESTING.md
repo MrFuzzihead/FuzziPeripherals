@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **MFR/Mystcraft**, **EnderStorage client/linking**, **item metadata and compass/sign-reader upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **MFR/Mystcraft**, **EnderStorage client/linking**, **compass/sign-reader turtle upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1500/1500 game checks**
 
@@ -49,14 +49,6 @@ The adapter and frequency round-trip are automated. These visual/linking paths a
 - [ ] Set frequency/colours through the GUI, then read them through the adapter.
 - [ ] Set a frequency through `setFrequency`/`setColors` and confirm the chest/tank updates and links to a matching frequency.
 - [ ] Confirm invalid frequency and colour inputs return Lua errors without changing the block.
-
-## ComputerCraft item metadata
-
-The computer item metadata is game-tested; turtle, disk and printout providers are unit-tested. This metadata is exposed by the inventory peripheral, not by the normal item tooltip or NEI.
-
-- [ ] Put a computer, turtle, floppy/disk and printed page in a chest adjacent to a computer.
-- [ ] Run `getStackInSlot(slot)` or `getItemMeta(slot)` on the inventory peripheral and confirm the returned tables contain `computer`, `turtle`, `disk` and `printout` entries where applicable.
-- [ ] Confirm a printout's `title`, `pages` and `text`, and a turtle's `left`/`right` upgrade adjective/type and `fuel`, match the item.
 
 ## Compass and sign-reader turtle upgrades
 
