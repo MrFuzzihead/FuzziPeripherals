@@ -609,6 +609,16 @@ public final class Config {
             0,
             8,
             "Chunk radius around the turtle; clamped again by Forge's ticket chunk limit.");
+        turtleCompassEnabled = config.getBoolean(
+            "compass",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleCompassEnabled,
+            "Enable the Compass turtle upgrade.");
+        turtleSignReaderEnabled = config.getBoolean(
+            "sign_reader",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleSignReaderEnabled,
+            "Enable the Sign Reader turtle upgrade.");
         turtleRidableEnabled = config.getBoolean(
             "ridable",
             CATEGORY_TURTLE_UPGRADES,
