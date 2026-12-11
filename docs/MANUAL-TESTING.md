@@ -27,16 +27,6 @@ These helpers require external services and therefore cannot be exercised by the
 - [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
 - [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
 
-## Motion detector pocket upgrade
-
-Registration and the peripheral surface are game-tested; the event path is unit-tested. These in-game paths remain manual:
-
-- [ ] Craft the motion detector and install it on a pocket computer.
-- [ ] Hold the pocket computer and run a loop over `locationChanged`, `rotationChanged`, `worldChanged`, `blockHit` and `rightClick`. Confirm deltas, look angles, dimension IDs and interaction events are sensible.
-- [ ] Confirm no events are emitted while the computer is in a chest, dropped, or the player is logged out.
-- [ ] Confirm detaching the upgrade removes the event listener and does not leak events.
-- [ ] Confirm the item name, texture, recipe and pocket-upgrade adjective render correctly in NEI/client.
-
 ## Railcraft ticket machine
 
 The block, adapter, NBT, recipe registration and real Railcraft ticket creation are game-tested. These GUI/visual paths remain manual:
