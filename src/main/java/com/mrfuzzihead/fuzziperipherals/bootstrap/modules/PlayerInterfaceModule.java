@@ -60,5 +60,11 @@ public final class PlayerInterfaceModule implements IModule {
             Items.iron_ingot,
             'R',
             Items.redstone);
+
+        // A card in the crafting grid by itself returns a blank card. This is intentionally
+        // shapeless and matches regardless of the card's NBT, so any bound/configured card can be reset.
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ContentRegistry.permissionCard),
+            new ItemStack(ContentRegistry.permissionCard));
     }
 }

@@ -5,7 +5,7 @@
 
 Current validation queue: the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **320 unit tests**, **1522/1522 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **320 unit tests**, **1523/1523 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -76,7 +76,8 @@ GUI appearance and alignment were validated manually. Only the functional card-s
 
 - [ ] Bind a fresh card by right-clicking it. Confirm the tooltip shows the player name and flags.
 - [ ] Sneak-right-click while bound. Confirm the cycle is:
-      `read` -> `read + withdraw` -> `read + withdraw + deposit` -> none.
+      `read` -> `read + withdraw` -> `read + deposit` -> `read + withdraw + deposit` -> none.
+- [ ] Put any bound/configured card alone in a crafting grid and confirm it returns a blank, unbound card.
 - [ ] Put the card in the interface and run the test under section 3.1.
 - [ ] Remove the card while a Lua inventory object is open and confirm further read/transfer calls fail; permissions
       must not be cached by the Lua object.

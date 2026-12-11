@@ -67,6 +67,13 @@ class ItemPermissionCardTest {
         assertFalse(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_DEPOSIT));
 
         new ItemPermissionCard().onItemRightClick(card, world, player);
+        assertTrue(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_GET_STACKS));
+        assertFalse(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_WITHDRAW));
+        assertTrue(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_DEPOSIT));
+
+        new ItemPermissionCard().onItemRightClick(card, world, player);
+        assertTrue(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_GET_STACKS));
+        assertTrue(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_WITHDRAW));
         assertTrue(ItemPermissionCard.flag(card, ItemPermissionCard.TAG_DEPOSIT));
     }
 

@@ -58,6 +58,8 @@ public class ItemPermissionCard extends Item {
             } else if (mode == 1) {
                 mode = 3;
             } else if (mode == 3) {
+                mode = 5;
+            } else if (mode == 5) {
                 mode = 7;
             } else {
                 mode = 0;
