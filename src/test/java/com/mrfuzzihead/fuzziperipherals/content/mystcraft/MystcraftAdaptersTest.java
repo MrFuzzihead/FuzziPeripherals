@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.content.mystcraft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -27,6 +28,8 @@ import com.xcompwiz.mystcraft.api.linking.ILinkInfo;
 import com.xcompwiz.mystcraft.api.symbol.IAgeSymbol;
 import com.xcompwiz.mystcraft.tileentity.TileEntityDesk;
 
+import dan200.computercraft.api.lua.LuaException;
+
 class MystcraftAdaptersTest {
 
     @AfterEach
@@ -42,6 +45,18 @@ class MystcraftAdaptersTest {
         TileEntityDesk desk = mock(TileEntityDesk.class);
         when(desk.getMaxSurfaceTabCount()).thenReturn(8);
         assertEquals(8, new MystcraftWritingDeskAdapter().getMaxNotebookCount(desk));
+    }
+
+    @Test
+    void findsLastNotebookSlotAndRejectsEmptySlots() throws Exception {
+        TileEntityDesk desk = mock(TileEntityDesk.class);
+        when(desk.getMaxSurfaceTabCount()).thenReturn(8);
+        when(desk.getTabItem((byte) 6)).thenReturn(new ItemStack(new Item()));
+        MystcraftWritingDeskAdapter adapter = new MystcraftWritingDeskAdapter();
+        assertEquals(7, adapter.getLastNotebookSlot(desk));
+        assertThrows(LuaException.class, () -> adapter.getNotebook(desk, 0));
+        assertThrows(LuaException.class, () -> adapter.getNotebook(desk, 9));
+        assertThrows(LuaException.class, () -> adapter.getNotebook(desk, 1));
     }
 
     @Test
@@ -62,9 +77,14 @@ class MystcraftAdaptersTest {
         Map<Object, Object> details = new LinkedHashMap<>();
         new MystcraftPageMetadata().addDetails(stack, details);
         assertNotNull(details.get("symbol"));
+        @SuppressWarnings("unchecked")
+        Map<Object, Object> symbolDetails = (Map<Object, Object>) details.get("symbol");
+        assertEquals("link", symbolDetails.get("id"));
+        assertEquals("Link Panel", symbolDetails.get("name"));
 
         new MystcraftLinkPanelMetadata().addDetails(stack, details);
         assertNotNull(details.get("link_panel"));
+        assertTrue(((java.util.Collection<?>) details.get("link_panel")).contains("intra"));
     }
 
     private static final class TestBook extends Item implements IItemPortalActivator {
@@ -107,5 +127,9 @@ class MystcraftAdaptersTest {
         new MystcraftBookMetadata().addDetails(stack, details);
         assertNotNull(details.get("myst_book"));
         assertTrue(details.get("myst_book") instanceof Map);
+        @SuppressWarnings("unchecked")
+        Map<Object, Object> book = (Map<Object, Object>) details.get("myst_book");
+        assertEquals("Overworld", book.get("destination"));
+        assertEquals(0, book.get("dimension"));
     }
 }

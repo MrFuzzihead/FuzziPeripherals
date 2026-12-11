@@ -47,6 +47,8 @@ final class MfrIntegrationChecks {
             "setRadius", "setIsWhitelist", "setShearLeaves" };
         Object[][] setterArgs = { { true }, { true }, { 10 }, {}, { true }, { true }, { (short) 2 }, { true },
             { true } };
+        Object[] expectedValues = { Boolean.TRUE, Boolean.TRUE, 10, null, Boolean.TRUE, Boolean.TRUE, (short) 2,
+            Boolean.TRUE, Boolean.TRUE };
         for (int i = 0; i < machines.length; i++) {
             Machine machine = machines[i];
             int x = X + 4 + i * 2;
@@ -62,6 +64,12 @@ final class MfrIntegrationChecks {
             Object[] setterResult = IntegrationTestSupport.call(machinePeripheral, setters[i], setterArgs[i]);
             GameTestChecks
                 .check("MFR integration: " + machine.getInternalName() + " setter callable", setterResult != null);
+            if (expectedValues[i] != null) {
+                Object[] updated = IntegrationTestSupport.call(machinePeripheral, methods[i]);
+                GameTestChecks.check(
+                    "MFR integration: " + machine.getInternalName() + " getter reflects setter",
+                    matches(updated, expectedValues[i]));
+            }
         }
 
         IPeripheral ejector = IntegrationTestSupport.resolve(world, X + 4 + 7 * 2, Y, Z);
@@ -70,5 +78,18 @@ final class MfrIntegrationChecks {
         GameTestChecks.check(
             "MFR integration: ejector match-meta follows GUI semantics",
             meta != null && meta.length > 0 && Boolean.TRUE.equals(meta[0]));
+    }
+
+    private static boolean matches(Object[] result, Object expected) {
+        if (result == null || result.length == 0 || result[0] == null) {
+            return false;
+        }
+        if (expected instanceof Boolean) {
+            return expected.equals(result[0]);
+        }
+        if (expected instanceof Number && result[0] instanceof Number) {
+            return ((Number) expected).intValue() == ((Number) result[0]).intValue();
+        }
+        return expected.equals(result[0]);
     }
 }

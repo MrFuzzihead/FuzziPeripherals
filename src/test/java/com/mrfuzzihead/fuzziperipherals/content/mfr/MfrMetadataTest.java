@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.content.mfr;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -38,5 +39,9 @@ class MfrMetadataTest {
         Map<Object, Object> details = new LinkedHashMap<>();
         new MfrSafariNetMetadata().addDetails(stack, details);
         assertNotNull(details.get("safari_net"));
+        assertTrue(details.get("safari_net") instanceof Map);
+        @SuppressWarnings("unchecked")
+        Map<Object, Object> safari = (Map<Object, Object>) details.get("safari_net");
+        assertEquals("Pig", safari.get("captured"));
     }
 }

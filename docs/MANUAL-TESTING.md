@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **MFR/Mystcraft**, **EnderStorage client/linking**, **compass/sign-reader turtle upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **EnderStorage client/linking**, **compass/sign-reader turtle upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1500/1500 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1519/1519 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -26,20 +26,6 @@ These helpers require external services and therefore cannot be exercised by the
 - [ ] Start Ollama or an OpenAI-compatible local server, configure `/fuzzip/localai`, and run `/fuzzip/examples/localai.lua`.
 - [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
 - [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
-
-## MFR machines and writing desk
-
-MFR deep storage, representative machine resolution and the Mystcraft v2 writing desk are game-tested. These real interaction paths are not:
-
-- [ ] Place an MFR auto-anvil, auto-disenchanter, auto-enchanter, auto-jukebox, auto-spawner, chronotyper, chunk loader, ejector and harvester. Confirm each resolves to its `mfr_*` type and the getter returns the GUI's current value.
-- [ ] Toggle each setting through Lua and reopen the machine GUI; confirm the change persists.
-- [ ] Fill an MFR deep-storage unit; confirm `getStoredItems()` returns the item table and `getMaxStoredItems()` matches the configured capacity.
-- [ ] Catch a mob in an MFR Safari Net, inspect it through an inventory peripheral, and confirm the `safari_net` metadata shows type and captured entity.
-- [ ] Place a Mystcraft writing desk with ink and notebooks. Confirm `getMaxNotebookCount()`, `getNotebookName()`, `getNotebookSize()`, `getNotebookStackInSlot()` and `getLastNotebookSlot()` match the desk GUI.
-- [ ] Use `pushNotebookPage`/`pullNotebookPage` against an adjacent chest and confirm pages move without loss or duplication.
-- [ ] Put a symbol page in a notebook and call `writeSymbol`; confirm the desk surface receives the symbol and consumes ink as expected.
-- [ ] Inspect Mystcraft symbol pages, link panels, linkbooks and agebooks through an inventory peripheral and confirm `symbol`, `link_panel` and `myst_book` metadata.
-- [ ] Place a Tinkers' Mechworks drawbridge; confirm `hasExtended()` and `getPlacementDirection()` follow the block state.
 
 ## EnderStorage client and linking
 
