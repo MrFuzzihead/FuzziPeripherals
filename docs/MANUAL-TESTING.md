@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **NEI turtle-upgrade rendering**, **config GUI**, the new P2 module categories, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **Railcraft ticket machine**, **MFR/Mystcraft**, **EnderStorage client/linking**, **item metadata and compass/sign-reader upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **315 unit tests**, **1500/1500 game checks**
 
@@ -77,55 +77,11 @@ Server registration and reads are game-tested. These client/recipe paths are not
 - [ ] Read signs ahead/up/down from several turtle facings; confirm the returned 1-based lines match the sign text.
 - [ ] Disable `turtle_upgrades.compass` or `turtle_upgrades.sign_reader`, restart, and confirm the upgrade/recipe disappears.
 
-## Pocket peripheral container
-
-Automated coverage checks the recipe install/append/dedup paths, namespaced NBT, contained peripheral creation, wrapper dispatch and registration. These real pocket-computer and client paths remain manual:
-
-- [ ] Craft a `peripheral_rack` item and combine it with a pocket computer. Confirm the resulting item name/adjective and NEI recipe.
-- [ ] Combine the container-equipped pocket computer with a regular pocket upgrade (wireless modem, speaker or chat box). Confirm the contained upgrade is added, the container remains installed, and re-crafting the same upgrade is rejected.
-- [ ] Equip the pocket computer, open its Lua shell, and run:
-
-```lua
-local p = peripheral.wrap("back")
-assert(p, "No back peripheral")
-for _, module in ipairs(p.list()) do
-    print(module.index, module.type)
-end
-print("capacity", p.getCapacity())
-local wrapped = p.wrap("speaker")
-print("wrapped", wrapped)
-```
-
-- [ ] Call a real method through the wrapped contained peripheral and confirm it behaves like the upgrade installed alone.
-- [ ] Unequip and re-equip the pocket computer; confirm contained upgrades persist and reattach.
-- [ ] Save and reload the world with the pocket computer in a chest and in a player inventory; confirm the contained list and upgrades survive.
-- [ ] Confirm the contained-upgrade list respects the configured cap and that a missing/unregistered upgrade ID is ignored safely.
-- [ ] Confirm the client renders the pocket item name and does not error when opening the pocket computer.
-
-## NEI turtle-upgrade recipes
-
-- [ ] Search NEI for a ComputerCraft turtle and press **U**. Confirm the handler shows **Normal (left)** and **Advanced (left)** entries.
-- [ ] Search NEI for **Shearing** and **Experienced**; confirm only the left-upgraded turtle variants are listed in the item panel.
-- [ ] Confirm the base ComputerCraft **Mining**, **Felling**, **Digging**, **Farming**, and **Melee** turtles still appear after the FuzziPeripherals variants.
-- [ ] Press **R** on a Shearing or Experienced turtle. Confirm the result matches that exact family.
-- [ ] Press **U** on shears and on an enchanting table. Confirm the matching left-upgrade recipes appear.
-- [ ] Disable `turtle_upgrades.shears` or `turtle_upgrades.xp`, restart, and confirm the corresponding recipes disappear.
-
 ## Chunk Loader reload
 
 - [ ] Equip a Chunk Loader turtle, move it away from spawn, save and restart the world.
 - [ ] Confirm the turtle's ticket is adopted after reload and the configured radius is loaded again.
 - [ ] Remove the upgrade, wait a few seconds, and confirm its chunks unload and no stale ticket remains.
-
-## Config GUI
-
-- [ ] Open **Mods → FuzziPeripherals → Config**.
-- [ ] Confirm all top-level categories are present, including core, generic, featureGroups, sensor, environment_sensor, item_selector, player_interface, peripheral_rack, pocket_container, teleporter, vanilla, tool_host, computer_upgrade, debug, enderstorage and computercraft.
-- [ ] Toggle a boolean, change an integer and a float, then click Done.
-- [ ] Reopen the GUI and confirm the values persisted.
-- [ ] Confirm `config/fuzziperipherals.cfg` contains the same values.
-- [ ] Change `teleporter.fuelPenalty` and confirm the new cost after reopening/restarting as required.
-- [ ] Confirm module-registration settings still require a restart and runtime settings reload on GUI close.
 
 ## 0. Setup
 
