@@ -2,8 +2,10 @@ package com.mrfuzzihead.fuzziperipherals.content.player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -15,6 +17,7 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
@@ -78,6 +81,32 @@ class PlayerInterfaceTileTest {
         EntityPlayer other = mock(EntityPlayer.class);
         when(other.getGameProfile()).thenReturn(new GameProfile(UUID.randomUUID(), "Bob"));
         assertNull(tile.getCardFor(other));
+    }
+
+    @Test
+    void containerCardSlotsRejectNonPermissionCards() {
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.inventory = mock(net.minecraft.entity.player.InventoryPlayer.class);
+        PlayerInterfaceTile tile = new PlayerInterfaceTile();
+        ContainerPlayerInterface container = new ContainerPlayerInterface(player, tile);
+
+        Slot cardSlot = (Slot) container.inventorySlots.get(0);
+        assertTrue(cardSlot.isItemValid(new ItemStack(new ItemPermissionCard())));
+        assertFalse(cardSlot.isItemValid(new ItemStack(Items.paper)));
+    }
+
+    @Test
+    void containerShiftClickMovesACardIntoTheCardRow() {
+        EntityPlayer player = mock(EntityPlayer.class);
+        InventoryPlayer inventory = mock(InventoryPlayer.class);
+        player.inventory = inventory;
+        when(inventory.getStackInSlot(9)).thenReturn(new ItemStack(new ItemPermissionCard()));
+        PlayerInterfaceTile tile = new PlayerInterfaceTile();
+        ContainerPlayerInterface container = new ContainerPlayerInterface(player, tile);
+
+        ItemStack moved = container.transferStackInSlot(player, PlayerInterfaceTile.CARD_SLOTS);
+        assertNotNull(moved);
+        assertNotNull(tile.getCard(0));
     }
 
     @Test

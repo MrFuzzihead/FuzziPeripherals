@@ -5,7 +5,7 @@
 
 Current validation queue: the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1522/1522 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **320 unit tests**, **1522/1522 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
