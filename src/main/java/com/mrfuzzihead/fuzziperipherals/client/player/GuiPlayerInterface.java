@@ -5,6 +5,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import com.mrfuzzihead.fuzziperipherals.content.player.ContainerPlayerInterface;
+import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
 
 public class GuiPlayerInterface extends GuiContainer {
@@ -54,18 +55,33 @@ public class GuiPlayerInterface extends GuiContainer {
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRendererObj.drawString("Player Interface", 8, 6, TEXT);
         fontRendererObj.drawString("Permission cards", ContainerPlayerInterface.CARD_X, 43, TEXT_MUTED);
+        fontRendererObj.drawString(cardSummary(), 8, 54, TEXT_MUTED);
         fontRendererObj.drawString(
             "Input: " + side(tile.getInputSide()) + "   Output: " + side(tile.getOutputSide()),
             8,
-            55,
+            64,
             TEXT_MUTED);
-        fontRendererObj.drawString("Inventory", 8, 72, TEXT_MUTED);
+        fontRendererObj.drawString("Inventory", 8, 74, TEXT_MUTED);
     }
 
     private void drawSlot(int x, int y) {
         drawRect(x - 1, y - 1, x + 17, y + 17, BORDER);
         drawRect(x, y, x + 16, y + 16, SLOT);
         drawRect(x + 1, y + 1, x + 15, y + 15, SLOT_INNER);
+    }
+
+    private String cardSummary() {
+        for (int slot = 0; slot < PlayerInterfaceTile.CARD_SLOTS; slot++) {
+            net.minecraft.item.ItemStack card = tile.getCard(slot);
+            if (card != null && card.getItem() instanceof ItemPermissionCard) {
+                return "Card: R=" + ItemPermissionCard.flag(card, ItemPermissionCard.TAG_GET_STACKS)
+                    + " W="
+                    + ItemPermissionCard.flag(card, ItemPermissionCard.TAG_WITHDRAW)
+                    + " D="
+                    + ItemPermissionCard.flag(card, ItemPermissionCard.TAG_DEPOSIT);
+            }
+        }
+        return "Card: none";
     }
 
     private static String side(ForgeDirection side) {
