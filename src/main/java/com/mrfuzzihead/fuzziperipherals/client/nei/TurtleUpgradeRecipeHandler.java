@@ -6,6 +6,10 @@ import java.util.List;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
 
+import com.mrfuzzihead.fuzziperipherals.content.environment.TurtleUpgradeEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.sensor.TurtleUpgradeSensor;
+import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolHost;
+import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolManipulator;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeCompass;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
@@ -39,7 +43,8 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
     private static final int[] UPGRADE_IDS = { TurtleUpgradeShears.UPGRADE_ID, TurtleUpgradeXP.UPGRADE_ID,
         TurtleUpgradeFeeder.UPGRADE_ID, TurtleUpgradeGardener.UPGRADE_ID, TurtleUpgradeDispenser.UPGRADE_ID,
         TurtleUpgradeChunkLoader.UPGRADE_ID, TurtleUpgradeCompass.UPGRADE_ID, TurtleUpgradeSignReader.UPGRADE_ID,
-        TurtleUpgradeRidable.UPGRADE_ID };
+        TurtleUpgradeSensor.UPGRADE_ID, TurtleUpgradeEnvironmentSensor.UPGRADE_ID, TurtleUpgradeToolHost.UPGRADE_ID,
+        TurtleUpgradeToolManipulator.UPGRADE_ID, TurtleUpgradeRidable.UPGRADE_ID };
 
     @Override
     public String getRecipeName() {
