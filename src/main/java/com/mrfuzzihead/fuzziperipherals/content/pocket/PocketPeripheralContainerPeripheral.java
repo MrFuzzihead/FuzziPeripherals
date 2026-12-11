@@ -1,8 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.content.pocket;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
@@ -67,10 +65,13 @@ final class PocketPeripheralContainerPeripheral implements IPeripheral {
         return result;
     }
 
-    private List<String> types() {
-        List<String> result = new ArrayList<>();
+    private Map<Object, Object> types() {
+        // A direct IPeripheral result is converted by ComputerCraft's Lua bridge, which
+        // understands Map but not List. Use a numeric map so Lua sees a normal array table.
+        Map<Object, Object> result = new LinkedHashMap<>();
+        int index = 1;
         for (IPeripheral peripheral : contained.values()) {
-            result.add(peripheral.getType());
+            result.put(index++, peripheral.getType());
         }
         return result;
     }
