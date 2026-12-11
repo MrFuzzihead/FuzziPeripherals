@@ -8,6 +8,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
@@ -17,7 +18,6 @@ import dan200.computercraft.api.turtle.ITurtleAccess;
 import dan200.computercraft.api.turtle.TurtleAnimation;
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
-import dan200.computercraft.shared.util.DirectionUtil;
 
 /**
  * The mount entity attached to a Ridable turtle. The turtle remains the source of
@@ -152,14 +152,15 @@ public class RidableTurtleEntity extends Entity {
         if (position == null) {
             return;
         }
-        double targetX = position.posX + 0.5D;
-        double targetY = position.posY;
-        double targetZ = position.posZ + 0.5D;
+        Vec3 visual = turtle.getVisualPosition(1.0F);
+        double targetX = visual.xCoord;
+        double targetY = visual.yCoord - 0.5D;
+        double targetZ = visual.zCoord;
         if (Math.abs(posX - targetX) > 0.001D || Math.abs(posY - targetY) > 0.001D
             || Math.abs(posZ - targetZ) > 0.001D) {
             setPosition(targetX, targetY, targetZ);
         }
-        rotationYaw = DirectionUtil.toYawAngle(turtle.getDirection());
+        rotationYaw = turtle.getVisualYaw(1.0F);
         if (riddenByEntity != null) {
             riddenByEntity.setPosition(posX, posY + getMountedYOffset() + riddenByEntity.getYOffset(), posZ);
         }
