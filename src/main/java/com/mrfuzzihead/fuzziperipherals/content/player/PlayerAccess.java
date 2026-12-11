@@ -66,7 +66,16 @@ final class PlayerAccess {
         if (local || !Config.playerInterfaceRequireCard) {
             return true;
         }
-        ItemStack card = tile.getCardFor(player);
-        return card != null && ItemPermissionCard.flag(card, key);
+        // Multiple cards for one player are a union of grants. The old first-card-wins
+        // behavior made GUI slot order determine the effective permission.
+        for (int slot = 0; slot < PlayerInterfaceTile.CARD_SLOTS; slot++) {
+            ItemStack card = tile.getCard(slot);
+            if (card != null && card.getItem() instanceof ItemPermissionCard
+                && ItemPermissionCard.isOwner(card, player)
+                && ItemPermissionCard.flag(card, key)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
