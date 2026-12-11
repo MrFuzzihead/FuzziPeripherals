@@ -87,6 +87,9 @@ class PocketContainerTest {
             LuaException.class,
             () -> container.callMethod(computerAccess, null, 3, new Object[] { "missing" }));
 
+        container.detach(computerAccess);
+        assertThrows(LuaException.class, () -> ((ILuaObject) wrapped).callMethod(null, 0, new Object[0]));
+
         upgrade.update(access, container);
         assertEquals(1, TEST_UPGRADE.updates);
     }

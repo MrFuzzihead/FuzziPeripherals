@@ -14,9 +14,14 @@ import dan200.computercraft.api.peripheral.IPeripheral;
 final class PocketPeripheralContainerPeripheral implements IPeripheral {
 
     private final Map<Integer, IPeripheral> contained;
+    private boolean valid = true;
 
     PocketPeripheralContainerPeripheral(Map<Integer, IPeripheral> contained) {
         this.contained = new LinkedHashMap<>(contained);
+    }
+
+    boolean isValid() {
+        return valid;
     }
 
     @Override
@@ -84,7 +89,7 @@ final class PocketPeripheralContainerPeripheral implements IPeripheral {
         for (IPeripheral peripheral : contained.values()) {
             if (peripheral.getType()
                 .equalsIgnoreCase(wanted)) {
-                return new PocketPeripheralObject(peripheral, computer);
+                return new PocketPeripheralObject(this, peripheral, computer);
             }
         }
         throw new LuaException("No contained peripheral named " + wanted);
@@ -99,6 +104,7 @@ final class PocketPeripheralContainerPeripheral implements IPeripheral {
 
     @Override
     public void detach(IComputerAccess computer) {
+        valid = false;
         for (IPeripheral peripheral : contained.values()) {
             peripheral.detach(computer);
         }
