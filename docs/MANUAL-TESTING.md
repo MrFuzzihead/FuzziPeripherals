@@ -16,18 +16,6 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
 
-## Ridable turtle
-
-The upgrade, entity registration, spawn path and Lua method surface are game-tested. These client and riding paths remain manual:
-
-- [ ] Craft and equip the Ridable turtle upgrade (saddle). Confirm the turtle adjective/icon and NEI recipe appear.
-- [ ] Hold a stick or carrot on a stick, or hold left control, and right-click the turtle. Confirm the mount entity appears and can be entered.
-- [ ] Ride with W/A/D/S/X. Confirm forward/turn/up/down, fuel consumption, air-only movement and turtle direction stay in sync.
-- [ ] Call `getEntity()`, `mountNearbyEntity()`, `unmount()` and `up()` from a computer and confirm the Lua results match the visible rider/mount.
-- [ ] Dismount, log out and reconnect, then confirm the entity and rider state recover or clean up correctly.
-- [ ] Remove the upgrade and confirm the mount entity disappears; break the turtle and confirm no orphan entity remains.
-- [ ] Confirm the client renderer, texture, nametag/riding offset and collision hitbox look correct.
-
 ## TTS and local-model Lua helpers
 
 These helpers require external services and therefore cannot be exercised by the automated game suite:
