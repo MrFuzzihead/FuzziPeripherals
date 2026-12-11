@@ -52,10 +52,11 @@ The adapter and frequency round-trip are automated. These visual/linking paths a
 
 ## ComputerCraft item metadata
 
-The computer item metadata is game-tested; turtle, disk and printout providers are unit-tested. Manually inspect real items:
+The computer item metadata is game-tested; turtle, disk and printout providers are unit-tested. This metadata is exposed by the inventory peripheral, not by the normal item tooltip or NEI.
 
-- [ ] Inspect a computer, turtle, floppy/disk and printed page in an inventory or NEI. Confirm the `computer`, `turtle`, `disk` and `printout` metadata is present and the client does not error.
-- [ ] Confirm a printout's title/pages/text and a turtle's left/right upgrade and fuel values match the item.
+- [ ] Put a computer, turtle, floppy/disk and printed page in a chest adjacent to a computer.
+- [ ] Run `getStackInSlot(slot)` or `getItemMeta(slot)` on the inventory peripheral and confirm the returned tables contain `computer`, `turtle`, `disk` and `printout` entries where applicable.
+- [ ] Confirm a printout's `title`, `pages` and `text`, and a turtle's `left`/`right` upgrade adjective/type and `fuel`, match the item.
 
 ## Compass and sign-reader turtle upgrades
 
