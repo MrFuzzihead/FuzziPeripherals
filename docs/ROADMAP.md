@@ -3,6 +3,9 @@
 Phased plan from the boilerplate to a first playable release. Each phase has a **definition of
 done** and a **vertical slice** so progress is testable, not just a pile of classes.
 
+**Current status:** Phases 0–4 are complete; Phase 5 is partially complete; Phase 6 is deferred;
+Phase 7 release hardening has not started. Full five-mod replacement is not yet release-ready.
+
 Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
 
 ---
@@ -118,9 +121,9 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
-| 3.5 | `item_selector` + GUI + click events | M | ⏸ deferred/broken — implementation exists but the GUI and rendering are not acceptable; disabled by default. Revisit after the Phase 3 interaction blocks. |
+| 3.5 | `item_selector` + GUI + click events | M | ⏸ not ported — partial code exists but the GUI and rendering are unfinished; permanently disabled by default. Revisit only as a separate feature. |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
-| 3.7 | `interactive_sorter` + GUI | M | ⏸ deferred — its transfer/analyze surface is largely covered by CC native inventory methods, our generic `transfer` adapter, and the player-interface scopes. Revisit only if PPP migration demand justifies a legacy block. |
+| 3.7 | `interactive_sorter` + GUI | M | ❌ dropped — its transfer/analyze surface is covered by CC native inventory methods, our generic `transfer` adapter and the player-interface scopes. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
 | 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | 🚧 XP and Shears landed; compass/sign reader deferred, ore dictionary deferred. |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ✅ feeder, gardener, dispenser and chunk loader landed; resupply dropped as redundant and balance-sensitive. |
@@ -140,7 +143,7 @@ example, and game tests cover the block interaction paths.
 | 4.2 | Vanilla inventory/world inventory module | M | ✅ inventory slot helpers and adjacent pull/push methods; real adjacent-inventory coverage. |
 | 4.3 | AE2 module + `me_bridge` block | L | ✅ owner-aware grid bridge, storage/crafting/energy/cell/CPU methods and real network coverage. |
 | 4.4 | IC2 module (machines, energy, reactor, crops) | L | ✅ EU energy, standard/induction/blast/mass-fabricator machines, reactor/chamber, crop stats/actions, heat/kinetic and electric-item metadata landed. |
-| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel item metadata and routing-ticket metadata landed. The custom Addons ticket-machine block remains a P3 content item. |
+| 4.5 | Railcraft module (boilers, turbines, carts, fuel, ticket machine) | L | ✅ boilers/turbines, coke/blast/steam ovens, rolling machine, rock crusher, steam engines, anchors, BuildCraft triggers, sensor cart metadata, boiler-fuel/routing-ticket metadata and the Addons ticket-machine block landed. |
 | 4.6 | Thaumcraft module (jars, essentia, nodes, arcane bore/ear, deconstructor) | L | ✅ aspect/essentia/node interfaces, jars, alembic, bore, ear, deconstructor, crucible, arcane furnace, centrifuge, thaumatorium, reservoirs, lamps, mirrors, warded blocks, research/wand devices, bellows, alchemy, tubes, infusion, vis relays, node infrastructure, item metadata and golem metadata landed. |
 | 4.7 | Forestry module (bee housing, analyzers) | L | ✅ bee housing and breeding catalogue, powered machines, analyzer, moistener, raintank, worktable, farm, engine, individual item metadata and bee/butterfly entity metadata landed. |
 | 4.8 | Binnie module (genetics, machines, Botany, Extra Trees, alveary) | L | ✅ cross-genus breeding catalogue, flower/genome and individual metadata, generic Binnie machine state, structure-safe alveary, Botany flower/soil state, Extra Trees wood metadata, gene/serum metadata and Extra Bees product metadata landed. |
@@ -156,23 +159,25 @@ in `/fuzziperipherals modules`.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 5.1 | `peripheral_rack` + modules + GUI | L | ⏳ |
+| 5.1 | `peripheral_rack` + modules + GUI | L | ✅ clean rack, `list`/`wrap`, module GUI and NBT persistence landed. |
 | 5.2 | `resupply_station` | M | ❌ dropped — a chest/native inventory already covers the useful part; unlimited remote pulling is balance-sensitive. |
-| 5.3 | `rf_charger` | M | ⏳ |
+| 5.3 | `rf_charger` | M | ⏸ deferred — CC's RF battery `turtle.refuel` handler already covers normal charging; the block would only add passive adjacent charging. |
 | 5.4 | `me_bridge` polish (crafting CPU, storage cells) | M | ✅ `getCraftingCPUs`, `getCells` and cell status/details landed with 4.3. |
 | 5.5 | Forestry analyzers (bee/tree/butterfly) | M | ✅ general `TileAnalyzer` display/individual peripheral landed with 4.7; one Forestry analyzer block covers bee, tree and butterfly specimens. |
-| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 resupply dropped; barrel/chat/note/speaker remain. |
-| 5.7 | Pocket upgrades: peripheral container | M | ⏳ |
+| 5.6 | Turtle upgrades: barrel, shears, chat, note block, speaker (if TTS), resupply | L | 🚧 shears landed; barrel/tank deferred; chat/note/ore-dictionary dropped or covered; TTS handled by native CC + FuzziTTS; resupply dropped. |
+| 5.7 | Pocket upgrades: peripheral container | M | ✅ aggregate other pocket upgrades, `list`/`wrap`, recipe and NBT lifecycle landed. |
 | 5.8 | BuildCraft module | M | ✅ pipe type/wire/gate/pluggable state, machine work/control modes, facade item metadata and robot sensor metadata landed. |
-| 5.9 | MFR module | L | ⏳ |
-| 5.10 | EnderStorage module | S | ⏳ |
-| 5.11 | Mystcraft module (version gate) | M | ⏳ |
-| 5.12 | ComputerCraft metadata module | S | ⏳ |
+| 5.9 | MFR module | L | ✅ machine toggles, chunk loader, deep storage and Safari Net metadata landed. |
+| 5.10 | EnderStorage module | S | ✅ frequency/colour adapter and chest game coverage. |
+| 5.11 | Mystcraft module (version gate) | M | ✅ v2 writing desk/notebook, page actions, book/page metadata; v2 version gate landed. |
+| 5.12 | ComputerCraft metadata module | S | ✅ computer/turtle/disk/printout metadata. |
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
-| 5.14 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+| 5.14 | Tinkers' Mechworks module | S | ✅ drawbridge extension and placement-direction state landed. |
+| 5.15 | Ticket machine | S | ✅ Railcraft ticket machine block, GUI, adapter, recipe, NBT and real ticket-generation coverage landed. |
+| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
 
-**Done when:** the P2 catalogue is complete and the pack can remove the four old mods for a new
-world.
+**Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
+recorded, and the pack can remove the five old mods for a new world or accept the documented skips.
 
 ---
 
@@ -180,12 +185,15 @@ world.
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ |
-| 6.2 | Wireless keyboard + GUI capture | L | ⏳ |
-| 6.3 | Glasses bridge block | L | ⏳ |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | 🔎 design analysis complete; network/render spike next |
+| 6.2 | Wireless keyboard + GUI capture | L | 🔎 design analysis complete; OPI event contract preserved |
+| 6.3 | Glasses bridge block | L | 🔎 design analysis complete; OPI-compatible bridge target |
 | 6.4 | Smart helmet + HUD + input | XL | ⏳ |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
-| 6.6 | Ridable turtle | L | ⏳ |
+| 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
+| 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |
+| 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
+| 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).
@@ -203,12 +211,24 @@ required (or the mixin is justified and documented).
 | 7.5 | Dedicated-server + client smoke tests in CI | M | ⏳ |
 | 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ |
 | 7.7 | Removal test: boot with all five old mods removed; assert only documented deferred features are absent | M | ⏳ |
-| 7.8 | First release candidate | M | ⏳ |
+| 7.8 | Full five-mod decommission gate: every feature implemented, deliberately dropped, or documented as not necessary; see [FEATURE-MATRIX § J](FEATURE-MATRIX.md#j-full-five-mod-decommission-gate) | M | ⏳ |
+| 7.9 | First release candidate | M | ⏳ |
 
 **Done when:** CI is green on Java 8/17/25, the pack can replace the old mods for a new world, and
 the coexistence path is documented.
 
 ---
+
+## After the initial five-mod replacement
+
+These are tracked in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) and are **not necessary for initial release**:
+
+- Plethora neural interface + kinetic augment (the main requested post-release feature)
+- Plethora module composition, laser and chat-capture modules
+- AdvancedPeripherals player stats/events/privacy extras
+- AdvancedPeripherals inventory-manager, NBT storage, distance/geo/redstone/smart-rail and Automata turtles
+- AdvancedPeripherals smart glasses/keyboard/overlay modules
+- AdvancedPeripherals modern-version-only integrations
 
 ## Cross-phase checklist
 

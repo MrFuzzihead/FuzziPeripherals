@@ -7,6 +7,7 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.debug.DebugAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.command.CommandFuzziPeripherals;
+import com.mrfuzzihead.fuzziperipherals.core.gui.FuzziGuiHandler;
 import com.mrfuzzihead.fuzziperipherals.core.peripheral.CcCompat;
 import com.mrfuzzihead.fuzziperipherals.core.peripheral.FuzziPeripheralDecorator;
 import com.mrfuzzihead.fuzziperipherals.core.peripheral.FuzziPeripheralProvider;
@@ -15,6 +16,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.network.NetworkRegistry;
 
 /**
  * The core module: adapter registration, the two ComputerCraft entry points, the debug block and the command.
@@ -46,6 +48,7 @@ public final class CoreModule implements IModule {
         // inventory/fluid_storage/energy_storage.
         provider = new FuzziPeripheralProvider();
         dan200.computercraft.api.ComputerCraftAPI.registerPeripheralProvider(provider);
+        NetworkRegistry.INSTANCE.registerGuiHandler(FuzziPeripherals.instance, new FuzziGuiHandler());
 
         if (Config.adaptersEnabled) {
             CcCompat.registerDecorator(new FuzziPeripheralDecorator(provider));

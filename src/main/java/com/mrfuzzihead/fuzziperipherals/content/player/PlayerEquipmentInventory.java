@@ -73,7 +73,7 @@ final class PlayerEquipmentInventory implements IInventory {
 
     @Override
     public void markDirty() {
-        player.inventory.markDirty();
+        PlayerInventorySync.markDirty(player);
     }
 
     @Override

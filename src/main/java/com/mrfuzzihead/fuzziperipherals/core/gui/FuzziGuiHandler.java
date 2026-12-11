@@ -1,0 +1,68 @@
+package com.mrfuzzihead.fuzziperipherals.core.gui;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+
+import com.mrfuzzihead.fuzziperipherals.client.player.GuiPlayerInterface;
+import com.mrfuzzihead.fuzziperipherals.client.rack.GuiPeripheralRack;
+import com.mrfuzzihead.fuzziperipherals.client.selector.GuiItemSelector;
+import com.mrfuzzihead.fuzziperipherals.client.ticket.GuiTicketMachine;
+import com.mrfuzzihead.fuzziperipherals.content.player.ContainerPlayerInterface;
+import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
+import com.mrfuzzihead.fuzziperipherals.content.rack.ContainerPeripheralRack;
+import com.mrfuzzihead.fuzziperipherals.content.rack.TilePeripheralRack;
+import com.mrfuzzihead.fuzziperipherals.content.selector.ContainerItemSelector;
+import com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector;
+import com.mrfuzzihead.fuzziperipherals.content.ticket.ContainerTicketMachine;
+import com.mrfuzzihead.fuzziperipherals.content.ticket.TileTicketMachine;
+
+import cpw.mods.fml.common.network.IGuiHandler;
+
+/**
+ * Single GUI dispatcher for this mod.
+ *
+ * <p>
+ * FML stores one GUI handler per mod container. Registering one handler from each content module
+ * silently replaced the earlier handlers, so only the last-registered GUI (the peripheral rack)
+ * worked. This dispatcher chooses by tile type instead.
+ * </p>
+ */
+public final class FuzziGuiHandler implements IGuiHandler {
+
+    @Override
+    public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileTicketMachine) {
+            return new ContainerTicketMachine(player.inventory, (TileTicketMachine) tile);
+        }
+        if (tile instanceof TilePeripheralRack) {
+            return new ContainerPeripheralRack(player.inventory, (TilePeripheralRack) tile);
+        }
+        if (tile instanceof PlayerInterfaceTile) {
+            return new ContainerPlayerInterface(player, (PlayerInterfaceTile) tile);
+        }
+        if (tile instanceof TileItemSelector) {
+            return new ContainerItemSelector(player.inventory, (TileItemSelector) tile);
+        }
+        return null;
+    }
+
+    @Override
+    public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileTicketMachine) {
+            return new GuiTicketMachine(player, (TileTicketMachine) tile);
+        }
+        if (tile instanceof TilePeripheralRack) {
+            return new GuiPeripheralRack(player, (TilePeripheralRack) tile);
+        }
+        if (tile instanceof PlayerInterfaceTile) {
+            return new GuiPlayerInterface(player, (PlayerInterfaceTile) tile);
+        }
+        if (tile instanceof TileItemSelector) {
+            return new GuiItemSelector(new ContainerItemSelector(player.inventory, (TileItemSelector) tile));
+        }
+        return null;
+    }
+}

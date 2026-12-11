@@ -47,6 +47,37 @@ class PlayerAccessTest {
     }
 
     @Test
+    void multipleCardsUseTheUnionOfTheirFlags() throws Exception {
+        PlayerInterfaceTile tile = new PlayerInterfaceTile();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "Alice");
+        EntityPlayer player = mock(EntityPlayer.class);
+        when(player.getGameProfile()).thenReturn(profile);
+
+        ItemStack read = card(profile, true, false, false);
+        ItemStack withdraw = card(profile, false, true, false);
+        tile.setCard(0, read);
+        tile.setCard(1, withdraw);
+
+        PlayerAccess access = PlayerAccess.remote(tile, player);
+        access.requireRead();
+        access.requireWithdraw();
+        assertThrows(LuaException.class, access::requireDeposit);
+    }
+
+    private static ItemStack card(GameProfile profile, boolean read, boolean withdraw, boolean deposit) {
+        ItemStack card = new ItemStack(new ItemPermissionCard());
+        NBTTagCompound tag = new NBTTagCompound();
+        NBTTagCompound profileTag = new NBTTagCompound();
+        NBTUtil.func_152460_a(profileTag, profile);
+        tag.setTag(ItemPermissionCard.TAG_PROFILE, profileTag);
+        tag.setBoolean(ItemPermissionCard.TAG_GET_STACKS, read);
+        tag.setBoolean(ItemPermissionCard.TAG_WITHDRAW, withdraw);
+        tag.setBoolean(ItemPermissionCard.TAG_DEPOSIT, deposit);
+        card.setTagCompound(tag);
+        return card;
+    }
+
+    @Test
     void localAccessDoesNotNeedACard() throws Exception {
         PlayerInterfaceTile tile = new PlayerInterfaceTile();
         EntityPlayer player = mock(EntityPlayer.class);

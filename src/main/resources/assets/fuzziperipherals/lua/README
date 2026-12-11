@@ -10,6 +10,15 @@ This mount is read-only.
       Load with os.loadAPI("/fuzzip/multiperipheral").
       Use multiperipheral.new() to combine several peripherals.
 
+  TTS
+      Use ComputerCraft's built-in cc.audio.tts module with a self-hosted
+      FuzziTTS/Piper endpoint. No FuzziPeripherals TTS helper is needed.
+
+  /fuzzip/localai
+      Optional OpenAI-compatible/Ollama chat helpers.
+      Load with os.loadAPI("/fuzzip/localai"); configure endpoint and model,
+      then use localai.ask(...) or localai.new(...):ask(...).
+
   /fuzzip/examples/
       Small runnable examples. Start with the peripheral you have attached.
 
@@ -20,5 +29,7 @@ This mount is read-only.
       sensor.lua
       teleporter.lua
       tool_manipulator.lua
+      tts.lua
+      localai.lua
 
 The generated static reference is under docs/reference in the mod sources.

@@ -1,10 +1,15 @@
 package com.mrfuzzihead.fuzziperipherals.client.nei;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 
 import com.mrfuzzihead.fuzziperipherals.client.nei.doc.DocumentationHandler;
+import com.mrfuzzihead.fuzziperipherals.content.pocket.PocketContainerUpgrade;
+import com.mrfuzzihead.fuzziperipherals.content.pocket.PocketMotionUpgrade;
 
 import codechicken.nei.api.API;
+import dan200.computercraft.shared.computer.core.ComputerFamily;
+import dan200.computercraft.shared.pocket.items.PocketComputerItemFactory;
 
 public final class NeiIntegration {
 
@@ -23,5 +28,31 @@ public final class NeiIntegration {
         API.registerUsageHandler(handler);
         API.registerRecipeHandler(new DocumentationHandler());
         API.registerUsageHandler(new DocumentationHandler());
+        addPocketUpgradeVariants();
+    }
+
+    private static void addPocketUpgradeVariants() {
+        if (com.mrfuzzihead.fuzziperipherals.Config.pocketContainerEnabled) {
+            addPocketUpgradeVariant(PocketContainerUpgrade.UPGRADE_ID);
+        }
+        if (com.mrfuzzihead.fuzziperipherals.Config.pocketMotionDetectorEnabled) {
+            addPocketUpgradeVariant(PocketMotionUpgrade.UPGRADE_ID);
+        }
+    }
+
+    private static void addPocketUpgradeVariant(int upgradeId) {
+        for (ComputerFamily family : new ComputerFamily[] { ComputerFamily.Normal, ComputerFamily.Advanced }) {
+            ItemStack stack = PocketComputerItemFactory.create(-1, null, family, false);
+            if (stack == null) {
+                continue;
+            }
+            NBTTagCompound tag = stack.getTagCompound();
+            if (tag == null) {
+                tag = new NBTTagCompound();
+                stack.setTagCompound(tag);
+            }
+            tag.setInteger("upgrade", upgradeId);
+            API.addItemVariant(stack.getItem(), stack);
+        }
     }
 }

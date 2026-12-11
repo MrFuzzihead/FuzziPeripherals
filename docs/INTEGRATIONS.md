@@ -11,7 +11,7 @@ the machine-specific methods on top.
 This is an independent implementation. It does not depend on OpenPeripheral,
 OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.
 
-Status: ⏳ planned unless noted. Priority: P0/P1/P2/P3.
+Status marks the current implementation state; an unmarked row is planned. Priority: P0/P1/P2/P3.
 
 ---
 
@@ -287,12 +287,12 @@ All duct and attachment data is read-only. No duct connection, filter, servo, re
 
 Pipe gates, wires and pluggables are read-only snapshots. No pipe injection, gate mutation, facade placement, robot docking or item transfer is exposed.
 
-### 3.11 MineFactory Reloaded (`mfr`)
+### 3.11 MineFactory Reloaded (`mfr`) — ✅
 
 | Target | Interface/class | Methods |
 |---|---|---|
 | Auto anvil | tile | `getRepairOnly`, `setRepairOnly` |
-| Auto disenchanter | tile | `getRepeat`, `setRepeat`, `getTargetLevel`, `setTargetLevel` |
+| Auto disenchanter | tile | `getRepeat`, `setRepeat` |
 | Auto enchanter | tile | `getTargetLevel`, `setTargetLevel` |
 | Auto jukebox | tile | `getCanCopy`, `getCanPlay`, `copy`, `play`, `stop` |
 | Auto spawner | tile | `getSpawnExact`, `setSpawnExact` |
@@ -303,30 +303,44 @@ Pipe gates, wires and pluggables are read-only snapshots. No pipe injection, gat
 | Harvester | tile | `getShearLeaves`, `setShearLeaves`, `getHarvestShrooms`, `setHarvestShrooms` |
 | Safari net | item metadata | captured entity metadata |
 
-### 3.12 EnderStorage (`enderstorage`)
+### 3.12 EnderStorage (`enderstorage`) — ✅
+
+| Target | Interface/class | Methods |
+|---|---|---|
+| Frequency owner | `TileFrequencyOwner` | `getFrequency`, `setFrequency`, `getColors`, `getColorNames`, `setColors`, `setColorNames` |
+
+Frequency is 0–4095. Colours use ComputerCraft colour bitmasks or EnderStorage colour names; the legacy `getColours`/`setColours` aliases are retained.
 
 | Target | Methods |
 |---|---|
 | Frequency owner (chest/tank) | `getColors`, `getColorNames`, `setColors`, `setColorNames`, `getFrequency`, `setFrequency` |
 
-### 3.13 Mystcraft (`mystcraft`)
+### 3.13 Mystcraft (`mystcraft`) — ✅ v2
 
 | Target | Methods |
 |---|---|
-| Writing desk | `getMaxNotebookCount`, `getNotebookName(slot)`, `getNotebookSize(slot)`, `getNotebookStackInSlot(slot)`, `getLastNotebookSlot(slot)`, `swapNotebookPages`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol`, `getNotebook` |
-| Notebook object | `getName`, `getPages`, `getSlotCount`, `getPageFromSlot(slot)` |
-| Book/page item | metadata |
+| Writing desk | `getMaxNotebookCount`, `getNotebookName(slot)`, `getNotebookSize(slot)`, `getNotebookStackInSlot(slot, page)`, `getLastNotebookSlot`, `getNotebook(slot)`, `pushNotebookPage`, `pullNotebookPage`, `writeSymbol` |
+| Notebook object | `getName`, `getAllPages`/`getPages`, `getSlotCount`, `getPageFromSlot(slot)` |
+| Book/page item | `myst_book`, `symbol`, `link_panel` metadata |
 
-Version gate: use `ModAPIManager`/`IMC` for v1 vs v2, as OpenPeripheral-Integration does. Keep the
-version table in one place.
+Version gate: requires Mystcraft `0.11.6.02` or newer and obtains `linking`, `linkingprop`, `page`
+and `symbol` APIs through the `Mystcraft` `API` IMC hook. The v1 notebook-inventory layout is not
+ported; v1-only packs still need the legacy integration.
 
-### 3.14 Tinkers' Mechworks (`tmechworks`)
+### 3.14 Tinkers' Mechworks (`tmechworks`) — ✅
 
 | Target | Methods |
 |---|---|
-| Drawbridge | `hasExtended` |
+| Drawbridge | `hasExtended`, `getPlacementDirection` |
 
-### 3.15 ComputerCraft (`computercraft`)
+### 3.15 ComputerCraft (`computercraft`) — ✅ metadata
+
+| Target | Metadata key | Fields |
+|---|---|---|
+| `IComputerItem` | `computer` | id, label, family |
+| `ITurtleItem` | `turtle` | left/right upgrade, fuel |
+| `IMedia` / disk | `disk` | label, audio record |
+| `ItemPrintout` | `printout` | title, pages, text |
 
 | Target | Methods |
 |---|---|

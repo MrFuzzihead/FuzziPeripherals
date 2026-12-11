@@ -220,11 +220,20 @@ public final class LuaMethod {
             values = ((IMultiReturn) result).getObjects();
         } else if (multipleReturn && result instanceof Collection) {
             values = ((Collection<?>) result).toArray();
-        } else if (result instanceof Object[]) {
-            values = (Object[]) result;
-        } else {
-            values = new Object[] { result };
-        }
+        } else if (multipleReturn && result != null
+            && result.getClass()
+                .isArray()) {
+                    int length = java.lang.reflect.Array.getLength(result);
+                    values = new Object[length];
+                    for (int i = 0; i < length; i++) {
+                        values[i] = java.lang.reflect.Array.get(result, i);
+                    }
+                } else
+            if (result instanceof Object[]) {
+                values = (Object[]) result;
+            } else {
+                values = new Object[] { result };
+            }
 
         Object[] converted = new Object[values.length];
         for (int i = 0; i < values.length; i++) {

@@ -52,7 +52,19 @@ import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2KineticSourceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2MachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2ReactorChamberAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoAnvilAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoDisenchanterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoEnchanterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoJukeboxAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrAutoSpawnerAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrChronotyperAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrChunkLoaderAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftBoilerAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftEngineAdapter;
@@ -106,6 +118,8 @@ import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftVisRelayAda
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWandPedestalAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardedAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.thaumcraft.ThaumcraftWardingStoneAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.tmechworks.TinkersDrawbridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 import com.mrfuzzihead.fuzziperipherals.core.generic.BeaconAdapter;
@@ -238,7 +252,7 @@ public final class DocGenerator {
             "item_selector.md",
             renderPage(
                 "item_selector",
-                "Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.",
+                "Not ported yet. A partial nine-slot display block exists internally, but its GUI and rendering are unfinished and it is disabled by default. Do not rely on it in released packs.",
                 null,
                 Collections.singletonList(compose(new ItemSelectorAdapter())),
                 Arrays.asList(
@@ -402,6 +416,17 @@ public final class DocGenerator {
                 + "whenever Railcraft is present.\n\n"
                 + "## Runtime metadata");
         pages.put("railcraft.md", railcraftPage);
+
+        pages.put(
+            "ticket_machine.md",
+            renderPage(
+                "ticket_machine",
+                "Railcraft routing-ticket machine. Paper and black ink are consumed; the owner is stamped into every ticket.",
+                null,
+                Collections.singletonList(compose(new TicketMachineAdapter())),
+                Arrays.asList(
+                    "local machine = peripheral.wrap(\"left\")\n" + "print(machine.getOwner())\n"
+                        + "print(machine.createTicket(\"My Base\", 4))")));
 
         String thaumcraftPage = renderPage(
             "thaumcraft",
@@ -593,6 +618,51 @@ public final class DocGenerator {
         pages.put("buildcraft.md", buildcraftPage);
 
         pages.put(
+            "mfr.md",
+            renderPage(
+                "mfr",
+                "MineFactory Reloaded machine toggles, chunk loading, deep storage and Safari Net metadata.",
+                null,
+                Arrays.asList(
+                    compose(new MfrAutoAnvilAdapter()),
+                    compose(new MfrAutoDisenchanterAdapter()),
+                    compose(new MfrAutoEnchanterAdapter()),
+                    compose(new MfrAutoJukeboxAdapter()),
+                    compose(new MfrAutoSpawnerAdapter()),
+                    compose(new MfrChronotyperAdapter()),
+                    compose(new MfrChunkLoaderAdapter()),
+                    compose(new MfrEjectorAdapter()),
+                    compose(new MfrHarvesterAdapter()),
+                    compose(new MfrDeepStorageAdapter())),
+                Arrays.asList(
+                    "local anvil = peripheral.wrap(\"left\")\n" + "print(anvil.getRepairOnly())\n"
+                        + "anvil.setRepairOnly(true)\n"
+                        + "local storage = peripheral.wrap(\"right\")\n"
+                        + "print(storage.getMaxStoredItems())")));
+
+        pages.put(
+            "mystcraft.md",
+            renderPage(
+                "mystcraft",
+                "Mystcraft v2 writing desk, notebook Lua object, symbol page and linkbook metadata.",
+                null,
+                Collections.singletonList(compose(new MystcraftWritingDeskAdapter())),
+                Arrays.asList(
+                    "local desk = peripheral.wrap(\"left\")\n" + "print(desk.getMaxNotebookCount())\n"
+                        + "local book = desk.getNotebook(1)\n"
+                        + "print(book.getName(), book.getSlotCount())\n"
+                        + "desk.writeSymbol(1, 1)")));
+
+        pages.put(
+            "tmechworks.md",
+            renderPage(
+                "tmechworks",
+                "Tinkers' Mechworks drawbridge state.",
+                null,
+                Collections.singletonList(compose(new TinkersDrawbridgeAdapter())),
+                Arrays.asList("local bridge = peripheral.wrap(\"left\")\nprint(bridge.hasExtended())")));
+
+        pages.put(
             "debug_peripheral.md",
             renderPage(
                 "debug_peripheral",
@@ -637,7 +707,23 @@ public final class DocGenerator {
                         + "print(env.getBiome(), env.getTemp(), env.getWeather())\n"
                         + "print(env.getSkyLight(), env.getBlockLight(), env.getDayLightLevel())")));
 
+        pages.put(
+            "peripheral_rack.md",
+            renderPage(
+                "peripheral_rack",
+                "A block that stores peripheral block items and exposes them through a list and Lua wrapper.",
+                null,
+                Collections.singletonList(compose(new PeripheralRackAdapter())),
+                Arrays.asList(
+                    "local rack = peripheral.wrap(\"left\")\n" + "for _, module in ipairs(rack.list()) do\n"
+                        + "  print(module.index, module.type)\n"
+                        + "end\n"
+                        + "local sensor = rack.wrap(1)\n"
+                        + "print(sensor.listMethods and \"wrapped\" or \"wrapped\")")));
+        pages.put("pocket_container.md", renderPocketContainerPage());
         pages.put("xp.md", renderXpPage());
+        pages.put("compass.md", renderCompassPage());
+        pages.put("sign_reader.md", renderSignReaderPage());
         pages.put("feeder.md", renderFeederPage());
         pages.put("gardener.md", renderGardenerPage());
         pages.put("dispenser.md", renderDispenserPage());
@@ -658,6 +744,8 @@ public final class DocGenerator {
                         + "print(\"moved:\", bridge.retrieve(\"minecraft:stone\", 16, \"south\"))")));
 
         pages.put("tool_manipulator.md", renderToolManipulatorPage());
+        pages.put("ridable_turtle.md", renderRidableTurtlePage());
+        pages.put("motion_detector.md", renderMotionDetectorPage());
         pages.put("index.md", renderIndex(pages));
         return pages;
     }
@@ -802,6 +890,63 @@ public final class DocGenerator {
             .append("\n\n");
     }
 
+    private static String renderMotionDetectorPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# motion_detector\n\n");
+        out.append(
+            "A pocket-computer upgrade that reports movement, look changes and block interactions of the "
+                + "player holding the pocket computer. It has no callable methods; use `os.pullEvent`.\n\n");
+        out.append("**Methods:** 0\n\n");
+        out.append("## Events\n\n");
+        out.append("| Event | Arguments | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `locationChanged` | `dx`, `dy`, `dz` | Position delta since the previous sample. |\n");
+        out.append("| `rotationChanged` | `yaw`, `pitch` | Current look angles. |\n");
+        out.append("| `worldChanged` | `oldDimension`, `newDimension` | Holder changed dimension. |\n");
+        out.append("| `blockHit` | none | Holder left-clicked a block. |\n");
+        out.append("| `rightClick` | none | Holder right-clicked a block or air. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("while true do\n");
+        out.append("  local event, a, b, c = os.pullEvent()\n");
+        out.append("  if event == \"locationChanged\" then\n");
+        out.append("    print(\"moved\", a, b, c)\n");
+        out.append("  elseif event == \"rotationChanged\" then\n");
+        out.append("    print(\"look\", a, b)\n");
+        out.append("  end\n");
+        out.append("end\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
+    private static String renderRidableTurtlePage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# ridable_turtle\n\n");
+        out.append(
+            "The Ridable turtle upgrade spawns a mount entity beside the turtle. A player can ride it with "
+                + "left-control or a stick/carrot-on-a-stick, or Lua can mount a nearby entity. Riders control "
+                + "the turtle with W/A/D/S/X; the turtle remains the source of truth for position and direction.\n\n");
+        out.append("**Methods:** 4\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getEntity()` | `table` | Rider name, type and UUID, or an empty table. |\n");
+        out.append("| `mountNearbyEntity()` | `boolean` | Mount the nearest living non-ridable entity. |\n");
+        out.append("| `unmount()` | `boolean` | Dismount the current rider. |\n");
+        out.append("| `up()` | `boolean` | Queue an ascent if the target is clear and fuel is available. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local ride = peripheral.find(\"ridable\")\n");
+        out.append("print(ride.getEntity().name)\n");
+        out.append("ride.mountNearbyEntity()\n");
+        out.append("ride.up()\n");
+        out.append("```\n\n");
+        out.append(
+            "Forward, up and down movements consume `turtle_upgrades.ridable_fuel` fuel units when the turtle "
+                + "needs fuel. Movement is rejected when the target block is not air. The upgrade id is 421.\n");
+        return out.toString();
+    }
+
     private static String renderToolManipulatorPage() {
         StringBuilder out = new StringBuilder(GENERATED_HEADER);
         out.append("# tool_manipulator\n\n");
@@ -873,6 +1018,72 @@ public final class DocGenerator {
         out.append(
             "The Shears upgrade is a tool-type upgrade and has no peripheral methods; it performs shears actions through "
                 + "the normal turtle tool verbs.\n");
+        return out.toString();
+    }
+
+    private static String renderPocketContainerPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# pocket_container\n\n");
+        out.append(
+            "The pocket peripheral container aggregates other pocket upgrades installed on the same pocket computer. "
+                + "It is installed with a peripheral rack item, then additional pocket upgrades are combined into it.\n\n");
+        out.append("**Methods:** 6\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `list()` | `table` | List contained peripheral modules. |\n");
+        out.append("| `getContainedPeripherals()` | `table` | Legacy alias for `list()`. |\n");
+        out.append("| `getTypes()` | `table` | List contained peripheral types. |\n");
+        out.append("| `getCapacity()` | `number` | Maximum contained upgrade count. |\n");
+        out.append("| `wrap(type)` | `object` | Wrap a contained peripheral by type. |\n");
+        out.append("| `wrapPeripheral(type)` | `object` | Legacy alias for `wrap()`. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local pocket = peripheral.wrap(\"back\")\n");
+        out.append("for _, module in ipairs(pocket.list()) do\n");
+        out.append("  print(module.index, module.type)\n");
+        out.append("end\n");
+        out.append("local speaker = pocket.wrap(\"speaker\")\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
+    private static String renderCompassPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# compass\n\n");
+        out.append("The Compass turtle upgrade reports the turtle's current facing direction.\n\n");
+        out.append("**Methods:** 1\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `getFacing()` | `string` | Turtle facing: north, south, east or west. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local compass = peripheral.wrap(\"left\")\n");
+        out.append("print(compass.getFacing())\n");
+        out.append("```\n");
+        return out.toString();
+    }
+
+    private static String renderSignReaderPage() {
+        StringBuilder out = new StringBuilder(GENERATED_HEADER);
+        out.append("# sign_reader\n\n");
+        out.append(
+            "The Sign Reader turtle upgrade reads the four lines of a sign in front of, above or below the turtle.\n\n");
+        out.append("**Methods:** 3\n\n");
+        out.append("## Methods\n\n");
+        out.append("| Method | Returns | Description |\n");
+        out.append("| --- | --- | --- |\n");
+        out.append("| `read()` | `table` or `nil` | Read the sign ahead. |\n");
+        out.append("| `readUp()` | `table` or `nil` | Read the sign above. |\n");
+        out.append("| `readDown()` | `table` or `nil` | Read the sign below. |\n\n");
+        out.append("## Example\n\n");
+        out.append("```lua\n");
+        out.append("local reader = peripheral.wrap(\"left\")\n");
+        out.append("for i, line in ipairs(reader.read() or {}) do\n");
+        out.append("  print(i, line)\n");
+        out.append("end\n");
+        out.append("```\n");
         return out.toString();
     }
 
@@ -997,7 +1208,7 @@ public final class DocGenerator {
         out.append(
             "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
         out.append(
-            "| `item_selector` | [item_selector](item_selector.md) | Experimental display slots, dynamic grid and click events; disabled by default. |\n");
+            "| `item_selector` | [item_selector](item_selector.md) | Not ported yet; partial display-slot code is disabled by default. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |\n");
         out.append(
@@ -1008,6 +1219,10 @@ public final class DocGenerator {
         out.append(
             "| `teleporter` | [teleporter](teleporter.md) | Turtles, named links, fuel cost and link-capacity upgrade. |\n");
         out.append("| `xp` | [xp](xp.md) | Turtle XP collection, storage and enchanting. |\n");
+        out.append(
+            "| `peripheral_rack` | [peripheral_rack](peripheral_rack.md) | Module container with `list` and `wrap`. |\n");
+        out.append("| `compass` | [compass](compass.md) | Turtle compass facing direction. |\n");
+        out.append("| `sign_reader` | [sign_reader](sign_reader.md) | Forward, up and down sign reading. |\n");
         out.append("| `feeder` | [feeder](feeder.md) | Turtle animal breeding feed helper. |\n");
         out.append("| `gardener` | [gardener](gardener.md) | Turtle growth inspection and bonemeal application. |\n");
         out.append(
@@ -1016,6 +1231,8 @@ public final class DocGenerator {
             "| `chunk_loader` | [chunk_loader](chunk_loader.md) | Bounded, owner-validated chunk loading for a turtle. |\n");
         out.append(
             "| `me_bridge` | [me_bridge](me_bridge.md) | Applied Energistics 2 storage, crafting, energy and CPU access. |\n");
+        out.append(
+            "| `ticket_machine` | [ticket_machine](ticket_machine.md) | Railcraft routing tickets from paper and black ink. |\n");
         out.append(
             "| `vanilla_adapters` | [vanilla_adapters](vanilla_adapters.md) | Signs, beacons, comparators, daylight sensors, spawners, jukeboxes, skulls and flower pots. |\n");
         out.append(

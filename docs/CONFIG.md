@@ -244,6 +244,29 @@ Remote access is always player-scoped. A permission card carries `read`, `withdr
 flags (right-click to bind, sneak-right-click to cycle). Local PIM access is physical-presence
 access and does not require a card; disable `localAccess` if a pack must not expose it.
 
+## 9a. Peripheral rack
+
+```ini
+[peripheral_rack]
+    enabled = true
+    crafting = true
+
+    # Module slots (1-6)
+    slots = 6
+
+    # Tick contained module tiles
+    tick_modules = true
+```
+## 9b. Pocket peripheral container
+
+```ini
+[pocket_container]
+    # Pocket computer upgrade that aggregates other pocket upgrades
+    enabled = true
+
+    # Maximum contained pocket upgrades
+    slots = 6
+```
 ## 10. Peripheral proxy (deferred) and rack
 
 ```ini
@@ -502,6 +525,34 @@ access and does not require a card; disable `localAccess` if a pack must not exp
 
     # Square radius; clamped by Forge's per-ticket chunk limit
     chunk_loader_radius = 1
+
+    # Compass turtle upgrade (getFacing)
+    compass = true
+
+    # Sign-reader turtle upgrade (read/readUp/readDown)
+    sign_reader = true
+
+    # Ridable turtle upgrade and mounted entity
+    ridable = true
+
+    # Fuel consumed per forward/up/down move while riding
+    ridable_fuel = 1
+```
+
+## 10n. EnderStorage
+
+```ini
+[enderstorage]
+    # Optional EnderStorage frequency and colour methods
+    enabled = true
+```
+
+## 10o. ComputerCraft metadata
+
+```ini
+[computercraft]
+    # Computer, turtle, disk and printout item metadata
+    metadata = true
 ```
 
 ## 11. Teleporter
@@ -609,6 +660,17 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     crafting = true
 ```
 
+## 14b. Pocket motion detector
+
+```ini
+[pocket_motion]
+    enabled = true
+    crafting = true
+```
+
+The motion detector has no Lua methods; its events are listed in
+[reference/motion_detector.md](reference/motion_detector.md).
+
 ## 15. Integrations
 
 ```ini
@@ -627,6 +689,16 @@ access and does not require a card; disable `localAccess` if a pack must not exp
     mystcraft = true
     tmechworks = true
     computercraft = true
+
+[mfr]
+    enabled = true
+
+[mystcraft]
+    enabled = true
+
+[ticket_machine]
+    enabled = true
+    crafting = true
 ```
 
 Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are

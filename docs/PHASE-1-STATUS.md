@@ -1,5 +1,7 @@
 # Phase 1 status — foundation
 
+> **Historical snapshot.** This records Phase 1 as it landed; use [ROADMAP.md](ROADMAP.md) and [FEATURE-MATRIX.md](FEATURE-MATRIX.md) for current status.
+
 Branch: `feature/phase-1-foundation`. Target: ComputerCraft-Legacy **3.4.0**.
 
 ## What landed

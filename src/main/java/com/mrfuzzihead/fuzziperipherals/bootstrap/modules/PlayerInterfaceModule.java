@@ -5,16 +5,13 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
-import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
-import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceGuiHandler;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 
 /** Combined remote player access and local PIM plate. */
@@ -34,7 +31,6 @@ public final class PlayerInterfaceModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         ContentRegistry.registerPlayerInterface();
         AdapterRegistry.register(new PlayerInterfaceAdapter());
-        NetworkRegistry.INSTANCE.registerGuiHandler(FuzziPeripherals.instance, new PlayerInterfaceGuiHandler());
     }
 
     @Override
@@ -64,5 +60,11 @@ public final class PlayerInterfaceModule implements IModule {
             Items.iron_ingot,
             'R',
             Items.redstone);
+
+        // A card in the crafting grid by itself returns a blank card. This is intentionally
+        // shapeless and matches regardless of the card's NBT, so any bound/configured card can be reset.
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ContentRegistry.permissionCard),
+            new ItemStack(ContentRegistry.permissionCard));
     }
 }

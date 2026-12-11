@@ -17,15 +17,24 @@ public final class Config {
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
     public static final String CATEGORY_ITEM_SELECTOR = "item_selector";
     public static final String CATEGORY_PLAYER_INTERFACE = "player_interface";
+    public static final String CATEGORY_PERIPHERAL_RACK = "peripheral_rack";
+    public static final String CATEGORY_POCKET_CONTAINER = "pocket_container";
+    public static final String CATEGORY_POCKET_MOTION = "pocket_motion";
     public static final String CATEGORY_TELEPORTER = "teleporter";
     public static final String CATEGORY_VANILLA = "vanilla";
     public static final String CATEGORY_AE2 = "ae2";
     public static final String CATEGORY_IC2 = "ic2";
     public static final String CATEGORY_RAILCRAFT = "railcraft";
+    public static final String CATEGORY_TICKET_MACHINE = "ticket_machine";
     public static final String CATEGORY_THAUMCRAFT = "thaumcraft";
     public static final String CATEGORY_FORESTRY = "forestry";
     public static final String CATEGORY_BINNIE = "binnie";
     public static final String CATEGORY_BUILDCRAFT = "buildcraft";
+    public static final String CATEGORY_ENDER_STORAGE = "enderstorage";
+    public static final String CATEGORY_TINKERS_MECHWORKS = "tmechworks";
+    public static final String CATEGORY_MFR = "mfr";
+    public static final String CATEGORY_MYSTCRAFT = "mystcraft";
+    public static final String CATEGORY_COMPUTERCRAFT = "computercraft";
     public static final String CATEGORY_COFH = "cofh";
     public static final String CATEGORY_THERMAL_EXPANSION = "thermal_expansion";
     public static final String CATEGORY_THERMAL_DYNAMICS = "thermal_dynamics";
@@ -65,6 +74,14 @@ public final class Config {
     public static boolean playerInterfaceCrafting = true;
     public static boolean playerInterfaceRequireCard = true;
     public static boolean playerInterfaceLocalAccess = true;
+    public static boolean peripheralRackEnabled = true;
+    public static boolean peripheralRackCrafting = true;
+    public static int peripheralRackSlots = 6;
+    public static boolean peripheralRackTickModules = true;
+    public static boolean pocketContainerEnabled = true;
+    public static int pocketContainerSlots = 6;
+    public static boolean pocketMotionDetectorEnabled = true;
+    public static boolean pocketMotionDetectorCrafting = true;
 
     public static boolean teleporterEnabled = true;
     public static boolean teleporterCrafting = true;
@@ -89,6 +106,8 @@ public final class Config {
     public static boolean railcraftCarts = true;
     public static boolean railcraftFuel = true;
     public static boolean railcraftTickets = true;
+    public static boolean ticketMachineEnabled = true;
+    public static boolean ticketMachineCrafting = true;
     public static boolean thaumcraftEnabled = true;
     public static boolean thaumcraftAspects = true;
     public static boolean thaumcraftEssentia = true;
@@ -117,6 +136,11 @@ public final class Config {
     public static boolean buildcraftMachines = true;
     public static boolean buildcraftFacades = true;
     public static boolean buildcraftRobots = true;
+    public static boolean enderStorageEnabled = true;
+    public static boolean tinkersMechworksEnabled = true;
+    public static boolean mfrEnabled = true;
+    public static boolean mystcraftEnabled = true;
+    public static boolean computercraftMetadata = true;
     public static boolean cofhEnabled = true;
     public static boolean cofhInventory = true;
     public static boolean cofhTile = true;
@@ -139,6 +163,10 @@ public final class Config {
     public static boolean turtleDispenserAllowDestructive = true;
     public static boolean turtleChunkLoaderEnabled = true;
     public static int turtleChunkLoaderRadius = 1;
+    public static boolean turtleCompassEnabled = true;
+    public static boolean turtleSignReaderEnabled = true;
+    public static boolean turtleRidableEnabled = true;
+    public static int turtleRidableFuelPerMove = 1;
 
     public static boolean computerUpgradeEnabled = true;
     public static boolean computerUpgradeCrafting = true;
@@ -304,6 +332,50 @@ public final class Config {
             playerInterfaceLocalAccess,
             "Expose the inventory of a player standing on the block and emit player_on/player_off.");
 
+        peripheralRackEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackEnabled,
+            "Enable the peripheral_rack block and its Lua wrapper.");
+        peripheralRackCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackCrafting,
+            "Enable the peripheral_rack crafting recipe.");
+        peripheralRackSlots = config.getInt(
+            "slots",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackSlots,
+            1,
+            6,
+            "Number of peripheral module slots in a rack.");
+        peripheralRackTickModules = config.getBoolean(
+            "tick_modules",
+            CATEGORY_PERIPHERAL_RACK,
+            peripheralRackTickModules,
+            "Tick contained module tiles.");
+        pocketContainerEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_POCKET_CONTAINER,
+            pocketContainerEnabled,
+            "Enable the pocket peripheral container upgrade.");
+        pocketContainerSlots = config.getInt(
+            "slots",
+            CATEGORY_POCKET_CONTAINER,
+            pocketContainerSlots,
+            1,
+            6,
+            "Maximum contained pocket upgrades.");
+        pocketMotionDetectorEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_POCKET_MOTION,
+            pocketMotionDetectorEnabled,
+            "Enable the motion-detector pocket upgrade.");
+        pocketMotionDetectorCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_POCKET_MOTION,
+            pocketMotionDetectorCrafting,
+            "Enable the motion-detector crafting recipe.");
         teleporterEnabled = config.getBoolean(
             "enabled",
             CATEGORY_TELEPORTER,
@@ -382,6 +454,16 @@ public final class Config {
             CATEGORY_RAILCRAFT,
             railcraftTickets,
             "Add Railcraft routing-ticket metadata to inventory item details.");
+        ticketMachineEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_TICKET_MACHINE,
+            ticketMachineEnabled,
+            "Enable the Railcraft ticket machine block and peripheral.");
+        ticketMachineCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_TICKET_MACHINE,
+            ticketMachineCrafting,
+            "Enable the ticket machine recipe.");
         thaumcraftEnabled = config.getBoolean(
             "enabled",
             CATEGORY_THAUMCRAFT,
@@ -527,6 +609,28 @@ public final class Config {
             0,
             8,
             "Chunk radius around the turtle; clamped again by Forge's ticket chunk limit.");
+        turtleCompassEnabled = config.getBoolean(
+            "compass",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleCompassEnabled,
+            "Enable the Compass turtle upgrade.");
+        turtleSignReaderEnabled = config.getBoolean(
+            "sign_reader",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleSignReaderEnabled,
+            "Enable the Sign Reader turtle upgrade.");
+        turtleRidableEnabled = config.getBoolean(
+            "ridable",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleRidableEnabled,
+            "Enable the Ridable turtle upgrade and its mount entity.");
+        turtleRidableFuelPerMove = config.getInt(
+            "ridable_fuel",
+            CATEGORY_TURTLE_UPGRADES,
+            turtleRidableFuelPerMove,
+            0,
+            100,
+            "Fuel consumed per forward/up/down movement while riding a Ridable turtle.");
 
         computerUpgradeEnabled = config.getBoolean(
             "enabled",

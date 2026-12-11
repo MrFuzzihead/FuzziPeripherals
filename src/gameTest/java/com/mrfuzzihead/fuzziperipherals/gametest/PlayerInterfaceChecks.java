@@ -123,6 +123,19 @@ final class PlayerInterfaceChecks {
         GameTestChecks.check(
             "permission card recipe is registered",
             craftedCard != null && craftedCard.getItem() == ContentRegistry.permissionCard);
+        if (craftedCard != null) {
+            ContentRegistry.permissionCard.onItemRightClick(craftedCard, world, fake);
+            for (int i = 0; i < 9; i++) {
+                recipeGrid.setInventorySlotContents(i, null);
+            }
+            recipeGrid.setInventorySlotContents(0, craftedCard);
+            ItemStack cleared = CraftingManager.getInstance()
+                .findMatchingRecipe(recipeGrid, world);
+            GameTestChecks.check(
+                "permission card alone clears its NBT",
+                cleared != null && cleared.getItem() == ContentRegistry.permissionCard
+                    && cleared.getTagCompound() == null);
+        }
 
         world.setBlockToAir(X, Y, Z);
         world.setBlockToAir(X, Y - 1, Z);

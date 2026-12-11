@@ -236,7 +236,7 @@ public class PlayerInterfaceTile extends TileEntity implements IInventory {
     public void markDirty() {
         super.markDirty();
         if (standingPlayer != null) {
-            standingPlayer.inventory.markDirty();
+            PlayerInventorySync.markDirty(standingPlayer);
         }
     }
 

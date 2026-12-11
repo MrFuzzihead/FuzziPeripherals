@@ -43,7 +43,7 @@ public class ItemPermissionCard extends Item {
             tag.setBoolean(TAG_WITHDRAW, false);
             tag.setBoolean(TAG_DEPOSIT, false);
             stack.setTagCompound(tag);
-            message(player, "Permission card bound to " + player.getCommandSenderName());
+            message(player, "Permission card bound to " + player.getCommandSenderName() + ". " + permissions(stack));
             return stack;
         }
         if (!isOwner(stack, player)) {
@@ -58,6 +58,8 @@ public class ItemPermissionCard extends Item {
             } else if (mode == 1) {
                 mode = 3;
             } else if (mode == 3) {
+                mode = 5;
+            } else if (mode == 5) {
                 mode = 7;
             } else {
                 mode = 0;
@@ -65,9 +67,7 @@ public class ItemPermissionCard extends Item {
             tag.setBoolean(TAG_GET_STACKS, (mode & 1) != 0);
             tag.setBoolean(TAG_WITHDRAW, (mode & 2) != 0);
             tag.setBoolean(TAG_DEPOSIT, (mode & 4) != 0);
-            message(
-                player,
-                "Permissions: read=" + (mode & 1) + " withdraw=" + ((mode >> 1) & 1) + " deposit=" + ((mode >> 2) & 1));
+            message(player, "Permissions: " + permissions(stack));
         } else {
             message(player, "Sneak-right-click to cycle permissions");
         }
@@ -83,12 +83,7 @@ public class ItemPermissionCard extends Item {
                 stack.getTagCompound()
                     .getCompoundTag(TAG_PROFILE));
             list.add("Player: " + (profile == null ? "?" : profile.getName()));
-            list.add(
-                "read=" + flag(stack, TAG_GET_STACKS)
-                    + " withdraw="
-                    + flag(stack, TAG_WITHDRAW)
-                    + " deposit="
-                    + flag(stack, TAG_DEPOSIT));
+            list.add(permissionSummary(stack));
         } else {
             list.add(StatCollector.translateToLocal("item.fuzziperipherals.permission_card.tooltip"));
         }
@@ -116,6 +111,32 @@ public class ItemPermissionCard extends Item {
         return card != null && card.hasTagCompound()
             && card.getTagCompound()
                 .getBoolean(key);
+    }
+
+    public static String permissions(ItemStack card) {
+        return "read=" + flag(card, TAG_GET_STACKS)
+            + " withdraw="
+            + flag(card, TAG_WITHDRAW)
+            + " deposit="
+            + flag(card, TAG_DEPOSIT);
+    }
+
+    public static String permissionSummary(ItemStack card) {
+        StringBuilder summary = new StringBuilder();
+        appendPermission(summary, card, TAG_GET_STACKS, "Read");
+        appendPermission(summary, card, TAG_WITHDRAW, "Withdraw");
+        appendPermission(summary, card, TAG_DEPOSIT, "Deposit");
+        return summary.length() == 0 ? "No permissions" : summary.toString();
+    }
+
+    private static void appendPermission(StringBuilder summary, ItemStack card, String key, String label) {
+        if (!flag(card, key)) {
+            return;
+        }
+        if (summary.length() > 0) {
+            summary.append(", ");
+        }
+        summary.append(label);
     }
 
     private static void message(EntityPlayer player, String text) {

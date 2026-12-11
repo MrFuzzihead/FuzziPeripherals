@@ -2,7 +2,7 @@
 
 # item_selector
 
-Experimental nine-slot display block. Items are display-only; clicking a displayed item raises a slot_click event. Disabled by default while the GUI and rendering are reworked.
+Not ported yet. A partial nine-slot display block exists internally, but its GUI and rendering are unfinished and it is disabled by default. Do not rely on it in released packs.
 
 **Methods:** 6
 

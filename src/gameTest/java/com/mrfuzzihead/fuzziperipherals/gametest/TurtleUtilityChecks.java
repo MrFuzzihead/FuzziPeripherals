@@ -9,18 +9,23 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.ChunkLoaderPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.CompassPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.DispenserPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.FeederPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.GardenerPeripheral;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.SignReaderPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeChunkLoader;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeCompass;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeDispenser;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeFeeder;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeGardener;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeShears;
+import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeSignReader;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeXP;
 import com.mrfuzzihead.fuzziperipherals.content.turtle.XPPeripheral;
 
@@ -43,6 +48,8 @@ final class TurtleUtilityChecks {
     private static final int GARDENER_X = 272;
     private static final int DISPENSER_X = 276;
     private static final int CHUNK_LOADER_X = 280;
+    private static final int COMPASS_X = 284;
+    private static final int SIGN_READER_X = 288;
 
     private TurtleUtilityChecks() {}
 
@@ -83,6 +90,75 @@ final class TurtleUtilityChecks {
         if (Config.turtleChunkLoaderEnabled) {
             checkChunkLoader(world);
         }
+        GameTestChecks.check(
+            "compass turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeCompass.UPGRADE_ID) != null);
+        if (Config.turtleCompassEnabled) {
+            checkCompass(world);
+        }
+        GameTestChecks.check(
+            "sign reader turtle upgrade is registered",
+            ComputerCraft.getTurtleUpgrade(TurtleUpgradeSignReader.UPGRADE_ID) != null);
+        if (Config.turtleSignReaderEnabled) {
+            checkSignReader(world);
+        }
+    }
+
+    private static void checkCompass(World world) {
+        TileTurtle turtle = turtle(world, COMPASS_X);
+        if (turtle == null) {
+            GameTestChecks.check("compass turtle fixture exists", false);
+            return;
+        }
+        turtle.getAccess()
+            .setUpgrade(TurtleSide.Left, new TurtleUpgradeCompass());
+        IPeripheral peripheral = turtle.getAccess()
+            .getPeripheral(TurtleSide.Left);
+        GameTestChecks.check("compass peripheral exists", peripheral instanceof CompassPeripheral);
+        try {
+            GameTestChecks.check(
+                "compass reports the turtle facing",
+                peripheral != null && "north".equals(peripheral.callMethod(null, null, 0, new Object[0])[0]));
+        } catch (Exception e) {
+            GameTestChecks.check("compass reports the turtle facing", false);
+        }
+        world.setBlockToAir(COMPASS_X, Y, Z);
+    }
+
+    private static void checkSignReader(World world) {
+        TileTurtle turtle = turtle(world, SIGN_READER_X);
+        if (turtle == null) {
+            GameTestChecks.check("sign reader turtle fixture exists", false);
+            return;
+        }
+        turtle.getAccess()
+            .setUpgrade(TurtleSide.Left, new TurtleUpgradeSignReader());
+        world.setBlock(SIGN_READER_X, Y, Z - 1, Blocks.standing_sign, 0, 3);
+        TileEntity tile = world.getTileEntity(SIGN_READER_X, Y, Z - 1);
+        if (!(tile instanceof TileEntitySign)) {
+            GameTestChecks.check("sign reader sign fixture exists", false);
+            world.setBlockToAir(SIGN_READER_X, Y, Z);
+            return;
+        }
+        TileEntitySign sign = (TileEntitySign) tile;
+        sign.signText = new String[] { "one", "two", "three", "four" };
+        IPeripheral peripheral = turtle.getAccess()
+            .getPeripheral(TurtleSide.Left);
+        GameTestChecks.check("sign reader peripheral exists", peripheral instanceof SignReaderPeripheral);
+        try {
+            GameTestChecks.check(
+                "sign reader reads forward",
+                peripheral != null
+                    && ((java.util.Map<?, ?>) peripheral.callMethod(null, null, 0, new Object[0])[0]).get(1)
+                        .equals("one"));
+            GameTestChecks.check(
+                "sign reader reads up",
+                peripheral != null && peripheral.callMethod(null, null, 1, new Object[0]).length == 0);
+        } catch (Exception e) {
+            GameTestChecks.check("sign reader operations completed", false);
+        }
+        world.setBlockToAir(SIGN_READER_X, Y, Z - 1);
+        world.setBlockToAir(SIGN_READER_X, Y, Z);
     }
 
     private static void checkChunkLoader(World world) {
@@ -100,6 +176,7 @@ final class TurtleUtilityChecks {
             return;
         }
         ChunkLoaderPeripheral loader = (ChunkLoaderPeripheral) peripheral;
+        int oldRadius = Config.turtleChunkLoaderRadius;
         try {
             loader.tick();
             GameTestChecks.check("chunk loader reserves a ticket", loader.getTicket() != null);
@@ -111,7 +188,26 @@ final class TurtleUtilityChecks {
                 "chunk loader includes its own chunk",
                 loader.getForcedChunks()
                     .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+
+            int movedX = CHUNK_LOADER_X + 64;
+            world.setBlockToAir(movedX, Y, Z);
+            access.teleportTo(world, movedX, Y, Z);
+            loader.tick();
+            GameTestChecks.check(
+                "chunk loader retargets after turtle movement",
+                loader.getForcedChunks()
+                    .size() == 9);
+            GameTestChecks.check(
+                "chunk loader moves its forced centre",
+                loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(movedX >> 4, Z >> 4)));
+            GameTestChecks.check(
+                "chunk loader releases the old centre",
+                !loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+
         } finally {
+            Config.turtleChunkLoaderRadius = oldRadius;
             loader.release();
             world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
         }

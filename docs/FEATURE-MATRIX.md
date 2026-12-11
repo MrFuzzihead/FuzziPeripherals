@@ -3,7 +3,7 @@
 Every feature from the five source mods, with a target decision. The **Decision** column is the
 contract; if a row changes, update [PLAN.md](PLAN.md#12-decision-log) as well.
 
-Legend: 🚧 in progress · ⏳ planned · 🔬 spike needed · ❌ dropped · ♻️ rework
+Legend: ✅ landed · 🚧 in progress · ⏳ planned · ⏸ deferred · 🔬 spike needed · ❌ dropped · ♻️ rework
 
 Priority: **P0** foundation / first playable · **P1** core content · **P2** polish / niche ·
 **P3** experimental / later.
@@ -53,7 +53,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Composite peripheral | OpenPeripheral | ♻️ Rework | CC's `api.peripheral.generic.GenericCombinedPeripheral` | P0 | **Do not reimplement.** CC publishes the merge primitive: target forwarding, every module's type, attach/detach fan-out, duplicate-method rejection and an `equals` that moves with the method set. Our adapter engine only decides *which* methods to add. |
 | Legacy type aliases | PPP / OP Addons | ♻️ Rework | `IMultiTypePeripheral.getTypes()` | P1 | Primary `snake_case` + old camelCase/OP names; keeps old Lua programs working. |
 | Peripheral Proxy block | OpenPeripheral-Addons | ❌ Close | — | — | Closed by design. The provider/decorator covers local composition and CC's full-block wired modem covers remote access. Revisit only for a concrete per-block opt-in or provider/decorator conflict. |
-| Peripheral Rack / Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | N modules; `list`, `wrap`; no static tile hacks. |
+| Peripheral Rack / Container | PPP | ✅ Port | `peripheral_rack` | P2 | N modules; `list`, `wrap`; GUI, NBT persistence, no static tile hacks. |
 | Inventory adapter (extra methods) | OpenPeripheral | ✅ Rework | composite | P1 | Native `inventory` stays primary; adds search, sorting, slot helpers and world pull/push. |
 | Fluid adapter (extra methods) | OpenPeripheral | ♻️ Rework | composite | P1 | Do not replace CC `fluid_storage`; merge CC's module and add tank/compare/fill helpers. Not proposed to CC. |
 | Energy adapter (extra methods) | OpenPeripheral / CoFH / IC2 | ♻️ Rework | composite | P1 | CC has `energy_storage` for CoFH RF only; add side-aware/per-tick RF extras and the IC2 EU storage, sink, source and conductor methods. EU tiles are unclaimed by CC, so a plain `energy_storage` from our provider is enough. MJ remains deferred. |
@@ -75,38 +75,38 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Player sensor turtle | PPP | Merge into `sensor` | `sensor` (turtle) | P1 | — |
 | Enhanced Chat Box | PPP / CC | ❌ Drop separate block | `chatbox` (CC) | P1 | CC 3.4 already has say/tell, range, label and chat/command/death events. Upstream only the missing policy: rate limit, event read range, unlimitedY, logCoords, persistent label/range. |
 | Chat Box turtle | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
-| AI Chat Box | PPP | Defer | `ai_chat_box` (later) | P3 | External service; deferred until there is a self-hosted/optional design. |
-| Speaker (TTS) | PPP | Defer | `tts_speaker` | P3 | Deferred; when it returns, offline FreeTTS only and disabled by default. CC's native `speaker` handles notes/audio. |
-| TTS Speaker turtle | PPP | Defer | `tts_speaker` (turtle) | P3 | Deferred with TTS. |
+| AI Chat Box | PPP | 🧪 helper shipped | `/fuzzip/localai` | P3 | No block yet; optional Lua helper talks to a self-hosted OpenAI-compatible/Ollama endpoint. No Cleverbot or default cloud provider. |
+| Speaker (TTS) | PPP | ✅ Native CC | `cc.audio.tts` + FuzziTTS | P3 | No custom speaker block or helper; CC 3.5 ships `cc.audio.tts`, and FuzziTTS implements its `/say` contract. |
+| TTS Speaker turtle | PPP | ❌ Drop | CC native speaker | P3 | No custom TTS turtle; use CC's speaker turtle with `cc.audio.tts` and FuzziTTS. |
 | Iron Note Block | PPP | ✅ Vanilla adapter | `note_block` (`TileEntityNote`) | P1 | Stateful note/instrument methods on the vanilla block; no new iron block. CC speaker keeps the arbitrary-sound API. |
 | Note Block turtle | PPP | ❌ Drop | CC `speaker` turtle | P2 | CC already has a speaker turtle; no separate note-block turtle is needed. |
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | ⏸ Deferred/broken | `item_selector` | P1 | Implementation exists, but the GUI and rendering need rework; disabled by default. Legacy alias remains `openperipheral_selector`. |
-| Interactive Sorter | PPP | ⏸ Deferred | `interactive_sorter` | P1 | Low added value: mostly duplicates native CC `pushItems`/`pullItems` and our generic inventory transfer. Revisit only for PPP migration compatibility. |
+| Item Selector | OpenPeripheral-Addons | ⏸ Not ported | `item_selector` | P1 | Never enabled in normal play. A partial implementation exists only as an internal experiment; GUI and rendering are unfinished. The legacy alias remains `openperipheral_selector` for future migration work. |
+| Interactive Sorter | PPP | ❌ Drop | — | — | Duplicates native CC inventory transfer and our generic `transfer` adapter; not worth a legacy block. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
 | Turtle Teleporter | PPP | ♻️ Rework | `teleporter` | P1 | One anchor + link upgrade, dedicated warp linker, named 1-based links, cost preview, cooldown, safe arrival and fuel refund. |
-| RF Charger | PPP | Port | `rf_charger` | P2 | CoFH/TE RF → turtle fuel; config `fuelRF`. |
+| RF Charger | PPP | ⏸ Deferred | `rf_charger` | P2 | Redundant for normal charging because CC's RF refuel handler drains RF battery items; only passive adjacent charging would be added. |
 | ME Bridge | PPP | ✅ Port | `me_bridge` | P2 | AE2 network: item lists/details, retrieval, crafting, energy, cells and CPUs. |
 | Bee Analyzer | PPP | Port | `bee_analyzer` | P2 | Forestry. |
 | Tree Analyzer | PPP | Port | `tree_analyzer` | P2 | Forestry. |
 | Butterfly Analyzer | PPP | Port | `butterfly_analyzer` | P2 | Forestry. |
-| Peripheral Container | PPP | ♻️ Rework | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
+| Peripheral Container | PPP | ✅ Port | `peripheral_rack` | P2 | Better NBT/ownership; no static caches. |
 | Debug Block | CCTweaks | Port | `debug_peripheral` | P1 | Behind `debug` flag. |
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | Defer | wearables | P3 | Big subsystem; T5. |
-| Wireless Keyboard | OpenPeripheral-Addons | Defer | wearables | P3 | Depends on glasses. |
-| Glasses Bridge | OpenPeripheral-Addons | Defer | `glasses_bridge` | P3 | Drawables/surfaces/capture. |
-| Smart Helmet | PPP | Defer | wearables | P3 | HUD/overlay/input. |
-| Nano Bots | PPP | Defer | wearables | P3 | Entity control; avoid mixins if possible. |
-| Ridable Turtle | PPP | Defer | turtle upgrade | P3 | Custom entity/input; fun but niche. |
-| Ticket Machine | OpenPeripheral-Addons | Defer | `ticket_machine` | P3 | Railcraft integration. |
-| Narcissistic turtle | OpenPeripheral-Addons | Defer | `inventory` turtle | P3 | Only if CC's own inventory access is insufficient. |
-| Villagers | PPP | Drop | — | — | Not a peripheral feature. |
+| Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Design analysis complete; start with network/render spike. |
+| Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Depends on glasses; preserve OPI capture events. |
+| Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPI-compatible surfaces/drawables/capture; see terminal-glasses analysis. |
+| Smart Helmet | PPP | ❌ Drop/merge | terminal glasses track | P3 | Merged into the future OPA/Plethora glasses surface; no separate helmet port. See `TERMINAL-GLASSES-ANALYSIS.md`. |
+| Nano Bots | PPP | ❌ Drop/merge | future kinetic augment | P3 | Merged into the future Plethora-style kinetic augment; P++-unique features preserved in `KINETIC-AUGMENT-DELTA.md`. |
+| Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
+| Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
+| Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
+| Villagers | PPP + AdvancedPeripherals | ⏸ Hard deferred | villager profession + trades | P3 | Hard deferred for now. P++ Computer Villager and AP Computer Scientist remain references if this returns. |
 
 ## D. Turtle upgrades
 
@@ -117,33 +117,33 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Sensor | OpenPeripheral-Addons | Port | `sensor` | P0 | Same adapter as block. |
 | Chat Box | PPP | ❌ Drop | `chatbox` (CC) | P2 | CC already has the chat-box turtle upgrade. |
 | Player Sensor | PPP | Merge into `sensor` | `sensor` | P1 | — |
-| Compass | PPP | Port | `compass` | P1 | `getFacing()`. |
+| Compass | PPP | ✅ Port | `compass` | P1 | `getFacing()` landed with a compass turtle upgrade. |
 | XP | PPP | ✅ Port | `xp` | P1 | `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant`; unit/game coverage. |
-| Barrel | PPP | Port | `barrel` | P2 | 64-stack internal storage; `get`/`put`. |
-| Ore Dictionary | PPP | ⏸ Deferred | `ore_dictionary` | P1 | Deferred for a later slice. |
+| Barrel | PPP | ⏸ Deferred | `barrel` | P2 | Single-item NBT storage; deferred with the tank batch. |
+| Ore Dictionary | PPP | ❌ Drop | — | — | UniDict-Legacy canonicalizes the pack's resources, and Forge Lexicon covers explicit conversion; the turtle's arbitrary transmute is not needed. Item metadata still exposes ore-dictionary names. |
 | Shears | PPP | ✅ Port | tool | P2 | Cheap standalone tool-type upgrade; no peripheral API. |
 | Environment Scanner | PPP | Port | `environment_sensor` | P2 | Implemented as block + turtle upgrade. |
 | Feeder | PPP | ✅ Port | `feeder` | P2 | One eligible animal per `feed()`; real-turtle coverage. |
-| TTS Speaker | PPP | Defer | `tts_speaker` | P3 | Deferred. |
-| Tank | PPP | Port | `tank` | P1 | Fluid storage/transfer. |
+| TTS Speaker | PPP | ✅ Native CC | `cc.audio.tts` + FuzziTTS | P3 | No custom TTS turtle; use CC's native speaker module. |
+| Tank | PPP | ⏸ Deferred | `tank` | P1 | Fluid storage/transfer; deferred with the barrel batch. |
 | Note Block | PPP | Port | `note_block` | P2 | — |
-| Ridable | PPP | Defer | `ridable` | P3 | Custom entity. |
+| Ridable | PPP | ✅ Port | `ridable` | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Dispenser | PPP | ✅ Port | `dispenser` | P2 | `dispense[Up/Down]`, arbitrary slot and `canDispense`; vanilla behavior registry. |
 | Resupply | PPP | ❌ Drop | — | — | Same reason as the station; not planned. |
 | Chunk Loader | PPP | ✅ Port | `chunk_loader` | P2 | Owner-validated ticket lifecycle; radius config and reload recovery. |
-| Sign Reader | PPP | Port | `sign_reader` | P1 | `read[Up/Down]`. |
+| Sign Reader | PPP | ✅ Port | `sign_reader` | P1 | `read[Up/Down]` landed with a sign-reader turtle upgrade. |
 | Gardening | PPP | ✅ Port | `gardener` | P2 | Growth query and bonemeal; does not till like the Farming Turtle. |
-| Drop Collector | PPP | Defer | passive | P3 | Nice but low value. |
-| ProjectRed tools | PPP | Defer | tool family | P3 | Optional integration. |
-| BluePower tools | PPP | Defer | tool family | P3 | Optional integration. |
-| Narcissistic | OpenPeripheral-Addons | Defer | `inventory` | P3 | — |
+| Drop Collector | PPP | ❌ Drop | — | — | Not a standalone upgrade; Tool Host/Manipulator already captures block/entity drops via `ToolHostEvents`. |
+| ProjectRed tools | PPP | ❌ Drop | — | — | Dedicated 15-upgrade parity is not worth the maintenance; Tool Manipulator covers generic tool use. |
+| BluePower tools | PPP | ❌ Drop | — | — | Optional tool family dropped; Tool Manipulator covers generic tool use. |
+| Narcissistic | OpenPeripheral-Addons | ❌ Drop | — | — | Superseded by native CC turtle inventory access. |
 
 ## E. Pocket upgrades
 
 | Upgrade | Source | Decision | Target type | Priority | Notes |
 |---|---|---|---|---|---|
-| Peripheral Container | PPP | ♻️ Rework | `peripheral_container` | P2 | Pocket equivalent of the rack. |
-| Motion Detector | PPP | Defer | `motion_detector` | P3 | Event-driven; no methods. |
+| Peripheral Container | PPP | ✅ Port | `peripheral_container` | P2 | Pocket equivalent of the rack; aggregates other pocket upgrades through namespaced NBT. |
+| Motion Detector | PPP | ✅ Port | `motion_detector` | P3 | Pocket upgrade ID 21; emits movement, look, dimension and interaction events; no methods. |
 | Sensor | OpenPeripheral-Addons (block/turtle only) | Defer | `sensor` | P3 | Add if pocket sensors are useful. |
 | Chat Box | PPP (turtle only) | Defer | `chat_box` | P3 | — |
 
@@ -162,11 +162,11 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | Binnie | ✅ Port | P1 | Genetics/flower/gene/serum item metadata, generic machine package/process/power/tank state, structure-safe Extra Bees alveary, Botany flower/soil state and Extra Trees wood metadata. |
 | CoFH / Thermal Expansion | ✅ Port | P1 | Energy, CoFH inventory/config/security/augment/transport, TE machine/dynamo/tesseract/cache/tank/light, TD ducts/attachments and item metadata. |
 | BuildCraft | ✅ Port | P2 | Pipes, gates, wires, pluggables, machines, facade item metadata and robot sensor metadata. |
-| MineFactory Reloaded | Port | P2 | Many machine toggles, chunk loader, deep storage. |
-| EnderStorage | Port | P2 | Frequency/colours. |
-| Mystcraft | Port | P2 | Writing desk/notebook; version gate. |
-| Tinkers' Mechworks | Port | P3 | Drawbridge. |
-| ComputerCraft | Port | P2 | Computer/media/printout/turtle metadata. |
+| MineFactory Reloaded | ✅ Port | P2 | Auto-anvil/disenchanter/enchanter/jukebox/spawner, chronotyper, chunk loader, ejector, harvester, deep storage and Safari Net metadata. |
+| EnderStorage | ✅ Port | P2 | Frequency and colour get/set methods. |
+| Mystcraft | ✅ Port | P2 | v2 writing desk, notebook object, push/pull/write pages, symbol/link-panel/book metadata; v2 version gate. |
+| Tinkers' Mechworks | ✅ Port | P3 | Drawbridge extension/direction state. |
+| ComputerCraft | ✅ Port | P2 | Computer, turtle, disk/media and printout item metadata. |
 | OpenComputers | Drop | — | Out of scope. |
 | GregTech | Defer | P3 | GTNH-specific; needs its own module. |
 | Galacticraft | Defer | P3 | Not in the five sources; possible later. |
@@ -176,9 +176,9 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | Defer | P3 | Large; needs networking, client rendering, capture. |
-| Wireless keyboard | OpenPeripheral-Addons | Defer | P3 | Depends on glasses. |
-| Glasses bridge | OpenPeripheral-Addons | Defer | P3 | — |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ⏳ Next target | P3 | Design analysis complete; needs networking, client rendering and capture. |
+| Wireless keyboard | OpenPeripheral-Addons | ⏳ Next target | P3 | Depends on glasses; preserve OPI capture events. |
+| Glasses bridge | OpenPeripheral-Addons | ⏳ Next target | P3 | OPI-compatible bridge and private/global surfaces. |
 | Smart helmet + HUD | PPP | Defer | P3 | HUD Lua object, GUI overlay, input packets. |
 | Nano bots | PPP | Defer | P3 | Entity control; avoid mixins. |
 | Ridable turtle | PPP | Defer | P3 | Custom entity/input. |
@@ -195,11 +195,49 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 | OpenComputers support | OpenPeripheral | Out of scope. |
 | Online Cleverbot API | PPP | External service; AI chat itself is deferred behind an optional provider. |
 | Online Google TTS | PPP | Network dependency; offline only if TTS returns. |
-| Villagers | PPP | Not a peripheral feature. |
 | `@ExposeInterface` dynamic proxies | OpenPeripheral | Not needed by our targets. |
 | OpenModsLib sync/network/config | OpenPeripheral | Replaced by local utilities + Forge config. |
 | CollectiveFramework | PPP | Replaced by Forge/CC APIs. |
 | Mixins for entity/GUI access | PPP | Avoid until a concrete feature requires them. |
+
+## J. Full five-mod decommission gate
+
+Before calling the replacement complete, every row in sections A–H must be one of:
+
+- implemented,
+- deliberately dropped with a documented reason, or
+- explicitly deferred as **not necessary for initial release** with its user-facing consequence.
+
+Current gaps that still prevent a clean removal of a source mod:
+
+| Source | Gap | Status | Consequence |
+|---|---|---|---|
+| OpenPeripheral-Integration | MFR module | ✅ implemented | No gap |
+| OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
+| OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
+| OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
+| Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and future kinetic augment cover the tracks |
+| OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
+| OpenPeripheral-Addons | Item selector | ⏸ not ported | Disabled by default; not part of the supported surface |
+| OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
+| Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
+| Peripherals++ | Ore-dictionary turtle | ❌ dropped | UniDict-Legacy + Forge Lexicon cover the conversion surface |
+| Peripherals++ | Interactive sorter | ❌ dropped | Native CC/generic transfer covers it |
+| Peripherals++ | TTS / AI chat | ✅ TTS via native CC; 🧪 local-AI helper | `cc.audio.tts` + FuzziTTS; optional `/fuzzip/localai` |
+| Peripherals++ | Villager profession | ⏸ hard deferred | Profession/trade content is not in the current release |
+| Peripherals++ | ProjectRed tools | ❌ dropped | Tool Manipulator covers generic tool use |
+| Peripherals++ | Drop Collector | ❌ dropped/covered | Tool Host/Manipulator drop capture |
+| OpenPeripheral Core | Properties/object/script adapter API | ⏸ deferred | Third-party/source-compatible adapters and future Addons objects |
+| CCTweaks | Network graph/cables/modems | ❌ deliberately dropped | CC 3.5 has the replacement stack |
+| CCTweaks | Portal Gun interaction | ✅ implemented | No gap |
+| CCTweaks | NEI docs | ✅ implemented | No gap |
+
+`RF Charger` is deliberately not a blocker: ComputerCraft's RF refuel handler already covers
+battery-based turtle charging, and the block would only add passive adjacent charging.
+
+Plethora and AdvancedPeripherals are **not part of the five-mod decommission gate**. Their
+coverage, and the tracked **Not necessary for initial release** backlog, is in
+[EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md).
 
 ## I. Naming and compatibility decisions
 

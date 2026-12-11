@@ -4,7 +4,7 @@ The target content of FuzziPeripherals: blocks, items, peripheral types, turtle 
 upgrades, methods and conventions. This is the implementable specification; it intentionally
 leaves recipes and textures for the implementation phase.
 
-Status: ⏳ planned unless noted. Priorities follow [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
+Status: target specification. Implementation state lives in [FEATURE-MATRIX.md](FEATURE-MATRIX.md) and [ROADMAP.md](ROADMAP.md); entries may be ahead of the current branch.
 Generic capability types (`inventory`, `fluid_storage`, `energy_storage`, `machine`, vanilla
 adapters) and the CC-vs-addon split are specified in
 [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md); this file covers concrete blocks, items and
@@ -335,9 +335,10 @@ World time and calendar methods are deliberately omitted: ComputerCraft's `os.ti
 
 ### 2.7 Item Selector
 
-**Status: deferred/broken.** The block, adapter and ghost-slot model exist, but the GUI and client rendering
-still need rework. It is disabled by default via `item_selector.enabled=false`. The legacy type alias remains
-`openperipheral_selector`.
+**Status: not ported.** The block, adapter and ghost-slot model exist only as an internal partial
+implementation; the GUI and client rendering are unfinished. The feature is disabled by default via
+`item_selector.enabled=false` and is not part of the supported release surface. The legacy type alias
+remains `openperipheral_selector` for future migration work.
 
 | Property | Value |
 |---|---|
@@ -495,14 +496,13 @@ Rules:
 | Block | `interactive_sorter` |
 | Type | `interactive_sorter` |
 | Priority | P1 |
-| Status | ⏸ deferred |
+| Status | ❌ dropped |
 | Depends | none |
 | GUI | 1-slot buffer + side config |
 | Textures | hopper-like front |
 
-> Deferred: the PPP sorter's transfer/analyze surface is mostly covered by CC's native inventory
-> methods and our generic `transfer` adapter. This is a legacy-compatibility candidate, not a
-> flagship block.
+> Dropped: the PPP sorter's transfer/analyze surface is covered by CC's native inventory methods
+> and our generic `transfer` adapter. It is not a planned block.
 
 Methods:
 
@@ -659,6 +659,30 @@ getComputerId()             -> number
 echo(...)                   -> ...
 ```
 
+### 2.18 Ticket Machine
+
+| Property | Value |
+|---|---|
+| Block | `ticket_machine` |
+| Type | `ticket_machine` |
+| Priority | P3 |
+| Depends | Railcraft (optional) |
+| GUI | paper, black ink, ticket output and player inventory |
+| Textures | `ticket_machine`, `ticket_machine_full` |
+
+Status: ✅ implemented when Railcraft is present.
+
+Methods:
+
+```
+createTicket(destination, amount?) -> boolean
+getOwner()                          -> string
+```
+
+The machine consumes one paper and one black ink per ticket, validates a 1-32 character
+destination and stamps the placing player's name/UUID into every Railcraft routing ticket.
+The legacy type alias `openperipheral_ticketmachine` is accepted.
+
 ---
 
 ## 3. Items
@@ -671,6 +695,7 @@ echo(...)                   -> ...
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
 | `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
+| `motion_detector` | P3 | Pocket-upgrade crafting item; event-only motion detector. |
 | `glasses` / `keyboard` | P3 | Wearables (deferred). |
 | `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
 
@@ -701,10 +726,11 @@ Proposed stable ids (config-overridable, validated at startup):
 | 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
 | 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
 | 418 | Gardening | Peripheral | `gardener` | ✅ `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
-| 419 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` (P3) |
-| 420 | Inventory (Narcissistic) | Peripheral | `inventory` | CC inventory methods (P3) |
+| 419 | Compass | Peripheral | `compass` | `getFacing` |
+| 420 | Inventory (Narcissistic) | — | — | Dropped; native CC turtle inventory covers this. |
+| 421 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` |
 
-Ids 421–499 stay free. Never renumber.
+Ids 422–499 stay free. Never renumber.
 
 Every upgrade:
 
@@ -719,8 +745,8 @@ Every upgrade:
 
 | Id | Upgrade | Peripheral type | Methods |
 |---|---|---|---|
-| 20 | Peripheral Container | `peripheral_container` | `getContainedPeripherals`, `wrapPeripheral` |
-| 21 | Motion Detector | `motion_detector` | none; event-driven (P3) |
+| 20 | Peripheral Container | `peripheral_container` | `list`, `getTypes`, `getCapacity`, `wrap`, `getContainedPeripherals`, `wrapPeripheral` |
+| 21 | Motion Detector | `motion_detector` | ✅ no methods; events `locationChanged`, `rotationChanged`, `worldChanged`, `blockHit`, `rightClick` |
 | 22 | Sensor | `sensor` | sensor methods (P3) |
 | 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |
 
