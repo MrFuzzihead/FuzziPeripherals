@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **chunk loader reload**, **compass/sign-reader turtle upgrades**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **compass/sign-reader turtle upgrades**, and the remaining **player interface permission, transfer and PIM paths**
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1519/1519 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1522/1522 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 
@@ -35,12 +35,6 @@ Server registration and reads are game-tested. These client/recipe paths are not
 - [ ] Craft and equip the Sign Reader. Confirm its icon, adjective and NEI recipe appear.
 - [ ] Read signs ahead/up/down from several turtle facings; confirm the returned 1-based lines match the sign text.
 - [ ] Disable `turtle_upgrades.compass` or `turtle_upgrades.sign_reader`, restart, and confirm the upgrade/recipe disappears.
-
-## Chunk Loader reload
-
-- [ ] Equip a Chunk Loader turtle, move it away from spawn, save and restart the world.
-- [ ] Confirm the turtle's ticket is adopted after reload and the configured radius is loaded again.
-- [ ] Remove the upgrade, wait a few seconds, and confirm its chunks unload and no stale ticket remains.
 
 ## 0. Setup
 

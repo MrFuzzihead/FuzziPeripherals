@@ -176,6 +176,7 @@ final class TurtleUtilityChecks {
             return;
         }
         ChunkLoaderPeripheral loader = (ChunkLoaderPeripheral) peripheral;
+        int oldRadius = Config.turtleChunkLoaderRadius;
         try {
             loader.tick();
             GameTestChecks.check("chunk loader reserves a ticket", loader.getTicket() != null);
@@ -187,7 +188,26 @@ final class TurtleUtilityChecks {
                 "chunk loader includes its own chunk",
                 loader.getForcedChunks()
                     .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+
+            int movedX = CHUNK_LOADER_X + 64;
+            world.setBlockToAir(movedX, Y, Z);
+            access.teleportTo(world, movedX, Y, Z);
+            loader.tick();
+            GameTestChecks.check(
+                "chunk loader retargets after turtle movement",
+                loader.getForcedChunks()
+                    .size() == 9);
+            GameTestChecks.check(
+                "chunk loader moves its forced centre",
+                loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(movedX >> 4, Z >> 4)));
+            GameTestChecks.check(
+                "chunk loader releases the old centre",
+                !loader.getForcedChunks()
+                    .contains(new net.minecraft.world.ChunkCoordIntPair(CHUNK_LOADER_X >> 4, Z >> 4)));
+
         } finally {
+            Config.turtleChunkLoaderRadius = oldRadius;
             loader.release();
             world.setBlockToAir(CHUNK_LOADER_X, Y, Z);
         }
