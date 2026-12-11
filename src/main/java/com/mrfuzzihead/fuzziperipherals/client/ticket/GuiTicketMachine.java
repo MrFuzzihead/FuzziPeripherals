@@ -47,9 +47,9 @@ public final class GuiTicketMachine extends GuiContainer {
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRendererObj.drawString("Ticket Machine", 8, 5, TEXT);
-        fontRendererObj.drawString("Paper", ContainerTicketMachine.PAPER_X - 2, 22, TEXT_MUTED);
-        fontRendererObj.drawString("Ink", ContainerTicketMachine.INK_X - 2, 22, TEXT_MUTED);
-        fontRendererObj.drawString("Ticket", ContainerTicketMachine.OUTPUT_X - 6, 22, TEXT_MUTED);
+        drawCenteredString(fontRendererObj, "Paper", ContainerTicketMachine.PAPER_X + 8, 22, TEXT_MUTED);
+        drawCenteredString(fontRendererObj, "Ink", ContainerTicketMachine.INK_X + 8, 22, TEXT_MUTED);
+        drawCenteredString(fontRendererObj, "Ticket", ContainerTicketMachine.OUTPUT_X + 8, 22, TEXT_MUTED);
         fontRendererObj.drawString("Inventory", 8, 74, TEXT_MUTED);
     }
 

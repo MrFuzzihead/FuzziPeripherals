@@ -9,9 +9,9 @@ import net.minecraft.item.ItemStack;
 /** Ticket machine slots plus the player inventory. */
 public final class ContainerTicketMachine extends Container {
 
-    public static final int PAPER_X = 44;
+    public static final int PAPER_X = 36;
     public static final int PAPER_Y = 35;
-    public static final int INK_X = 62;
+    public static final int INK_X = 76;
     public static final int INK_Y = 35;
     public static final int OUTPUT_X = 116;
     public static final int OUTPUT_Y = 35;
