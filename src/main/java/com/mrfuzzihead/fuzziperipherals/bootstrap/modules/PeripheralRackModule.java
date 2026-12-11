@@ -9,19 +9,16 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
-import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleHandle;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleProvider;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
-import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackGuiHandler;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.peripheral.IPeripheral;
@@ -47,7 +44,6 @@ public final class PeripheralRackModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         ContentRegistry.registerPeripheralRack();
         AdapterRegistry.register(new PeripheralRackAdapter());
-        NetworkRegistry.INSTANCE.registerGuiHandler(FuzziPeripherals.instance, new PeripheralRackGuiHandler());
     }
 
     @Override

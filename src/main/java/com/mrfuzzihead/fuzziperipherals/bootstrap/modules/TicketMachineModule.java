@@ -5,17 +5,14 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
-import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineContent;
-import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineGuiHandler;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 
 /** Optional Railcraft routing-ticket machine. */
@@ -37,7 +34,6 @@ public final class TicketMachineModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         TicketMachineContent.register();
         AdapterRegistry.register(new TicketMachineAdapter());
-        NetworkRegistry.INSTANCE.registerGuiHandler(FuzziPeripherals.instance, new TicketMachineGuiHandler());
     }
 
     @Override
