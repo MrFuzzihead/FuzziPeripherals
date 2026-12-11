@@ -83,12 +83,7 @@ public class ItemPermissionCard extends Item {
                 stack.getTagCompound()
                     .getCompoundTag(TAG_PROFILE));
             list.add("Player: " + (profile == null ? "?" : profile.getName()));
-            list.add(
-                "read=" + flag(stack, TAG_GET_STACKS)
-                    + " withdraw="
-                    + flag(stack, TAG_WITHDRAW)
-                    + " deposit="
-                    + flag(stack, TAG_DEPOSIT));
+            list.add(permissionSummary(stack));
         } else {
             list.add(StatCollector.translateToLocal("item.fuzziperipherals.permission_card.tooltip"));
         }
@@ -124,6 +119,24 @@ public class ItemPermissionCard extends Item {
             + flag(card, TAG_WITHDRAW)
             + " deposit="
             + flag(card, TAG_DEPOSIT);
+    }
+
+    public static String permissionSummary(ItemStack card) {
+        StringBuilder summary = new StringBuilder();
+        appendPermission(summary, card, TAG_GET_STACKS, "Read");
+        appendPermission(summary, card, TAG_WITHDRAW, "Withdraw");
+        appendPermission(summary, card, TAG_DEPOSIT, "Deposit");
+        return summary.length() == 0 ? "No permissions" : summary.toString();
+    }
+
+    private static void appendPermission(StringBuilder summary, ItemStack card, String key, String label) {
+        if (!flag(card, key)) {
+            return;
+        }
+        if (summary.length() > 0) {
+            summary.append(", ");
+        }
+        summary.append(label);
     }
 
     private static void message(EntityPlayer player, String text) {
