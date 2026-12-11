@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **EnderStorage client/linking**, **compass/sign-reader turtle upgrades**, **chunk loader**, and the remaining **player interface permission, transfer and PIM paths**
+Current validation queue: **chunk loader reload**, **compass/sign-reader turtle upgrades**, and the remaining **player interface permission, transfer and PIM paths**
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **316 unit tests**, **1519/1519 game checks**
 
@@ -26,15 +26,6 @@ These helpers require external services and therefore cannot be exercised by the
 - [ ] Start Ollama or an OpenAI-compatible local server, configure `/fuzzip/localai`, and run `/fuzzip/examples/localai.lua`.
 - [ ] Confirm `localai.models()`, `localai.ask()`, multi-turn `localai.new()` sessions, history trimming and `reset()` work.
 - [ ] Confirm missing HTTP, bad JSON, non-2xx responses, model errors and missing endpoint/model produce useful errors without hanging.
-
-## EnderStorage client and linking
-
-The adapter and frequency round-trip are automated. These visual/linking paths are not:
-
-- [ ] Place an EnderStorage chest and tank. Confirm the frequency/colour GUI still renders and links correctly.
-- [ ] Set frequency/colours through the GUI, then read them through the adapter.
-- [ ] Set a frequency through `setFrequency`/`setColors` and confirm the chest/tank updates and links to a matching frequency.
-- [ ] Confirm invalid frequency and colour inputs return Lua errors without changing the block.
 
 ## Compass and sign-reader turtle upgrades
 
