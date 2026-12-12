@@ -3,7 +3,8 @@
 Status: research only. No production code has been implemented. Current direction (2026-12-12):
 one glasses item only; no separate smart-helmet or AR items; P++ HUD features are glasses-surface
 features; AP relative/id/clearElement conveniences are planned as native glasses methods; kinetic
-augment and nano bots are deferred. OPA capture is the only keyboard mode for now; avoid
+augment and nano bots are deferred. OPA capture is the only keyboard mode for now; release host is
+computer-bound with Pocket Computer first, and W0 uses a hidden debug bridge only; avoid
 OpenModsLib. The historical options below are retained for rationale; the implementation
 tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 

@@ -39,9 +39,10 @@ renderer.
 
 ### 2.2 Glasses bridge block
 
-> Direction update: a production bridge is no longer the preferred UX. It may be used as a hidden
-> debug host for W0/W1, but the target is a computer-bound host with no terminal block. See
-> [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) for the host alternatives.
+> Direction update: a production bridge is no longer the preferred UX. A hidden debug bridge is
+> used for W0; the release target is a computer-bound host, with a Pocket Computer as the preferred
+> always-with-you host and a fixed Computer as fallback. See
+> [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) for the host details.
 
 This is **not** a wireless peripheral bridge. It is a terminal pairing/control block.
 

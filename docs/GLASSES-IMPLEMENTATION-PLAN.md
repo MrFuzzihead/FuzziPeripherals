@@ -25,6 +25,12 @@ the other implementations:
   and the property ergonomics after the OPA-shaped 2D surface is stable.
 - **Advanced Peripherals is the convenience donor.** Add relative/virtual-screen coordinates,
   negative edge anchors, `WithId` replacement and `clearElement` if they fit the object model.
+- **Runtime host direction: computer-bound, pocket computer first.** The release target is the
+  glasses bound to an existing Computer, with a Pocket Computer as the preferred always-with-you
+  host. A fixed Computer is supported as a fallback. No production bridge block.
+- **W0 uses a temporary debug peripheral bridge.** It is a hidden development host for the
+  surface/network/renderer path and is not a release feature. The core must stay host-agnostic so
+  the computer-bound host can replace it.
 - **Neural interface, kinetic augment and nano bots are deferred.** They are a separate
   entity-control track; do not spike or implement them as part of the glasses work.
 - **Avoid OpenModsLib.** Even though it will be installed, do not depend on its structures,
@@ -130,6 +136,25 @@ If those boundaries hold, a computer-bound host is a contained change. A glasses
 is still a separate computer project, even if the surface/render code is reused. Do not choose the
 debug bridge expecting an easy jump to the item-hosted computer.
 
+### 2.3 Pocket Computer host constraints
+
+Pocket Computer first is a good product direction, but it is not a magic always-on server:
+
+- A Pocket Computer is an item. Its computer runs while it is held/in the player's inventory and
+  alive; if it is dropped, stored in a chest, destroyed or turned off, the host is gone.
+- Binding must store the Pocket Computer's **computer ID**, not its item stack identity. Copies,
+  backups and creative-duplicated computers can collide; binding needs an ownership/lifecycle
+  check.
+- The player needs a way to start/stop programs and open the Pocket Computer terminal. The glasses
+  keyboard is a display-input device, not automatically the Pocket Computer's terminal. Decide
+  whether the keyboard can open the pocket terminal, or whether the normal Pocket Computer GUI is
+  the programming path.
+- A Pocket Computer has no fixed position, so there is no meaningful range check against the
+  glasses; authorization should be by owner/computer binding, not distance. A fixed Computer host
+  can use the same model, optionally with a config range.
+- The `glasses` API needs to exist on the Pocket Computer. Prefer a generic CC-Legacy
+  `registerAPIFactory` API over a glasses-specific CC hook.
+
 ## 3. Keyboard decision
 
 ### OPA keyboard
@@ -201,7 +226,8 @@ Recommendation:
 | W2 | OPA drawable parity: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls | Planned |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
-| W5 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup | Deferred |
+| W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
+| W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup | Deferred |
 
 W0 is the first PR. Stop and reassess if the overlay renderer, chunked snapshot or auth/lifecycle
 are unstable.
@@ -246,19 +272,27 @@ Actual world-space/3D AR is a Plethora-derived optional mode on the glasses, not
 - **Keyboard:** OPA capture only for now; Plethora direct-computer mode deferred.
 - **OpenModsLib:** avoid; no dependency or class transformation.
 - **Kinetic augment and nano bots:** deferred; separate entity-control track.
+- **Release host:** computer-bound, Pocket Computer first, fixed Computer fallback; no production
+  bridge. W0 uses a hidden debug bridge only.
+- **Baubles:** build the slot abstraction in W0; helmet first, Baubles later.
 
 ### 6.2 Remaining
 
-1. **Production host choice.** Recommendation: **computer-bound host** (no production bridge),
-   with a hidden debug bridge for W0/W1. Alternatives: glasses-as-their-own-computer, pocket
-   computer host, or production bridge fallback. Confirm before W0.
-2. **CC injection path for computer-bound host.** Prefer a small upstream
-   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` addition; otherwise use an internal
-   `LuaEnvironment`/`ServerComputer.addAPI` hook or fall back to the debug bridge/item-hosted
-   computer.
-3. **Binding and access model.** If computer-bound: how the player pairs glasses to a computer, how
-   unbinding works, what happens if the computer is broken/replaced/copied, and who may control the
-   surface. If a bridge is used: the same questions plus bridge ownership.
+1. **Pocket Computer pairing UX.** How does the player bind glasses to a Pocket Computer?
+   Right-click a held Pocket Computer? A pairing GUI? A command? This is not as obvious as
+   right-clicking a block.
+2. **Pocket Computer terminal path.** Does the keyboard open the pocket terminal, or does the player
+   use the normal Pocket Computer GUI to start programs? The glasses are a display/input surface,
+   not a replacement terminal.
+3. **CC injection path.** Prefer a small upstream
+   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` addition in CC-Legacy. Confirm whether we
+   add it to the fork and bump the minimum CC version, or use a contained internal hook.
+4. **Fixed Computer range policy.** A Pocket Computer is always with the player; a fixed Computer
+   can be global or range-limited. Decide the default and config.
+5. **Binding ownership/lifecycle.** What happens when the Pocket Computer is dropped, stored,
+   destroyed, copied, or turned off. Who may control the glasses if a computer changes hands?
+6. **W0 acceptance criteria.** Confirm the first slice: hidden debug bridge, one glasses item, one
+   text object, chunked snapshot, overlay renderer, cleanup, packet test and game test.
 4. **OPA compatibility level.** Resolved: OPA-shaped and script-friendly, not strict compatibility;
    do not reproduce OpenModsLib behavior.
 5. **Baubles timing.** Resolved: build the slot abstraction in W0; helmet first, Baubles later.

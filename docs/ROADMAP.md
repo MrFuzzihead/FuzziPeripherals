@@ -187,7 +187,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 |---|---|---|---|
 | 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ W0 vertical slice next (debug host); see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
 | 6.2 | Wireless keyboard + GUI capture | L | ⏳ OPA capture only; direct-computer mode deferred |
-| 6.3 | Glasses host (no production bridge preferred) | L | ⏳ Decide computer-bound host vs item-hosted computer; debug bridge only for W0/W1 |
+| 6.3 | Glasses host (no production bridge) | L | ⏳ Computer-bound host, Pocket Computer first; hidden debug bridge for W0 |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ⏳ Resolution handshake, messages, optional widgets; no separate smart-helmet item |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
@@ -195,6 +195,8 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
 | 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
 | 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — ephemeral surfaces first; versioned codec now, persistence after W2 |
+| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ⏳ after W0/W1 surface proof; replace debug bridge |
+| 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ⏳ needed for computer-bound host |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).
