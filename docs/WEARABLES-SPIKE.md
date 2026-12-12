@@ -1,6 +1,9 @@
 # Wearables and AR Spike — Plethora, OpenPeripheral Addons, Peripherals++, Advanced Peripherals
 
-Status: research only. No production code has been implemented.
+Status: research only. No production code has been implemented. Direction confirmed:
+OPA-first hybrid, with P++ HUD features, Plethora object-model features and AP coordinate
+conveniences added additively. The implementation tracker is
+[`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
 Branch: `spike/wearables-parity` (cut from current `main`, which already contains the OPCore
 `@ScriptObject` runtime from PR #11).

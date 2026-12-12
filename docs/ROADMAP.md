@@ -185,11 +185,11 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | 🔎 design analysis complete; network/render spike next |
-| 6.2 | Wireless keyboard + GUI capture | L | 🔎 design analysis complete; OPI event contract preserved |
-| 6.3 | Glasses bridge block | L | 🔎 design analysis complete; OPI-compatible bridge target |
-| 6.4 | Smart helmet + HUD + input | XL | ⏳ |
-| 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ W0 vertical slice next; see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
+| 6.2 | Wireless keyboard + GUI capture | L | ⏳ OPA capture primary; optional direct-computer mode open |
+| 6.3 | Glasses bridge block | L | ⏳ OPA-compatible `openperipheral_bridge` target |
+| 6.4 | Smart helmet + HUD + input | XL | ⏳ P++ features as a surface mode, not a separate stack |
+| 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ Partial lease/swarm in a separate entity-control track; no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
 | 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |

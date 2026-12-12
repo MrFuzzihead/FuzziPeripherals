@@ -1,6 +1,7 @@
 # Terminal Glasses, Keyboard, and Bridge — Analysis
 
-Status: design analysis, not an implementation commitment.
+Status: direction confirmed for an OPA-first hybrid. This is the detailed design and contract
+reference; the implementation tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
 Scope: the OpenPeripheral-Addons terminal-glasses subsystem, compared with Plethora's
 overlay glasses and AdvancedPeripherals' smart glasses/keyboard modules.
