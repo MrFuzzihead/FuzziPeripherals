@@ -29,6 +29,7 @@ public final class GlassesModule implements IModule {
         ContentRegistry.registerGlasses();
         AdapterRegistry.register(new GlassesHostAdapter());
         GlassesNetwork.init();
+        GlassesServerEvents.init();
     }
 
     @Override

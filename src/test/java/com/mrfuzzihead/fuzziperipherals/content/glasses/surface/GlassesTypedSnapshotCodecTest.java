@@ -276,9 +276,9 @@ class GlassesTypedSnapshotCodecTest {
             id.append('a');
         }
         GlassesSurface surface = new GlassesSurface(1L);
-        surface.addItemIcon(0, 0, id.toString(), null, null);
-        ByteBuf buffer = encoded(surface, 1);
-        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
+        assertThrows(
+            dan200.computercraft.api.lua.LuaException.class,
+            () -> surface.addItemIcon(0, 0, id.toString(), null, null));
     }
 
     @Test

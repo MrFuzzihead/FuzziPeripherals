@@ -138,8 +138,13 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
 
     @Override
     public void addComputer(IComputerAccess computer) {
-        if (computer != null) {
-            computers.add(computer);
+        if (computer == null) {
+            return;
+        }
+        computers.add(computer);
+        // A computer attached after the wearer still needs the current attach event.
+        for (EntityPlayerMP player : getUsers()) {
+            queueEvent("glasses_attach", player);
         }
     }
 

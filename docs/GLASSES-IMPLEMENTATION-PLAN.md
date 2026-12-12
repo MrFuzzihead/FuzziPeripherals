@@ -265,7 +265,7 @@ W0 is complete and manually validated. W1 is implemented: global/private surface
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
 typed snapshots and client rendering.
 
-W1 automated evidence: **473 unit tests**, **1571/1571 game checks**. W1 still needs its manual
+W1 automated evidence: **474 unit tests**, **1571/1571 game checks**. W1 still needs its manual
 client pass in `MANUAL-TESTING.md`.
 
 ## 6. Decisions and remaining questions

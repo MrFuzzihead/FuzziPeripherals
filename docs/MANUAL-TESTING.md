@@ -5,7 +5,7 @@
 
 Current validation queue: **W1 glasses typed surfaces**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **473 unit tests**, **1571/1571 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **474 unit tests**, **1571/1571 game checks**
 
 ## W0 glasses
 
@@ -30,7 +30,7 @@ W0 remains validated. W1 needs a client pass for global/private surfaces and the
 - [ ] Place the debug host, bind/equip glasses, and connect a computer.
 - [ ] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
 - [ ] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
-- [ ] Run `getPrivateSurface("<your name>")` and add private objects; confirm they render for you and that another linked player does not receive them.
+- [ ] Run `getPrivateSurface("<your name>")` and add private objects. If you use `setAnchor(1, 1)`, the text is centered around its x/y; use `x = 100` (or anchor `0, 0`) so it is not clipped at the left edge. Confirm private objects render for you and that another linked player does not receive them.
 - [ ] Remove objects by id and `clear()`; confirm only the intended surface clears.
 - [ ] Attach a computer and confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked.
 - [ ] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.

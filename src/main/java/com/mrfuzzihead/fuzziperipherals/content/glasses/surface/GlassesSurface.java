@@ -145,6 +145,9 @@ public final class GlassesSurface {
             .isEmpty()) {
             throw new LuaException("Item id cannot be empty");
         }
+        if (itemId.length() > 256) {
+            throw new LuaException("Item id is too long");
+        }
         synchronized (this) {
             checkObjectCap(GlassesObjectEntry.ITEM_ICON);
             ItemIconObject object = new ItemIconObject(
