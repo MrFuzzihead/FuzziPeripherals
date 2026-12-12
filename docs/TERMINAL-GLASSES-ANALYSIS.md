@@ -39,6 +39,10 @@ renderer.
 
 ### 2.2 Glasses bridge block
 
+> Direction update: a production bridge is no longer the preferred UX. It may be used as a hidden
+> debug host for W0/W1, but the target is a computer-bound host with no terminal block. See
+> [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) for the host alternatives.
+
 This is **not** a wireless peripheral bridge. It is a terminal pairing/control block.
 
 - Stores a generated terminal GUID; the GUID survives block placement and drops.

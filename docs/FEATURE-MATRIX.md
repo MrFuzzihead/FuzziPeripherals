@@ -100,7 +100,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
 | Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | OPA-first hybrid; W0 next. Add P++ HUD, Plethora object model and AP coordinate helpers additively. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
 | Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | OPA bridge capture primary; optional Plethora-style direct-computer mode later. Preserve OPI capture events. |
-| Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPA-compatible `openperipheral_bridge`; global/private surfaces, sync, capture. See implementation plan. |
+| Glasses Bridge | OpenPeripheral-Addons | ♻️ Rework | glasses host | P3 | Production bridge not preferred; debug bridge for W0/W1, computer-bound host target. See implementation plan. |
 | Smart Helmet | PPP | ♻️ Merge | glasses HUD features | P3 | Feature-only merge: resolution, messages and optional widgets on the glasses; no separate smart-helmet item or peripheral. |
 | Nano Bots | PPP | ♻️ Partial port | future entity-control track | P3 | Deferred spike; later partial lease/budget, mob target/navigation and visible swarm; no infection, mixins, remote OS input or chat injection. See `KINETIC-AUGMENT-DELTA.md`. |
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |

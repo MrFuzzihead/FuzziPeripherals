@@ -72,24 +72,36 @@ wearable item can be cheap and why the design fits the current engine.
 ### 2.1 Is the bridge actually required?
 
 Conceptually, no. Technically, under 1.7.10 + ComputerCraft-Legacy 3.5 and our current tile-only
-peripheral engine, it is the cleanest endpoint. The bridge is a **base station**, not something the
+peripheral engine, it is the cheapest endpoint. The bridge is a **base station**, not something the
 player carries: the glasses roam freely and the bridge can sit next to the computer. Do not add a
 short range limit by default; the bridge should be a terminal server, not a proximity anchor.
 
-Alternatives:
+That said, the user-facing terminal block is not the preferred product. The viable non-bridge
+options are:
 
-| Option | How it would work | Verdict |
+| Option | How it would work | Assessment |
 |---|---|---|
-| Bridge block | Tile peripheral owns terminal GUID, surfaces, sessions and input | Recommended for W0/W1 |
-| Direct computer binding | Right-click a computer to bind the terminal; inject a `glasses` Lua API or virtual peripheral | No public CC 3.5 registration API in `ComputerCraftAPI`; would need internal `LuaEnvironment`/`ServerComputer.addAPI` or an upstream CC API |
-| Global Lua API | Every computer gets `glasses.*`; pairing/consent identifies the terminal | Same API gap; wider security surface; not W0 |
-| Pocket computer host | Bind glasses to a pocket computer; the pocket computer is the host | No block, but requires a second computer item and a different host model |
-| Item-hosted computer | Put the computer in the glasses | Plethora/AP smart-glasses path; rejected as too large and off-direction |
+| **Computer-bound host** | Right-click an existing Computer (later Turtle/Pocket optionally) with the glasses to pair; the computer gets a `glasses` Lua API or peripheral; no block | **Best production target.** No extra block, external-computer model, feels free. Needs a small CC API extension or internal hook for per-computer API/peripheral injection. |
+| **Glasses as their own computer** | The glasses item owns a `ServerComputer`, save dir and terminal GUI; scripts run on the glasses; keyboard opens its terminal | **Viable but a different product.** No bridge and no external computer, but a full item-hosted computer, GUI and lifecycle are a large project. |
+| **Pocket computer host** | Bind the glasses to a pocket computer; the pocket computer is the host | Portable and no block, but requires a second computer item and the same API injection problem. |
+| **Global Lua API** | Every computer gets `glasses.*`; pairing/consent identifies the terminal | No block, but wider security surface and still needs a CC API extension or internal hook. |
+| **Debug bridge only** | Hidden block used to exercise the surface/network path during W0 | Easy and useful for development; not a release host. |
+| **Production bridge** | Current OPA-style block | Simplest and most robust for multi-computer servers, but the least-liked UX. Fallback if the API path is unacceptable. |
 
-Recommendation: keep the bridge for W0/W1, but **abstract it behind a `DisplayHost`/`TerminalHost`
-interface** so the surface engine does not care whether the host is a block or a future
-computer-bound host. Investigate a bridge-less computer-bound host later only if the UX demand is
-real; do not block the glasses work on a new CC API.
+Recommendation:
+
+1. **Do not ship a production bridge unless the non-bridge host is rejected.**
+2. Build the surface/session core behind a `DisplayHost`/`TerminalHost` interface.
+3. Use a **hidden debug bridge/host for W0/W1** to prove rendering, chunking, surfaces and auth.
+4. Target a **computer-bound host** for production: the player binds the glasses to an existing
+   Computer (and later optionally Turtle/Pocket), and the computer exposes a `glasses` API.
+5. The main technical question is the CC injection path: a small upstream
+   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` (clean) versus an internal
+   `LuaEnvironment`/`ServerComputer.addAPI` hook (brittle). Prefer the upstream API if we can add
+   it to CC-Legacy; otherwise fall back to the debug bridge or the item-hosted computer.
+6. **Glasses as their own computer** is the fallback if we want zero block and do not want a CC
+   API change. It is more work and changes the product from “display for a computer” to “wearable
+   computer.”
 
 ## 3. Keyboard decision
 
@@ -157,8 +169,8 @@ Recommendation:
 
 | Phase | Scope | Status |
 |---|---|---|
-| W0 | Config module, network channel + chunked snapshot, bridge with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | Next |
-| W1 | OPA vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, capture events, component hits, caps/auth | Planned |
+| W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | Next |
+| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, capture events, component hits, caps/auth | Planned |
 | W2 | OPA drawable parity: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls | Planned |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
@@ -210,16 +222,20 @@ Actual world-space/3D AR is a Plethora-derived optional mode on the glasses, not
 
 ### 6.2 Remaining
 
-1. **Bridge/host confirmation.** Recommendation: keep the bridge for W0/W1, treat it as a
-   no-range base station, and abstract it behind `DisplayHost` so a bridge-less host can be added
-   later. Confirm this before W0.
-2. **Bridge ownership and access.** Decide who may bind terminals, who may write the global
-   surface, how private surfaces are owned, and whether bridge owners can delegate access.
-3. **OPA compatibility level.** Recommendation: OPA-shaped and script-friendly, not strict
-   compatibility; do not reproduce OpenModsLib behavior.
-4. **Baubles timing.** Helmet first, but decide whether to build the slot abstraction in W0 or when
-   Baubles support is actually added.
-5. **W0 acceptance criteria.** Confirm the exact first slice: one bridge, one glasses item, one
+1. **Production host choice.** Recommendation: **computer-bound host** (no production bridge),
+   with a hidden debug bridge for W0/W1. Alternatives: glasses-as-their-own-computer, pocket
+   computer host, or production bridge fallback. Confirm before W0.
+2. **CC injection path for computer-bound host.** Prefer a small upstream
+   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` addition; otherwise use an internal
+   `LuaEnvironment`/`ServerComputer.addAPI` hook or fall back to the debug bridge/item-hosted
+   computer.
+3. **Binding and access model.** If computer-bound: how the player pairs glasses to a computer, how
+   unbinding works, what happens if the computer is broken/replaced/copied, and who may control the
+   surface. If a bridge is used: the same questions plus bridge ownership.
+4. **OPA compatibility level.** Resolved: OPA-shaped and script-friendly, not strict compatibility;
+   do not reproduce OpenModsLib behavior.
+5. **Baubles timing.** Resolved: build the slot abstraction in W0; helmet first, Baubles later.
+6. **W0 acceptance criteria.** Confirm the exact first slice: debug host, one glasses item, one
    text object, chunked snapshot, overlay renderer, cleanup, packet test and game test.
 
 AP relative/id convenience methods are planned for W4, not W0.

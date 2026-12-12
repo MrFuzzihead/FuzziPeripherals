@@ -185,9 +185,9 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ W0 vertical slice next; see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
-| 6.2 | Wireless keyboard + GUI capture | L | ⏳ OPA capture primary; optional direct-computer mode open |
-| 6.3 | Glasses bridge block | L | ⏳ OPA-compatible `openperipheral_bridge` target |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ W0 vertical slice next (debug host); see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
+| 6.2 | Wireless keyboard + GUI capture | L | ⏳ OPA capture only; direct-computer mode deferred |
+| 6.3 | Glasses host (no production bridge preferred) | L | ⏳ Decide computer-bound host vs item-hosted computer; debug bridge only for W0/W1 |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ⏳ Resolution handshake, messages, optional widgets; no separate smart-helmet item |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
