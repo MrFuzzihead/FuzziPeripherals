@@ -25,7 +25,8 @@ public final class LuaMethod {
         ENV_COMPUTER,
         ENV_CONTEXT,
         ENV_TARGET,
-        ENV_SIDE
+        ENV_SIDE,
+        ENV_ARCHITECTURE
     }
 
     static final class Binding {
@@ -48,7 +49,7 @@ public final class LuaMethod {
     /** Synthetic invocation used by property accessors. */
     public interface PropertyInvoker {
 
-        Object[] invoke(Object target, Object[] args) throws LuaException;
+        Object[] invoke(InvocationContext context, Object[] args) throws LuaException;
     }
 
     private final Object adapter;
@@ -179,6 +180,8 @@ public final class LuaMethod {
             kind = BindingKind.ENV_TARGET;
         } else if ("side".equals(name)) {
             kind = BindingKind.ENV_SIDE;
+        } else if ("architecture".equals(name)) {
+            kind = BindingKind.ENV_ARCHITECTURE;
         } else {
             throw new AdapterCompositionException(
                 "Unknown @Env name '" + name + "'; expected computer, context, target or side");
@@ -192,7 +195,7 @@ public final class LuaMethod {
      */
     public Object[] invoke(InvocationContext context, Object[] luaArgs) throws LuaException, InterruptedException {
         if (propertyInvoker != null) {
-            return propertyInvoker.invoke(context.getTarget(), luaArgs == null ? new Object[0] : luaArgs);
+            return propertyInvoker.invoke(context, luaArgs == null ? new Object[0] : luaArgs);
         }
         Object[] javaArgs = new Object[bindings.size()];
         int luaIndex = 0;
@@ -212,6 +215,9 @@ public final class LuaMethod {
                     break;
                 case ENV_SIDE:
                     javaArgs[i] = context.getSide();
+                    break;
+                case ENV_ARCHITECTURE:
+                    javaArgs[i] = context.getArchitecture();
                     break;
                 case ARG:
                     Object raw = luaIndex < luaArgs.length ? luaArgs[luaIndex] : null;
