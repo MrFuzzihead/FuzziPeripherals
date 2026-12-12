@@ -265,8 +265,9 @@ W0 is complete and manually validated. W1 is implemented: global/private surface
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
 typed snapshots and client rendering.
 
-W1 automated evidence: **474 unit tests**, **1571/1571 game checks**. W1 still needs its manual
-client pass in `MANUAL-TESTING.md`.
+W1 automated evidence: **475 unit tests**, **1571/1571 game checks**. W1 still needs its manual
+client pass in `MANUAL-TESTING.md`. Recent fix: server startup no longer clears the live host
+registry, and computer attach now queues an attach event for already-linked wearers.
 
 ## 6. Decisions and remaining questions
 

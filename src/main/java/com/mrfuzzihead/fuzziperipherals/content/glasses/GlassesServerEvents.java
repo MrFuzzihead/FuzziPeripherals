@@ -39,7 +39,6 @@ public final class GlassesServerEvents {
 
     public static void reset() {
         TRACKED.clear();
-        GlassesHostRegistry.clear();
         ticks = 0;
     }
 
