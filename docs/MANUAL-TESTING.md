@@ -25,15 +25,15 @@ The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-
 
 ## W1 glasses typed surfaces
 
-W0 remains validated. W1 needs a client pass for global/private surfaces and the four typed objects.
+W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, private IDS=2, and detach/attach events fired with the matching terminal/player/UUID.
 
-- [ ] Place the debug host, bind/equip glasses, and connect a computer.
-- [ ] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
-- [ ] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
-- [ ] Run `getPrivateSurface("<your name>")` and add private objects. If you use `setAnchor(1, 1)`, the text is centered around its x/y; use `x = 100` (or anchor `0, 0`) so it is not clipped at the left edge. Confirm private objects render for you and that another linked player does not receive them.
-- [ ] Remove objects by id and `clear()`; confirm only the intended surface clears.
-- [ ] Start an event listener before unequipping, then confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked. The session reset test now guards against server startup dropping the live host registry.
-- [ ] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
+- [x] Place the debug host, bind/equip glasses, and connect a computer.
+- [x] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
+- [x] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
+- [x] Run `getPrivateSurface("<your name>")` and add private objects. If you use `setAnchor(1, 1)`, the text is centered around its x/y; use `x = 100` (or anchor `0, 0`) so it is not clipped at the left edge. Confirm private objects render for you and that another linked player does not receive them.
+- [x] Remove objects by id and `clear()`; confirm only the intended surface clears.
+- [x] Start an event listener before unequipping, then confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked. The session reset test now guards against server startup dropping the live host registry.
+- [x] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
 
 ## Examples
 

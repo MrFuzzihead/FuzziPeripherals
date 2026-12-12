@@ -150,7 +150,9 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
 
     @Override
     public void removeComputer(IComputerAccess computer) {
-        computers.remove(computer);
+        if (computer != null) {
+            computers.remove(computer);
+        }
     }
 
     @Override

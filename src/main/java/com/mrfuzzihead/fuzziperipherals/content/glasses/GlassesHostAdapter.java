@@ -112,7 +112,7 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
 
     private static EntityPlayerMP findUser(DisplayHost host, String playerName) throws LuaException {
         MinecraftServer server = MinecraftServer.getServer();
-        if (server != null && playerName != null) {
+        if (server != null && server.getConfigurationManager() != null && playerName != null) {
             for (Object object : server.getConfigurationManager().playerEntityList) {
                 if (object instanceof EntityPlayerMP
                     && playerName.equals(((EntityPlayerMP) object).getCommandSenderName())) {
