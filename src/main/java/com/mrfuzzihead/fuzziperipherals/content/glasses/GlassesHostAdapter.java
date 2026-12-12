@@ -3,6 +3,9 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+
 import com.mojang.authlib.GameProfile;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
@@ -16,6 +19,9 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.TextObject;
+
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /** Debug/computer host adapter. The host interface keeps object and packet code independent of the block. */
 @Asynchronous
@@ -55,12 +61,71 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
         return result;
     }
 
+    @Override
+    public void attach(Object target, IComputerAccess computer) {
+        if (target instanceof DisplayHost) {
+            ((DisplayHost) target).addComputer(computer);
+        }
+    }
+
+    @Override
+    public void detach(Object target, IComputerAccess computer) {
+        if (target instanceof DisplayHost) {
+            ((DisplayHost) target).removeComputer(computer);
+        }
+    }
+
     @ScriptCallable(
         name = "getSurface",
-        description = "Get the drawable surface for this host.",
+        description = "Get the global drawable surface for this host.",
         returnTypes = { ReturnType.OBJECT })
     public GlassesSurface getSurface(DisplayHost host) {
-        return host.getSurface();
+        return host.getGlobalSurface();
+    }
+
+    @ScriptCallable(
+        name = "getGlobalSurface",
+        description = "Get the global drawable surface for this host.",
+        returnTypes = { ReturnType.OBJECT })
+    public GlassesSurface getGlobalSurface(DisplayHost host) {
+        return host.getGlobalSurface();
+    }
+
+    @ScriptCallable(
+        name = "getPrivateSurface",
+        description = "Get the private surface for a linked player.",
+        returnTypes = { ReturnType.OBJECT })
+    public GlassesSurface getPrivateSurface(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        return host.getPrivateSurface(player);
+    }
+
+    @ScriptCallable(
+        name = "getSurfaceByName",
+        description = "Get the private surface for a linked player.",
+        returnTypes = { ReturnType.OBJECT })
+    public GlassesSurface getSurfaceByName(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        return getPrivateSurface(host, playerName);
+    }
+
+    private static EntityPlayerMP findUser(DisplayHost host, String playerName) throws LuaException {
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server != null && server.getConfigurationManager() != null && playerName != null) {
+            for (Object object : server.getConfigurationManager().playerEntityList) {
+                if (object instanceof EntityPlayerMP
+                    && playerName.equals(((EntityPlayerMP) object).getCommandSenderName())) {
+                    EntityPlayerMP player = (EntityPlayerMP) object;
+                    if (host.getUsers()
+                        .contains(player)) {
+                        return player;
+                    }
+                    break;
+                }
+            }
+        }
+        throw new LuaException("Player is not linked to this terminal: " + playerName);
     }
 
     @ScriptCallable(

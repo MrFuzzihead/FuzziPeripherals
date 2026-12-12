@@ -1,0 +1,155 @@
+package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
+
+import com.mrfuzzihead.fuzziperipherals.api.adapter.Property;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
+
+import dan200.computercraft.api.lua.LuaException;
+
+/** Shared drawable state. Concrete types add geometry and are marked @ScriptObject. */
+public abstract class GlassesObject {
+
+    protected final GlassesSurface surface;
+    private final int id;
+
+    @Property(readOnly = true, getterDesc = "Draw order; higher values render above lower ones")
+    private volatile float z;
+    @Property(readOnly = true, getterDesc = "Whether the object is drawn")
+    private volatile boolean visible = true;
+    @Property(readOnly = true, getterDesc = "Colour as 0xRRGGBB")
+    private volatile int color = 0xFFFFFF;
+    @Property(readOnly = true, getterDesc = "Opacity from 0 to 1")
+    private volatile float opacity = 1.0F;
+    @Property(readOnly = true, getterDesc = "Horizontal anchor: 0 left, 1 center, 2 right")
+    private volatile int anchorX;
+    @Property(readOnly = true, getterDesc = "Vertical anchor: 0 top, 1 middle, 2 bottom")
+    private volatile int anchorY;
+
+    protected GlassesObject(GlassesSurface surface, int id) {
+        this.surface = surface;
+        this.id = id;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public float getZ() {
+        return z;
+    }
+
+    public boolean getVisible() {
+        return visible;
+    }
+
+    public int getColor() {
+        return color;
+    }
+
+    public float getOpacity() {
+        return opacity;
+    }
+
+    public int getAnchorX() {
+        return anchorX;
+    }
+
+    public int getAnchorY() {
+        return anchorY;
+    }
+
+    @ScriptCallable(name = "getId", description = "Get the stable drawable id.", returnTypes = {})
+    public int scriptGetId() {
+        return id;
+    }
+
+    @ScriptCallable(name = "setZ", description = "Set draw order.")
+    public void setZ(@Arg(name = "z", description = "Draw order") double value) throws LuaException {
+        if (!isFinite(value)) {
+            throw new LuaException("Z must be finite");
+        }
+        synchronized (surface) {
+            z = clamp(value);
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setVisible", description = "Show or hide the object.")
+    public void setVisible(@Arg(name = "visible", description = "Visibility") boolean value) {
+        synchronized (surface) {
+            visible = value;
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setColor", description = "Set colour as 0xRRGGBB.")
+    public void setColor(@Arg(name = "color", description = "Colour as 0xRRGGBB") int value) {
+        synchronized (surface) {
+            color = value & 0xFFFFFF;
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setOpacity", description = "Set opacity from 0 to 1.")
+    public void setOpacity(@Arg(name = "opacity", description = "Opacity 0..1") double value) throws LuaException {
+        if (!isFinite(value) || value < 0.0D || value > 1.0D) {
+            throw new LuaException("Opacity must be between 0 and 1");
+        }
+        synchronized (surface) {
+            opacity = (float) value;
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setAnchor", description = "Set horizontal and vertical anchors.")
+    public void setAnchor(@Arg(name = "horizontal", description = "0 left, 1 center, 2 right") int horizontal,
+        @Arg(name = "vertical", description = "0 top, 1 middle, 2 bottom") int vertical) throws LuaException {
+        if (horizontal < 0 || horizontal > 2 || vertical < 0 || vertical > 2) {
+            throw new LuaException("Anchor must be between 0 and 2");
+        }
+        synchronized (surface) {
+            anchorX = horizontal;
+            anchorY = vertical;
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "delete", description = "Remove this object from its surface.")
+    public void delete() {
+        surface.remove(id);
+    }
+
+    public abstract int getType();
+
+    public abstract GlassesObjectEntry toEntry();
+
+    protected GlassesObjectEntry entry(float x, float y, float width, float height, float x2, float y2, String text,
+        String itemId, int damage) {
+        return new GlassesObjectEntry(
+            getType(),
+            id,
+            z,
+            visible,
+            color,
+            opacity,
+            anchorX,
+            anchorY,
+            x,
+            y,
+            width,
+            height,
+            x2,
+            y2,
+            text,
+            itemId,
+            damage);
+    }
+
+    protected static boolean isFinite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
+    }
+
+    protected static float clamp(double value) {
+        return (float) Math.max(-32768.0D, Math.min(32768.0D, value));
+    }
+}

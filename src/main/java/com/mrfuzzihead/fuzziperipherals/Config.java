@@ -190,6 +190,8 @@ public final class Config {
     public static boolean glassesDebugHostEnabled = false;
     public static int glassesMaxObjects = 256;
     public static int glassesMaxTextLength = 256;
+    public static int glassesMaxLines = 64;
+    public static int glassesMaxItemIcons = 64;
     public static int glassesSnapshotChunkBytes = 24576;
     public static int glassesMaxSnapshotChunks = 64;
     public static int glassesInputEventsPerTick = 64;
@@ -739,6 +741,20 @@ public final class Config {
             1,
             4096,
             "Maximum text length for a glasses text object.");
+        glassesMaxLines = config.getInt(
+            "maxLines",
+            CATEGORY_GLASSES,
+            glassesMaxLines,
+            0,
+            4096,
+            "Maximum line objects per glasses surface.");
+        glassesMaxItemIcons = config.getInt(
+            "maxItemIcons",
+            CATEGORY_GLASSES,
+            glassesMaxItemIcons,
+            0,
+            4096,
+            "Maximum item-icon objects per glasses surface.");
         glassesSnapshotChunkBytes = config.getInt(
             "snapshotChunkBytes",
             CATEGORY_GLASSES,

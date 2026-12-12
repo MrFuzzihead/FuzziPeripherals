@@ -58,6 +58,12 @@ which CC version.
     # Maximum text length for a text object
     maxTextLength = 256
 
+    # Maximum line objects per surface
+    maxLines = 64
+
+    # Maximum item-icon objects per surface
+    maxItemIcons = 64
+
     # Maximum payload bytes per snapshot chunk
     snapshotChunkBytes = 24576
 

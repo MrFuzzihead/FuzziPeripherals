@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none** — W0 glasses client overlay validated in-game.
+Current validation queue: **W1 glasses typed surfaces**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **397 unit tests**, **1561/1561 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **475 unit tests**, **1571/1571 game checks**
 
 ## W0 glasses
 
@@ -22,6 +22,18 @@ itself needs a client.
 - [x] Change dimension with the glasses equipped; confirm the overlay clears and resyncs after the host heartbeat.
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
+
+## W1 glasses typed surfaces
+
+W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, private IDS=2, and detach/attach events fired with the matching terminal/player/UUID.
+
+- [x] Place the debug host, bind/equip glasses, and connect a computer.
+- [x] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
+- [x] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
+- [x] Run `getPrivateSurface("<your name>")` and add private objects. If you use `setAnchor(1, 1)`, the text is centered around its x/y; use `x = 100` (or anchor `0, 0`) so it is not clipped at the left edge. Confirm private objects render for you and that another linked player does not receive them.
+- [x] Remove objects by id and `clear()`; confirm only the intended surface clears.
+- [x] Start an event listener before unequipping, then confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked. The session reset test now guards against server startup dropping the live host registry.
+- [x] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
 
 ## Examples
 

@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesClientSink;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesSnapshotMessage;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesTypedSnapshotMessage;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -13,6 +14,11 @@ public final class ClientGlassesSink implements GlassesClientSink {
     @Override
     public void accept(GlassesSnapshotMessage message) {
         ClientGlassesState.accept(message);
+    }
+
+    @Override
+    public void accept(GlassesTypedSnapshotMessage message) {
+        ClientGlassesState.acceptTyped(message);
     }
 
     @Override

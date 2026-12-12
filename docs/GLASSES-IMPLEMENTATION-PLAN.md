@@ -254,19 +254,21 @@ Recommendation:
 | Phase | Scope | Status |
 |---|---|---|
 | W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
-| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, caps/auth; no keyboard | Planned |
+| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls, keyboard capture | Planned |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
-W0 is the first PR. The code path is implemented and the automated suite covers the block, adapter,
-bind/NBT, surface, codec, chunking, reassembly, registry, TTL and cleanup paths. The client overlay
-was manually validated in-game.
+W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
+text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
+typed snapshots and client rendering.
 
-W0 evidence: **397 unit tests**, **1561/1561 game checks**, plus a live client pass covering add,
-update, hide/show, delete/clear, disconnect, terminal removal, host invalidation and dimension change.
+W1 evidence: **530 unit tests**, **1571/1571 game checks**, plus a live client pass. Manual
+evidence: global surface with 4 typed objects, private surface with 2 objects, and detach/attach
+events carrying the matching terminal/player UUID. Recent fix: server startup no longer clears the
+live host registry, and computer attach queues an attach event for already-linked wearers.
 
 ## 6. Decisions and remaining questions
 

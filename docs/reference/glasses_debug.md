@@ -2,9 +2,9 @@
 
 # glasses_debug
 
-Hidden W0 glasses debug host. The host interface is shared so a computer-bound host can replace it later.
+Glasses debug host. The host interface is shared so a computer-bound host can replace it later; W1 adds global/private typed surfaces.
 
-**Methods:** 6
+**Methods:** 9
 
 ## FuzziPeripherals methods
 
@@ -29,15 +29,41 @@ Clear the host surface.
 
 Returns: nothing
 
+### `getGlobalSurface()`
+
+Get the global drawable surface for this host.
+
+Returns: `object`
+
 ### `getGuid()`
 
 Get the terminal GUID.
 
 Returns: `string`
 
+### `getPrivateSurface(player)`
+
+Get the private surface for a linked player.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+
+Returns: `object`
+
 ### `getSurface()`
 
-Get the drawable surface for this host.
+Get the global drawable surface for this host.
+
+Returns: `object`
+
+### `getSurfaceByName(player)`
+
+Get the private surface for a linked player.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
 
 Returns: `object`
 

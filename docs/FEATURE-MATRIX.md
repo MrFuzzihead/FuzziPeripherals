@@ -98,7 +98,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | ✅ W0 validated | wearables | P3 | Debug host, glasses item, text object, chunked snapshots and overlay landed and manually validated; W1 surfaces next. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
+| Terminal Glasses | OpenPeripheral-Addons | ✅ W1 validated | wearables | P3 | W0 and W1 validated: global/private surfaces, typed objects, attach/detach and client rendering. W2 drawable/keyboard parity next. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
 | Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | OPA bridge capture primary; optional Plethora-style direct-computer mode later. Preserve OPI capture events. |
 | Glasses Bridge | OpenPeripheral-Addons | ♻️ Rework | computer-bound glasses host | P3 | Production bridge not preferred; hidden debug bridge for W0, Pocket Computer-first computer-bound host for release. See implementation plan. |
 | Smart Helmet | PPP | ♻️ Merge | glasses HUD features | P3 | Feature-only merge: resolution, messages and optional widgets on the glasses; no separate smart-helmet item or peripheral. |

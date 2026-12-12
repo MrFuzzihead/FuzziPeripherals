@@ -8,6 +8,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotChunker;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotCodec;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesTypedSnapshotCodec;
 
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -32,6 +33,7 @@ public final class GlassesNetwork {
             channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL_NAME);
             channel.registerMessage(SnapshotHandler.class, GlassesSnapshotMessage.class, 0, Side.CLIENT);
             channel.registerMessage(ClearHandler.class, GlassesClearMessage.class, 1, Side.CLIENT);
+            channel.registerMessage(TypedSnapshotHandler.class, GlassesTypedSnapshotMessage.class, 2, Side.CLIENT);
         }
     }
 
@@ -70,6 +72,39 @@ public final class GlassesNetwork {
         }
     }
 
+    public static void sendTypedSnapshot(EntityPlayerMP player, long terminalId,
+        com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType surfaceType, int revision,
+        GlassesSurface surface) {
+        if (player == null || surface == null) {
+            return;
+        }
+        ByteBuf payload = Unpooled.buffer();
+        try {
+            GlassesTypedSnapshotCodec.encode(surface, revision, payload);
+            byte[] bytes = new byte[payload.readableBytes()];
+            payload.readBytes(bytes);
+            List<byte[]> chunks = GlassesSnapshotChunker.split(bytes, Config.glassesSnapshotChunkBytes);
+            if (chunks.size() > Config.glassesMaxSnapshotChunks) {
+                sendClear(player, terminalId);
+                return;
+            }
+            for (int i = 0; i < chunks.size(); i++) {
+                channel().sendTo(
+                    new GlassesTypedSnapshotMessage(
+                        terminalId,
+                        surfaceType.ordinal(),
+                        revision,
+                        i,
+                        chunks.size(),
+                        bytes.length,
+                        chunks.get(i)),
+                    player);
+            }
+        } finally {
+            payload.release();
+        }
+    }
+
     public static void sendClear(EntityPlayerMP player, long terminalId) {
         if (player != null && terminalId > 0L) {
             channel().sendTo(new GlassesClearMessage(terminalId), player);
@@ -80,6 +115,18 @@ public final class GlassesNetwork {
 
         @Override
         public IMessage onMessage(GlassesSnapshotMessage message, MessageContext context) {
+            GlassesClientSink sink = clientSink;
+            if (context.side == Side.CLIENT && sink != null) {
+                sink.accept(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class TypedSnapshotHandler implements IMessageHandler<GlassesTypedSnapshotMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesTypedSnapshotMessage message, MessageContext context) {
             GlassesClientSink sink = clientSink;
             if (context.side == Side.CLIENT && sink != null) {
                 sink.accept(message);
