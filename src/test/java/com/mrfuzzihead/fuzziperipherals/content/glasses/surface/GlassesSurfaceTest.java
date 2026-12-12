@@ -74,6 +74,117 @@ class GlassesSurfaceTest {
         }
     }
 
+    @Test
+    void setTextEnforcesCapAndKeepsTheOldValue() throws Exception {
+        int oldText = Config.glassesMaxTextLength;
+        try {
+            GlassesSurface surface = new GlassesSurface(1L);
+            TextObject text = surface.addText(0, 0, "abc", null);
+            Config.glassesMaxTextLength = 3;
+            assertThrows(LuaException.class, () -> text.setText("abcd"));
+            assertEquals("abc", text.getText());
+
+            text.setText(null);
+            assertEquals("", text.getText());
+        } finally {
+            Config.glassesMaxTextLength = oldText;
+        }
+    }
+
+    @Test
+    void setPositionRejectsNonFiniteValues() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        TextObject text = surface.addText(1, 2, "x", null);
+
+        assertThrows(LuaException.class, () -> text.setPosition(Double.NaN, 0));
+        assertThrows(LuaException.class, () -> text.setPosition(0, Double.NaN));
+        assertThrows(LuaException.class, () -> text.setPosition(Double.POSITIVE_INFINITY, 0));
+        assertThrows(LuaException.class, () -> text.setPosition(0, Double.NEGATIVE_INFINITY));
+        assertEquals(1, text.getX());
+        assertEquals(2, text.getY());
+    }
+
+    @Test
+    void setColorMasksToRgb() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        TextObject text = surface.addText(0, 0, "x", null);
+
+        text.setColor(0xFF123456);
+        assertEquals(0x123456, text.getColor());
+        text.setColor(-1);
+        assertEquals(0xFFFFFF, text.getColor());
+    }
+
+    @Test
+    void deleteRemovesTheObjectFromTheSurface() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        TextObject first = surface.addText(0, 0, "one", null);
+        TextObject second = surface.addText(1, 1, "two", null);
+
+        first.delete();
+        assertEquals(
+            1,
+            surface.snapshotTexts()
+                .size());
+        assertEquals(
+            second.getId(),
+            surface.snapshotTexts()
+                .get(0).id);
+        assertFalse(surface.remove(first.getId()));
+    }
+
+    @Test
+    void clearRemovesAllObjects() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addText(0, 0, "one", null);
+        surface.addText(1, 1, "two", null);
+
+        surface.clear();
+        assertTrue(
+            surface.snapshotTexts()
+                .isEmpty());
+    }
+
+    @Test
+    void mutationsMarkTheSurfaceDirty() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        TextObject text = surface.addText(0, 0, "one", null);
+        assertTrue(surface.isDirty());
+
+        surface.markClean();
+        assertFalse(surface.isDirty());
+
+        text.setVisible(false);
+        assertTrue(surface.isDirty());
+
+        surface.markClean();
+        text.setColor(0x00FF00);
+        assertTrue(surface.isDirty());
+
+        surface.markClean();
+        text.setPosition(3, 4);
+        assertTrue(surface.isDirty());
+    }
+
+    @Test
+    void wrapperExposesGettersAndColorSetter() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        TextObject text = surface.addText(1, 2, "before", 0x112233);
+        ILuaObject wrapped = ScriptObjectWrapper.wrap(text);
+
+        assertEquals(text.getId(), wrapped.callMethod(null, method(wrapped, "getId"), new Object[0])[0]);
+        assertEquals(0x112233, wrapped.callMethod(null, method(wrapped, "getColor"), new Object[0])[0]);
+        assertEquals(true, wrapped.callMethod(null, method(wrapped, "getVisible"), new Object[0])[0]);
+        assertEquals(1.0F, wrapped.callMethod(null, method(wrapped, "getX"), new Object[0])[0]);
+        assertEquals(2.0F, wrapped.callMethod(null, method(wrapped, "getY"), new Object[0])[0]);
+
+        wrapped.callMethod(null, method(wrapped, "setColor"), new Object[] { 0xFF445566 });
+        assertEquals(0x445566, text.getColor());
+        assertThrows(
+            LuaException.class,
+            () -> wrapped.callMethod(null, method(wrapped, "setPosition"), new Object[] { Double.NaN, 0 }));
+    }
+
     private static int method(ILuaObject object, String name) {
         String[] names = object.getMethodNames();
         for (int i = 0; i < names.length; i++) {

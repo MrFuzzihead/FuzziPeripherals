@@ -51,41 +51,45 @@ public final class GlassesServerEvents {
         }
         Set<UUID> online = new HashSet<>();
         for (Object object : server.getConfigurationManager().playerEntityList) {
-            if (!(object instanceof EntityPlayerMP)) {
-                continue;
-            }
-            EntityPlayerMP player = (EntityPlayerMP) object;
-            UUID uuid = player.getUniqueID();
-            online.add(uuid);
-            long terminalId = GlassesSlots.terminalId(player);
-            int dimension = player.worldObj == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
-            Tracked previous = TRACKED.get(uuid);
-            DisplayHost host = GlassesHostRegistry.get(terminalId);
-
-            if (previous != null && (previous.terminalId != terminalId || previous.dimension != dimension)) {
-                if (previous.terminalId > 0L) {
-                    GlassesNetwork.sendClear(player, previous.terminalId);
+            try {
+                if (!(object instanceof EntityPlayerMP)) {
+                    continue;
                 }
-                TRACKED.remove(uuid);
-                previous = null;
-            }
+                EntityPlayerMP player = (EntityPlayerMP) object;
+                UUID uuid = player.getUniqueID();
+                online.add(uuid);
+                long terminalId = GlassesSlots.terminalId(player);
+                int dimension = player.worldObj == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
+                Tracked previous = TRACKED.get(uuid);
+                DisplayHost host = GlassesHostRegistry.get(terminalId);
 
-            if (host == null || terminalId <= 0L) {
-                if (previous != null) {
-                    GlassesNetwork.sendClear(player, previous.terminalId);
+                if (previous != null && (previous.terminalId != terminalId || previous.dimension != dimension)) {
+                    if (previous.terminalId > 0L) {
+                        GlassesNetwork.sendClear(player, previous.terminalId);
+                    }
                     TRACKED.remove(uuid);
+                    previous = null;
                 }
-                continue;
-            }
 
-            int now = ticks;
-            if (previous == null || now - previous.lastSent >= HEARTBEAT_TICKS) {
-                try {
-                    host.sendSnapshot(player);
-                    TRACKED.put(uuid, new Tracked(terminalId, dimension, now));
-                } catch (RuntimeException e) {
-                    GlassesNetwork.sendClear(player, terminalId);
+                if (host == null || terminalId <= 0L) {
+                    if (previous != null) {
+                        GlassesNetwork.sendClear(player, previous.terminalId);
+                        TRACKED.remove(uuid);
+                    }
+                    continue;
                 }
+
+                int now = ticks;
+                if (previous == null || now - previous.lastSent >= HEARTBEAT_TICKS) {
+                    try {
+                        host.sendSnapshot(player);
+                        TRACKED.put(uuid, new Tracked(terminalId, dimension, now));
+                    } catch (RuntimeException e) {
+                        GlassesNetwork.sendClear(player, terminalId);
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // One bad host/player must not kill the global session tick.
             }
         }
         TRACKED.keySet()

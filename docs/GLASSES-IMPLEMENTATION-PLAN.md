@@ -253,7 +253,7 @@ Recommendation:
 
 | Phase | Scope | Status |
 |---|---|---|
-| W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented; manual client overlay check pending |
+| W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, caps/auth; no keyboard | Planned |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls, keyboard capture | Planned |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
@@ -262,10 +262,11 @@ Recommendation:
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is the first PR. The code path is implemented and the automated suite covers the block, adapter,
-bind/NBT, surface, codec, chunking, reassembly and cleanup paths. The client overlay still needs the
-manual pass in `MANUAL-TESTING.md`.
+bind/NBT, surface, codec, chunking, reassembly, registry, TTL and cleanup paths. The client overlay
+was manually validated in-game.
 
-W0 automated evidence: **345 unit tests**, **1543/1543 game checks**.
+W0 evidence: **397 unit tests**, **1561/1561 game checks**, plus a live client pass covering add,
+update, hide/show, delete/clear, disconnect, terminal removal, host invalidation and dimension change.
 
 ## 6. Decisions and remaining questions
 

@@ -56,4 +56,54 @@ class GlassesSnapshotMessageTest {
         message.toBytes(buffer);
         assertThrows(IllegalArgumentException.class, () -> new GlassesSnapshotMessage().fromBytes(buffer));
     }
+
+    @Test
+    void rejectsTruncatedHeader() {
+        assertThrows(IllegalArgumentException.class, () -> new GlassesSnapshotMessage().fromBytes(Unpooled.buffer()));
+
+        ByteBuf shortHeader = Unpooled.buffer();
+        shortHeader.writeLong(1L);
+        shortHeader.writeInt(1);
+        shortHeader.writeInt(0);
+        shortHeader.writeInt(1);
+        shortHeader.writeInt(0);
+        // 24 of the 28 required header bytes.
+        assertThrows(IllegalArgumentException.class, () -> new GlassesSnapshotMessage().fromBytes(shortHeader));
+    }
+
+    @Test
+    void rejectsBadChunkMetadata() {
+        assertThrows(IllegalArgumentException.class, () -> decode(1L, 1, 0, 0, 0, new byte[0]));
+        assertThrows(IllegalArgumentException.class, () -> decode(1L, 1, 0, 1025, 0, new byte[0]));
+        assertThrows(IllegalArgumentException.class, () -> decode(1L, 1, -1, 1, 0, new byte[0]));
+        assertThrows(IllegalArgumentException.class, () -> decode(1L, 1, 1, 1, 0, new byte[0]));
+        assertThrows(IllegalArgumentException.class, () -> decode(1L, 1, 0, 1, -1, new byte[0]));
+    }
+
+    @Test
+    void rejectsNegativePayloadLengthField() {
+        ByteBuf buffer = Unpooled.buffer();
+        buffer.writeLong(1L);
+        buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(-1);
+        assertThrows(IllegalArgumentException.class, () -> new GlassesSnapshotMessage().fromBytes(buffer));
+    }
+
+    @Test
+    void acceptsZeroLengthPayload() {
+        GlassesSnapshotMessage decoded = decode(1L, 1, 0, 1, 0, new byte[0]);
+        assertEquals(0, decoded.getPayload().length);
+    }
+
+    private static GlassesSnapshotMessage decode(long terminalId, int revision, int chunkIndex, int chunkCount,
+        int totalLength, byte[] payload) {
+        ByteBuf buffer = Unpooled.buffer();
+        new GlassesSnapshotMessage(terminalId, revision, chunkIndex, chunkCount, totalLength, payload).toBytes(buffer);
+        GlassesSnapshotMessage decoded = new GlassesSnapshotMessage();
+        decoded.fromBytes(buffer);
+        return decoded;
+    }
 }

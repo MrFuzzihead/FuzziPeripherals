@@ -36,7 +36,8 @@ public final class ClientGlassesState {
             || message.getChunkIndex() < 0
             || message.getChunkIndex() >= message.getChunkCount()
             || message.getTotalLength() < 0
-            || message.getTotalLength() > Config.glassesMaxSnapshotChunks * Config.glassesSnapshotChunkBytes) {
+            || message.getTotalLength() > Config.glassesMaxSnapshotChunks * Config.glassesSnapshotChunkBytes
+            || message.getPayload().length > Config.glassesSnapshotChunkBytes) {
             return;
         }
         Pending pending = PENDING.get(terminalId);

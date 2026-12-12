@@ -100,7 +100,11 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     public void invalidate() {
         GlassesHostRegistry.unregister(this);
         for (EntityPlayerMP player : getUsers()) {
-            sendClear(player);
+            try {
+                sendClear(player);
+            } catch (RuntimeException ignored) {
+                // A player disconnect must not break tile invalidation.
+            }
         }
         super.invalidate();
     }
@@ -109,7 +113,11 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     public void onChunkUnload() {
         GlassesHostRegistry.unregister(this);
         for (EntityPlayerMP player : getUsers()) {
-            sendClear(player);
+            try {
+                sendClear(player);
+            } catch (RuntimeException ignored) {
+                // A player disconnect must not break chunk unload.
+            }
         }
         super.onChunkUnload();
     }

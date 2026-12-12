@@ -47,6 +47,9 @@ public final class GlassesSnapshotCodec {
         if (version != VERSION) {
             throw new IllegalArgumentException("unsupported snapshot version " + version);
         }
+        if (in.readableBytes() < 16) {
+            throw new IllegalArgumentException("truncated snapshot header");
+        }
         long terminalId = in.readLong();
         int revision = in.readInt();
         int count = in.readInt();
@@ -55,6 +58,9 @@ public final class GlassesSnapshotCodec {
         }
         List<GlassesTextEntry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
+            if (in.readableBytes() < 21) {
+                throw new IllegalArgumentException("truncated text entry");
+            }
             int id = in.readInt();
             float x = in.readFloat();
             float y = in.readFloat();
@@ -79,6 +85,9 @@ public final class GlassesSnapshotCodec {
     }
 
     private static String readString(ByteBuf in) {
+        if (in.readableBytes() < 4) {
+            throw new IllegalArgumentException("truncated string length");
+        }
         int length = in.readInt();
         if (length < 0 || length > Config.glassesMaxTextLength * 4 + 16) {
             throw new IllegalArgumentException("bad string length " + length);
