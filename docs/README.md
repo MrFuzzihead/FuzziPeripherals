@@ -37,6 +37,8 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
 | [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
 | [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
+| [WEARABLES-SPIKE.md](WEARABLES-SPIKE.md) | Consolidated wearable/AR spike across Plethora, OPA, P++ and Advanced Peripherals, with options and recommendation |
+| [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) | Canonical tracker for the OPA-first glasses implementation, keyboard/neural/nano decisions and phases |
 | [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot features that go beyond Plethora’s kinetic augment |
 | [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review, FuzziTTS assessment and recommended self-hosted direction |
 

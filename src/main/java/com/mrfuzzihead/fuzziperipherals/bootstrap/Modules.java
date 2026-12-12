@@ -12,6 +12,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnderStorageModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.EnvironmentModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ForestryModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GenericModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.GlassesModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.MfrModule;
@@ -44,6 +45,7 @@ public final class Modules {
         ModuleRegistry.register(new ComputerUpgradeModule());
         ModuleRegistry.register(new ComputerCraftMetadataModule());
         ModuleRegistry.register(new GenericModule());
+        ModuleRegistry.register(new GlassesModule());
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
         ModuleRegistry.register(new TicketMachineModule());

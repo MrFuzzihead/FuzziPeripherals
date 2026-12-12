@@ -41,6 +41,7 @@ public final class Config {
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
+    public static final String CATEGORY_GLASSES = "glasses";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
@@ -185,6 +186,14 @@ public final class Config {
     public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
     public static boolean debugEnabled = false;
+    public static boolean glassesEnabled = true;
+    public static boolean glassesDebugHostEnabled = false;
+    public static int glassesMaxObjects = 256;
+    public static int glassesMaxTextLength = 256;
+    public static int glassesSnapshotChunkBytes = 24576;
+    public static int glassesMaxSnapshotChunks = 64;
+    public static int glassesInputEventsPerTick = 64;
+    public static int glassesDragEventsPerSecond = 20;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -705,6 +714,59 @@ public final class Config {
             CATEGORY_DEBUG,
             debugEnabled,
             "Enable the debug_peripheral block and /fuzziperipherals dump. Intended for development.");
+
+        glassesEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_GLASSES,
+            glassesEnabled,
+            "Enable the glasses item and glasses surface engine.");
+        glassesDebugHostEnabled = config.getBoolean(
+            "debugHost",
+            CATEGORY_GLASSES,
+            glassesDebugHostEnabled,
+            "Enable the hidden glasses debug host block. Development only; it has no recipe or creative-tab entry.");
+        glassesMaxObjects = config.getInt(
+            "maxObjects",
+            CATEGORY_GLASSES,
+            glassesMaxObjects,
+            1,
+            4096,
+            "Maximum drawable objects per glasses surface.");
+        glassesMaxTextLength = config.getInt(
+            "maxTextLength",
+            CATEGORY_GLASSES,
+            glassesMaxTextLength,
+            1,
+            4096,
+            "Maximum text length for a glasses text object.");
+        glassesSnapshotChunkBytes = config.getInt(
+            "snapshotChunkBytes",
+            CATEGORY_GLASSES,
+            glassesSnapshotChunkBytes,
+            1024,
+            32768,
+            "Maximum payload bytes per glasses snapshot chunk.");
+        glassesMaxSnapshotChunks = config.getInt(
+            "maxSnapshotChunks",
+            CATEGORY_GLASSES,
+            glassesMaxSnapshotChunks,
+            1,
+            1024,
+            "Maximum number of chunks accepted for one glasses snapshot.");
+        glassesInputEventsPerTick = config.getInt(
+            "inputEventsPerTick",
+            CATEGORY_GLASSES,
+            glassesInputEventsPerTick,
+            1,
+            1024,
+            "Reserved for future glasses keyboard capture; maximum input events processed per tick.");
+        glassesDragEventsPerSecond = config.getInt(
+            "dragEventsPerSecond",
+            CATEGORY_GLASSES,
+            glassesDragEventsPerSecond,
+            1,
+            256,
+            "Reserved for future glasses keyboard capture; maximum drag events per second.");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
@@ -714,6 +776,7 @@ public final class Config {
         // The game-test harness needs the debug block without editing the config of a reused dev world.
         if (Boolean.getBoolean("fuzziperipherals.debug")) {
             debugEnabled = true;
+            glassesDebugHostEnabled = true;
         }
 
         if (config.hasChanged()) {

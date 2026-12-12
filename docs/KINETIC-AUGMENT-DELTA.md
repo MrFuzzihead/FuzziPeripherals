@@ -1,7 +1,9 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: design note for a future Plethora-style kinetic augment. Not part of the P++
-replacement and not an implementation commitment.
+Status: deferred. This is a design note for a later, separate entity-control track, not part of the
+current glasses implementation. If it returns, it is a partial merge: visible swarm, lease/budget,
+mob target/navigation; infection persistence, mixins, remote OS input and chat injection are
+excluded.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

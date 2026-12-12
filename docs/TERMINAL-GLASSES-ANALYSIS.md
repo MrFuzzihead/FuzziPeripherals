@@ -1,6 +1,7 @@
 # Terminal Glasses, Keyboard, and Bridge — Analysis
 
-Status: design analysis, not an implementation commitment.
+Status: direction confirmed for an OPA-first hybrid. This is the detailed design and contract
+reference; the implementation tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
 Scope: the OpenPeripheral-Addons terminal-glasses subsystem, compared with Plethora's
 overlay glasses and AdvancedPeripherals' smart glasses/keyboard modules.
@@ -37,6 +38,11 @@ renderer.
 - The worn helmet is the source of the player's current terminal ID.
 
 ### 2.2 Glasses bridge block
+
+> Direction update: a production bridge is no longer the preferred UX. A hidden debug bridge is
+> used for W0; the release target is a computer-bound host, with a Pocket Computer as the preferred
+> always-with-you host and a fixed Computer as fallback. See
+> [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) for the host details.
 
 This is **not** a wireless peripheral bridge. It is a terminal pairing/control block.
 
@@ -196,8 +202,9 @@ computer or module framework.
 
 ## 4a. P++ Smart Helmet feature delta
 
-P++'s Smart Helmet is not being ported as a separate feature. It is merged into this
-terminal-glasses track. The parts worth carrying over are:
+Direction update: there will be no separate smart-helmet item. The P++ lessons apply only to the
+glasses HUD/surface where they are useful. P++'s Smart Helmet is not being ported as a separate
+feature. The parts worth carrying over are:
 
 - Helmet-linked HUD handles rather than a single shared surface.
 - Antenna-style player/HUD registry, with a label and `getPlayers`/`getHUD` lookups.

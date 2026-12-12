@@ -1,0 +1,390 @@
+# Glasses Implementation Plan
+
+Status: direction confirmed, implementation not started.
+
+This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
+records the agreed direction and the decisions still open. The detailed source evidence is in
+[`WEARABLES-SPIKE.md`](WEARABLES-SPIKE.md) and [`spikes/wearables/`](spikes/wearables/); the older
+[`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md) remains the detailed design
+reference for the OPA contract.
+
+## 1. Confirmed direction
+
+Build the display platform on the OpenPeripheral Addons model, then add the strongest ideas from
+the other implementations:
+
+- **OPA-shaped, not strict OPA compatibility.** Keep the bridge concept, terminal GUID,
+  global/private surfaces, `sync()`, drawable objects and capture events where they are cheap and
+  useful. Do not promise OpenModsLib class compatibility. Script-level compatibility is desirable
+  but not a hard product requirement.
+- **One glasses item only.** No separate smart-helmet item and no AR-goggles item. P++/AP ideas are
+  features of the glasses surface, not additional wearable items.
+- **P++ is the HUD/widget donor.** Borrow the resolution handshake, message queue, passive HUD and
+  optional interactive widget mode for the glasses overlay.
+- **Plethora is the object-model donor.** Add groups/frames, 2D/3D hierarchy, world-space objects
+  and the property ergonomics after the OPA-shaped 2D surface is stable.
+- **Advanced Peripherals is the convenience donor.** Add relative/virtual-screen coordinates,
+  negative edge anchors, `WithId` replacement and `clearElement` if they fit the object model.
+- **Runtime host direction: computer-bound, pocket computer first.** The release target is the
+  glasses bound to an existing Computer, with a Pocket Computer as the preferred always-with-you
+  host. A fixed Computer is supported as a fallback. No production bridge block.
+- **W0 uses a temporary debug peripheral bridge.** It is a hidden development host for the
+  surface/network/renderer path and is not a release feature. The core must stay host-agnostic so
+  the computer-bound host can replace it.
+- **Neural interface, kinetic augment and nano bots are deferred.** They are a separate
+  entity-control track; do not spike or implement them as part of the glasses work.
+- **Avoid OpenModsLib.** Even though it will be installed, do not depend on its structures,
+  network events or class transformation.
+
+The first implementation is the **W0 vertical slice** in §5, not a full glasses port.
+
+Equipment direction: start with the helmet slot for glasses. Baubles is the likely long-term
+preference because it preserves the player's armor slot; keep a slot abstraction so the item can
+move to a Baubles HEAD slot later without changing the terminal/session model.
+
+## 2. What the OPA bridge is and why we need it
+
+The OPA bridge is a **block with a tile entity**, peripheral type `openperipheral_bridge`. It is a
+pairing, identity and surface-control block, not a wireless modem or a network bridge.
+
+It does five jobs:
+
+1. **Stores a terminal GUID.** The GUID survives block placement and drops. Glasses and keyboards
+   store the same GUID in item NBT.
+2. **Pairs wearable items.** Right-clicking the bridge with a terminal-capable item binds that item
+   to the bridge. The terminal key can also be copied onto another helmet via the terminal-addon
+   recipe or API.
+3. **Owns the surfaces.** It keeps one global surface and one private surface per linked player.
+   Scripts add/modify objects; changes are invisible until `sync()`.
+4. **Is the computer-visible endpoint.** A ComputerCraft computer attaches to the tile and calls
+   `sync`, `getUsers`, `getGuid`, `getSurfaceByName`, `getSurfaceByUUID` and `getCaptureControl`.
+5. **Owns sessions and input.** It tracks attached computers and players, emits attach/detach
+   events, and forwards authenticated keyboard/mouse/component events to the computers.
+
+Why it is needed:
+
+- In 1.7.10 / ComputerCraft-Legacy 3.5, the adapter engine is tile-only. A worn item cannot be
+  `peripheral.wrap`-ed. The bridge is the stable peripheral the computer can see.
+- The terminal identity needs a stable owner. Item NBT alone cannot hold the shared surface state,
+  attached-computer list or session lifecycle.
+- The bridge gives us one place for global/private surface ownership, `sync` semantics, packet
+  targets, input authentication and cleanup.
+- It is the compatibility anchor: existing OPA scripts look for `openperipheral_bridge` and expect
+  its method/event contract.
+
+The bridge is not where the computer lives. The computer remains external. That is why the
+wearable item can be cheap and why the design fits the current engine.
+
+### 2.1 Is the bridge actually required?
+
+Conceptually, no. Technically, under 1.7.10 + ComputerCraft-Legacy 3.5 and our current tile-only
+peripheral engine, it is the cheapest endpoint. The bridge is a **base station**, not something the
+player carries: the glasses roam freely and the bridge can sit next to the computer. Do not add a
+short range limit by default; the bridge should be a terminal server, not a proximity anchor.
+
+That said, the user-facing terminal block is not the preferred product. The viable non-bridge
+options are:
+
+| Option | How it would work | Assessment |
+|---|---|---|
+| **Computer-bound host** | Right-click an existing Computer (later Turtle/Pocket optionally) with the glasses to pair; the computer gets a `glasses` Lua API or peripheral; no block | **Best production target.** No extra block, external-computer model, feels free. Needs a small CC API extension or internal hook for per-computer API/peripheral injection. |
+| **Glasses as their own computer** | The glasses item owns a `ServerComputer`, save dir and terminal GUI; scripts run on the glasses; keyboard opens its terminal | **Viable but a different product.** No bridge and no external computer, but a full item-hosted computer, GUI and lifecycle are a large project. |
+| **Pocket computer host** | Bind the glasses to a pocket computer; the pocket computer is the host | Portable and no block, but requires a second computer item and the same API injection problem. |
+| **Global Lua API** | Every computer gets `glasses.*`; pairing/consent identifies the terminal | No block, but wider security surface and still needs a CC API extension or internal hook. |
+| **Debug bridge only** | Hidden block used to exercise the surface/network path during W0 | Easy and useful for development; not a release host. |
+| **Production bridge** | Current OPA-style block | Simplest and most robust for multi-computer servers, but the least-liked UX. Fallback if the API path is unacceptable. |
+
+Recommendation:
+
+1. **Do not ship a production bridge unless the non-bridge host is rejected.**
+2. Build the surface/session core behind a `DisplayHost`/`TerminalHost` interface.
+3. Use a **hidden debug bridge/host for W0/W1** to prove rendering, chunking, surfaces and auth.
+4. Target a **computer-bound host** for production: the player binds the glasses to an existing
+   Computer (and later optionally Turtle/Pocket), and the computer exposes a `glasses` API.
+5. The main technical question is the CC injection path: a small upstream
+   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` (clean) versus an internal
+   `LuaEnvironment`/`ServerComputer.addAPI` hook (brittle). Prefer the upstream API if we can add
+   it to CC-Legacy; otherwise fall back to the debug bridge or the item-hosted computer.
+6. **Glasses as their own computer** is the fallback if we want zero block and do not want a CC
+   API change. It is more work and changes the product from “display for a computer” to “wearable
+   computer.”
+
+### 2.2 How swappable is a debug bridge host?
+
+A debug bridge is a good W0 harness, but it is only a cheap stepping stone if the core is built
+host-agnostically.
+
+| Migration | Difficulty | Why |
+|---|---|---|
+| Debug bridge -> computer-bound host | Moderate | Both use an external computer and the same surface/network/render stack. Replace the host adapter, pairing, CC injection and input authorizer; skip the bridge block. |
+| Debug bridge -> glasses-as-computer | High | The glasses become the computer. Object/render code carries over, but the item-hosted `ServerComputer`, save dir, terminal GUI, keyboard target, session ownership and input lifecycle are new. |
+| Computer-bound -> glasses-as-computer | High | Same reasons: external-computer assumptions disappear. |
+
+To keep the computer-bound swap cheap, W0 must enforce these boundaries:
+
+- `GlassesSurface`/`SurfaceStore` are keyed by terminal ID, not by block position.
+- Network messages carry a terminal/surface key, not bridge coordinates.
+- The client renderer is keyed by terminal/surface, not by a bridge tile.
+- Input authorization is host-agnostic: resolve the sender's worn terminal, then ask the host
+  whether that terminal is allowed.
+- Pairing/binding lives in a `DisplayHost`/`TerminalHost` adapter, not in the surface engine.
+- The debug block is a thin host implementation and is not referenced by object, packet or client
+  code.
+- Session cleanup is driven by host/session events, not by a tile entity being the only owner.
+
+If those boundaries hold, a computer-bound host is a contained change. A glasses-as-computer host
+is still a separate computer project, even if the surface/render code is reused. Do not choose the
+debug bridge expecting an easy jump to the item-hosted computer.
+
+### 2.3 Pocket Computer host constraints
+
+Pocket Computer first is a good product direction, but it is not a magic always-on server:
+
+- A Pocket Computer is an item. Its computer runs while it is held/in the player's inventory and
+  alive; if it is dropped, stored in a chest, destroyed or turned off, the host is gone.
+- Binding must store the Pocket Computer's **computer ID**, not its item stack identity. Copies,
+  backups and creative-duplicated computers can collide; binding needs an ownership/lifecycle
+  check.
+- The player needs a way to start/stop programs and open the Pocket Computer terminal. The glasses
+  keyboard is a display-input device, not automatically the Pocket Computer's terminal. Decide
+  whether the keyboard can open the pocket terminal, or whether the normal Pocket Computer GUI is
+  the programming path.
+- A Pocket Computer has no fixed position, so there is no meaningful range check against the
+  glasses; authorization should be by owner/computer binding, not distance. A fixed Computer host
+  can use the same model, optionally with a config range.
+- The `glasses` API needs to exist on the Pocket Computer. Prefer a generic CC-Legacy
+  `registerAPIFactory` API over a glasses-specific CC hook.
+
+### 2.4 Range and chunk loading
+
+A fixed Computer does have inherent availability limits, but not as a simple block radius:
+
+- A TileEntity only ticks while its chunk is loaded.
+- CC-Legacy's `ServerComputerRegistry` keeps a computer alive while its chunk is loaded and expires
+  it when the chunk unloads.
+- Therefore a fixed Computer is available while its chunk is loaded, whether that is because a
+  player is nearby or because a chunk loader keeps it loaded. If the chunk is unloaded, scripts stop
+  and the glasses host disappears.
+- A Pocket Computer is an item in the player's inventory; it is with the player and does not depend
+  on a world chunk. That is its main advantage.
+
+Recommendation: **do not add an artificial block range by default.** Host availability is already
+bounded by chunk loading and computer lifecycle; authorization is by terminal/owner binding. Add an
+optional `maxRange` config for fixed Computers only if a pack wants proximity control. A fixed
+Computer kept loaded by a chunk loader may work remotely; that is intended, not a bug. When the host
+is unavailable, the glasses should detach/blank and resync when it returns.
+
+### 2.5 Future neural host
+
+A later Plethora-like neural device can be a **standalone item-hosted computer**: on the player's
+body, always loaded/ticking, bound to the glasses, with a keyboard for terminal input. That is a
+strong future host because it solves the Pocket Computer's dropped/stored/off failure mode and the
+fixed Computer's chunk dependency.
+
+This is not part of the glasses release. It belongs to the deferred neural/entity-control track.
+The glasses host abstraction should allow it as a future `DisplayHost`, but we should not build the
+item-hosted computer now.
+
+## 3. Keyboard decision
+
+### OPA keyboard
+
+- A held item. Right-click opens a client capture screen if the player is wearing a terminal item.
+- It is not consumed and has no durability; it is effectively an interchangeable remote control.
+- Capture sends `glasses_*` events to the **bridge**: keys, mouse buttons, wheel, drag and
+  component/object hits.
+- Capture control can set background color, key repeat, drag thresholds and vanilla HUD visibility.
+- It is a **display input device**, not a ComputerCraft terminal.
+
+### Plethora keyboard
+
+- A held item. Sneak-use on a block computer binds it to that computer's position, dimension and
+  session; use opens a computer terminal GUI.
+- It can instead target a worn neural interface's embedded computer.
+- It sends `key`, `char` and `key_up` directly to the **ComputerCraft computer**.
+- If the interface contains the glasses module, it also emits glasses mouse events.
+- It is a **remote ComputerCraft terminal**, not a bridge input device.
+
+### Recommendation
+
+Do not port the keyboard in W0/W1:
+
+1. **W0/W1: no keyboard.** Use the debug bridge and Computer only. Prove surfaces, snapshots,
+   rendering and cleanup first.
+2. **W2: OPA bridge capture.** After the basic surface works, add the keyboard and capture events.
+   Right-click opens the capture screen; events go to the host; component hit-testing works.
+3. **Do not implement the Plethora direct-computer mode now.** It is a useful later option only if
+   packs ask for a remote ComputerCraft terminal. It would be a binding mode of the same item, not
+   a second item, and would switch the event contract to `key`/`char`/`key_up`.
+4. **Do not make the keyboard a global keylogger.** Capture is explicit and only while the capture
+   screen is open. No always-on input forwarding.
+
+## 4. Neural interface, kinetic augment and nano bots
+
+These are **not the same thing as the glasses**, and they are not the same as each other.
+
+| Feature | What it is | Relationship |
+|---|---|---|
+| Neural interface | A wearable/computer host or, in our adaptation, a wearable interface item linked to a block peripheral | Host/control platform |
+| Kinetic augment | A module/action set that controls the host entity (walk, look, use, swing, launch, host-specific actions) | A control feature on a neural host |
+| Nano bots | A swarm projectile/remote-control system that infects or leases an entity, with a per-entity budget, player input and mob targeting | A different delivery/control model for entities |
+
+The overlap is **entity control**. The difference is the host and the delivery:
+
+- Kinetic: the controlled entity is the host wearing/using the interface; the computer is the
+  interface host.
+- Nano: the controlled entity is a target hit by a swarm and associated with an antenna; the
+  computer is external and the control is remote.
+
+Recommendation:
+
+- **Defer spiking and implementing all three for now.**
+- When the glasses track is stable, use an **external-computer `neural_link` block** for a future
+  kinetic subsystem. Do not port Plethora's item-hosted `ServerComputer`; it is a separate
+  architecture and a helmet-slot conflict.
+- If nano bots return, port **part** of the swarm as a control-lease/cosmetic feature in that
+  entity-control track: visible swarm, per-entity budget/lease, mob target/navigation. Do not port
+  infection persistence, mixins, remote `java.awt.Robot` input, blind chat injection or permanent
+  control.
+- Treat remote player input as a separate opt-in permissioned feature, not part of the first nano
+  slice.
+
+## 5. Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
+| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, caps/auth; no keyboard | Planned |
+| W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls, keyboard capture | Planned |
+| W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
+| W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
+| W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
+| W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
+
+W0 is the first PR. The code path is implemented and the automated suite covers the block, adapter,
+bind/NBT, surface, codec, chunking, reassembly, registry, TTL and cleanup paths. The client overlay
+was manually validated in-game.
+
+W0 evidence: **397 unit tests**, **1561/1561 game checks**, plus a live client pass covering add,
+update, hide/show, delete/clear, disconnect, terminal removal, host invalidation and dimension change.
+
+## 6. Decisions and remaining questions
+
+### 6.1 Resolved
+
+- **W0 caps (question 6): accepted and configurable.** The defaults in §7.1 are the starting
+  values. They must be enforced from W0; the numbers may be tuned after benchmarking. There is no
+  unlimited path.
+- **Surface persistence (question 7): ephemeral first.** The object tree is not persisted. Scripts
+  redraw on attach/restart. The codec will have a version field so opt-in persistence can be added
+  later. A future roadmap task covers persistence; see `ROADMAP.md` 6.10.
+- **AP AR method compatibility (question 8): selective adoption, no AP item/API.** AP's historical
+  “AR” was a flat HUD canvas, not world-space AR. The useful parts are layout conveniences, not a
+  separate goggles/controller product.
+
+#### AP AR methods assessment
+
+| AP method/idea | Useful? | Decision |
+|---|---|---|
+| `isRelativeMode` / `setRelativeMode(w, h)` | Yes | Add as native glasses surface convenience |
+| Negative coordinates anchor to right/bottom | Yes | Adopt in the coordinate model |
+| `<draw>WithId(...)` replacement | Yes | Add native id-based replace/upsert convenience |
+| `clearElement(id)` | Yes | Add native object removal by id |
+| `drawCenteredString` / `drawRightboundString` | Some | OPA anchors already cover most; add helpers only if cheap |
+| `drawCircle` / `fillCircle` | Some | Optional extra primitives later; not W0 |
+| `clear()` | Yes | Already part of the OPA-shaped container |
+| `drawItemIcon` | Some | OPA already has item icons |
+| `horizontalLine` / `verticalLine` / `fill` / `fillGradient` | Some | OPA already has line/box/gradient primitives |
+| `getPlayerRotationY/Z` | No | Historical stubs; do not add |
+| Separate controller + goggles item | No | One glasses item only |
+| Flat action list as the sole model | No | OPA object model is richer |
+| Full-canvas block-entity sync / per-tick request | No | Use targeted snapshots/deltas |
+| AP API compatibility | No | Native glasses API only |
+
+The AP “AR” features are therefore **HUD layout conveniences**, not a reason to add an AR item.
+Actual world-space/3D AR is a Plethora-derived optional mode on the glasses, not an AP port.
+
+- **One glasses item:** confirmed. No smart helmet, AR goggles or other display items.
+- **Keyboard:** OPA capture only for now; Plethora direct-computer mode deferred.
+- **OpenModsLib:** avoid; no dependency or class transformation.
+- **Kinetic augment and nano bots:** deferred; separate entity-control track.
+- **Release host:** computer-bound, Pocket Computer first, fixed Computer fallback; no production
+  bridge. W0 uses a hidden debug bridge only.
+- **Baubles:** build the slot abstraction in W0; helmet first, Baubles later.
+
+### 6.2 Remaining
+
+1. **Pocket Computer pairing UX.** How does the player bind glasses to a Pocket Computer?
+   Right-click a held Pocket Computer? A pairing GUI? A command? This is not as obvious as
+   right-clicking a block.
+2. **Pocket Computer terminal path.** Does the keyboard open the pocket terminal, or does the player
+   use the normal Pocket Computer GUI to start programs? The glasses are a display/input surface,
+   not a replacement terminal.
+3. **CC injection path.** Prefer a small upstream
+   `ComputerCraftAPI.registerAPIFactory(ILuaAPIFactory)` addition in CC-Legacy. Confirm whether we
+   add it to the fork and bump the minimum CC version, or use a contained internal hook.
+4. **Fixed Computer range policy.** A Pocket Computer is always with the player; a fixed Computer
+   can be global or range-limited. Decide the default and config.
+5. **Binding ownership/lifecycle.** What happens when the Pocket Computer is dropped, stored,
+   destroyed, copied, or turned off. Who may control the glasses if a computer changes hands?
+6. **W0 acceptance criteria.** Confirm the first slice: hidden debug bridge, one glasses item, one
+   text object, chunked snapshot, overlay renderer, cleanup, packet test and game test.
+4. **OPA compatibility level.** Resolved: OPA-shaped and script-friendly, not strict compatibility;
+   do not reproduce OpenModsLib behavior.
+5. **Baubles timing.** Resolved: build the slot abstraction in W0; helmet first, Baubles later.
+6. **W0 acceptance criteria.** Confirmed: hidden debug host, one glasses item, one text object,
+   chunked snapshot, overlay renderer, cleanup, packet test and game test; **no keyboard**.
+
+AP relative/id convenience methods are planned for W4, not W0.
+
+## 7. W0 caps and persistence
+
+These defaults are accepted and configurable. They are enforced from W0; values can be tuned
+after benchmarking.
+
+### 7.1 W0 caps
+
+These are safety and performance limits, not balance knobs. They protect the server, client,
+network and renderer from a buggy or hostile script.
+
+| Cap | Proposed initial default | Why it exists |
+|---|---|---|
+| Objects per surface | 256 | Bounds memory, render cost and snapshot size |
+| Text length | 256 characters | Bounds packet and font-render cost |
+| Polygon points | 64 | Bounds tessellation/CPU cost |
+| Snapshot chunk | 24 KiB | 1.7.10 custom-payload packets cannot carry an arbitrary snapshot |
+| Input events per tick | 64 | Stops key/mouse floods |
+| Drag events per second | 20 | Stops mouse-drag spam |
+| Surfaces per bridge | global + private per player | Keeps surface lookup and packet targeting bounded |
+| Object mutations per tick | optional soft cap | Prevents a script from rebuilding a huge surface every tick |
+
+The values are deliberately conservative and configurable. The **protocol and object model must
+assume limits exist from W0** even if the numbers change: chunking, validation, Lua errors on
+overflow, and tests for each boundary. Do not add a hard-coded "unlimited" path.
+
+### 7.2 Surface persistence
+
+OPA persists only the bridge GUID; the object tree is ephemeral. Scripts rebuild it on
+`glasses_attach` or after a restart. Options:
+
+| Option | Behavior | Trade-off |
+|---|---|---|
+| Ephemeral (recommended) | No object tree in NBT; scripts redraw on attach/restart | Simple, no stale objects, matches OPA; blank until the script redraws |
+| Persistent object tree | Save all objects in tile NBT | HUD survives restart/computer offline; stale state, versioning, migration and security complexity |
+| Opt-in sticky objects | Save only objects explicitly marked persistent | More complex; useful for small status HUDs later |
+
+Decision: **ephemeral for W0/W1/W2**. Emit attach/detach events and require scripts to redraw.
+Design the serialization with a version field now so optional persistence can be added later
+without changing the object identity/protocol shape. Do not persist arbitrary Lua user data or
+object trees by default.
+
+Future task (tracked as `ROADMAP.md` 6.10): add opt-in sticky/persistent objects after the
+ephemeral surface is stable. Do not make the whole object tree persistent by default.
+
+## 8. Tracking
+
+- Design/contract: [`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md)
+- Consolidated spike and options: [`WEARABLES-SPIKE.md`](WEARABLES-SPIKE.md)
+- Source reports: [`spikes/wearables/README.md`](spikes/wearables/README.md)
+- Phase status: [`ROADMAP.md`](ROADMAP.md) Phase 6
+- Feature decisions: [`FEATURE-MATRIX.md`](FEATURE-MATRIX.md) sections G/J

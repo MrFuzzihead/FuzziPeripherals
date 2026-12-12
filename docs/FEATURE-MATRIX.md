@@ -98,11 +98,11 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Design analysis complete; start with network/render spike. |
-| Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Depends on glasses; preserve OPI capture events. |
-| Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPI-compatible surfaces/drawables/capture; see terminal-glasses analysis. |
-| Smart Helmet | PPP | ❌ Drop/merge | terminal glasses track | P3 | Merged into the future OPA/Plethora glasses surface; no separate helmet port. See `TERMINAL-GLASSES-ANALYSIS.md`. |
-| Nano Bots | PPP | ❌ Drop/merge | future kinetic augment | P3 | Merged into the future Plethora-style kinetic augment; P++-unique features preserved in `KINETIC-AUGMENT-DELTA.md`. |
+| Terminal Glasses | OpenPeripheral-Addons | ✅ W0 validated | wearables | P3 | Debug host, glasses item, text object, chunked snapshots and overlay landed and manually validated; W1 surfaces next. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
+| Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | OPA bridge capture primary; optional Plethora-style direct-computer mode later. Preserve OPI capture events. |
+| Glasses Bridge | OpenPeripheral-Addons | ♻️ Rework | computer-bound glasses host | P3 | Production bridge not preferred; hidden debug bridge for W0, Pocket Computer-first computer-bound host for release. See implementation plan. |
+| Smart Helmet | PPP | ♻️ Merge | glasses HUD features | P3 | Feature-only merge: resolution, messages and optional widgets on the glasses; no separate smart-helmet item or peripheral. |
+| Nano Bots | PPP | ♻️ Partial port | future entity-control track | P3 | Deferred spike; later partial lease/budget, mob target/navigation and visible swarm; no infection, mixins, remote OS input or chat injection. See `KINETIC-AUGMENT-DELTA.md`. |
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
@@ -176,11 +176,11 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ⏳ Next target | P3 | Design analysis complete; needs networking, client rendering and capture. |
-| Wireless keyboard | OpenPeripheral-Addons | ⏳ Next target | P3 | Depends on glasses; preserve OPI capture events. |
-| Glasses bridge | OpenPeripheral-Addons | ⏳ Next target | P3 | OPI-compatible bridge and private/global surfaces. |
-| Smart helmet + HUD | PPP | Defer | P3 | HUD Lua object, GUI overlay, input packets. |
-| Nano bots | PPP | Defer | P3 | Entity control; avoid mixins. |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ⏳ Next target | P3 | OPA-first hybrid; W0 vertical slice next. Add P++ HUD, Plethora object model and AP coordinate helpers additively. |
+| Wireless keyboard | OpenPeripheral-Addons | ⏳ Next target | P3 | OPA bridge capture primary; optional direct-computer mode later. Preserve OPI capture events. |
+| Glasses bridge | OpenPeripheral-Addons | ⏳ Next target | P3 | OPA-compatible `openperipheral_bridge`; global/private surfaces and sync. |
+| Smart helmet + HUD | PPP | Defer | P3 | Feature-only merge into glasses HUD; no separate item. |
+| Nano bots | PPP | Defer | P3 | Deferred spike; later partial lease/swarm in the separate entity-control track; no mixins. |
 | Ridable turtle | PPP | Defer | P3 | Custom entity/input. |
 
 ## H. Deliberately dropped
