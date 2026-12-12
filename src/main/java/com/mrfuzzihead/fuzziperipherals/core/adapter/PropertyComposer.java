@@ -9,9 +9,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.mrfuzzihead.fuzziperipherals.api.adapter.CallbackProperty;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IIndexedPropertyCallback;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IPropertyCallback;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IndexedCallbackProperty;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IndexedProperty;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Property;
+import com.mrfuzzihead.fuzziperipherals.api.property.IIndexedPropertyListener;
+import com.mrfuzzihead.fuzziperipherals.api.property.ISinglePropertyListener;
 import com.mrfuzzihead.fuzziperipherals.core.converter.LuaTypeConverter;
 import com.mrfuzzihead.fuzziperipherals.core.doc.ArgDoc;
 import com.mrfuzzihead.fuzziperipherals.core.doc.MethodDoc;
@@ -30,19 +36,39 @@ final class PropertyComposer {
             for (Field field : current.getDeclaredFields()) {
                 Property property = field.getAnnotation(Property.class);
                 IndexedProperty indexed = field.getAnnotation(IndexedProperty.class);
-                if (property == null && indexed == null) {
+                CallbackProperty callback = field.getAnnotation(CallbackProperty.class);
+                IndexedCallbackProperty indexedCallback = field.getAnnotation(IndexedCallbackProperty.class);
+                if (property == null && indexed == null && callback == null && indexedCallback == null) {
                     continue;
                 }
-                addField(adapter, field, property, indexed, methods, docs, sourceId, featureGroup);
+                addField(
+                    adapter,
+                    field,
+                    property,
+                    indexed,
+                    callback,
+                    indexedCallback,
+                    methods,
+                    docs,
+                    sourceId,
+                    featureGroup);
             }
             current = current.getSuperclass();
         }
     }
 
     private static void addField(IPeripheralAdapter adapter, Field field, Property property, IndexedProperty indexed,
-        Map<String, LuaMethod> methods, List<MethodDoc> docs, String sourceId, String featureGroup) {
+        CallbackProperty callback, IndexedCallbackProperty indexedCallback, Map<String, LuaMethod> methods,
+        List<MethodDoc> docs, String sourceId, String featureGroup) {
         if (Modifier.isStatic(field.getModifiers())) {
             throw new AdapterCompositionException("@Property field must not be static: " + field);
+        }
+        if (callback != null && !IPropertyCallback.class.isAssignableFrom(adapter.getTargetClass())) {
+            throw new AdapterCompositionException("Callback property requires IPropertyCallback: " + field);
+        }
+        if (indexedCallback != null && !IIndexedPropertyCallback.class.isAssignableFrom(adapter.getTargetClass())) {
+            throw new AdapterCompositionException(
+                "Indexed callback property requires IIndexedPropertyCallback: " + field);
         }
         if (property != null && property.readOnly()
             && Modifier.isFinal(field.getModifiers()) == false
@@ -57,21 +83,22 @@ final class PropertyComposer {
             throw new AdapterCompositionException("Primitive property cannot be nullable: " + field);
         }
         field.setAccessible(true);
-        String base = name(property, indexed, field);
+        String base = name(property, indexed, callback, indexedCallback, field);
         String capitalized = Character.toUpperCase(base.charAt(0)) + base.substring(1);
-        PropertyAccess access = new PropertyAccess(field, property, indexed);
+        PropertyAccess access = new PropertyAccess(field, property, indexed, callback, indexedCallback);
 
         String getterName = "get" + capitalized;
         List<String> getterReturns = new ArrayList<>();
         getterReturns.add(LuaTypeConverter.typeName(field.getType()));
         List<ArgDoc> getterArgs = new ArrayList<>();
-        if (property == null && indexed != null) {
-            getterArgs.add(indexArg(field, false));
-        } else if (property != null && indexed != null) {
-            getterArgs.add(indexArg(field, true));
+        boolean hasSingle = property != null || callback != null;
+        boolean hasIndexed = indexed != null || indexedCallback != null;
+        if (hasIndexed) {
+            getterArgs.add(indexArg(field, hasSingle));
         }
         String getterDescription = property != null ? property.getterDesc()
-            : indexed != null ? indexed.getterDesc() : "";
+            : callback != null ? callback.getterDesc()
+                : indexed != null ? indexed.getterDesc() : indexedCallback.getterDesc();
         MethodDoc getterDoc = new MethodDoc(
             getterName,
             getterDescription,
@@ -82,30 +109,33 @@ final class PropertyComposer {
         LuaMethod getter = new LuaMethod(
             getterName,
             sourceId,
-            (target, args) -> access.get(target, args),
+            (context, args) -> access.get(context.getTarget(), args),
             getterArgs,
             getterReturns,
             getterDoc);
         MethodComposer.putMethod(methods, docs, getterName, getter, sourceId);
 
-        boolean readOnly = (property != null && property.readOnly()) || (indexed != null && indexed.readOnly());
+        boolean readOnly = (property != null && property.readOnly()) || (indexed != null && indexed.readOnly())
+            || (callback != null && callback.readOnly())
+            || (indexedCallback != null && indexedCallback.readOnly());
         if (readOnly) {
             return;
         }
         String setterName = "set" + capitalized;
         List<ArgDoc> setterArgs = new ArrayList<>();
-        if (property == null && indexed != null) {
-            setterArgs.add(indexArg(field, false));
-            setterArgs.add(valueArg(field, false));
-        } else if (property != null && indexed != null) {
-            setterArgs.add(indexArg(field, true));
+        if (hasIndexed) {
+            setterArgs.add(indexArg(field, hasSingle));
             setterArgs.add(valueArg(field, false));
         } else {
-            setterArgs.add(valueArg(field, property != null && property.nullable()));
+            setterArgs.add(
+                valueArg(
+                    field,
+                    (property != null && property.nullable()) || (callback != null && callback.nullable())));
         }
         List<String> setterReturns = new ArrayList<>();
         String setterDescription = property != null ? property.setterDesc()
-            : indexed != null ? indexed.setterDesc() : "";
+            : callback != null ? callback.setterDesc()
+                : indexed != null ? indexed.setterDesc() : indexedCallback.setterDesc();
         MethodDoc setterDoc = new MethodDoc(
             setterName,
             setterDescription,
@@ -116,15 +146,18 @@ final class PropertyComposer {
         LuaMethod setter = new LuaMethod(
             setterName,
             sourceId,
-            (target, args) -> access.set(target, args),
+            (context, args) -> access.set(context.getTarget(), args),
             setterArgs,
             setterReturns,
             setterDoc);
         MethodComposer.putMethod(methods, docs, setterName, setter, sourceId);
     }
 
-    private static String name(Property property, IndexedProperty indexed, Field field) {
-        String name = property != null ? property.name() : indexed == null ? "" : indexed.name();
+    private static String name(Property property, IndexedProperty indexed, CallbackProperty callback,
+        IndexedCallbackProperty indexedCallback, Field field) {
+        String name = property != null ? property.name()
+            : callback != null ? callback.name()
+                : indexed != null ? indexed.name() : indexedCallback == null ? "" : indexedCallback.name();
         return name == null || name.trim()
             .isEmpty() ? field.getName() : name;
     }
@@ -142,28 +175,43 @@ final class PropertyComposer {
         private final Field field;
         private final Property property;
         private final IndexedProperty indexed;
+        private final CallbackProperty callback;
+        private final IndexedCallbackProperty indexedCallback;
 
-        private PropertyAccess(Field field, Property property, IndexedProperty indexed) {
+        private PropertyAccess(Field field, Property property, IndexedProperty indexed, CallbackProperty callback,
+            IndexedCallbackProperty indexedCallback) {
             this.field = field;
             this.property = property;
             this.indexed = indexed;
+            this.callback = callback;
+            this.indexedCallback = indexedCallback;
         }
 
         Object[] get(Object target, Object[] args) throws LuaException {
             try {
                 if (args.length == 0) {
-                    if (property == null) {
+                    if (property == null && callback == null) {
                         throw new LuaException("Index required for " + field.getName());
                     }
-                    return new Object[] { LuaTypeConverter.toLua(field.get(target)) };
+                    if (target instanceof ISinglePropertyListener) {
+                        ((ISinglePropertyListener) target).onPropertyGet(field);
+                    }
+                    Object value = callback != null ? ((IPropertyCallback) target).getField(field) : field.get(target);
+                    return new Object[] { LuaTypeConverter.toLua(value) };
                 }
-                if (indexed == null) {
+                if (indexed == null && indexedCallback == null) {
                     throw new LuaException(field.getName() + " is not an indexed property");
                 }
                 if (args.length != 1) {
                     throw new LuaException(field.getName() + " expects zero or one index");
                 }
-                return new Object[] { LuaTypeConverter.toLua(getIndexed(target, args[0])) };
+                Object key = convertKey(target, args[0]);
+                Object value = indexedCallback != null ? ((IIndexedPropertyCallback) target).getField(field, key)
+                    : getIndexed(target, args[0]);
+                if (target instanceof IIndexedPropertyListener) {
+                    ((IIndexedPropertyListener) target).onPropertyGet(field, key);
+                }
+                return new Object[] { LuaTypeConverter.toLua(value) };
             } catch (IllegalAccessException e) {
                 throw new LuaException("Cannot read property " + field.getName());
             }
@@ -171,14 +219,31 @@ final class PropertyComposer {
 
         Object[] set(Object target, Object[] args) throws LuaException {
             try {
-                if (property != null && args.length == 1) {
-                    field.set(target, LuaTypeConverter.fromLua(args[0], field.getType(), "value", nullable()));
+                if ((property != null || callback != null) && args.length == 1) {
+                    Object value = LuaTypeConverter.fromLua(args[0], field.getType(), "value", nullable());
+                    if (callback != null) {
+                        ((IPropertyCallback) target).setField(field, value);
+                    } else {
+                        field.set(target, value);
+                    }
+                    if (target instanceof ISinglePropertyListener) {
+                        ((ISinglePropertyListener) target).onPropertySet(field, value);
+                    }
                     return new Object[0];
                 }
-                if (indexed == null || args.length != 2) {
+                if ((indexed == null && indexedCallback == null) || args.length != 2) {
                     throw new LuaException("Expected an index and value for " + field.getName());
                 }
-                setIndexed(target, args[0], args[1]);
+                Object key = convertKey(target, args[0]);
+                Object value = LuaTypeConverter.fromLua(args[1], valueType(field), "value", nullable());
+                if (indexedCallback != null) {
+                    ((IIndexedPropertyCallback) target).setField(field, key, value);
+                } else {
+                    setIndexed(target, key, value);
+                }
+                if (target instanceof IIndexedPropertyListener) {
+                    ((IIndexedPropertyListener) target).onPropertySet(field, key, value);
+                }
                 return new Object[0];
             } catch (IllegalAccessException e) {
                 throw new LuaException("Cannot write property " + field.getName());
@@ -186,7 +251,17 @@ final class PropertyComposer {
         }
 
         private boolean nullable() {
-            return property != null && property.nullable() || indexed != null && indexed.nullable();
+            return property != null && property.nullable() || indexed != null && indexed.nullable()
+                || callback != null && callback.nullable()
+                || indexedCallback != null && indexedCallback.nullable();
+        }
+
+        private Object convertKey(Object target, Object rawIndex) throws LuaException, IllegalAccessException {
+            Object value = field.get(target);
+            if (value instanceof Map) {
+                return LuaTypeConverter.fromLua(rawIndex, keyType(field), "index", false);
+            }
+            return rawIndex;
         }
 
         @SuppressWarnings("unchecked")

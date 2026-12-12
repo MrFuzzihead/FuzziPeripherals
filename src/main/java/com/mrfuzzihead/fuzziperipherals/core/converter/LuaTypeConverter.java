@@ -19,7 +19,10 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTankInfo;
 
 import com.mojang.authlib.GameProfile;
+import com.mrfuzzihead.fuzziperipherals.api.helpers.Index;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.ScriptObjectWrapper;
 
+import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.lua.LuaException;
 
 /**
@@ -36,6 +39,7 @@ public final class LuaTypeConverter {
     private static final List<ITypeConverter> CONVERTERS = new ArrayList<>();
 
     static {
+        CONVERTERS.add(new IndexConverter());
         CONVERTERS.add(new ScalarConverter());
         CONVERTERS.add(new EnumConverter());
         CONVERTERS.add(new UuidConverter());
@@ -87,6 +91,12 @@ public final class LuaTypeConverter {
     private static Object toLua(Object value, Set<Object> seen) {
         if (value == null) {
             return null;
+        }
+        if (ScriptObjectWrapper.isScriptObject(value) && !(value instanceof ILuaObject)) {
+            Object wrapped = ScriptObjectWrapper.wrap(value);
+            if (wrapped != null) {
+                return wrapped;
+            }
         }
 
         for (ITypeConverter converter : CONVERTERS) {
@@ -546,5 +556,31 @@ public final class LuaTypeConverter {
                 + "', got "
                 + value.getClass()
                     .getSimpleName());
+    }
+
+    private static final class IndexConverter implements ITypeConverter {
+
+        @Override
+        public boolean canConvertFromLua(Class<?> type) {
+            return type == Index.class;
+        }
+
+        @Override
+        public Object fromLua(Object value, Class<?> type, String argument, boolean nullable) throws LuaException {
+            if (!(value instanceof Number)) {
+                throw new LuaException("Expected an integer for argument '" + argument + "'");
+            }
+            Number number = (Number) value;
+            int index = number.intValue();
+            if (number.doubleValue() != index) {
+                throw new LuaException("Expected an integer for argument '" + argument + "'");
+            }
+            return Index.toJava(index, 1);
+        }
+
+        @Override
+        public Object toLua(Object value) {
+            return value instanceof Index ? ((Index) value).intValue() : null;
+        }
     }
 }

@@ -236,6 +236,11 @@ public final class MethodComposer {
             if (type != int.class && type != Integer.class) {
                 throw new AdapterCompositionException("@Env(\"side\") must be an int: " + method);
             }
+        } else if ("architecture".equals(name)) {
+            if (!com.mrfuzzihead.fuzziperipherals.api.architecture.IArchitecture.class.isAssignableFrom(type)
+                && !type.isAssignableFrom(com.mrfuzzihead.fuzziperipherals.api.architecture.IArchitecture.class)) {
+                throw new AdapterCompositionException("@Env(\"architecture\") must be an IArchitecture: " + method);
+            }
         } else if (!"target".equals(name)) {
             throw new AdapterCompositionException(
                 "Unknown @Env name '" + name + "'; expected computer, context, target or side");
