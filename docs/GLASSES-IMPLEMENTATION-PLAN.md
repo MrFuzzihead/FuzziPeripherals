@@ -103,6 +103,33 @@ Recommendation:
    API change. It is more work and changes the product from “display for a computer” to “wearable
    computer.”
 
+### 2.2 How swappable is a debug bridge host?
+
+A debug bridge is a good W0 harness, but it is only a cheap stepping stone if the core is built
+host-agnostically.
+
+| Migration | Difficulty | Why |
+|---|---|---|
+| Debug bridge -> computer-bound host | Moderate | Both use an external computer and the same surface/network/render stack. Replace the host adapter, pairing, CC injection and input authorizer; skip the bridge block. |
+| Debug bridge -> glasses-as-computer | High | The glasses become the computer. Object/render code carries over, but the item-hosted `ServerComputer`, save dir, terminal GUI, keyboard target, session ownership and input lifecycle are new. |
+| Computer-bound -> glasses-as-computer | High | Same reasons: external-computer assumptions disappear. |
+
+To keep the computer-bound swap cheap, W0 must enforce these boundaries:
+
+- `GlassesSurface`/`SurfaceStore` are keyed by terminal ID, not by block position.
+- Network messages carry a terminal/surface key, not bridge coordinates.
+- The client renderer is keyed by terminal/surface, not by a bridge tile.
+- Input authorization is host-agnostic: resolve the sender's worn terminal, then ask the host
+  whether that terminal is allowed.
+- Pairing/binding lives in a `DisplayHost`/`TerminalHost` adapter, not in the surface engine.
+- The debug block is a thin host implementation and is not referenced by object, packet or client
+  code.
+- Session cleanup is driven by host/session events, not by a tile entity being the only owner.
+
+If those boundaries hold, a computer-bound host is a contained change. A glasses-as-computer host
+is still a separate computer project, even if the surface/render code is reused. Do not choose the
+debug bridge expecting an easy jump to the item-hosted computer.
+
 ## 3. Keyboard decision
 
 ### OPA keyboard
