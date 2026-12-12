@@ -52,3 +52,8 @@ tile.fuzziperipherals.ticket_machine.name=Ticket Machine
 tile.fuzziperipherals.ticket_machine.tooltip=Railcraft routing-ticket machine; consumes paper and black ink.
 container.fuzziperipherals.ticket_machine=Ticket Machine
 upgrade.fuzziperipherals.peripheral_container.adjective=Containing
+
+item.fuzziperipherals.glasses.name=Glasses
+item.fuzziperipherals.glasses.tooltip=W0 helmet-slot glasses. Right-click a hidden debug host to bind a terminal.
+tile.fuzziperipherals.glasses_debug_host.name=Glasses Debug Host
+tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host. No recipe or creative-tab entry.

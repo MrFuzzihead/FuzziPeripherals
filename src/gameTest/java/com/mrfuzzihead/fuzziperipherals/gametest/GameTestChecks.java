@@ -94,6 +94,7 @@ final class GameTestChecks {
         }
 
         checkDebugBlockClaimed(world);
+        GlassesChecks.run(world);
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);

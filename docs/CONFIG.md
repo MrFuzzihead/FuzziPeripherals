@@ -42,6 +42,39 @@ which CC version.
     commandsRequireOp = true
 ```
 
+## 1a. Glasses (W0)
+
+```ini
+[glasses]
+    # Enable the glasses item and surface engine
+    enabled = true
+
+    # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
+    debugHost = false
+
+    # Maximum drawable objects per surface
+    maxObjects = 256
+
+    # Maximum text length for a text object
+    maxTextLength = 256
+
+    # Maximum payload bytes per snapshot chunk
+    snapshotChunkBytes = 24576
+
+    # Maximum chunks accepted for one snapshot
+    maxSnapshotChunks = 64
+
+    # Reserved for future keyboard capture
+    inputEventsPerTick = 64
+    dragEventsPerSecond = 20
+```
+
+The debug host is enabled automatically by the game-test system property
+`-Dfuzziperipherals.debug=true`; it is not a release host. The release host is a computer-bound
+glasses host (Pocket Computer first, fixed Computer fallback).
+
+---
+
 ## 2. Compatibility
 
 ```ini

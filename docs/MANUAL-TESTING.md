@@ -3,9 +3,23 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none** — the remaining material is optional Examples and external TTS/local-model helpers.
+Current validation queue: **W0 glasses client overlay**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **330 unit tests**, **1523/1523 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **345 unit tests**, **1543/1543 game checks**
+
+## W0 glasses
+
+The block, adapter, item binding, NBT and snapshot codec are covered by unit/game tests. The overlay
+itself needs a client.
+
+- [ ] Set `glasses.debugHost = true` (or launch with `-Dfuzziperipherals.debug=true`), place the hidden glasses debug host, and right-click it while holding the glasses item.
+- [ ] On the host computer, run a script that calls `addText`, changes the text, and then `sync()`; confirm the text appears on the client overlay.
+- [ ] Change the text position/color/visibility and `sync()` again; confirm the update appears.
+- [ ] Remove the text with `delete()`/`clear()` and `sync()`; confirm it disappears.
+- [ ] Disconnect and reconnect; confirm the overlay clears and resyncs.
+- [ ] Remove the glasses while the host is loaded; confirm the overlay clears.
+- [ ] Break or unload the debug host; confirm the overlay clears instead of showing stale text.
+- [ ] Change dimension with the glasses equipped; confirm the overlay clears and resyncs after the host heartbeat.
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 

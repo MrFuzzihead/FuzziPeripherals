@@ -45,6 +45,7 @@ import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryMoistenerAdapte
 import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryPoweredMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryRaintankAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.forestry.ForestryWorktableAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2BlastFurnaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2CropAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ic2.IC2HeatSourceAdapter;
@@ -694,6 +695,19 @@ public final class DocGenerator {
                 + "`sheep`, `tameable`, `villager`, `witch`, `wolf`, `zombie` and `boss` where applicable.\n\n"
                 + "## Runtime metadata");
         pages.put("sensor.md", sensorPage);
+
+        pages.put(
+            "glasses_debug.md",
+            renderPage(
+                "glasses_debug",
+                "Hidden W0 glasses debug host. The host interface is shared so a computer-bound host can replace it later.",
+                null,
+                Collections.singletonList(compose(new GlassesHostAdapter())),
+                Arrays.asList(
+                    "local host = peripheral.wrap(\"left\")\n" + "print(host.getGuid())\n"
+                        + "local text = host.addText(8, 8, \"hello\", 0xFFFFFF)\n"
+                        + "text.setText(\"updated\")\n"
+                        + "host.sync()")));
 
         pages.put(
             "environment_sensor.md",
