@@ -1,9 +1,9 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: direction confirmed for a partial merge, not a direct port. The entity-control track is
-separate from the glasses implementation. Nano features are limited to a visible swarm,
-lease/budget, and mob target/navigation; infection persistence, mixins, remote OS input and chat
-injection are excluded.
+Status: deferred. This is a design note for a later, separate entity-control track, not part of the
+current glasses implementation. If it returns, it is a partial merge: visible swarm, lease/budget,
+mob target/navigation; infection persistence, mixins, remote OS input and chat injection are
+excluded.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

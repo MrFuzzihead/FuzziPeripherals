@@ -197,8 +197,9 @@ computer or module framework.
 
 ## 4a. P++ Smart Helmet feature delta
 
-P++'s Smart Helmet is not being ported as a separate feature. It is merged into this
-terminal-glasses track. The parts worth carrying over are:
+Direction update: there will be no separate smart-helmet item. The P++ lessons apply only to the
+glasses HUD/surface where they are useful. P++'s Smart Helmet is not being ported as a separate
+feature. The parts worth carrying over are:
 
 - Helmet-linked HUD handles rather than a single shared surface.
 - Antenna-style player/HUD registry, with a label and `getPlayers`/`getHUD` lookups.

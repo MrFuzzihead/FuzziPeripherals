@@ -13,18 +13,28 @@ reference for the OPA contract.
 Build the display platform on the OpenPeripheral Addons model, then add the strongest ideas from
 the other implementations:
 
-- **OPA is the compatibility backbone.** Keep the bridge, terminal GUID, global/private surfaces,
-  `sync()`, drawable objects, capture events and `openperipheral_bridge` type.
-- **P++ is the HUD/widget donor.** Add passive HUD mode, resolution handshake, message queue,
-  buttons and text fields as a surface mode, not a separate peripheral stack.
+- **OPA-shaped, not strict OPA compatibility.** Keep the bridge concept, terminal GUID,
+  global/private surfaces, `sync()`, drawable objects and capture events where they are cheap and
+  useful. Do not promise OpenModsLib class compatibility. Script-level compatibility is desirable
+  but not a hard product requirement.
+- **One glasses item only.** No separate smart-helmet item and no AR-goggles item. P++/AP ideas are
+  features of the glasses surface, not additional wearable items.
+- **P++ is the HUD/widget donor.** Borrow the resolution handshake, message queue, passive HUD and
+  optional interactive widget mode for the glasses overlay.
 - **Plethora is the object-model donor.** Add groups/frames, 2D/3D hierarchy, world-space objects
-  and the property ergonomics after the OPA-compatible 2D surface is stable.
+  and the property ergonomics after the OPA-shaped 2D surface is stable.
 - **Advanced Peripherals is the convenience donor.** Add relative/virtual-screen coordinates,
   negative edge anchors, `WithId` replacement and `clearElement` if they fit the object model.
-- **Neural interface, kinetic augment and nano bots are not part of the glasses bridge.** They
-  form a separate entity-control track.
+- **Neural interface, kinetic augment and nano bots are deferred.** They are a separate
+  entity-control track; do not spike or implement them as part of the glasses work.
+- **Avoid OpenModsLib.** Even though it will be installed, do not depend on its structures,
+  network events or class transformation.
 
 The first implementation is the **W0 vertical slice** in §5, not a full glasses port.
+
+Equipment direction: start with the helmet slot for glasses. Baubles is the likely long-term
+preference because it preserves the player's armor slot; keep a slot abstraction so the item can
+move to a Baubles HEAD slot later without changing the terminal/session model.
 
 ## 2. What the OPA bridge is and why we need it
 
@@ -59,6 +69,28 @@ Why it is needed:
 The bridge is not where the computer lives. The computer remains external. That is why the
 wearable item can be cheap and why the design fits the current engine.
 
+### 2.1 Is the bridge actually required?
+
+Conceptually, no. Technically, under 1.7.10 + ComputerCraft-Legacy 3.5 and our current tile-only
+peripheral engine, it is the cleanest endpoint. The bridge is a **base station**, not something the
+player carries: the glasses roam freely and the bridge can sit next to the computer. Do not add a
+short range limit by default; the bridge should be a terminal server, not a proximity anchor.
+
+Alternatives:
+
+| Option | How it would work | Verdict |
+|---|---|---|
+| Bridge block | Tile peripheral owns terminal GUID, surfaces, sessions and input | Recommended for W0/W1 |
+| Direct computer binding | Right-click a computer to bind the terminal; inject a `glasses` Lua API or virtual peripheral | No public CC 3.5 registration API in `ComputerCraftAPI`; would need internal `LuaEnvironment`/`ServerComputer.addAPI` or an upstream CC API |
+| Global Lua API | Every computer gets `glasses.*`; pairing/consent identifies the terminal | Same API gap; wider security surface; not W0 |
+| Pocket computer host | Bind glasses to a pocket computer; the pocket computer is the host | No block, but requires a second computer item and a different host model |
+| Item-hosted computer | Put the computer in the glasses | Plethora/AP smart-glasses path; rejected as too large and off-direction |
+
+Recommendation: keep the bridge for W0/W1, but **abstract it behind a `DisplayHost`/`TerminalHost`
+interface** so the surface engine does not care whether the host is a block or a future
+computer-bound host. Investigate a bridge-less computer-bound host later only if the UX demand is
+real; do not block the glasses work on a new CC API.
+
 ## 3. Keyboard decision
 
 ### OPA keyboard
@@ -81,21 +113,15 @@ wearable item can be cheap and why the design fits the current engine.
 
 ### Recommendation
 
-Keep **one keyboard item** with two possible targets, but ship only the OPA capture mode first:
+Ship **OPA bridge capture only** for now:
 
-1. **Primary mode (W1): OPA bridge capture.** Right-click opens the capture screen; events go to
-   the bridge; component hit-testing works. This is required for the terminal surface.
-2. **Optional later mode: direct-computer terminal.** Sneak-use on a block computer binds the
-   keyboard to that computer and opens a terminal-style capture screen. It sends
-   `key`/`char`/`key_up` directly and verifies the sender is in range and authorized. This is a
-   Plethora-style convenience, not a second item.
-3. **Do not implement both event contracts at once.** The binding target determines the event
-   contract: bridge target -> `glasses_*`; computer target -> `key`/`char`/`key_up`.
-4. **Do not make the keyboard a global keylogger.** Capture is explicit and only while the capture
+1. **W1: OPA bridge capture.** Right-click opens the capture screen; events go to the bridge;
+   component hit-testing works. This is required for the glasses surface.
+2. **Do not implement the Plethora direct-computer mode in W0/W1.** It is a useful later option
+   only if packs ask for a remote ComputerCraft terminal. It would be a binding mode of the same
+   item, not a second item, and would switch the event contract to `key`/`char`/`key_up`.
+3. **Do not make the keyboard a global keylogger.** Capture is explicit and only while the capture
    screen is open. No always-on input forwarding.
-
-If the direct-computer mode proves confusing in practice, drop it. The OPA capture mode is the
-required one.
 
 ## 4. Neural interface, kinetic augment and nano bots
 
@@ -116,12 +142,14 @@ The overlap is **entity control**. The difference is the host and the delivery:
 
 Recommendation:
 
-- Keep both out of the glasses bridge.
-- Use an **external-computer `neural_link` block** for a future kinetic subsystem. Do not port
-  Plethora's item-hosted `ServerComputer`; it is a separate architecture and a helmet-slot conflict.
-- Port **part** of the nano swarm as a control-lease/cosmetic feature in that entity-control track:
-  visible swarm, per-entity budget/lease, mob target/navigation. Do not port infection
-  persistence, mixins, remote `java.awt.Robot` input, blind chat injection or permanent control.
+- **Defer spiking and implementing all three for now.**
+- When the glasses track is stable, use an **external-computer `neural_link` block** for a future
+  kinetic subsystem. Do not port Plethora's item-hosted `ServerComputer`; it is a separate
+  architecture and a helmet-slot conflict.
+- If nano bots return, port **part** of the swarm as a control-lease/cosmetic feature in that
+  entity-control track: visible swarm, per-entity budget/lease, mob target/navigation. Do not port
+  infection persistence, mixins, remote `java.awt.Robot` input, blind chat injection or permanent
+  control.
 - Treat remote player input as a separate opt-in permissioned feature, not part of the first nano
   slice.
 
@@ -132,30 +160,71 @@ Recommendation:
 | W0 | Config module, network channel + chunked snapshot, bridge with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | Next |
 | W1 | OPA vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, capture events, component hits, caps/auth | Planned |
 | W2 | OPA drawable parity: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls | Planned |
-| W3 | P++ HUD mode: passive overlay, resolution handshake, message queue, texture drawing, buttons/text fields; optional `antenna` alias | Planned |
-| W4 | Plethora/AP additions: groups/frames, 2D hierarchy, 3D/world space, relative/virtual-screen coordinates, `WithId`/`clearElement` | Planned |
-| W5 | Separate entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup | Separate project |
+| W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
+| W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
+| W5 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup | Deferred |
 
 W0 is the first PR. Stop and reassess if the overlay renderer, chunked snapshot or auth/lifecycle
 are unstable.
 
 ## 6. Open decisions
 
-1. Is OPA **script compatibility** a hard requirement? Current direction: yes, at the script/event
-   level; class-level OpenModsLib compatibility is not a goal.
-2. Helmet slot vs optional Baubles slot for glasses. Current direction: helmet first, Baubles
-   optional.
-3. Separate glasses/helmet/AR items or one display family with modes. Current direction: separate
-   names for compatibility, shared base/engine, one helmet at a time.
-4. Optional `antenna` type alias for P++ `getHUD` scripts. Current direction: after W3, only if
-   pack demand is real.
-5. Direct-computer keyboard mode: add after OPA capture, or drop it if it complicates the contract.
-6. Nano scope: cosmetic swarm only, or lease + mob target/navigation. Current direction: partial
-   lease/navigation, no infection or remote OS input.
-7. Exact caps: surfaces, objects, text, polygon points, packet chunk, input rate.
-8. Surface persistence policy: OPA does not persist object trees; decide whether ours should.
+1. **OPA compatibility level.** Current direction: OPA-shaped and script-friendly, but not a hard
+   compatibility requirement; class-level OpenModsLib compatibility is not a goal.
+2. **Helmet slot vs Baubles slot.** Current direction: helmet first, with a slot abstraction so
+   Baubles can become the preferred path later. Baubles preserves the armor slot and is likely the
+   better long-term UX.
+3. **One glasses item.** Current direction: confirmed. No separate smart helmet, AR goggles, or
+   other display items. P++/AP features are glasses surface features, not new wearables.
+4. **Optional P++/AP compatibility shims.** Current direction: no. Do not add an `antenna` alias,
+   `getHUD` compatibility item, or AR item. Borrow only the HUD features that improve glasses.
+5. **Direct-computer keyboard mode.** Current direction: OPA capture only for now; the Plethora
+   direct-computer mode is deferred and likely drop unless pack demand appears.
+6. **Nano scope.** Deferred. If it returns: partial lease/navigation, no infection or remote OS
+   input.
+7. **W0 caps.** See §7.1. Proposed defaults must be enforced; values can be tuned later.
+8. **Surface persistence.** See §7.2. Proposed default: ephemeral, with versioned serialization so
+   optional persistence can be added later.
 
-## 7. Tracking
+## 7. W0 caps and persistence
+
+### 7.1 W0 caps
+
+These are safety and performance limits, not balance knobs. They protect the server, client,
+network and renderer from a buggy or hostile script.
+
+| Cap | Proposed initial default | Why it exists |
+|---|---|---|
+| Objects per surface | 256 | Bounds memory, render cost and snapshot size |
+| Text length | 256 characters | Bounds packet and font-render cost |
+| Polygon points | 64 | Bounds tessellation/CPU cost |
+| Snapshot chunk | 24 KiB | 1.7.10 custom-payload packets cannot carry an arbitrary snapshot |
+| Input events per tick | 64 | Stops key/mouse floods |
+| Drag events per second | 20 | Stops mouse-drag spam |
+| Surfaces per bridge | global + private per player | Keeps surface lookup and packet targeting bounded |
+| Object mutations per tick | optional soft cap | Prevents a script from rebuilding a huge surface every tick |
+
+The values are deliberately conservative and configurable. The **protocol and object model must
+assume limits exist from W0** even if the numbers change: chunking, validation, Lua errors on
+overflow, and tests for each boundary. Do not add a hard-coded "unlimited" path.
+
+### 7.2 Surface persistence
+
+OPA persists only the bridge GUID; the object tree is ephemeral. Scripts rebuild it on
+`glasses_attach` or after a restart. Options:
+
+| Option | Behavior | Trade-off |
+|---|---|---|
+| Ephemeral (recommended) | No object tree in NBT; scripts redraw on attach/restart | Simple, no stale objects, matches OPA; blank until the script redraws |
+| Persistent object tree | Save all objects in tile NBT | HUD survives restart/computer offline; stale state, versioning, migration and security complexity |
+| Opt-in sticky objects | Save only objects explicitly marked persistent | More complex; useful for small status HUDs later |
+
+Recommendation: **ephemeral for W0/W1/W2**. Emit attach/detach events and require scripts to
+redraw. Design the serialization with a version field now so optional persistence can be added
+later without changing the object identity/protocol shape. Do not persist arbitrary Lua user data
+or object trees by default.
+
+## 8. Tracking
 
 - Design/contract: [`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md)
 - Consolidated spike and options: [`WEARABLES-SPIKE.md`](WEARABLES-SPIKE.md)

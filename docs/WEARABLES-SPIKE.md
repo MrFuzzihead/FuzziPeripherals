@@ -1,9 +1,10 @@
 # Wearables and AR Spike — Plethora, OpenPeripheral Addons, Peripherals++, Advanced Peripherals
 
-Status: research only. No production code has been implemented. Direction confirmed:
-OPA-first hybrid, with P++ HUD features, Plethora object-model features and AP coordinate
-conveniences added additively. The implementation tracker is
-[`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
+Status: research only. No production code has been implemented. Current direction (2026-12-12):
+one glasses item only; no separate smart-helmet or AR items; P++ HUD features are glasses-surface
+features; kinetic augment and nano bots are deferred. OPA capture is the only keyboard mode for
+now; avoid OpenModsLib. The historical options below are retained for rationale; the implementation
+tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
 Branch: `spike/wearables-parity` (cut from current `main`, which already contains the OPCore
 `@ScriptObject` runtime from PR #11).
@@ -585,6 +586,9 @@ Detailed source report: [`spikes/wearables/fuzzip-integration.md`](spikes/wearab
 
 ## 10. Design options
 
+Current choice: **Option A**, with one glasses item only. Options B/C/D are not selected; Option E
+is deferred. The option descriptions below are retained as design rationale.
+
 ### Option A — OPA-first hybrid (recommended)
 
 Build the OPA terminal contract first, then add donor features as additive phases.
@@ -914,26 +918,26 @@ Exit: an OPA-style script can create, modify and synchronize a simple surface, a
 
 Exit: OPA method/event table covered; security negative tests pass.
 
-### W3 — HUD mode / smart helmet
+### W3 — Glasses HUD features (P++ lessons)
 
-- Passive HUD surface mode.
+- Passive HUD surface features on the glasses.
 - Resolution handshake.
 - Message queue.
 - Background, texture drawing.
-- Buttons and text fields (interactive GUI mode).
-- Optional `antenna` alias for P++-style scripts.
+- Optional buttons and text fields (interactive GUI mode).
+- No separate smart-helmet item.
 
-Exit: a helmet-style HUD works with the same renderer and lifecycle.
+Exit: the glasses HUD has the useful P++ features with the same renderer and lifecycle.
 
-### W4 — AR / 3D
+### W4 — Optional glasses 3D/AR rendering
 
 - Groups/frames.
 - 2D hierarchy.
-- World-space objects and `RenderWorldLastEvent`.
+- Optional world-space objects and `RenderWorldLastEvent` on the glasses.
 - Relative-screen coordinates and negative edge anchors from AP.
 - Interpolation/auto-update later.
 
-Exit: 3D/AR is additive and does not destabilize the 2D renderer.
+Exit: 3D/AR is additive and does not destabilize the 2D renderer. No separate AR item.
 
 ### W5 — Neural link / kinetic (separate project)
 
