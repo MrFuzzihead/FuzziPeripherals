@@ -112,6 +112,8 @@ public final class MethodComposer {
             }
         }
 
+        PropertyComposer.compose(adapter, methods, docs, sourceId, String.join(",", adapterFeatureGroups));
+
         if (methods.isEmpty()) {
             if (callableSeen) {
                 return new ComposedAdapter(
@@ -204,7 +206,7 @@ public final class MethodComposer {
             doc);
     }
 
-    private static void putMethod(Map<String, LuaMethod> methods, List<MethodDoc> docs, String name, LuaMethod method,
+    static void putMethod(Map<String, LuaMethod> methods, List<MethodDoc> docs, String name, LuaMethod method,
         String sourceId) {
         LuaMethod previous = methods.put(name, method);
         if (previous != null) {
