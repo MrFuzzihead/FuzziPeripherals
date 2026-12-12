@@ -5,7 +5,7 @@
 
 Current validation queue: **none** — the remaining material is optional Examples and external TTS/local-model helpers.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **321 unit tests**, **1523/1523 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **326 unit tests**, **1523/1523 game checks**
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
 

@@ -45,8 +45,16 @@ public final class LuaMethod {
         }
     }
 
+    /** Synthetic invocation used by property accessors. */
+    public interface PropertyInvoker {
+
+        Object[] invoke(Object target, Object[] args) throws LuaException;
+    }
+
     private final Object adapter;
     private final Method method;
+    private final PropertyInvoker propertyInvoker;
+    private final boolean returnsValue;
     private final String name;
     private final String sourceId;
     private final boolean asynchronous;
@@ -58,14 +66,50 @@ public final class LuaMethod {
 
     LuaMethod(Object adapter, Method method, String name, String sourceId, boolean asynchronous, boolean multipleReturn,
         boolean validateReturn, List<Binding> bindings, List<String> returnTypes, MethodDoc doc) {
+        this(
+            adapter,
+            method,
+            null,
+            method != null && method.getReturnType() != void.class,
+            name,
+            sourceId,
+            asynchronous,
+            multipleReturn,
+            validateReturn,
+            bindings,
+            returnTypes,
+            doc);
+    }
+
+    private LuaMethod(Object adapter, Method method, PropertyInvoker propertyInvoker, boolean returnsValue, String name,
+        String sourceId, boolean asynchronous, boolean multipleReturn, boolean validateReturn, List<Binding> bindings,
+        List<String> returnTypes, MethodDoc doc) {
         this.adapter = adapter;
         this.method = method;
+        this.propertyInvoker = propertyInvoker;
+        this.returnsValue = returnsValue;
         this.name = name;
         this.sourceId = sourceId;
         this.asynchronous = asynchronous;
         this.multipleReturn = multipleReturn;
         this.validateReturn = validateReturn;
         this.bindings = Collections.unmodifiableList(new ArrayList<>(bindings));
+        this.returnTypes = Collections.unmodifiableList(new ArrayList<>(returnTypes));
+        this.doc = doc;
+    }
+
+    LuaMethod(String name, String sourceId, PropertyInvoker propertyInvoker, List<ArgDoc> args,
+        List<String> returnTypes, MethodDoc doc) {
+        this.adapter = null;
+        this.method = null;
+        this.propertyInvoker = propertyInvoker;
+        this.returnsValue = true;
+        this.name = name;
+        this.sourceId = sourceId;
+        this.asynchronous = false;
+        this.multipleReturn = false;
+        this.validateReturn = false;
+        this.bindings = Collections.emptyList();
         this.returnTypes = Collections.unmodifiableList(new ArrayList<>(returnTypes));
         this.doc = doc;
     }
@@ -97,6 +141,8 @@ public final class LuaMethod {
         return new LuaMethod(
             adapter,
             method,
+            propertyInvoker,
+            returnsValue,
             alias,
             sourceId,
             asynchronous,
@@ -145,6 +191,9 @@ public final class LuaMethod {
      * thread through {@code ILuaContext#executeMainThreadTask}.
      */
     public Object[] invoke(InvocationContext context, Object[] luaArgs) throws LuaException, InterruptedException {
+        if (propertyInvoker != null) {
+            return propertyInvoker.invoke(context.getTarget(), luaArgs == null ? new Object[0] : luaArgs);
+        }
         Object[] javaArgs = new Object[bindings.size()];
         int luaIndex = 0;
 
@@ -211,7 +260,7 @@ public final class LuaMethod {
     }
 
     private Object[] convertResult(Object result) throws LuaException {
-        if (method.getReturnType() == void.class) {
+        if (!returnsValue) {
             return new Object[0];
         }
 
