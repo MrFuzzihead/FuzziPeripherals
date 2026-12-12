@@ -186,8 +186,8 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ⏳ W0 vertical slice next (debug host); see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
-| 6.2 | Wireless keyboard + GUI capture | L | ⏳ OPA capture only; direct-computer mode deferred |
-| 6.3 | Glasses host (no production bridge) | L | ⏳ Computer-bound host, Pocket Computer first; hidden debug bridge for W0 |
+| 6.2 | Wireless keyboard + GUI capture | L | ⏳ W2 after basic surfaces; not W0/W1. OPA capture only; direct-computer mode deferred |
+| 6.3 | Glasses host (no production bridge) | L | ⏳ Computer-bound host, Pocket Computer first; hidden debug bridge for W0. No artificial range; rely on chunk/load availability plus optional fixed-computer range config |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ⏳ Resolution handshake, messages, optional widgets; no separate smart-helmet item |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
@@ -197,6 +197,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — ephemeral surfaces first; versioned codec now, persistence after W2 |
 | 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ⏳ after W0/W1 surface proof; replace debug bridge |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ⏳ needed for computer-bound host |
+| 6.13 | Future neural host: item-hosted always-on computer bound to glasses | XL | ⏸ deferred with the neural/entity-control track; requires keyboard |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).

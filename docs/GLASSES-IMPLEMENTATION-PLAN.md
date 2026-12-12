@@ -155,6 +155,36 @@ Pocket Computer first is a good product direction, but it is not a magic always-
 - The `glasses` API needs to exist on the Pocket Computer. Prefer a generic CC-Legacy
   `registerAPIFactory` API over a glasses-specific CC hook.
 
+### 2.4 Range and chunk loading
+
+A fixed Computer does have inherent availability limits, but not as a simple block radius:
+
+- A TileEntity only ticks while its chunk is loaded.
+- CC-Legacy's `ServerComputerRegistry` keeps a computer alive while its chunk is loaded and expires
+  it when the chunk unloads.
+- Therefore a fixed Computer is available while its chunk is loaded, whether that is because a
+  player is nearby or because a chunk loader keeps it loaded. If the chunk is unloaded, scripts stop
+  and the glasses host disappears.
+- A Pocket Computer is an item in the player's inventory; it is with the player and does not depend
+  on a world chunk. That is its main advantage.
+
+Recommendation: **do not add an artificial block range by default.** Host availability is already
+bounded by chunk loading and computer lifecycle; authorization is by terminal/owner binding. Add an
+optional `maxRange` config for fixed Computers only if a pack wants proximity control. A fixed
+Computer kept loaded by a chunk loader may work remotely; that is intended, not a bug. When the host
+is unavailable, the glasses should detach/blank and resync when it returns.
+
+### 2.5 Future neural host
+
+A later Plethora-like neural device can be a **standalone item-hosted computer**: on the player's
+body, always loaded/ticking, bound to the glasses, with a keyboard for terminal input. That is a
+strong future host because it solves the Pocket Computer's dropped/stored/off failure mode and the
+fixed Computer's chunk dependency.
+
+This is not part of the glasses release. It belongs to the deferred neural/entity-control track.
+The glasses host abstraction should allow it as a future `DisplayHost`, but we should not build the
+item-hosted computer now.
+
 ## 3. Keyboard decision
 
 ### OPA keyboard
@@ -177,14 +207,16 @@ Pocket Computer first is a good product direction, but it is not a magic always-
 
 ### Recommendation
 
-Ship **OPA bridge capture only** for now:
+Do not port the keyboard in W0/W1:
 
-1. **W1: OPA bridge capture.** Right-click opens the capture screen; events go to the bridge;
-   component hit-testing works. This is required for the glasses surface.
-2. **Do not implement the Plethora direct-computer mode in W0/W1.** It is a useful later option
-   only if packs ask for a remote ComputerCraft terminal. It would be a binding mode of the same
-   item, not a second item, and would switch the event contract to `key`/`char`/`key_up`.
-3. **Do not make the keyboard a global keylogger.** Capture is explicit and only while the capture
+1. **W0/W1: no keyboard.** Use the debug bridge and Computer only. Prove surfaces, snapshots,
+   rendering and cleanup first.
+2. **W2: OPA bridge capture.** After the basic surface works, add the keyboard and capture events.
+   Right-click opens the capture screen; events go to the host; component hit-testing works.
+3. **Do not implement the Plethora direct-computer mode now.** It is a useful later option only if
+   packs ask for a remote ComputerCraft terminal. It would be a binding mode of the same item, not
+   a second item, and would switch the event contract to `key`/`char`/`key_up`.
+4. **Do not make the keyboard a global keylogger.** Capture is explicit and only while the capture
    screen is open. No always-on input forwarding.
 
 ## 4. Neural interface, kinetic augment and nano bots
@@ -222,12 +254,12 @@ Recommendation:
 | Phase | Scope | Status |
 |---|---|---|
 | W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | Next |
-| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, capture events, component hits, caps/auth | Planned |
-| W2 | OPA drawable parity: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls | Planned |
+| W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z, surface lookup, attach/detach, caps/auth; no keyboard | Planned |
+| W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, chat/HUD controls, keyboard capture | Planned |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
-| W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup | Deferred |
+| W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is the first PR. Stop and reassess if the overlay renderer, chunked snapshot or auth/lifecycle
 are unstable.
@@ -296,8 +328,8 @@ Actual world-space/3D AR is a Plethora-derived optional mode on the glasses, not
 4. **OPA compatibility level.** Resolved: OPA-shaped and script-friendly, not strict compatibility;
    do not reproduce OpenModsLib behavior.
 5. **Baubles timing.** Resolved: build the slot abstraction in W0; helmet first, Baubles later.
-6. **W0 acceptance criteria.** Confirm the exact first slice: debug host, one glasses item, one
-   text object, chunked snapshot, overlay renderer, cleanup, packet test and game test.
+6. **W0 acceptance criteria.** Confirmed: hidden debug host, one glasses item, one text object,
+   chunked snapshot, overlay renderer, cleanup, packet test and game test; **no keyboard**.
 
 AP relative/id convenience methods are planned for W4, not W0.
 
