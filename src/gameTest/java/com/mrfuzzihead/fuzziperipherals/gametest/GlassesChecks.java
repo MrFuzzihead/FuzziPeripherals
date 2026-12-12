@@ -20,6 +20,7 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 
+import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
 /** W0 block, adapter, binding and snapshot checks. Client overlay is a manual test. */
@@ -40,7 +41,8 @@ final class GlassesChecks {
         GameTestChecks.check("glasses debug host resolves", peripheral != null);
         GameTestChecks
             .check("glasses debug host type", peripheral != null && "glasses_debug".equals(peripheral.getType()));
-        for (String method : new String[] { "sync", "getGuid", "getUsers", "getSurface", "addText", "clear" }) {
+        for (String method : new String[] { "sync", "getGuid", "getUsers", "getSurface", "getGlobalSurface",
+            "getPrivateSurface", "getSurfaceByName", "addText", "clear" }) {
             GameTestChecks
                 .check("glasses host exposes " + method, IntegrationTestSupport.hasMethod(peripheral, method));
         }
@@ -61,6 +63,24 @@ final class GlassesChecks {
         Object[] adapterSurface = IntegrationTestSupport.call(peripheral, "getSurface");
         GameTestChecks
             .check("glasses adapter getSurface returns an object", adapterSurface != null && adapterSurface[0] != null);
+        Object[] globalSurface = IntegrationTestSupport.call(peripheral, "getGlobalSurface");
+        GameTestChecks
+            .check("glasses adapter exposes global surface", globalSurface != null && globalSurface[0] != null);
+        ILuaObject global = globalSurface == null || !(globalSurface[0] instanceof ILuaObject) ? null
+            : (ILuaObject) globalSurface[0];
+        if (global != null) {
+            GameTestChecks.check(
+                "glasses global surface has addBox",
+                IntegrationTestSupport.callObject(global, "addBox", 2.0, 2.0, 8.0, 4.0, 0xFF0000) != null);
+            GameTestChecks.check(
+                "glasses global surface has addLine",
+                IntegrationTestSupport.callObject(global, "addLine", 0.0, 0.0, 4.0, 4.0, 0x00FF00) != null);
+            GameTestChecks.check(
+                "glasses global surface has addItemIcon",
+                IntegrationTestSupport.callObject(global, "addItemIcon", 5.0, 5.0, "minecraft:stone", null, null)
+                    != null);
+        }
+
         Object[] users = IntegrationTestSupport.call(peripheral, "getUsers");
         GameTestChecks.check("glasses getUsers returns a table", users != null && users[0] instanceof java.util.Map);
         IntegrationTestSupport.call(peripheral, "sync");
@@ -80,6 +100,28 @@ final class GlassesChecks {
                 .snapshotTexts()
                 .size() == 1);
         GameTestChecks.check(
+            "glasses typed objects include box, line and item icon",
+            host.getGlobalSurface()
+                .snapshotObjects()
+                .size() >= 4 && host.getGlobalSurface()
+                    .snapshotObjects()
+                    .stream()
+                    .anyMatch(
+                        object -> object.type
+                            == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.BOX)
+                && host.getGlobalSurface()
+                    .snapshotObjects()
+                    .stream()
+                    .anyMatch(
+                        object -> object.type
+                            == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.LINE)
+                && host.getGlobalSurface()
+                    .snapshotObjects()
+                    .stream()
+                    .anyMatch(
+                        object -> object.type
+                            == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.ITEM_ICON));
+        GameTestChecks.check(
             "glasses surface text matches the adapter write",
             host.getSurface()
                 .snapshotTexts()
@@ -87,6 +129,15 @@ final class GlassesChecks {
                     host.getSurface()
                         .snapshotTexts()
                         .get(0).text));
+        GameTestChecks.check(
+            "glasses surface getAllIds returns all typed objects",
+            host.getGlobalSurface()
+                .getAllIds()
+                .size() >= 4);
+        GameTestChecks.check(
+            "glasses surface getById returns object 1",
+            host.getGlobalSurface()
+                .getById(1) != null);
         GameTestChecks.check(
             "glasses surface terminal id matches the host",
             host.getSurface()

@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none** — W0 glasses client overlay validated in-game.
+Current validation queue: **W1 glasses typed surfaces**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **397 unit tests**, **1561/1561 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **473 unit tests**, **1571/1571 game checks**
 
 ## W0 glasses
 
@@ -22,6 +22,18 @@ itself needs a client.
 - [x] Change dimension with the glasses equipped; confirm the overlay clears and resyncs after the host heartbeat.
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
+
+## W1 glasses typed surfaces
+
+W0 remains validated. W1 needs a client pass for global/private surfaces and the four typed objects.
+
+- [ ] Place the debug host, bind/equip glasses, and connect a computer.
+- [ ] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
+- [ ] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
+- [ ] Run `getPrivateSurface("<your name>")` and add private objects; confirm they render for you and that another linked player does not receive them.
+- [ ] Remove objects by id and `clear()`; confirm only the intended surface clears.
+- [ ] Attach a computer and confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked.
+- [ ] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
 
 ## Examples
 

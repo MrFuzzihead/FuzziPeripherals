@@ -1,7 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
@@ -12,16 +17,22 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 
-/** Hidden, terminal-id-keyed debug host. All product code talks to DisplayHost, not this tile. */
+import dan200.computercraft.api.peripheral.IComputerAccess;
+
+/** Hidden, terminal-id-keyed debug host. Product code talks to DisplayHost, not this tile. */
 public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
 
     private static final String TAG_TERMINAL = "terminalId";
     private static final String TAG_REVISION = "revision";
+    private final Set<IComputerAccess> computers = Collections
+        .newSetFromMap(new ConcurrentHashMap<IComputerAccess, Boolean>());
+    private final Map<UUID, GlassesSurface> privateSurfaces = new ConcurrentHashMap<>();
     private long terminalId;
-    private GlassesSurface surface;
     private int revision;
+    private GlassesSurface globalSurface;
 
     @Override
     public long getTerminalId() {
@@ -38,10 +49,36 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
 
     @Override
     public GlassesSurface getSurface() {
-        if (surface == null || surface.getTerminalId() != getOrCreateTerminalId()) {
-            surface = new GlassesSurface(getOrCreateTerminalId());
+        return getGlobalSurface();
+    }
+
+    @Override
+    public GlassesSurface getGlobalSurface() {
+        if (globalSurface == null || globalSurface.getTerminalId() != getOrCreateTerminalId()) {
+            globalSurface = new GlassesSurface(getOrCreateTerminalId(), GlassesSurfaceType.GLOBAL, null);
         }
-        return surface;
+        return globalSurface;
+    }
+
+    @Override
+    public GlassesSurface getPrivateSurface(EntityPlayerMP player) {
+        if (player == null) {
+            return null;
+        }
+        UUID uuid = player.getUniqueID();
+        return privateSurfaces
+            .computeIfAbsent(uuid, key -> new GlassesSurface(getOrCreateTerminalId(), GlassesSurfaceType.PRIVATE, key));
+    }
+
+    @Override
+    public List<GlassesSurface> getSurfaces(EntityPlayerMP player) {
+        List<GlassesSurface> result = new ArrayList<>(2);
+        result.add(getGlobalSurface());
+        GlassesSurface privateSurface = getPrivateSurface(player);
+        if (privateSurface != null) {
+            result.add(privateSurface);
+        }
+        return result;
     }
 
     @Override
@@ -75,8 +112,18 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         if (player == null) {
             return;
         }
+        GlassesSurface global = getGlobalSurface();
+        sendSurface(player, global, ++revision);
+        GlassesSurface privateSurface = getPrivateSurface(player);
+        if (privateSurface != null) {
+            sendSurface(player, privateSurface, privateSurface.nextRevision());
+        }
+    }
+
+    private void sendSurface(EntityPlayerMP player, GlassesSurface surface, int surfaceRevision) {
         try {
-            GlassesNetwork.sendSnapshot(player, getOrCreateTerminalId(), ++revision, getSurface());
+            GlassesNetwork
+                .sendTypedSnapshot(player, getOrCreateTerminalId(), surface.getType(), surfaceRevision, surface);
         } catch (RuntimeException e) {
             GlassesNetwork.sendClear(player, getTerminalId());
         }
@@ -86,6 +133,44 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     public void sendClear(EntityPlayerMP player) {
         if (player != null) {
             GlassesNetwork.sendClear(player, getTerminalId());
+        }
+    }
+
+    @Override
+    public void addComputer(IComputerAccess computer) {
+        if (computer != null) {
+            computers.add(computer);
+        }
+    }
+
+    @Override
+    public void removeComputer(IComputerAccess computer) {
+        computers.remove(computer);
+    }
+
+    @Override
+    public void onUserAttached(EntityPlayerMP player) {
+        queueEvent("glasses_attach", player);
+    }
+
+    @Override
+    public void onUserDetached(EntityPlayerMP player) {
+        queueEvent("glasses_detach", player);
+    }
+
+    private void queueEvent(String name, EntityPlayerMP player) {
+        if (player == null) {
+            return;
+        }
+        Object[] args = new Object[] { TerminalId.format(getTerminalId()), player.getCommandSenderName(),
+            player.getUniqueID()
+                .toString() };
+        for (IComputerAccess computer : computers) {
+            try {
+                computer.queueEvent(name, args);
+            } catch (RuntimeException ignored) {
+                // A computer can detach while the event is being queued.
+            }
         }
     }
 
@@ -106,6 +191,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
                 // A player disconnect must not break tile invalidation.
             }
         }
+        computers.clear();
         super.invalidate();
     }
 
@@ -119,6 +205,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
                 // A player disconnect must not break chunk unload.
             }
         }
+        computers.clear();
         super.onChunkUnload();
     }
 
@@ -130,7 +217,8 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         if (terminalId <= 0L) {
             terminalId = TerminalId.random();
         }
-        surface = new GlassesSurface(terminalId);
+        globalSurface = new GlassesSurface(terminalId);
+        privateSurfaces.clear();
     }
 
     @Override

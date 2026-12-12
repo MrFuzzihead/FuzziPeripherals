@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralTypes;
 
@@ -79,6 +80,24 @@ final class IntegrationTestSupport {
             return peripheral.callMethod(null, null, index, args);
         } catch (Exception e) {
             System.out.println(GameTestMod.PREFIX + " FAIL " + method + " threw " + e);
+            return null;
+        }
+    }
+
+    static Object[] callObject(ILuaObject object, String method, Object... args) {
+        if (object == null) {
+            return null;
+        }
+        String[] names = object.getMethodNames();
+        int index = Arrays.asList(names)
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        try {
+            return object.callMethod(null, index, args);
+        } catch (Exception e) {
+            System.out.println(GameTestMod.PREFIX + " FAIL object." + method + " threw " + e);
             return null;
         }
     }

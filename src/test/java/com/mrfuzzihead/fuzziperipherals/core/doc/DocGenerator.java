@@ -700,7 +700,7 @@ public final class DocGenerator {
             "glasses_debug.md",
             renderPage(
                 "glasses_debug",
-                "Hidden W0 glasses debug host. The host interface is shared so a computer-bound host can replace it later.",
+                "Glasses debug host. The host interface is shared so a computer-bound host can replace it later; W1 adds global/private typed surfaces.",
                 null,
                 Collections.singletonList(compose(new GlassesHostAdapter())),
                 Arrays.asList(
