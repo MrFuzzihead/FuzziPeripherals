@@ -167,26 +167,67 @@ Recommendation:
 W0 is the first PR. Stop and reassess if the overlay renderer, chunked snapshot or auth/lifecycle
 are unstable.
 
-## 6. Open decisions
+## 6. Decisions and remaining questions
 
-1. **OPA compatibility level.** Current direction: OPA-shaped and script-friendly, but not a hard
-   compatibility requirement; class-level OpenModsLib compatibility is not a goal.
-2. **Helmet slot vs Baubles slot.** Current direction: helmet first, with a slot abstraction so
-   Baubles can become the preferred path later. Baubles preserves the armor slot and is likely the
-   better long-term UX.
-3. **One glasses item.** Current direction: confirmed. No separate smart helmet, AR goggles, or
-   other display items. P++/AP features are glasses surface features, not new wearables.
-4. **Optional P++/AP compatibility shims.** Current direction: no. Do not add an `antenna` alias,
-   `getHUD` compatibility item, or AR item. Borrow only the HUD features that improve glasses.
-5. **Direct-computer keyboard mode.** Current direction: OPA capture only for now; the Plethora
-   direct-computer mode is deferred and likely drop unless pack demand appears.
-6. **Nano scope.** Deferred. If it returns: partial lease/navigation, no infection or remote OS
-   input.
-7. **W0 caps.** See §7.1. Proposed defaults must be enforced; values can be tuned later.
-8. **Surface persistence.** See §7.2. Proposed default: ephemeral, with versioned serialization so
-   optional persistence can be added later.
+### 6.1 Resolved
+
+- **W0 caps (question 6): accepted and configurable.** The defaults in §7.1 are the starting
+  values. They must be enforced from W0; the numbers may be tuned after benchmarking. There is no
+  unlimited path.
+- **Surface persistence (question 7): ephemeral first.** The object tree is not persisted. Scripts
+  redraw on attach/restart. The codec will have a version field so opt-in persistence can be added
+  later. A future roadmap task covers persistence; see `ROADMAP.md` 6.10.
+- **AP AR method compatibility (question 8): selective adoption, no AP item/API.** AP's historical
+  “AR” was a flat HUD canvas, not world-space AR. The useful parts are layout conveniences, not a
+  separate goggles/controller product.
+
+#### AP AR methods assessment
+
+| AP method/idea | Useful? | Decision |
+|---|---|---|
+| `isRelativeMode` / `setRelativeMode(w, h)` | Yes | Add as native glasses surface convenience |
+| Negative coordinates anchor to right/bottom | Yes | Adopt in the coordinate model |
+| `<draw>WithId(...)` replacement | Yes | Add native id-based replace/upsert convenience |
+| `clearElement(id)` | Yes | Add native object removal by id |
+| `drawCenteredString` / `drawRightboundString` | Some | OPA anchors already cover most; add helpers only if cheap |
+| `drawCircle` / `fillCircle` | Some | Optional extra primitives later; not W0 |
+| `clear()` | Yes | Already part of the OPA-shaped container |
+| `drawItemIcon` | Some | OPA already has item icons |
+| `horizontalLine` / `verticalLine` / `fill` / `fillGradient` | Some | OPA already has line/box/gradient primitives |
+| `getPlayerRotationY/Z` | No | Historical stubs; do not add |
+| Separate controller + goggles item | No | One glasses item only |
+| Flat action list as the sole model | No | OPA object model is richer |
+| Full-canvas block-entity sync / per-tick request | No | Use targeted snapshots/deltas |
+| AP API compatibility | No | Native glasses API only |
+
+The AP “AR” features are therefore **HUD layout conveniences**, not a reason to add an AR item.
+Actual world-space/3D AR is a Plethora-derived optional mode on the glasses, not an AP port.
+
+- **One glasses item:** confirmed. No smart helmet, AR goggles or other display items.
+- **Keyboard:** OPA capture only for now; Plethora direct-computer mode deferred.
+- **OpenModsLib:** avoid; no dependency or class transformation.
+- **Kinetic augment and nano bots:** deferred; separate entity-control track.
+
+### 6.2 Remaining
+
+1. **Bridge/host confirmation.** Recommendation: keep the bridge for W0/W1, treat it as a
+   no-range base station, and abstract it behind `DisplayHost` so a bridge-less host can be added
+   later. Confirm this before W0.
+2. **Bridge ownership and access.** Decide who may bind terminals, who may write the global
+   surface, how private surfaces are owned, and whether bridge owners can delegate access.
+3. **OPA compatibility level.** Recommendation: OPA-shaped and script-friendly, not strict
+   compatibility; do not reproduce OpenModsLib behavior.
+4. **Baubles timing.** Helmet first, but decide whether to build the slot abstraction in W0 or when
+   Baubles support is actually added.
+5. **W0 acceptance criteria.** Confirm the exact first slice: one bridge, one glasses item, one
+   text object, chunked snapshot, overlay renderer, cleanup, packet test and game test.
+
+AP relative/id convenience methods are planned for W4, not W0.
 
 ## 7. W0 caps and persistence
+
+These defaults are accepted and configurable. They are enforced from W0; values can be tuned
+after benchmarking.
 
 ### 7.1 W0 caps
 
@@ -219,10 +260,13 @@ OPA persists only the bridge GUID; the object tree is ephemeral. Scripts rebuild
 | Persistent object tree | Save all objects in tile NBT | HUD survives restart/computer offline; stale state, versioning, migration and security complexity |
 | Opt-in sticky objects | Save only objects explicitly marked persistent | More complex; useful for small status HUDs later |
 
-Recommendation: **ephemeral for W0/W1/W2**. Emit attach/detach events and require scripts to
-redraw. Design the serialization with a version field now so optional persistence can be added
-later without changing the object identity/protocol shape. Do not persist arbitrary Lua user data
-or object trees by default.
+Decision: **ephemeral for W0/W1/W2**. Emit attach/detach events and require scripts to redraw.
+Design the serialization with a version field now so optional persistence can be added later
+without changing the object identity/protocol shape. Do not persist arbitrary Lua user data or
+object trees by default.
+
+Future task (tracked as `ROADMAP.md` 6.10): add opt-in sticky/persistent objects after the
+ephemeral surface is stable. Do not make the whole object tree persistent by default.
 
 ## 8. Tracking
 

@@ -194,6 +194,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
 | 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
+| 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — ephemeral surfaces first; versioned codec now, persistence after W2 |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).
