@@ -248,8 +248,28 @@ public final class GlassesTypedSnapshotCodec {
             } else {
                 throw new IllegalArgumentException("unknown typed object " + objectType);
             }
+            if (!finite(z) || !finite(opacity)
+                || !finite(x)
+                || !finite(y)
+                || !finite(width)
+                || !finite(height)
+                || !finite(x2)
+                || !finite(y2)
+                || !finite(opacity2)) {
+                throw new IllegalArgumentException("non-finite typed object field");
+            }
+            if (points != null) {
+                for (float point : points) {
+                    if (!finite(point)) {
+                        throw new IllegalArgumentException("non-finite typed shape point");
+                    }
+                }
+            }
             require(in, 5);
             float rotation = in.readFloat();
+            if (!finite(rotation)) {
+                throw new IllegalArgumentException("non-finite typed rotation");
+            }
             boolean clickable = in.readBoolean();
             objects.add(
                 new GlassesObjectEntry(
@@ -293,6 +313,10 @@ public final class GlassesTypedSnapshotCodec {
         return type == GlassesObjectEntry.GRADIENT_TRIANGLE || type == GlassesObjectEntry.GRADIENT_QUAD
             || type == GlassesObjectEntry.GRADIENT_POLYGON
             || type == GlassesObjectEntry.GRADIENT_LINE_STRIP;
+    }
+
+    private static boolean finite(float value) {
+        return !Float.isNaN(value) && !Float.isInfinite(value);
     }
 
     private static void require(ByteBuf in, int bytes) {

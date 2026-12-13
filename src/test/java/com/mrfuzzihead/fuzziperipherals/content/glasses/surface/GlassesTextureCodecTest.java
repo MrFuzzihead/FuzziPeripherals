@@ -184,6 +184,8 @@ class GlassesTextureCodecTest {
         assertThrows(IllegalArgumentException.class, () -> decodeWithHeight(Float.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> decodeWithWidth(Float.NEGATIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> decodeWithHeight(Float.NEGATIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class, () -> decodeWithWidth(Float.NaN));
+        assertThrows(IllegalArgumentException.class, () -> decodeWithHeight(Float.NaN));
     }
 
     @Test
