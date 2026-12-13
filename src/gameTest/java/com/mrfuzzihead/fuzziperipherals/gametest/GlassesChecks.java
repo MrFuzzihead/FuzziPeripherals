@@ -45,7 +45,8 @@ final class GlassesChecks {
         GameTestChecks
             .check("glasses debug host type", peripheral != null && "glasses_debug".equals(peripheral.getType()));
         for (String method : new String[] { "sync", "getGuid", "getUsers", "getSurface", "getGlobalSurface",
-            "getPrivateSurface", "getSurfaceByName", "addText", "clear", "getCaptureControl" }) {
+            "getPrivateSurface", "getSurfaceByName", "addText", "clear", "getCaptureControl", "getResolution",
+            "waitForResolution", "addMessage", "getMessages", "clearMessages", "setHudBackground", "setHudVisible" }) {
             GameTestChecks
                 .check("glasses host exposes " + method, IntegrationTestSupport.hasMethod(peripheral, method));
         }
@@ -133,7 +134,29 @@ final class GlassesChecks {
                 "glasses global surface has addFluidIcon",
                 IntegrationTestSupport.callObject(global, "addFluidIcon", 1.0, 1.0, 4.0, 4.0, "water", 0xFFFFFF)
                     != null);
+            GameTestChecks.check(
+                "glasses global surface has addTexture",
+                IntegrationTestSupport
+                    .callObject(global, "addTexture", 1.0, 1.0, 8.0, 8.0, "fuzziperipherals:textures/gui/test.png")
+                    != null);
         }
+
+        Object[] messageId = IntegrationTestSupport.call(peripheral, "addMessage", "w3a", 0xFFFFFF, 1.0);
+        GameTestChecks
+            .check("glasses host addMessage returns an id", messageId != null && messageId[0] instanceof Number);
+        Object[] messages = IntegrationTestSupport.call(peripheral, "getMessages");
+        GameTestChecks.check(
+            "glasses host getMessages returns the queued message",
+            messages != null && messages[0] instanceof java.util.Map
+                && ((java.util.Map<?, ?>) messages[0]).size() == 1);
+        IntegrationTestSupport.call(peripheral, "setHudBackground", 0x112233, 0.5);
+        IntegrationTestSupport.call(peripheral, "setHudVisible", false);
+        IntegrationTestSupport.call(peripheral, "setHudVisible", true);
+        IntegrationTestSupport.call(peripheral, "clearMessages");
+        GameTestChecks.check(
+            "glasses host clearMessages removes the queue",
+            IntegrationTestSupport.call(peripheral, "getMessages") != null
+                && ((java.util.Map<?, ?>) IntegrationTestSupport.call(peripheral, "getMessages")[0]).isEmpty());
 
         Object[] users = IntegrationTestSupport.call(peripheral, "getUsers");
         GameTestChecks.check("glasses getUsers returns a table", users != null && users[0] instanceof java.util.Map);
@@ -183,6 +206,14 @@ final class GlassesChecks {
                     host.getSurface()
                         .snapshotTexts()
                         .get(0).text));
+        GameTestChecks.check(
+            "glasses typed objects include a texture",
+            host.getGlobalSurface()
+                .snapshotObjects()
+                .stream()
+                .anyMatch(
+                    object -> object.type
+                        == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.TEXTURE));
         GameTestChecks.check(
             "glasses surface getAllIds returns all typed objects",
             host.getGlobalSurface()

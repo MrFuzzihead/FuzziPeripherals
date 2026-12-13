@@ -52,6 +52,7 @@ public final class GlassesClientEvents {
             lastTerminalId = terminalId;
         }
         ClientGlassesResolutionState.tick(terminalId);
+        ClientGlassesHudState.setActiveTerminal(terminalId);
     }
 
     private static void clearClientGlassesState() {

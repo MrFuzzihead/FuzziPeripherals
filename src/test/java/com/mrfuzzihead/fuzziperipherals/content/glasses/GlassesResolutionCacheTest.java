@@ -44,6 +44,21 @@ class GlassesResolutionCacheTest {
     }
 
     @Test
+    void wrongAndExpiredSequencesAreStale() {
+        EntityPlayerMP player = playerWithTerminal(99L);
+        int sequence = GlassesResolutionCache.markRequestForTest(player, 99L);
+        assertEquals(
+            GlassesResolutionCache.Result.STALE,
+            GlassesResolutionCache.accept(player, new GlassesResolutionReplyMessage(99L, sequence + 1, 427, 240)));
+        assertEquals(
+            GlassesResolutionCache.Result.ACCEPTED,
+            GlassesResolutionCache.accept(player, new GlassesResolutionReplyMessage(99L, sequence, 427, 240)));
+        assertEquals(
+            GlassesResolutionCache.Result.STALE,
+            GlassesResolutionCache.accept(player, new GlassesResolutionReplyMessage(99L, sequence, 800, 600)));
+    }
+
+    @Test
     void rateLimitRejectsBursts() {
         int old = Config.glassesMaxResolutionRepliesPerSecond;
         Config.glassesMaxResolutionRepliesPerSecond = 2;

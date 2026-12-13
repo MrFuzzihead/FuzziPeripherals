@@ -97,6 +97,15 @@ which CC version.
     # Maximum UTF-8 bytes in one passive HUD message snapshot
     maxMessageBytes = 8192
 
+    # Maximum client resolution replies accepted per player per second
+    maxResolutionRepliesPerSecond = 4
+
+    # Maximum accepted glasses HUD width or height
+    maxResolution = 8192
+
+    # Maximum age of a resolution request before its reply is stale
+    resolutionTimeoutMillis = 10000
+
     # Reserved for future keyboard capture
     inputEventsPerTick = 64
     dragEventsPerSecond = 20

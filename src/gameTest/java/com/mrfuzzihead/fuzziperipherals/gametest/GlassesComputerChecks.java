@@ -16,9 +16,11 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesResolutionEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesResolutionReplyMessage;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.peripheral.IPeripheral;
@@ -54,6 +56,7 @@ final class GlassesComputerChecks {
     private static boolean done;
     private static boolean attachedObserved;
     private static boolean startedObserved;
+    private static boolean resolutionObserved;
     private static String reason;
     private static String result;
 
@@ -134,13 +137,30 @@ final class GlassesComputerChecks {
         refreshResult();
         switch (stage) {
             case 0:
-                if (attached() && contains("started=1")) {
+                if (attached() && contains("started=1") && contains("messages=1") && contains("texture=2")) {
                     attachedObserved = true;
                     startedObserved = true;
-                    stage = 1;
+                    stage = 11;
                     ticks = 0;
                 } else {
                     timeout("waiting for real computer startup and glasses_debug attachment");
+                }
+                break;
+            case 11:
+                if (++ticks < BASELINE_TICKS) {
+                    break;
+                }
+                GlassesResolutionEvents.enqueue(wearer, new GlassesResolutionReplyMessage(terminalId, 0, 427, 240));
+                stage = 10;
+                ticks = 0;
+                break;
+            case 10:
+                if (contains("resolution=427,240")) {
+                    resolutionObserved = true;
+                    stage = 1;
+                    ticks = 0;
+                } else {
+                    timeout("waiting for glasses_resolution");
                 }
                 break;
             case 1:
@@ -247,6 +267,9 @@ final class GlassesComputerChecks {
         GameTestChecks.check("real glasses keyboard test prepared", !failed);
         GameTestChecks.check("real computer attached the glasses host", attachedObserved);
         GameTestChecks.check("real computer started its glasses Lua script", startedObserved);
+        GameTestChecks.check("real computer used the W3a message API", contains("messages=1"));
+        GameTestChecks.check("real computer used the W3a texture API", contains("texture=2"));
+        GameTestChecks.check("real computer received glasses_resolution", resolutionObserved);
         GameTestChecks.check("real computer received glasses_capture", contains("capture=1"));
         GameTestChecks
             .check("real computer received glasses_key_down with key and character", contains("keydown=30,97"));
@@ -334,8 +357,14 @@ final class GlassesComputerChecks {
 
     private static void writeStartup(ServerComputer serverComputer) throws Exception {
         String[] lines = new String[] { "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")",
-            "out.write(\"started=1\\n\")", "out.flush()", "while true do", "  local t = { os.pullEvent() }",
-            "  local e = t[1]", "  if e == \"glasses_capture\" then", "    out.write(\"capture=1\\n\")",
+            "out.write(\"started=1\\n\")", "local host = peripheral.find(\"glasses_debug\")", "if host then",
+            "  host.addMessage(\"real-computer\", 0xFFFFFF, 1.0)", "  local surface = host.getGlobalSurface()",
+            "  surface.addTexture(10, 10, 16, 16, \"fuzziperipherals:textures/gui/test.png\")", "  host.sync()",
+            "  out.write(\"messages=\" .. #host.getMessages() .. \"\\n\")",
+            "  out.write(\"texture=\" .. #surface.getAllIds() .. \"\\n\")", "end", "out.flush()", "while true do",
+            "  local t = { os.pullEvent() }", "  local e = t[1]", "  if e == \"glasses_resolution\" then",
+            "    out.write(\"resolution=\" .. tostring(t[5]) .. \",\" .. tostring(t[6]) .. \"\\n\")",
+            "  elseif e == \"glasses_capture\" then", "    out.write(\"capture=1\\n\")",
             "  elseif e == \"glasses_key_down\" then",
             "    out.write(\"keydown=\" .. tostring(t[5]) .. \",\" .. tostring(t[6]) .. \"\\n\")",
             "  elseif e == \"glasses_key_up\" then", "    out.write(\"keyup=\" .. tostring(t[5]) .. \"\\n\")",

@@ -267,7 +267,8 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
     }
 
     @ScriptCallable(name = "setHudVisible", description = "Show or hide the passive HUD background.")
-    public void setHudVisible(DisplayHost host, @Arg(name = "visible") boolean visible) {
+    public void setHudVisible(DisplayHost host,
+        @Arg(name = "visible", description = "Whether the passive HUD background is visible") boolean visible) {
         host.setHudVisible(visible);
     }
 }

@@ -4,11 +4,23 @@
 
 Glasses debug host. The host interface is shared so a computer-bound host can replace it later; W1 adds global/private typed surfaces.
 
-**Methods:** 10
+**Methods:** 17
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_glasses_host` · feature group `fuzziperipherals-glasses`
+
+### `addMessage(text, color?, alpha?)`
+
+Add a passive HUD message. Returns the message id.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `text` | `string` | no | Message text |
+| `color` | `number` | yes | Color as 0xRRGGBB |
+| `alpha` | `number` | yes | Opacity from 0 to 1 |
+
+Returns: `number`
 
 ### `addText(x, y, text, color?)`
 
@@ -26,6 +38,12 @@ Returns: `object`
 ### `clear()`
 
 Clear the host surface.
+
+Returns: nothing
+
+### `clearMessages()`
+
+Clear the queued passive HUD messages.
 
 Returns: nothing
 
@@ -51,6 +69,12 @@ Get the terminal GUID.
 
 Returns: `string`
 
+### `getMessages()`
+
+Get the queued passive HUD messages.
+
+Returns: `table`
+
 ### `getPrivateSurface(player)`
 
 Get the private surface for a linked player.
@@ -60,6 +84,16 @@ Get the private surface for a linked player.
 | `player` | `string` | no | Online player name |
 
 Returns: `object`
+
+### `getResolution(player)`
+
+Get the cached client GUI resolution.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+
+Returns: `table`
 
 ### `getSurface()`
 
@@ -83,11 +117,42 @@ Get the GameProfiles of players currently wearing this terminal.
 
 Returns: `table`
 
+### `setHudBackground(color, alpha?)`
+
+Set the passive HUD background color.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `color` | `number` | no | Color as 0xRRGGBB |
+| `alpha` | `number` | yes | Opacity from 0 to 1 |
+
+Returns: nothing
+
+### `setHudVisible(visible)`
+
+Show or hide the passive HUD background.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `visible` | `boolean` | no | Whether the passive HUD background is visible |
+
+Returns: nothing
+
 ### `sync()`
 
 Send the current surface to linked wearers.
 
 Returns: nothing
+
+### `waitForResolution(player)`
+
+Wait for the client's GUI resolution.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+
+Returns: `table`
 
 ## Example
 

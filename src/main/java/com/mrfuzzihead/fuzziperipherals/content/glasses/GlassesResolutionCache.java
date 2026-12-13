@@ -41,6 +41,18 @@ public final class GlassesResolutionCache {
         return entry.pendingSequence;
     }
 
+    static synchronized int markRequestForTest(EntityPlayerMP player, long terminalId) {
+        if (player == null || terminalId <= 0L) {
+            return 0;
+        }
+        Key key = new Key(player.getUniqueID(), terminalId);
+        Entry entry = ENTRIES.computeIfAbsent(key, ignored -> new Entry());
+        entry.sequence++;
+        entry.pendingSequence = entry.sequence;
+        entry.requestedAt = System.currentTimeMillis();
+        return entry.pendingSequence;
+    }
+
     public static synchronized Result accept(EntityPlayerMP player, GlassesResolutionReplyMessage message) {
         if (player == null || player.worldObj == null || message == null || message.getTerminalId() <= 0L) {
             return Result.INVALID;

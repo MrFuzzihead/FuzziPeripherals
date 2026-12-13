@@ -10,6 +10,7 @@ import cpw.mods.fml.relauncher.SideOnly;
 public final class ClientGlassesHudState {
 
     private static long terminalId;
+    private static long activeTerminal;
     private static int background;
     private static float backgroundAlpha;
     private static boolean visible;
@@ -20,8 +21,8 @@ public final class ClientGlassesHudState {
         if (message == null || message.getTerminalId() <= 0L) {
             return;
         }
-        // Stale packets from a previous terminal must not overwrite the active one.
-        if (terminalId != 0L && terminalId != message.getTerminalId()) {
+        if ((activeTerminal != 0L && activeTerminal != message.getTerminalId())
+            || (terminalId != 0L && terminalId != message.getTerminalId())) {
             return;
         }
         terminalId = message.getTerminalId();
@@ -30,6 +31,13 @@ public final class ClientGlassesHudState {
             backgroundAlpha = Math.max(0, Math.min(255, message.getAlpha())) / 255.0F;
         } else if (message.getType() == GlassesHudConfigMessage.VISIBLE) {
             visible = message.getValue() != 0;
+        }
+    }
+
+    public static synchronized void setActiveTerminal(long activeTerminalId) {
+        if (activeTerminal != activeTerminalId) {
+            reset();
+            activeTerminal = activeTerminalId;
         }
     }
 
@@ -65,6 +73,7 @@ public final class ClientGlassesHudState {
 
     private static void reset() {
         terminalId = 0L;
+        activeTerminal = 0L;
         background = 0;
         backgroundAlpha = 0.0F;
         visible = false;
