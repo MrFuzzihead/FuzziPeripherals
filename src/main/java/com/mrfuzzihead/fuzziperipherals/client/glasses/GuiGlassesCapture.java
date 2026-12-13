@@ -22,7 +22,6 @@ public final class GuiGlassesCapture extends GuiScreen {
     private int pendingDragY;
     private boolean dragPending;
     private int dragCooldown;
-    private boolean previousHideGui;
 
     public GuiGlassesCapture(long terminalId) {
         this.terminalId = terminalId;
@@ -31,7 +30,6 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void initGui() {
         ClientGlassesCaptureState.stopped = false;
-        previousHideGui = mc.gameSettings.hideGUI;
         Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_START, 0, 0, 0, 0, 0, 0);
     }
@@ -39,7 +37,6 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
-        mc.gameSettings.hideGUI = previousHideGui;
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
     }
 
@@ -109,7 +106,6 @@ public final class GuiGlassesCapture extends GuiScreen {
             mc.displayGuiScreen(null);
             return;
         }
-        mc.gameSettings.hideGUI = !ClientGlassesCaptureState.hudVisible;
         if (dragCooldown > 0) {
             dragCooldown--;
         }

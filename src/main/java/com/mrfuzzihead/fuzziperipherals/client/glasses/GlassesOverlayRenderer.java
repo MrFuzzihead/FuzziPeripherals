@@ -37,11 +37,9 @@ public final class GlassesOverlayRenderer {
 
     @SubscribeEvent
     public void onRenderOverlayPre(RenderGameOverlayEvent.Pre event) {
-        if (event.type != RenderGameOverlayEvent.ElementType.ALL) {
-            return;
-        }
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.currentScreen instanceof GuiGlassesCapture && !ClientGlassesCaptureState.hudVisible) {
+        if (minecraft.currentScreen instanceof GuiGlassesCapture && !ClientGlassesCaptureState.hudVisible
+            && event.type != RenderGameOverlayEvent.ElementType.ALL) {
             event.setCanceled(true);
         }
     }
