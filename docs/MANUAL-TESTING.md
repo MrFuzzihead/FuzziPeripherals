@@ -5,7 +5,7 @@
 
 Current validation queue: **W4a structural hierarchy**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **780 unit tests**, **1612/1612 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **834 unit tests**, **1624/1624 game checks**
 
 ## W0 glasses
 
@@ -66,21 +66,22 @@ Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`,
 - [x] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
 
 
-W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **780 unit tests**, **1612/1612 game checks**.
+W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **834 unit tests**, **1624/1624 game checks**.
 
 ## W4a groups, frames and relative coordinates
 
-- [ ] Create a group with `addGroup`, add nested text/box/texture children through `group:add*`, and confirm children move with the group.
-- [ ] Create a clipped frame, place children partially outside it, and confirm pixels are clipped while hit-testing never selects outside the frame.
-- [ ] Rotate a group and confirm child rendering and component hit-testing stay aligned; confirm rotation on a clipped frame is rejected.
-- [ ] Delete a child, clear a group and remove a group; confirm descendants disappear without affecting siblings or roots.
-- [ ] Add a nested group deeper than the configured cap and confirm a clean Lua error.
-- [ ] Enable relative mode at a virtual size, place objects at positive and negative root coordinates, and confirm right/bottom anchoring at GUI scale auto, 1, 2 and 3.
-- [ ] Use `<add>WithId` twice with the same type and confirm in-place update; use a different type and confirm a clean error with the old object unchanged.
-- [ ] Use `clearElement` on a group and confirm its descendants are removed.
-- [ ] Reconnect and change dimension; confirm the hierarchy and relative-mode state clear and resynchronize.
-- [ ] Run the existing W2/W3a scripts and confirm flat objects still render and capture correctly.
+Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Results are written to `/w4a_*_result`.
 
+- [ ] Run `w4a_hierarchy`; expect `GROUP`, `FRAME`, `TEXT`, `BOX`, `TEX`, `CHILDREN=1,3`, `SYNC=hierarchy`. Screenshot the rotated group, clipped frame, nested text and texture.
+- [ ] Run `w4a_relative`; expect `ENABLED=true`, `CANVAS=320x180`, `LEFT`, `RIGHT`, `BOTTOM`, `SYNC=relative`. Screenshot at GUI scale auto, 1, 2 and 3; confirm left/right/bottom placement and component hit-testing.
+- [ ] Run `w4a_ids`; expect `SAME=true`, the same id on update, `TYPE_CHANGE=false|<error>`, `CLEAR_CHILD=true`, `CHILD_GONE=true`, `CLEAR_UNKNOWN=false`, `SYNC=ids`.
+- [ ] Run `w4a_invalid`; expect `EXPECTED_ERROR=` for relative zero/negative/oversize, clipped-frame rotation, id 0 and group type change, plus `CLEAR_UNKNOWN=false`, `DONE=invalid`.
+- [ ] Run `w4a_clear`; expect `ENABLED=false`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [ ] Confirm a frame under a rotated ancestor is rejected cleanly.
+- [ ] Reconnect, change dimension, unequip/reequip and break/replace the host; confirm hierarchy/relative state clears and resynchronizes.
+- [ ] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
+
+## Examples
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
