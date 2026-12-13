@@ -60,6 +60,47 @@ class GlassesHudConfigMessageTest {
         assertThrows(IllegalArgumentException.class, () -> new GlassesHudConfigMessage().fromBytes(invalidType));
     }
 
+    @Test
+    void clampsNegativeAlphaToZero() {
+        GlassesHudConfigMessage message = new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.BACKGROUND, 0, -5, 0);
+        assertEquals(0, message.getAlpha());
+    }
+
+    @Test
+    void keepsAlphaBoundaries() {
+        assertEquals(0, new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.BACKGROUND, 0, 0, 0).getAlpha());
+        assertEquals(255, new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.BACKGROUND, 0, 255, 0).getAlpha());
+    }
+
+    @Test
+    void preservesNonBooleanVisibilityValues() {
+        GlassesHudConfigMessage decoded = roundTrip(
+            new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.VISIBLE, 0, 0, 7));
+
+        assertEquals(7, decoded.getValue());
+    }
+
+    @Test
+    void writesExactlyTheWireSize() {
+        ByteBuf buffer = Unpooled.buffer();
+        new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.VISIBLE, 0, 0, 1).toBytes(buffer);
+
+        assertEquals(18, buffer.readableBytes());
+    }
+
+    @Test
+    void ignoresTrailingBytes() {
+        ByteBuf buffer = Unpooled.buffer();
+        new GlassesHudConfigMessage(1L, GlassesHudConfigMessage.BACKGROUND, 0x112233, 128, 0).toBytes(buffer);
+        buffer.writeInt(999);
+
+        GlassesHudConfigMessage decoded = new GlassesHudConfigMessage();
+        decoded.fromBytes(buffer);
+
+        assertEquals(0x112233, decoded.getColor());
+        assertEquals(128, decoded.getAlpha());
+    }
+
     private static GlassesHudConfigMessage roundTrip(GlassesHudConfigMessage message) {
         ByteBuf buffer = Unpooled.buffer();
         message.toBytes(buffer);

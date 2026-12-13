@@ -2,13 +2,18 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -152,6 +157,8 @@ class TileGlassesDebugHostMessagesTest {
             tile.getMessages()
                 .isEmpty());
         assertFalse(tile.isHudVisible());
+        assertEquals(0, tile.getHudBackground());
+        assertEquals(0.0F, tile.getHudBackgroundAlpha());
     }
 
     @Test
@@ -185,11 +192,14 @@ class TileGlassesDebugHostMessagesTest {
 
         tile.addMessage("again", 0xFFFFFF, 1.0F);
         tile.setHudBackground(0x112233, 1.0F);
+        tile.setHudVisible(true);
         tile.onUserDetached(player);
         assertTrue(
             tile.getMessages()
                 .isEmpty());
         assertEquals(0, tile.getHudBackground());
+        assertEquals(0.0F, tile.getHudBackgroundAlpha());
+        assertFalse(tile.isHudVisible());
     }
 
     @Test
@@ -202,5 +212,134 @@ class TileGlassesDebugHostMessagesTest {
 
         tile.setHudBackground(0x445566, -1.0F);
         assertEquals(0.0F, tile.getHudBackgroundAlpha());
+    }
+
+    @Test
+    void hudBackgroundColorIsMaskedToRgb() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+
+        tile.setHudBackground(0xFF112233, 0.5F);
+
+        assertEquals(0x112233, tile.getHudBackground());
+    }
+
+    @Test
+    void createdTickUsesTheWorldTime() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+        World world = mock(World.class);
+        when(world.getTotalWorldTime()).thenReturn(0x100000007L);
+        setWorld(tile, world);
+
+        tile.addMessage("hello", 0xFFFFFF, 1.0F);
+
+        assertEquals(
+            7,
+            tile.getMessages()
+                .get(0).createdTick);
+    }
+
+    @Test
+    void configCapsFloorAtOne() {
+        Config.glassesMaxMessages = 0;
+        Config.glassesMaxMessageLength = 0;
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+
+        assertEquals(0, tile.addMessage("ab", 0xFFFFFF, 1.0F));
+        assertEquals(1, tile.addMessage("a", 0xFFFFFF, 1.0F));
+        assertEquals(2, tile.addMessage("b", 0xFFFFFF, 1.0F));
+
+        assertEquals(
+            1,
+            tile.getMessages()
+                .size());
+        assertEquals(
+            "b",
+            tile.getMessages()
+                .get(0).text);
+    }
+
+    @Test
+    void idsKeepIncreasingAcrossClear() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+
+        int first = tile.addMessage("one", 0xFFFFFF, 1.0F);
+        tile.clearMessages();
+        int second = tile.addMessage("two", 0xFFFFFF, 1.0F);
+
+        assertEquals(1, first);
+        assertEquals(2, second);
+    }
+
+    @Test
+    void writtenNbtDoesNotPersistMessagesOrHudState() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+        long terminalId = tile.getOrCreateTerminalId();
+        tile.addMessage("hello", 0xFFFFFF, 1.0F);
+        tile.setHudBackground(0x112233, 0.5F);
+        tile.setHudVisible(true);
+
+        NBTTagCompound stored = new NBTTagCompound();
+        tile.writeToNBT(stored);
+
+        TileGlassesDebugHost restored = new TileGlassesDebugHost();
+        restored.readFromNBT(stored);
+
+        assertEquals(terminalId, restored.getTerminalId());
+        assertTrue(
+            restored.getMessages()
+                .isEmpty());
+        assertEquals(0, restored.getHudBackground());
+        assertEquals(0.0F, restored.getHudBackgroundAlpha());
+        assertFalse(restored.isHudVisible());
+    }
+
+    @Test
+    void getMessagesReturnsAnUnmodifiableSnapshot() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+        tile.addMessage("hello", 0xFFFFFF, 1.0F);
+
+        List<GlassesMessage> messages = tile.getMessages();
+
+        assertThrows(UnsupportedOperationException.class, messages::clear);
+    }
+
+    @Test
+    void getUsersIsEmptyWithoutAServer() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+
+        assertEquals(
+            0,
+            tile.getUsers()
+                .size());
+    }
+
+    @Test
+    void dimensionsAndDetachClearHudEvenWithoutMessages() {
+        TileGlassesDebugHost tile = new TileGlassesDebugHost();
+        EntityPlayerMP player = mock(EntityPlayerMP.class);
+        when(player.getUniqueID()).thenReturn(UUID.randomUUID());
+        tile.setHudBackground(0x112233, 1.0F);
+        tile.setHudVisible(true);
+
+        tile.onUserDimensionChanged(player);
+
+        assertEquals(0, tile.getHudBackground());
+        assertEquals(0.0F, tile.getHudBackgroundAlpha());
+        assertFalse(tile.isHudVisible());
+    }
+
+    private static void setWorld(TileEntity tile, World world) {
+        for (java.lang.reflect.Field field : TileEntity.class.getDeclaredFields()) {
+            if (field.getType() == World.class) {
+                try {
+                    field.setAccessible(true);
+                    field.set(tile, world);
+                    return;
+                } catch (IllegalAccessException e) {
+                    throw new AssertionError(e);
+                }
+            }
+        }
+        throw new AssertionError("TileEntity has no World field to inject");
     }
 }

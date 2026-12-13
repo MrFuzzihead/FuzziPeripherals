@@ -28,15 +28,18 @@ class GlassesHostAdapterMessagesTest {
 
     private final GlassesHostAdapter adapter = new GlassesHostAdapter();
     private int maxLength;
+    private int maxMessages;
 
     @BeforeEach
     void captureConfig() {
         maxLength = Config.glassesMaxMessageLength;
+        maxMessages = Config.glassesMaxMessages;
     }
 
     @AfterEach
     void restoreConfig() {
         Config.glassesMaxMessageLength = maxLength;
+        Config.glassesMaxMessages = maxMessages;
     }
 
     @Test
@@ -152,6 +155,125 @@ class GlassesHostAdapterMessagesTest {
         adapter.setHudVisible(host, false);
         assertEquals(0.0F, host.getHudBackgroundAlpha());
         assertFalse(host.isHudVisible());
+    }
+
+    @Test
+    void addMessageAcceptsTheExactCapButNotOneMore() throws Exception {
+        Config.glassesMaxMessageLength = 3;
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+
+        assertTrue(adapter.addMessage(host, "abc", null, null) > 0);
+        assertThrows(LuaException.class, () -> adapter.addMessage(host, "abcd", null, null));
+    }
+
+    @Test
+    void addMessageCountsCodePointsForSupplementaryCharacters() throws Exception {
+        Config.glassesMaxMessageLength = 1;
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+
+        assertTrue(adapter.addMessage(host, "\uD83D\uDE00", null, null) > 0);
+        assertThrows(LuaException.class, () -> adapter.addMessage(host, "\uD83D\uDE00\uD83D\uDE01", null, null));
+    }
+
+    @Test
+    void addMessageClampsAlphaAndMasksColor() throws Exception {
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+
+        adapter.addMessage(host, "high", 0xFF112233, 2.0D);
+        adapter.addMessage(host, "low", null, -1.0D);
+
+        assertEquals(
+            0x112233,
+            host.getMessages()
+                .get(0).color);
+        assertEquals(
+            1.0F,
+            host.getMessages()
+                .get(0).alpha);
+        assertEquals(
+            0.0F,
+            host.getMessages()
+                .get(1).alpha);
+    }
+
+    @Test
+    void addMessageTreatsNaNAlphaAsTransparent() throws Exception {
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+
+        adapter.addMessage(host, "hello", null, Double.NaN);
+
+        assertEquals(
+            0.0F,
+            host.getMessages()
+                .get(0).alpha);
+    }
+
+    @Test
+    void getMessagesKeepsQueueOrderAndReturnsFreshTables() throws Exception {
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+        adapter.addMessage(host, "one", null, null);
+        adapter.addMessage(host, "two", null, null);
+
+        List<Map<Object, Object>> firstRead = adapter.getMessages(host);
+        assertEquals(2, firstRead.size());
+        assertEquals(
+            "one",
+            firstRead.get(0)
+                .get("text"));
+        assertEquals(
+            "two",
+            firstRead.get(1)
+                .get("text"));
+
+        firstRead.get(0)
+            .put("text", "mutated");
+
+        assertEquals(
+            "one",
+            adapter.getMessages(host)
+                .get(0)
+                .get("text"));
+    }
+
+    @Test
+    void getMessagesReflectsQueueEviction() throws Exception {
+        Config.glassesMaxMessages = 2;
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+        adapter.addMessage(host, "one", null, null);
+        adapter.addMessage(host, "two", null, null);
+        adapter.addMessage(host, "three", null, null);
+
+        List<Map<Object, Object>> tables = adapter.getMessages(host);
+
+        assertEquals(2, tables.size());
+        assertEquals(
+            "two",
+            tables.get(0)
+                .get("text"));
+        assertEquals(
+            "three",
+            tables.get(1)
+                .get("text"));
+    }
+
+    @Test
+    void clearMessagesOnADefaultHostIsSafe() {
+        adapter.clearMessages(new DefaultHost());
+    }
+
+    @Test
+    void setHudBackgroundDefaultsToOpaque() {
+        TileGlassesDebugHost host = new TileGlassesDebugHost();
+
+        adapter.setHudBackground(host, 0x112233, null);
+
+        assertEquals(0x112233, host.getHudBackground());
+        assertEquals(1.0F, host.getHudBackgroundAlpha());
+    }
+
+    @Test
+    void setHudVisibleOnADefaultHostIsSafe() {
+        adapter.setHudVisible(new DefaultHost(), true);
     }
 
     private static final class DefaultHost implements DisplayHost {

@@ -130,4 +130,93 @@ class GlassesMessageQueueTest {
         assertEquals(1.0F, messages.get(0).alpha);
         assertEquals(0.0F, messages.get(1).alpha);
     }
+
+    @Test
+    void nanAlphaIsNormalizedToTransparent() {
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        queue.add("one", 0xFFFFFF, Float.NaN, 0);
+
+        assertEquals(
+            0.0F,
+            queue.snapshot()
+                .get(0).alpha);
+    }
+
+    @Test
+    void colorIsMaskedToRgb() {
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        queue.add("one", 0xFF112233, 1.0F, 0);
+
+        assertEquals(
+            0x112233,
+            queue.snapshot()
+                .get(0).color);
+    }
+
+    @Test
+    void nonPositiveCapsAreFlooredToOne() {
+        Config.glassesMaxMessages = 0;
+        Config.glassesMaxMessageLength = 0;
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        assertEquals(0, queue.add("ab", 0xFFFFFF, 1.0F, 0));
+        assertEquals(1, queue.add("a", 0xFFFFFF, 1.0F, 1));
+        assertEquals(2, queue.add("b", 0xFFFFFF, 1.0F, 2));
+
+        List<GlassesMessage> messages = queue.snapshot();
+        assertEquals(1, queue.size());
+        assertEquals("b", messages.get(0).text);
+        assertEquals(2, messages.get(0).id);
+    }
+
+    @Test
+    void idsKeepIncreasingAcrossEvictionAndClear() {
+        Config.glassesMaxMessages = 2;
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        assertEquals(1, queue.add("one", 0xFFFFFF, 1.0F, 1));
+        assertEquals(2, queue.add("two", 0xFFFFFF, 1.0F, 2));
+        assertEquals(3, queue.add("three", 0xFFFFFF, 1.0F, 3));
+        queue.clear();
+        assertEquals(4, queue.add("four", 0xFFFFFF, 1.0F, 4));
+
+        assertEquals(
+            4,
+            queue.snapshot()
+                .get(0).id);
+    }
+
+    @Test
+    void revisionTracksAcceptedAddsAndClearsOnly() {
+        Config.glassesMaxMessageLength = 2;
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        assertEquals(0, queue.add("abc", 0xFFFFFF, 1.0F, 0));
+        assertEquals(0, queue.getRevision());
+
+        queue.add("ab", 0xFFFFFF, 1.0F, 1);
+        queue.add("cd", 0xFFFFFF, 1.0F, 2);
+        assertEquals(2, queue.getRevision());
+
+        queue.clear();
+        assertEquals(3, queue.getRevision());
+        queue.clear();
+        assertEquals(3, queue.getRevision(), "clearing an empty queue must not bump the revision");
+    }
+
+    @Test
+    void snapshotPreservesFifoOrder() {
+        GlassesMessageQueue queue = new GlassesMessageQueue();
+
+        queue.add("one", 0xFFFFFF, 1.0F, 1);
+        queue.add("two", 0xFFFFFF, 1.0F, 2);
+        queue.add("three", 0xFFFFFF, 1.0F, 3);
+
+        List<GlassesMessage> messages = queue.snapshot();
+        assertEquals("one", messages.get(0).text);
+        assertEquals("two", messages.get(1).text);
+        assertEquals("three", messages.get(2).text);
+    }
 }
