@@ -46,7 +46,7 @@ Computer 29 scripts: `w2_drawables`, `w2_capture`, `w2_control`. Results are wri
 - [ ] Confirm key down/up, mouse down/up, wheel and drag events reach the host with `glasses_*` names.
 - [ ] Click a visible/clickable object and confirm `glasses_component_mouse_*` includes the object id and surface type.
 - [ ] Use `getCaptureControl(player)` to stop capture, change background, key repeat and drag parameters.
-- [ ] Chat events and vanilla HUD-element hiding are deferred in W2; confirm the documented behavior.
+- [ ] Chat events remain deferred in W2; confirm `toggleGuiElements` hides and restores the vanilla HUD.
 
 ## Examples
 

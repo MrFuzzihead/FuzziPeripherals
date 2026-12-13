@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -481,10 +482,10 @@ public final class GlassesSurface {
 
     private static float[] parsePoints(Object value) throws LuaException {
         java.util.List<Object> list = new java.util.ArrayList<>();
-        if (value instanceof Map) {
-            Map<?, ?> table = (Map<?, ?>) value;
-            for (int i = 1; i <= table.size(); i++) {
-                list.add(table.get(i));
+        if (isTable(value)) {
+            int length = tableLength(value);
+            for (int i = 1; i <= length; i++) {
+                list.add(tableGet(value, i));
             }
         } else if (value instanceof java.util.Collection) {
             list.addAll((java.util.Collection<?>) value);
@@ -497,12 +498,17 @@ public final class GlassesSurface {
         float[] result = new float[list.size() * 2];
         for (int i = 0; i < list.size(); i++) {
             Object point = list.get(i);
-            if (!(point instanceof Map)) {
+            if (!isTable(point)) {
                 throw new LuaException("Each point must be an {x=, y=} table");
             }
-            Map<?, ?> map = (Map<?, ?>) point;
-            Object x = map.containsKey("x") ? map.get("x") : map.get(1);
-            Object y = map.containsKey("y") ? map.get("y") : map.get(2);
+            Object x = tableGet(point, "x");
+            Object y = tableGet(point, "y");
+            if (x == null) {
+                x = tableGet(point, 1);
+            }
+            if (y == null) {
+                y = tableGet(point, 2);
+            }
             if (!(x instanceof Number) || !(y instanceof Number)) {
                 throw new LuaException("Point coordinates must be numbers");
             }
@@ -510,6 +516,76 @@ public final class GlassesSurface {
             result[i * 2 + 1] = clamp(((Number) y).doubleValue());
         }
         return result;
+    }
+
+    private static boolean isTable(Object value) {
+        return value instanceof Map || isLuaTable(value);
+    }
+
+    private static boolean isLuaTable(Object value) {
+        return value != null && value.getClass()
+            .getName()
+            .endsWith(".LuaTable");
+    }
+
+    private static int tableLength(Object value) {
+        if (value instanceof Map) {
+            return ((Map<?, ?>) value).size();
+        }
+        if (isLuaTable(value)) {
+            Object length = invoke(value, "length", new Class<?>[0]);
+            return length instanceof Number ? ((Number) length).intValue() : 0;
+        }
+        return 0;
+    }
+
+    private static Object tableGet(Object value, Object key) {
+        if (value instanceof Map) {
+            return ((Map<?, ?>) value).get(key);
+        }
+        if (isLuaTable(value)) {
+            Object raw;
+            if (key instanceof Number) {
+                raw = invoke(value, "rawget", new Class<?>[] { int.class }, ((Number) key).intValue());
+            } else {
+                raw = invoke(value, "rawget", new Class<?>[] { String.class }, String.valueOf(key));
+            }
+            return luaValueToJava(raw);
+        }
+        return null;
+    }
+
+    private static Object luaValueToJava(Object value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            if (Boolean.TRUE.equals(invoke(value, "isNil", new Class<?>[0]))) {
+                return null;
+            }
+            if (isLuaTable(value)) {
+                return value;
+            }
+            if (Boolean.TRUE.equals(invoke(value, "isNumber", new Class<?>[0]))) {
+                return invoke(value, "toDouble", new Class<?>[0]);
+            }
+            if (Boolean.TRUE.equals(invoke(value, "isString", new Class<?>[0]))) {
+                return value.toString();
+            }
+            return value.toString();
+        } catch (RuntimeException e) {
+            return value.toString();
+        }
+    }
+
+    private static Object invoke(Object target, String name, Class<?>[] types, Object... args) {
+        try {
+            Method method = target.getClass()
+                .getMethod(name, types);
+            return method.invoke(target, args);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void checkObjectCap(int type) throws LuaException {

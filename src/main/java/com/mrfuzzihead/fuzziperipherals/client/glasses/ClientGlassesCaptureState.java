@@ -5,7 +5,7 @@ import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureConfigMess
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Client capture configuration. HUD-element hiding is intentionally deferred. */
+/** Client capture configuration. */
 @SideOnly(Side.CLIENT)
 public final class ClientGlassesCaptureState {
 
@@ -14,6 +14,7 @@ public final class ClientGlassesCaptureState {
     public static volatile int dragThreshold = 4;
     public static volatile int dragPeriod = 2;
     public static volatile boolean stopped;
+    public static volatile boolean hudVisible = true;
 
     private ClientGlassesCaptureState() {}
 
@@ -28,6 +29,9 @@ public final class ClientGlassesCaptureState {
             case GlassesCaptureConfigMessage.DRAG:
                 dragThreshold = Math.max(0, message.getValue());
                 dragPeriod = Math.max(0, message.getValue2());
+                break;
+            case GlassesCaptureConfigMessage.HUD:
+                hudVisible = message.getValue() != 0;
                 break;
             case GlassesCaptureConfigMessage.STOP:
                 stopped = true;

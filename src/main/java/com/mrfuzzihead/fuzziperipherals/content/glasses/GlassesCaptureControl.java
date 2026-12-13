@@ -54,8 +54,8 @@ public final class GlassesCaptureControl {
         GlassesNetwork.sendCaptureConfig(player, terminalId, GlassesCaptureConfigMessage.DRAG, threshold, period);
     }
 
-    @ScriptCallable(name = "toggleGuiElements", description = "HUD visibility control is deferred in W2.")
-    public void toggleGuiElements(@Arg(name = "visibility") Object ignored) {
-        // HUD visibility is deliberately deferred; see docs/GLASSES-IMPLEMENTATION-PLAN.md.
+    @ScriptCallable(name = "toggleGuiElements", description = "Show or hide the vanilla HUD during capture.")
+    public void toggleGuiElements(@Arg(name = "visible") boolean visible) {
+        GlassesNetwork.sendCaptureConfig(player, terminalId, GlassesCaptureConfigMessage.HUD, visible ? 1 : 0, 0);
     }
 }

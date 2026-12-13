@@ -18,6 +18,11 @@ public final class GuiGlassesCapture extends GuiScreen {
     private final long terminalId;
     private int lastMouseX = -1;
     private int lastMouseY = -1;
+    private int pendingDragX;
+    private int pendingDragY;
+    private boolean dragPending;
+    private int dragCooldown;
+    private boolean previousHideGui;
 
     public GuiGlassesCapture(long terminalId) {
         this.terminalId = terminalId;
@@ -26,6 +31,7 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void initGui() {
         ClientGlassesCaptureState.stopped = false;
+        previousHideGui = mc.gameSettings.hideGUI;
         Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_START, 0, 0, 0, 0, 0, 0);
     }
@@ -33,6 +39,7 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        mc.gameSettings.hideGUI = previousHideGui;
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
     }
 
@@ -80,11 +87,38 @@ public final class GuiGlassesCapture extends GuiScreen {
         if (wheel != 0) {
             GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_SCROLL, 0, 0, x, y, wheel, 0);
         }
-        if (lastMouseX >= 0 && (x != lastMouseX || y != lastMouseY)) {
-            GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_DRAG, 0, 0, x, y, 0, 0);
+        if (lastMouseX >= 0) {
+            int dx = x - lastMouseX;
+            int dy = y - lastMouseY;
+            int threshold = Math.max(0, ClientGlassesCaptureState.dragThreshold);
+            if (dx * dx + dy * dy >= threshold * threshold) {
+                pendingDragX = x;
+                pendingDragY = y;
+                dragPending = true;
+            }
         }
         lastMouseX = x;
         lastMouseY = y;
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
+        if (ClientGlassesCaptureState.stopped) {
+            mc.displayGuiScreen(null);
+            return;
+        }
+        mc.gameSettings.hideGUI = !ClientGlassesCaptureState.hudVisible;
+        if (dragCooldown > 0) {
+            dragCooldown--;
+        }
+        if (dragPending && dragCooldown == 0) {
+            GlassesNetwork
+                .sendCapture(terminalId, GlassesCaptureMessage.MOUSE_DRAG, 0, 0, pendingDragX, pendingDragY, 0, 0);
+            dragPending = false;
+            dragCooldown = Math.max(0, ClientGlassesCaptureState.dragPeriod);
+        }
     }
 
     @Override
