@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W2 complete; W3 not started**.
+Current validation queue: **W3a passive glasses HUD**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **565 unit tests**, **1597/1597 game checks**
 
@@ -49,6 +49,17 @@ Computer 29 scripts: `w2_drawables`, `w2_capture`, `w2_control`. Results are wri
 - [x] Chat events remain deferred in W2; confirm `toggleGuiElements` hides and restores the vanilla HUD.
 
 W2 manual result: all seven drawables rendered with gradients; component hit returned object `7` on `global` at `(238,35)`; HUD hidden during capture and restored afterward. Automated `1597/1597` game checks now include a real ComputerCraft computer receiving `glasses_capture`, key, mouse, scroll, drag, component and release events.
+
+## W3a passive glasses HUD
+
+- [ ] Run `getResolution()` before and after changing GUI scale; confirm the cached width/height updates and `waitForResolution()` returns a named `width`/`height` table.
+- [ ] Reconnect and change dimension; confirm the resolution cache clears and repopulates for the current terminal.
+- [ ] Add several messages, run `sync()`, and confirm they stack predictably and survive sync; remove them with `clearMessages()`.
+- [ ] Add a texture from an allowed namespace; confirm it renders at the requested position/size and follows z/visibility/anchors/rotation.
+- [ ] Try a URL, an item registry name, a path with `..`, a disallowed namespace and an oversized texture; confirm each produces a clean Lua error or safe drop.
+- [ ] Set a passive HUD background and confirm it renders with the keyboard closed, then restore the normal HUD.
+- [ ] Open keyboard capture over the passive HUD; confirm capture events still work, HUD visibility is restored on close, and no stale background/messages remain after detach.
+- [ ] Repeat at GUI scale auto, 2 and 3; confirm message text and texture alignment remain correct.
 
 ## Examples
 

@@ -920,16 +920,23 @@ Exit: an OPA-style script can create, modify and synchronize a simple surface, a
 
 Exit: OPA method/event table covered; security negative tests pass.
 
-### W3 — Glasses HUD features (P++ lessons)
+### W3a — Passive glasses HUD (P++ lessons)
 
-- Passive HUD surface features on the glasses.
-- Resolution handshake.
-- Message queue.
-- Background, texture drawing.
-- Optional buttons and text fields (interactive GUI mode).
+- Per-player authenticated resolution handshake with resize refresh.
+- Host-level message queue with a dedicated snapshot.
+- Validated ResourceLocation texture drawable.
+- Passive HUD background and visibility.
 - No separate smart-helmet item.
 
-Exit: the glasses HUD has the useful P++ features with the same renderer and lifecycle.
+Exit: passive HUD data is live on a real computer and client, with W0/W1/W2 green.
+
+### W3b — Optional interactive widgets
+
+- Buttons and text fields with stable IDs and focus.
+- Widget click/text-entry events and a non-pausing screen lifecycle.
+- Gated separately; build only when a concrete script needs it.
+
+Exit: widgets are additive and do not weaken capture authorization or create a global keylogger.
 
 ### W4 — Optional glasses 3D/AR rendering
 

@@ -256,7 +256,8 @@ Recommendation:
 | W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
-| W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
+| W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | 🚧 in progress |
+| W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
@@ -265,10 +266,78 @@ W0 is complete and manually validated. W1 is implemented: global/private surface
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
 typed snapshots and client rendering.
 
-W2 evidence: **565 unit tests**, **1597/1597 game checks**. W2 drawables, rotation/clickable/userdata, keyboard capture, authenticated input, component hit dispatch and capture controls are implemented. The game suite now includes a real ComputerCraft computer receiving keyboard, mouse, scroll, drag, component and release events. Chat events remain explicitly deferred in W2 because they need an OPA chat routing policy; vanilla HUD visibility is implemented by `toggleGuiElements`. Manual W2 client validation is complete.
-evidence: global surface with 4 typed objects, private surface with 2 objects, and detach/attach
-events carrying the matching terminal/player UUID. Recent fix: server startup no longer clears the
+W2 evidence: **565 unit tests**, **1597/1597 game checks**. W2 drawables, rotation/clickable/userdata, keyboard capture, authenticated input, component hit dispatch and capture controls are implemented. The game suite includes a real ComputerCraft computer receiving keyboard, mouse, scroll, drag, component and release events. Chat events remain explicitly deferred in W2 because they need an OPA chat routing policy; vanilla HUD visibility is implemented by `toggleGuiElements`. Manual W2 client validation is complete.
+
+W1 manual evidence: global surface with 4 typed objects, private surface with 2 objects, and
+detach/attach events carrying the matching terminal/player UUID. Server startup no longer clears the
 live host registry, and computer attach queues an attach event for already-linked wearers.
+
+### W3a — Passive HUD scope and milestones
+
+W3a is the passive P++ HUD slice on the existing surface/renderer/lifecycle. It does not add a new
+wearable, host or input contract. W3b widgets remain out of scope.
+
+**W3a.1 Resolution handshake**
+
+- Add `getResolution()` and `waitForResolution()` host APIs.
+- Cache the client's scaled GUI width/height **per player UUID + terminal ID**.
+- Add an authenticated S2C request and C2S reply carrying terminal ID and a request sequence.
+- Reject forged, stale, wrong-terminal and wrong-player replies.
+- Refresh on initial HUD/capture open and when `ScaledResolution` changes; do not poll every tick.
+- Return `{ width = ..., height = ... }`; do not reproduce P++'s inverted positional order.
+- Rate-limit replies and clear the cache on detach, logout, terminal change and dimension change.
+
+**W3a.2 Host-level message queue**
+
+- Add `addMessage(text)`, `getMessages()` and `clearMessages()`.
+- Store messages in a host-level capped list, not as surface objects.
+- Messages survive `sync()` and clear on detach, host invalidation, terminal change and dimension
+  change.
+- Use a dedicated message snapshot rather than overloading the typed drawable codec.
+- Never allow messages to consume the drawable object cap or participate in hit-testing.
+
+**W3a.3 Texture drawable**
+
+- Add `surface.addTexture(x, y, width, height, "namespace:textures/...png")`.
+- Implement a typed texture object with the common z/visibility/color/opacity/anchor/rotation
+  contract and codec/client rendering.
+- Accept `ResourceLocation` textures only. Reject URLs, raw bytes, filesystem paths, item/block
+  registry names and `..` traversal.
+- Require `textures/` prefix and `.png` suffix; default namespace allowlist is `minecraft` and
+  `fuzziperipherals`, extendable by config.
+- Count textures against both `maxObjects` and a separate texture cap.
+
+**W3a.4 Passive HUD**
+
+- Add `setHudBackground(color, alpha)` and `setHudVisible(boolean)` host controls.
+- Render the passive HUD while the keyboard is closed.
+- Keep the capture overlay working above the passive layer.
+- Restore/clear HUD state on detach, invalidation, dimension change, reconnect and capture close.
+
+**W3a.5 Coverage and closeout**
+
+- Unit tests: resolution auth/staleness/cache, message caps/lifecycle/snapshot, texture
+  validation/codec/rendering data, passive HUD state, all new config caps.
+- Game tests: real ComputerCraft computer receives resolution, messages and texture snapshots, and
+  W2 keyboard/capture remains green.
+- Manual: GUI scales 1/2/3/auto, message stacking, texture alignment, HUD restore after capture.
+- Keep W0/W1/W2 green at **565 unit tests** and **1597/1597 game checks** or better.
+
+**W3a caps**
+
+| Config | Default | Purpose |
+|---|---:|---|
+| `glassesMaxMessages` | 16 | Maximum queued HUD messages |
+| `glassesMaxMessageLength` | 128 | Maximum characters per message |
+| `glassesMaxTextureObjects` | 32 | Maximum texture drawables per surface |
+| `glassesMaxTexturePathLength` | 128 | Maximum ResourceLocation path length |
+| `glassesMaxTextureSize` | 512 | Maximum texture draw width/height |
+| `glassesMaxResolutionRepliesPerSecond` | 4 | Resolution reply rate limit |
+| `glassesTextureNamespaces` | `minecraft,fuzziperipherals` | Allowed ResourceLocation namespaces |
+
+W3b is intentionally deferred: buttons, text fields, focus, widget IDs and widget events introduce a
+new screen lifecycle and C2S surface. Build it only when a concrete script needs it, behind its own
+flag.
 
 ## 6. Decisions and remaining questions
 
