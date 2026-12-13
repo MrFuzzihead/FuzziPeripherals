@@ -5,7 +5,7 @@
 
 Current validation queue: **W1 glasses typed surfaces**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **475 unit tests**, **1571/1571 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **543 unit tests**, **1575/1575 game checks**
 
 ## W0 glasses
 
