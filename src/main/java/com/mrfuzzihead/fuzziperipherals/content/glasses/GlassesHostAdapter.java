@@ -21,6 +21,7 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.TextObject;
 
 import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /** Debug/computer host adapter. The host interface keeps object and packet code independent of the block. */
@@ -108,6 +109,58 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
     public GlassesSurface getSurfaceByName(DisplayHost host,
         @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
         return getPrivateSurface(host, playerName);
+    }
+
+    @ScriptCallable(
+        name = "getResolution",
+        description = "Get the cached client GUI resolution.",
+        returnTypes = { ReturnType.TABLE })
+    public java.util.Map<Object, Object> getResolution(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        int[] resolution = GlassesResolutionCache.get(player, host.getTerminalId());
+        if (resolution == null) {
+            GlassesResolutionCache.request(host, player);
+            return null;
+        }
+        return resolutionTable(resolution[0], resolution[1]);
+    }
+
+    @ScriptCallable(
+        name = "waitForResolution",
+        description = "Wait for the client's GUI resolution.",
+        returnTypes = { ReturnType.TABLE })
+    public MethodResult waitForResolution(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        int[] resolution = GlassesResolutionCache.get(player, host.getTerminalId());
+        if (resolution != null) {
+            return MethodResult.of(resolutionTable(resolution[0], resolution[1]));
+        }
+        final long terminalId = host.getTerminalId();
+        final String uuid = player.getUniqueID()
+            .toString();
+        final String terminal = TerminalId.format(terminalId);
+        GlassesResolutionCache.request(host, player);
+        return MethodResult.pullEvent(event -> {
+            if (event == null || event.length < 6 || !"glasses_resolution".equals(event[0])) {
+                return null;
+            }
+            if (!terminal.equals(event[1]) || !uuid.equals(event[3])) {
+                return null;
+            }
+            if (!(event[4] instanceof Number) || !(event[5] instanceof Number)) {
+                return null;
+            }
+            return MethodResult.of(resolutionTable(((Number) event[4]).intValue(), ((Number) event[5]).intValue()));
+        });
+    }
+
+    private static java.util.Map<Object, Object> resolutionTable(int width, int height) {
+        java.util.Map<Object, Object> result = new java.util.LinkedHashMap<>();
+        result.put("width", width);
+        result.put("height", height);
+        return result;
     }
 
     private static EntityPlayerMP findUser(DisplayHost host, String playerName) throws LuaException {

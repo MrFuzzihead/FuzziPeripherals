@@ -39,6 +39,7 @@ public final class GlassesServerEvents {
 
     public static void reset() {
         TRACKED.clear();
+        GlassesResolutionCache.clearAll();
         ticks = 0;
     }
 
@@ -69,6 +70,7 @@ public final class GlassesServerEvents {
                     }
                     if (previous.terminalId > 0L) {
                         GlassesNetwork.sendClear(player, previous.terminalId);
+                        GlassesResolutionCache.clear(player, previous.terminalId);
                     }
                     TRACKED.remove(uuid);
                     previous = null;
@@ -81,6 +83,7 @@ public final class GlassesServerEvents {
                             oldHost.onUserDetached(player);
                         }
                         GlassesNetwork.sendClear(player, previous.terminalId);
+                        GlassesResolutionCache.clear(player, previous.terminalId);
                         TRACKED.remove(uuid);
                     }
                     continue;
@@ -92,6 +95,7 @@ public final class GlassesServerEvents {
                     TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
                 } else if (previous.dimension != dimension) {
                     GlassesNetwork.sendClear(player, terminalId);
+                    GlassesResolutionCache.clear(player, terminalId);
                     host.sendSnapshot(player);
                     TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
                 } else if (ticks - previous.lastSent >= HEARTBEAT_TICKS) {
@@ -114,6 +118,7 @@ public final class GlassesServerEvents {
                     if (host != null) {
                         host.onUserDetached(tracked.player);
                     }
+                    GlassesResolutionCache.clear(tracked.player, tracked.terminalId);
                     return true;
                 }
                 return false;

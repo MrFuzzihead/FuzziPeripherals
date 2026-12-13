@@ -202,6 +202,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     @Override
     public void invalidate() {
         GlassesHostRegistry.unregister(this);
+        GlassesResolutionCache.clearTerminal(getTerminalId());
         for (EntityPlayerMP player : getUsers()) {
             try {
                 sendClear(player);
@@ -216,6 +217,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     @Override
     public void onChunkUnload() {
         GlassesHostRegistry.unregister(this);
+        GlassesResolutionCache.clearTerminal(getTerminalId());
         for (EntityPlayerMP player : getUsers()) {
             try {
                 sendClear(player);

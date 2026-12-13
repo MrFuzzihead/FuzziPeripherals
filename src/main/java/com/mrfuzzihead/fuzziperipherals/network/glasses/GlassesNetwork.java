@@ -37,6 +37,10 @@ public final class GlassesNetwork {
             channel.registerMessage(TypedSnapshotHandler.class, GlassesTypedSnapshotMessage.class, 2, Side.CLIENT);
             channel.registerMessage(CaptureHandler.class, GlassesCaptureMessage.class, 3, Side.SERVER);
             channel.registerMessage(CaptureConfigHandler.class, GlassesCaptureConfigMessage.class, 4, Side.CLIENT);
+            // 5/6: resolution handshake. Keep 7/8 for the W3a message snapshot/HUD config.
+            channel
+                .registerMessage(ResolutionRequestHandler.class, GlassesResolutionRequestMessage.class, 5, Side.CLIENT);
+            channel.registerMessage(ResolutionReplyHandler.class, GlassesResolutionReplyMessage.class, 6, Side.SERVER);
         }
     }
 
@@ -114,6 +118,16 @@ public final class GlassesNetwork {
             .sendToServer(new GlassesCaptureMessage(terminalId, type, key, character, mouseX, mouseY, wheel, button));
     }
 
+    public static void sendResolutionRequest(EntityPlayerMP player, long terminalId, int sequence) {
+        if (player != null && terminalId > 0L) {
+            channel().sendTo(new GlassesResolutionRequestMessage(terminalId, sequence), player);
+        }
+    }
+
+    public static void sendResolutionReply(long terminalId, int sequence, int width, int height) {
+        channel().sendToServer(new GlassesResolutionReplyMessage(terminalId, sequence, width, height));
+    }
+
     public static void sendCaptureConfig(EntityPlayerMP player, long terminalId, int type, int value, int value2) {
         if (player != null) {
             channel().sendTo(new GlassesCaptureConfigMessage(terminalId, type, value, value2), player);
@@ -123,6 +137,32 @@ public final class GlassesNetwork {
     public static void sendClear(EntityPlayerMP player, long terminalId) {
         if (player != null && terminalId > 0L) {
             channel().sendTo(new GlassesClearMessage(terminalId), player);
+        }
+    }
+
+    public static final class ResolutionRequestHandler
+        implements IMessageHandler<GlassesResolutionRequestMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesResolutionRequestMessage message, MessageContext context) {
+            GlassesClientSink sink = clientSink;
+            if (context.side == Side.CLIENT && sink != null) {
+                sink.resolutionRequest(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class ResolutionReplyHandler
+        implements IMessageHandler<GlassesResolutionReplyMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesResolutionReplyMessage message, MessageContext context) {
+            if (context.side == Side.SERVER) {
+                com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesResolutionEvents
+                    .enqueue(context.getServerHandler().playerEntity, message);
+            }
+            return null;
         }
     }
 

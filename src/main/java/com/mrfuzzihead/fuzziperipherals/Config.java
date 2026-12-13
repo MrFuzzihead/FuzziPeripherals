@@ -198,6 +198,9 @@ public final class Config {
     public static int glassesMaxSnapshotChunks = 64;
     public static int glassesInputEventsPerTick = 64;
     public static int glassesDragEventsPerSecond = 20;
+    public static int glassesMaxResolutionRepliesPerSecond = 4;
+    public static int glassesMaxResolution = 8192;
+    public static int glassesResolutionTimeoutMillis = 10000;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -799,6 +802,27 @@ public final class Config {
             1,
             256,
             "Reserved for future glasses keyboard capture; maximum drag events per second.");
+        glassesMaxResolutionRepliesPerSecond = config.getInt(
+            "maxResolutionRepliesPerSecond",
+            CATEGORY_GLASSES,
+            glassesMaxResolutionRepliesPerSecond,
+            1,
+            64,
+            "Maximum client resolution replies accepted per player per second.");
+        glassesMaxResolution = config.getInt(
+            "maxResolution",
+            CATEGORY_GLASSES,
+            glassesMaxResolution,
+            1,
+            32768,
+            "Maximum accepted glasses HUD width or height.");
+        glassesResolutionTimeoutMillis = config.getInt(
+            "resolutionTimeoutMillis",
+            CATEGORY_GLASSES,
+            glassesResolutionTimeoutMillis,
+            100,
+            60000,
+            "Maximum age of a solicited resolution request before its reply is stale.");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,

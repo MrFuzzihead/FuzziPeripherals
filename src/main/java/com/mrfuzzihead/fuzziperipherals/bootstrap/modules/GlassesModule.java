@@ -5,6 +5,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesHostAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesResolutionEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
@@ -32,12 +33,14 @@ public final class GlassesModule implements IModule {
         GlassesNetwork.init();
         GlassesServerEvents.init();
         GlassesCaptureEvents.init();
+        GlassesResolutionEvents.init();
     }
 
     @Override
     public void serverStarting(FMLServerStartingEvent event) {
         GlassesServerEvents.init();
         GlassesCaptureEvents.init();
+        GlassesResolutionEvents.init();
         GlassesServerEvents.reset();
     }
 }

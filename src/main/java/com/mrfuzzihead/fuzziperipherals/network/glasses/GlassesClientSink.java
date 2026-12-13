@@ -9,5 +9,7 @@ public interface GlassesClientSink {
 
     void captureConfig(GlassesCaptureConfigMessage message);
 
+    default void resolutionRequest(GlassesResolutionRequestMessage message) {}
+
     void clear(long terminalId);
 }

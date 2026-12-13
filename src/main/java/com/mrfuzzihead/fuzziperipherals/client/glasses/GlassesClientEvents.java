@@ -48,9 +48,11 @@ public final class GlassesClientEvents {
         long terminalId = Config.glassesEnabled ? GlassesSlots.terminalId(player) : 0L;
         if (dimension != lastDimension || terminalId != lastTerminalId) {
             ClientGlassesState.clearAll();
+            ClientGlassesResolutionState.resetForTest();
             lastDimension = dimension;
             lastTerminalId = terminalId;
         }
+        ClientGlassesResolutionState.tick(terminalId);
     }
 
     public static final class Listener {
@@ -66,6 +68,7 @@ public final class GlassesClientEvents {
         @SubscribeEvent
         public void onDisconnect(ClientDisconnectionFromServerEvent event) {
             ClientGlassesState.clearAll();
+            ClientGlassesResolutionState.resetForTest();
             lastDimension = Integer.MIN_VALUE;
             lastTerminalId = 0L;
         }
