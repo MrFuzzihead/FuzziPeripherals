@@ -541,7 +541,19 @@ public final class GlassesSurface {
 
     private static Object tableGet(Object value, Object key) {
         if (value instanceof Map) {
-            return ((Map<?, ?>) value).get(key);
+            Map<?, ?> map = (Map<?, ?>) value;
+            if (map.containsKey(key)) {
+                return map.get(key);
+            }
+            if (key instanceof Number) {
+                double wanted = ((Number) key).doubleValue();
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
+                    if (entry.getKey() instanceof Number && ((Number) entry.getKey()).doubleValue() == wanted) {
+                        return entry.getValue();
+                    }
+                }
+            }
+            return null;
         }
         if (isLuaTable(value)) {
             Object raw;

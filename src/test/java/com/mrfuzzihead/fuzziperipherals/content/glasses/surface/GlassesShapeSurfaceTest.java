@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import dan200.computercraft.core.lua.lib.cobalt.CobaltConverter;
 import dan200.computercraft.shadow.org.squiddev.cobalt.LuaDouble;
 import dan200.computercraft.shadow.org.squiddev.cobalt.LuaTable;
 import io.netty.buffer.ByteBuf;
@@ -62,6 +63,41 @@ class GlassesShapeSurfaceTest {
         assertNotNull(snapshot.objects.get(0));
         assertEquals(45, snapshot.objects.get(0).rotation);
         assertEquals(false, snapshot.objects.get(0).clickable);
+    }
+
+    @Test
+    void acceptsCobaltConvertedPolygonPoints() throws Exception {
+        GlassesSurface surface = new GlassesSurface(45L);
+        LuaTable outer = new LuaTable();
+        for (int i = 0; i < 3; i++) {
+            LuaTable point = new LuaTable();
+            point.rawset("x", LuaDouble.valueOf(10 + i));
+            point.rawset("y", LuaDouble.valueOf(20 + i));
+            outer.rawset(i + 1, point);
+        }
+        Object converted = CobaltConverter.toObject(outer, false);
+        surface.addPolygon(converted, 0xFFFFFF);
+        assertEquals(
+            1,
+            surface.getAllIds()
+                .size());
+    }
+
+    @Test
+    void acceptsDoubleKeyedMapsForPolygonPoints() throws Exception {
+        GlassesSurface surface = new GlassesSurface(44L);
+        Map<Object, Object> outer = new LinkedHashMap<>();
+        for (int i = 0; i < 3; i++) {
+            Map<Object, Object> point = new LinkedHashMap<>();
+            point.put("x", (double) (10 + i));
+            point.put("y", (double) (20 + i));
+            outer.put((double) (i + 1), point);
+        }
+        surface.addPolygon(outer, 0xFFFFFF);
+        assertEquals(
+            1,
+            surface.getAllIds()
+                .size());
     }
 
     @Test
