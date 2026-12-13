@@ -17,6 +17,7 @@ public final class GlassesObjectEntry {
     public static final int LINE_STRIP = 12;
     public static final int GRADIENT_LINE_STRIP = 13;
     public static final int FLUID_ICON = 14;
+    public static final int TEXTURE = 15;
 
     public final int type;
     public final int id;
@@ -42,6 +43,7 @@ public final class GlassesObjectEntry {
     public final int gradient;
     public final float[] points;
     public final String fluidId;
+    public final String textureId;
 
     public GlassesObjectEntry(int type, int id, float z, boolean visible, int color, float opacity, int anchorX,
         int anchorY, float x, float y, float width, float height, float x2, float y2, String text, String itemId,
@@ -77,6 +79,38 @@ public final class GlassesObjectEntry {
         int anchorY, float x, float y, float width, float height, float x2, float y2, String text, String itemId,
         int damage, float rotation, boolean clickable, int color2, float opacity2, int gradient, float[] points,
         String fluidId) {
+        this(
+            type,
+            id,
+            z,
+            visible,
+            color,
+            opacity,
+            anchorX,
+            anchorY,
+            x,
+            y,
+            width,
+            height,
+            x2,
+            y2,
+            text,
+            itemId,
+            damage,
+            rotation,
+            clickable,
+            color2,
+            opacity2,
+            gradient,
+            points,
+            fluidId,
+            null);
+    }
+
+    public GlassesObjectEntry(int type, int id, float z, boolean visible, int color, float opacity, int anchorX,
+        int anchorY, float x, float y, float width, float height, float x2, float y2, String text, String itemId,
+        int damage, float rotation, boolean clickable, int color2, float opacity2, int gradient, float[] points,
+        String fluidId, String textureId) {
         this.type = type;
         this.id = id;
         this.z = z;
@@ -101,5 +135,6 @@ public final class GlassesObjectEntry {
         this.gradient = gradient;
         this.points = points == null ? null : points.clone();
         this.fluidId = fluidId;
+        this.textureId = textureId;
     }
 }

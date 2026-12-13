@@ -194,6 +194,10 @@ public final class Config {
     public static int glassesMaxItemIcons = 64;
     public static int glassesMaxPolygonPoints = 64;
     public static int glassesMaxFluidIcons = 64;
+    public static int glassesMaxTextureObjects = 32;
+    public static int glassesMaxTexturePathLength = 128;
+    public static int glassesMaxTextureSize = 512;
+    public static String glassesTextureNamespaces = "minecraft,fuzziperipherals";
     public static int glassesSnapshotChunkBytes = 24576;
     public static int glassesMaxSnapshotChunks = 64;
     public static int glassesInputEventsPerTick = 64;
@@ -771,6 +775,32 @@ public final class Config {
             0,
             4096,
             "Maximum fluid icons per surface.");
+        glassesMaxTextureObjects = config.getInt(
+            "maxTextureObjects",
+            CATEGORY_GLASSES,
+            glassesMaxTextureObjects,
+            0,
+            4096,
+            "Maximum texture drawables per glasses surface.");
+        glassesMaxTexturePathLength = config.getInt(
+            "maxTexturePathLength",
+            CATEGORY_GLASSES,
+            glassesMaxTexturePathLength,
+            16,
+            1024,
+            "Maximum length of a texture ResourceLocation.");
+        glassesMaxTextureSize = config.getInt(
+            "maxTextureSize",
+            CATEGORY_GLASSES,
+            glassesMaxTextureSize,
+            1,
+            4096,
+            "Maximum width or height of a texture drawable.");
+        glassesTextureNamespaces = config.getString(
+            "textureNamespaces",
+            CATEGORY_GLASSES,
+            glassesTextureNamespaces,
+            "Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables.");
         glassesSnapshotChunkBytes = config.getInt(
             "snapshotChunkBytes",
             CATEGORY_GLASSES,

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -152,6 +153,8 @@ public final class GlassesOverlayRenderer {
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
             Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, 0xFF000000 | color);
+        } else if (object.type == GlassesObjectEntry.TEXTURE) {
+            drawTexture(minecraft, object);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
             || object.type == GlassesObjectEntry.QUAD
             || object.type == GlassesObjectEntry.GRADIENT_QUAD
@@ -213,6 +216,58 @@ public final class GlassesOverlayRenderer {
             height = 16.0F;
         }
         return new float[] { left + anchorX(object, width), top + anchorY(object, height), width, height };
+    }
+
+    private static void drawTexture(Minecraft minecraft, GlassesObjectEntry object) {
+        float left = object.x + anchorX(object, object.width);
+        float top = object.y + anchorY(object, object.height);
+        float right = left + object.width;
+        float bottom = top + object.height;
+        if (right <= left || bottom <= top) {
+            return;
+        }
+        int tint = argb(object);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        boolean bound = false;
+        if (object.textureId != null && !object.textureId.isEmpty()) {
+            try {
+                minecraft.getTextureManager()
+                    .bindTexture(new ResourceLocation(object.textureId));
+                bound = true;
+            } catch (RuntimeException e) {
+                // Missing or unreadable textures fall back to a magenta block instead of crashing the HUD.
+                bound = false;
+            }
+        }
+        if (bound) {
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            setColor(tint);
+            GL11.glBegin(GL11.GL_QUADS);
+            GL11.glTexCoord2f(0.0F, 0.0F);
+            GL11.glVertex2f(left, top);
+            GL11.glTexCoord2f(0.0F, 1.0F);
+            GL11.glVertex2f(left, bottom);
+            GL11.glTexCoord2f(1.0F, 1.0F);
+            GL11.glVertex2f(right, bottom);
+            GL11.glTexCoord2f(1.0F, 0.0F);
+            GL11.glVertex2f(right, top);
+            GL11.glEnd();
+        } else {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glColor4f(1.0F, 0.0F, 1.0F, ((tint >>> 24) & 0xFF) / 255.0F);
+            GL11.glBegin(GL11.GL_QUADS);
+            GL11.glVertex2f(left, top);
+            GL11.glVertex2f(left, bottom);
+            GL11.glVertex2f(right, bottom);
+            GL11.glVertex2f(right, top);
+            GL11.glEnd();
+        }
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
     }
 
     private static void drawGradientQuad(int left, int top, int right, int bottom, GlassesObjectEntry object) {

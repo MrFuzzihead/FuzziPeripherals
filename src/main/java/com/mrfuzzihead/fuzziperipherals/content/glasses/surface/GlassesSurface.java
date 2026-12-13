@@ -474,6 +474,31 @@ public final class GlassesSurface {
         }
     }
 
+    @ScriptCallable(name = "addTexture", description = "Add a texture drawable to this surface.", returnTypes = {})
+    public TextureObject addTexture(@Arg(name = "x", description = "Screen X") double x,
+        @Arg(name = "y", description = "Screen Y") double y, @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "texture", description = "Texture as namespace:textures/... .png") String texture)
+        throws LuaException {
+        validatePosition(x, y);
+        TextureObject.validateSize(width, height);
+        String textureId = TextureObject.validateTextureId(texture);
+        synchronized (this) {
+            checkObjectCap(GlassesObjectEntry.TEXTURE);
+            TextureObject object = new TextureObject(
+                this,
+                nextId++,
+                clamp(x),
+                clamp(y),
+                clamp(width),
+                clamp(height),
+                textureId,
+                0xFFFFFF);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
     private ShapeObject addShape(int type, float[] points, int color, int color2, float opacity2, int gradient)
         throws LuaException {
         if (points.length < 4 || points.length % 2 != 0) {
@@ -667,6 +692,16 @@ public final class GlassesSurface {
             }
             if (fluids >= Config.glassesMaxFluidIcons) {
                 throw new LuaException("Surface has reached its fluid-icon limit");
+            }
+        } else if (type == GlassesObjectEntry.TEXTURE) {
+            int textures = 0;
+            for (GlassesObject object : objects.values()) {
+                if (object.getType() == GlassesObjectEntry.TEXTURE) {
+                    textures++;
+                }
+            }
+            if (textures >= Config.glassesMaxTextureObjects) {
+                throw new LuaException("Surface has reached its texture limit");
             }
         }
         dirty = true;
