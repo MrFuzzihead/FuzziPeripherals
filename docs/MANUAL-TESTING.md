@@ -35,6 +35,17 @@ W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, p
 - [x] Start an event listener before unequipping, then confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked. The session reset test now guards against server startup dropping the live host registry.
 - [x] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
 
+## W2 glasses drawables and capture
+
+- [ ] Add gradient box, triangle, quad, polygon, line strip and fluid icon to the global surface; confirm each renders with the expected color/gradient and z-order.
+- [ ] Set rotation and clickable on text/box/shape objects; confirm rotation is visual and mouse hit-testing follows the rotated bounds.
+- [ ] Set `userdata` on an object and confirm it never appears on the client.
+- [ ] Bind/equip the glasses and right-click with the wireless keyboard; confirm the capture screen opens.
+- [ ] Confirm key down/up, mouse down/up, wheel and drag events reach the host with `glasses_*` names.
+- [ ] Click a visible/clickable object and confirm `glasses_component_mouse_*` includes the object id and surface type.
+- [ ] Use `getCaptureControl(player)` to stop capture, change background, key repeat and drag parameters.
+- [ ] Chat events and vanilla HUD-element hiding are deferred in W2; confirm the documented behavior.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.

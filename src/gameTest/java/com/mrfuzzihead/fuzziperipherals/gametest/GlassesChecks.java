@@ -17,10 +17,13 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 
 import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 
 /** W0 block, adapter, binding and snapshot checks. Client overlay is a manual test. */
@@ -233,6 +236,31 @@ final class GlassesChecks {
                 .snapshotTexts()
                 .isEmpty());
 
+        FakePlayer capturePlayer = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
+        ItemStack captureGlasses = new ItemStack(ContentRegistry.glasses);
+        ((ItemGlasses) captureGlasses.getItem()).setTerminalId(captureGlasses, terminalId);
+        capturePlayer.inventory.armorInventory[3] = captureGlasses;
+        host.getGlobalSurface()
+            .clear();
+        try {
+            host.getGlobalSurface()
+                .addText(10, 10, "hit", 0xFFFFFF);
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            throw new RuntimeException(e);
+        }
+        RecordingComputer recording = new RecordingComputer();
+        host.addComputer(recording);
+        GlassesCaptureEvents.enqueue(
+            capturePlayer,
+            new GlassesCaptureMessage(terminalId, GlassesCaptureMessage.MOUSE_DOWN, 0, 0, 10, 10, 0, 0));
+        GlassesCaptureEvents.drainForTest();
+        GameTestChecks.check(
+            "glasses capture dispatches component event",
+            recording.lastEvent != null && recording.lastEvent.startsWith("glasses_component_mouse_"));
+        host.removeComputer(recording);
+        host.getGlobalSurface()
+            .clear();
+
         host.invalidate();
         GameTestChecks.check("glasses host unregisters on invalidation", GlassesHostRegistry.get(terminalId) == null);
 
@@ -288,5 +316,49 @@ final class GlassesChecks {
             }
         }
         return false;
+    }
+
+    private static final class RecordingComputer implements IComputerAccess {
+
+        private String lastEvent;
+
+        @Override
+        public String mount(String name, dan200.computercraft.api.filesystem.IMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mount(String name, dan200.computercraft.api.filesystem.IMount mount, String location) {
+            return location;
+        }
+
+        @Override
+        public String mountWritable(String name, dan200.computercraft.api.filesystem.IWritableMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mountWritable(String name, dan200.computercraft.api.filesystem.IWritableMount mount,
+            String location) {
+            return location;
+        }
+
+        @Override
+        public void unmount(String location) {}
+
+        @Override
+        public int getID() {
+            return 29;
+        }
+
+        @Override
+        public void queueEvent(String event, Object[] args) {
+            lastEvent = event;
+        }
+
+        @Override
+        public String getAttachmentName() {
+            return "test";
+        }
     }
 }

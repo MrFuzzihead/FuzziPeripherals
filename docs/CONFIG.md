@@ -64,6 +64,12 @@ which CC version.
     # Maximum item-icon objects per surface
     maxItemIcons = 64
 
+    # Maximum points per polygon or line strip
+    maxPolygonPoints = 64
+
+    # Maximum fluid icons per surface
+    maxFluidIcons = 64
+
     # Maximum payload bytes per snapshot chunk
     snapshotChunkBytes = 24576
 

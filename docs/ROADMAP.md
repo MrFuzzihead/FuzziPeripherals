@@ -186,7 +186,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | # | Task | Effort | Status |
 |---|---|---|---|
 | 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0 and W1 validated; W2 drawable/keyboard parity next. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
-| 6.2 | Wireless keyboard + GUI capture | L | ⏳ W2 after basic surfaces; not W0/W1. OPA capture only; direct-computer mode deferred |
+| 6.2 | Wireless keyboard + GUI capture | L | 🚧 W2 capture implemented; manual client pass pending |
 | 6.3 | Glasses host (no production bridge) | L | ⏳ Computer-bound host, Pocket Computer first; hidden debug bridge for W0. No artificial range; rely on chunk/load availability plus optional fixed-computer range config |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ⏳ Resolution handshake, messages, optional widgets; no separate smart-helmet item |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |

@@ -25,7 +25,7 @@ public final class GlassesCaptureEvents {
     private static final Queue<Pending> PENDING = new ConcurrentLinkedQueue<>();
     private static boolean initialized;
     private static int tickCount;
-    private static int tickBudget;
+    private static final GlassesInputLimiter LIMITER = new GlassesInputLimiter();
 
     private GlassesCaptureEvents() {}
 
@@ -46,16 +46,17 @@ public final class GlassesCaptureEvents {
         PENDING.add(new Pending(player, message));
     }
 
+    public static void drainForTest() {
+        drain();
+    }
+
     private static void drain() {
-        if (tickCount++ % 1 == 0) {
-            tickBudget = Config.glassesInputEventsPerTick;
-        }
+        LIMITER.beginTick(Config.glassesInputEventsPerTick);
         Pending pending;
-        while (tickBudget-- > 0 && (pending = PENDING.poll()) != null) {
+        while (LIMITER.consume() && (pending = PENDING.poll()) != null) {
             EntityPlayerMP player = pending.player;
             GlassesCaptureMessage message = pending.message;
-            if (player == null || player.worldObj == null
-                || GlassesSlots.terminalId(player) != message.getTerminalId()) {
+            if (!isAuthorized(player, message.getTerminalId())) {
                 continue;
             }
             DisplayHost host = GlassesHostRegistry.get(message.getTerminalId());
@@ -97,6 +98,10 @@ public final class GlassesCaptureEvents {
             }
             host.queueInput(event, args);
         }
+    }
+
+    public static boolean isAuthorized(EntityPlayerMP player, long terminalId) {
+        return player != null && player.worldObj != null && GlassesSlots.terminalId(player) == terminalId;
     }
 
     private static String eventName(int type, boolean component) {
