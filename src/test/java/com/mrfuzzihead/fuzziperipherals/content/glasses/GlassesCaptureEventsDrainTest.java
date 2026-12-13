@@ -21,7 +21,9 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.BoxObject;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 
 class GlassesCaptureEventsDrainTest {
@@ -72,6 +74,29 @@ class GlassesCaptureEventsDrainTest {
         assertEquals(0, host.events.size());
     }
 
+    @Test
+    void privateSurfaceWinsTheHitBecauseItIsPaintedLast() throws Exception {
+        PrivateAwareHost host = new PrivateAwareHost(99L);
+        java.util.UUID owner = java.util.UUID.randomUUID();
+        BoxObject globalBox = host.getGlobalSurface()
+            .addBox(0, 0, 100, 100, 0xFF0000);
+        BoxObject privateBox = host.getPrivateSurface0(owner)
+            .addBox(0, 0, 100, 100, 0x00FF00);
+        GlassesHostRegistry.register(host);
+        EntityPlayerMP player = playerWithTerminal(99L);
+        when(player.getUniqueID()).thenReturn(owner);
+        GlassesCaptureEvents.resetForTest();
+        GlassesCaptureEvents
+            .enqueue(player, new GlassesCaptureMessage(99L, GlassesCaptureMessage.MOUSE_DOWN, 0, 0, 50, 50, 0, 0));
+
+        GlassesCaptureEvents.drainForTest();
+
+        assertEquals(1, host.events.size());
+        assertEquals("glasses_component_mouse_down", host.events.get(0));
+        assertEquals(privateBox.getId(), host.lastArgs[3]);
+        assertEquals("private", host.lastArgs[4]);
+    }
+
     private static EntityPlayerMP playerWithTerminal(long terminalId) {
         EntityPlayerMP player = mock(EntityPlayerMP.class);
         InventoryPlayer inventory = new InventoryPlayer(player);
@@ -83,6 +108,67 @@ class GlassesCaptureEventsDrainTest {
         TerminalId.set(glasses, terminalId);
         inventory.armorInventory[3] = glasses;
         return player;
+    }
+
+    private static final class PrivateAwareHost implements DisplayHost {
+
+        private final long terminalId;
+        private final GlassesSurface global;
+        private GlassesSurface privateSurface;
+        private final List<String> events = new ArrayList<>();
+        private Object[] lastArgs = new Object[0];
+
+        private PrivateAwareHost(long terminalId) {
+            this.terminalId = terminalId;
+            this.global = new GlassesSurface(terminalId, GlassesSurfaceType.GLOBAL, null);
+        }
+
+        private GlassesSurface getPrivateSurface0(java.util.UUID owner) {
+            if (privateSurface == null) {
+                privateSurface = new GlassesSurface(terminalId, GlassesSurfaceType.PRIVATE, owner);
+            }
+            return privateSurface;
+        }
+
+        @Override
+        public long getTerminalId() {
+            return terminalId;
+        }
+
+        @Override
+        public GlassesSurface getSurface() {
+            return global;
+        }
+
+        @Override
+        public GlassesSurface getGlobalSurface() {
+            return global;
+        }
+
+        @Override
+        public GlassesSurface getPrivateSurface(EntityPlayerMP player) {
+            return privateSurface;
+        }
+
+        @Override
+        public List<EntityPlayerMP> getUsers() {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public void queueInput(String event, Object[] args) {
+            events.add(event);
+            lastArgs = args;
+        }
+
+        @Override
+        public void sync() {}
+
+        @Override
+        public void sendSnapshot(EntityPlayerMP player) {}
+
+        @Override
+        public void sendClear(EntityPlayerMP player) {}
     }
 
     private static final class RecordingHost implements DisplayHost {

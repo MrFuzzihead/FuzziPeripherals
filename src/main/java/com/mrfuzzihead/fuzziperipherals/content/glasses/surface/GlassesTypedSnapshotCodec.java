@@ -137,6 +137,9 @@ public final class GlassesTypedSnapshotCodec {
             || relativeHeight > Config.glassesMaxRelativeDimension) {
             throw new IllegalArgumentException("bad relative canvas dimensions");
         }
+        if ((relativeWidth == 0) != (relativeHeight == 0)) {
+            throw new IllegalArgumentException("relative canvas must set both dimensions or neither");
+        }
         int count = in.readInt();
         if (count < 0 || count > Config.glassesMaxObjects) {
             throw new IllegalArgumentException("bad typed object count " + count);
@@ -146,9 +149,12 @@ public final class GlassesTypedSnapshotCodec {
         Set<Integer> previousGroups = new HashSet<>();
         Map<Integer, Integer> groupDepths = new HashMap<>();
         Map<Integer, Integer> childCounts = new HashMap<>();
+        Map<Integer, Integer> groupParents = new HashMap<>();
+        Set<Integer> rotatedGroups = new HashSet<>();
         int groups = 0;
         int lines = 0;
-        int icons = 0;
+        int itemIcons = 0;
+        int fluidIcons = 0;
         int textures = 0;
         for (int i = 0; i < count; i++) {
             if (in.readableBytes() < 20) {
@@ -165,6 +171,9 @@ public final class GlassesTypedSnapshotCodec {
             int parentId = in.readInt();
             if (parentId < 0 || parentId > Config.glassesMaxId) {
                 throw new IllegalArgumentException("bad typed parent id " + parentId);
+            }
+            if (anchorX > 2 || anchorY > 2) {
+                throw new IllegalArgumentException("bad typed anchor");
             }
             float x = 0;
             float y = 0;
@@ -209,7 +218,7 @@ public final class GlassesTypedSnapshotCodec {
                 itemId = readString(in, MAX_ITEM_ID_BYTES);
                 require(in, 4);
                 damage = in.readInt();
-                if (++icons > Config.glassesMaxItemIcons) {
+                if (++itemIcons > Config.glassesMaxItemIcons) {
                     throw new IllegalArgumentException("typed item-icon cap exceeded");
                 }
             } else if (objectType == GlassesObjectEntry.GRADIENT_BOX) {
@@ -262,7 +271,7 @@ public final class GlassesTypedSnapshotCodec {
                 width = in.readFloat();
                 height = in.readFloat();
                 fluidId = readString(in, MAX_ITEM_ID_BYTES);
-                if (++icons > Config.glassesMaxFluidIcons) {
+                if (++fluidIcons > Config.glassesMaxFluidIcons) {
                     throw new IllegalArgumentException("typed fluid-icon cap exceeded");
                 }
             } else if (objectType == GlassesObjectEntry.TEXTURE) {
@@ -307,7 +316,9 @@ public final class GlassesTypedSnapshotCodec {
             }
             if (Math.abs(x) > Config.glassesMaxComposedCoordinate || Math.abs(y) > Config.glassesMaxComposedCoordinate
                 || Math.abs(width) > Config.glassesMaxComposedCoordinate
-                || Math.abs(height) > Config.glassesMaxComposedCoordinate) {
+                || Math.abs(height) > Config.glassesMaxComposedCoordinate
+                || Math.abs(x2) > Config.glassesMaxComposedCoordinate
+                || Math.abs(y2) > Config.glassesMaxComposedCoordinate) {
                 throw new IllegalArgumentException("typed coordinate out of range");
             }
             require(in, 5);
@@ -337,10 +348,21 @@ public final class GlassesTypedSnapshotCodec {
                 if (depth > Config.glassesMaxGroupDepth) {
                     throw new IllegalArgumentException("typed group depth cap exceeded");
                 }
-                if (clip && rotation % 360.0F != 0.0F) {
-                    throw new IllegalArgumentException("typed clipped frame cannot rotate");
+                boolean rotated = rotation % 360.0F != 0.0F;
+                if (clip) {
+                    if (rotated) {
+                        throw new IllegalArgumentException("typed clipped frame cannot rotate");
+                    }
+                    if (hasRotatedAncestor(parentId, groupParents, rotatedGroups)) {
+                        throw new IllegalArgumentException(
+                            "typed clipped frame cannot be nested under a rotated group");
+                    }
+                }
+                if (rotated) {
+                    rotatedGroups.add(id);
                 }
                 groupDepths.put(id, depth);
+                groupParents.put(id, parentId);
                 previousGroups.add(id);
             }
             objects.add(
@@ -381,6 +403,22 @@ public final class GlassesTypedSnapshotCodec {
 
     private static boolean isShape(int type) {
         return type >= GlassesObjectEntry.TRIANGLE && type <= GlassesObjectEntry.GRADIENT_LINE_STRIP;
+    }
+
+    private static boolean hasRotatedAncestor(int parentId, Map<Integer, Integer> groupParents,
+        Set<Integer> rotatedGroups) {
+        int current = parentId;
+        while (current != 0) {
+            if (rotatedGroups.contains(current)) {
+                return true;
+            }
+            Integer next = groupParents.get(current);
+            if (next == null) {
+                return false;
+            }
+            current = next;
+        }
+        return false;
     }
 
     private static boolean isGradientShape(int type) {

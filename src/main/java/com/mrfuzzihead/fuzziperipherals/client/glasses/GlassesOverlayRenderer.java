@@ -22,12 +22,16 @@ import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesSlots;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesCoordinates;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesDrawOrder;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesGeometry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesPaint;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshot;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesTextEntry;
@@ -82,20 +86,25 @@ public final class GlassesOverlayRenderer {
             return;
         }
         renderPassiveBackground(minecraft, terminalId);
-        GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
-        GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
-        if (global == null && privateSurface == null) {
+        boolean anyTyped = false;
+        for (GlassesSurfaceType surfaceType : GlassesDrawOrder.SURFACE_ORDER) {
+            if (ClientGlassesState.getTyped(terminalId, surfaceType) != null) {
+                anyTyped = true;
+                break;
+            }
+        }
+        if (!anyTyped) {
             renderLegacyText(minecraft, terminalId, font);
         } else {
             ScaledResolution resolution = new ScaledResolution(
                 minecraft,
                 minecraft.displayWidth,
                 minecraft.displayHeight);
-            if (global != null) {
-                renderSurface(minecraft, font, global, resolution);
-            }
-            if (privateSurface != null) {
-                renderSurface(minecraft, font, privateSurface, resolution);
+            for (GlassesSurfaceType surfaceType : GlassesDrawOrder.SURFACE_ORDER) {
+                GlassesTypedSnapshot snapshot = ClientGlassesState.getTyped(terminalId, surfaceType);
+                if (snapshot != null) {
+                    renderSurface(minecraft, font, snapshot, resolution);
+                }
             }
         }
         renderMessages(minecraft, font, terminalId);
@@ -117,8 +126,7 @@ public final class GlassesOverlayRenderer {
                     .add(object);
             }
         }
-        Comparator<GlassesObjectEntry> order = Comparator.<GlassesObjectEntry>comparingDouble(object -> object.z)
-            .thenComparingInt(object -> object.id);
+        Comparator<GlassesObjectEntry> order = GlassesDrawOrder.OBJECT_ORDER;
         roots.sort(order);
         for (List<GlassesObjectEntry> list : children.values()) {
             list.sort(order);
@@ -154,7 +162,7 @@ public final class GlassesOverlayRenderer {
             return;
         }
         if (object.type == GlassesObjectEntry.GROUP) {
-            float opacity = inheritedOpacity * object.opacity;
+            float opacity = GlassesPaint.opacity(object.opacity, inheritedOpacity);
             Transform childTransform = transform.child(object.x, object.y, object.rotation);
             Rect clip = inheritedClip;
             if (object.clip) {
@@ -371,7 +379,7 @@ public final class GlassesOverlayRenderer {
                 object.text == null ? "" : object.text,
                 (int) (object.x + anchorX(object, width)),
                 (int) (object.y + anchorY(object, 8)),
-                object.color & 0xFFFFFF);
+                argb(object, inheritedOpacity));
         } else if (object.type == GlassesObjectEntry.BOX) {
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
@@ -389,7 +397,7 @@ public final class GlassesOverlayRenderer {
             int color = fluid == null ? object.color : fluid.getColor();
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
-            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, 0xFF000000 | color);
+            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(color, inheritedOpacity));
         } else if (object.type == GlassesObjectEntry.TEXTURE) {
             drawTexture(minecraft, object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
@@ -404,15 +412,7 @@ public final class GlassesOverlayRenderer {
             } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
                 Item item = (Item) Item.itemRegistry.getObject(object.itemId);
                 if (item != null) {
-                    int x = (int) (object.x + anchorX(object, 16));
-                    int y = (int) (object.y + anchorY(object, 16));
-                    ITEM_RENDERER.renderItemAndEffectIntoGUI(
-                        font,
-                        minecraft.getTextureManager(),
-                        new ItemStack(item, 1, object.damage),
-                        x,
-                        y);
-                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                    drawItemIcon(minecraft, font, object, item, inheritedOpacity);
                 }
             }
         GL11.glPopMatrix();
@@ -434,25 +434,45 @@ public final class GlassesOverlayRenderer {
             width = Math.abs(object.x2 - object.x);
             height = Math.abs(object.y2 - object.y);
         } else if (object.points != null && object.points.length >= 4) {
-            float minX = Float.MAX_VALUE;
-            float minY = Float.MAX_VALUE;
-            float maxX = -Float.MAX_VALUE;
-            float maxY = -Float.MAX_VALUE;
-            for (int i = 0; i + 1 < object.points.length; i += 2) {
-                minX = Math.min(minX, object.points[i]);
-                minY = Math.min(minY, object.points[i + 1]);
-                maxX = Math.max(maxX, object.points[i]);
-                maxY = Math.max(maxY, object.points[i + 1]);
-            }
-            left = minX;
-            top = minY;
-            width = maxX - minX;
-            height = maxY - minY;
+            float[] pointBounds = GlassesGeometry.pointBounds(object.points);
+            left = pointBounds[0];
+            top = pointBounds[1];
+            width = pointBounds[2];
+            height = pointBounds[3];
         } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
             width = 16.0F;
             height = 16.0F;
         }
         return new float[] { left + anchorX(object, width), top + anchorY(object, height), width, height };
+    }
+
+    /**
+     * Render a 16px item icon with the composed opacity applied through constant-alpha blending. RenderItem resets
+     * the current colour for its own model passes, so a plain {@code glColor4f} alpha would be lost.
+     */
+    private static void drawItemIcon(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object, Item item,
+        float inheritedOpacity) {
+        float alpha = GlassesPaint.opacity(object, inheritedOpacity);
+        if (alpha <= 0.0F) {
+            return;
+        }
+        int x = (int) (object.x + anchorX(object, 16));
+        int y = (int) (object.y + anchorY(object, 16));
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        if (alpha < 1.0F) {
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_CONSTANT_ALPHA, GL11.GL_ONE_MINUS_CONSTANT_ALPHA);
+            GL14.glBlendColor(0.0F, 0.0F, 0.0F, alpha);
+        }
+        ITEM_RENDERER.renderItemAndEffectIntoGUI(
+            font,
+            minecraft.getTextureManager(),
+            new ItemStack(item, 1, object.damage),
+            x,
+            y);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
     }
 
     private static void drawTexture(Minecraft minecraft, GlassesObjectEntry object, float inheritedOpacity) {
@@ -573,6 +593,9 @@ public final class GlassesOverlayRenderer {
         if (points == null || points.length < 6) {
             return;
         }
+        float[] pointBounds = GlassesGeometry.pointBounds(points);
+        float offsetX = anchorX(object, pointBounds[2]);
+        float offsetY = anchorY(object, pointBounds[3]);
         int color = argb(object, inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -600,7 +623,7 @@ public final class GlassesOverlayRenderer {
                     (color2 & 0xFF) / 255.0F,
                     ((color2 >>> 24) & 0xFF) / 255.0F);
             }
-            GL11.glVertex2f(points[i], points[i + 1]);
+            GL11.glVertex2f(points[i] + offsetX, points[i + 1] + offsetY);
         }
         GL11.glEnd();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -612,6 +635,9 @@ public final class GlassesOverlayRenderer {
         if (points == null || points.length < 4) {
             return;
         }
+        float[] pointBounds = GlassesGeometry.pointBounds(points);
+        float offsetX = anchorX(object, pointBounds[2]);
+        float offsetY = anchorY(object, pointBounds[3]);
         int color = argb(object, inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -640,7 +666,7 @@ public final class GlassesOverlayRenderer {
                     (color2 & 0xFF) / 255.0F,
                     ((color2 >>> 24) & 0xFF) / 255.0F);
             }
-            GL11.glVertex2f(points[i], points[i + 1]);
+            GL11.glVertex2f(points[i] + offsetX, points[i + 1] + offsetY);
         }
         GL11.glEnd();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
@@ -648,31 +674,18 @@ public final class GlassesOverlayRenderer {
     }
 
     private static float anchorX(GlassesObjectEntry object, float width) {
-        if (object.anchorX == 1) {
-            return -width / 2.0F;
-        }
-        if (object.anchorX == 2) {
-            return -width;
-        }
-        return 0;
+        return GlassesGeometry.anchorOffsetX(object.anchorX, width);
     }
 
     private static float anchorY(GlassesObjectEntry object, float height) {
-        if (object.anchorY == 1) {
-            return -height / 2.0F;
-        }
-        if (object.anchorY == 2) {
-            return -height;
-        }
-        return 0;
+        return GlassesGeometry.anchorOffsetY(object.anchorY, height);
     }
 
     private static int argb(GlassesObjectEntry object, float inheritedOpacity) {
-        return argb(object.color, object.opacity * inheritedOpacity);
+        return argb(object.color, GlassesPaint.opacity(object, inheritedOpacity));
     }
 
     private static int argb(int color, float opacity) {
-        int alpha = Math.round(Math.max(0.0F, Math.min(1.0F, opacity)) * 255.0F);
-        return (alpha << 24) | (color & 0xFFFFFF);
+        return GlassesPaint.argb(color, opacity);
     }
 }

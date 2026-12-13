@@ -108,8 +108,14 @@ public final class GroupObject extends GlassesObject {
     @ScriptCallable(name = "setRotation", description = "Set rotation in degrees.")
     public void setRotation(@Arg(name = "degrees", description = "Rotation in degrees") double value)
         throws LuaException {
-        if (clip && isFinite(value) && value % 360.0D != 0.0D) {
-            throw new LuaException("Clipped frames cannot rotate");
+        if (isFinite(value) && value % 360.0D != 0.0D) {
+            if (clip) {
+                throw new LuaException("Clipped frames cannot rotate");
+            }
+            if (surface.hasClippedDescendant(getId())) {
+                // An axis-aligned scissor cannot follow a rotated frame descendant, so reject the rotation instead.
+                throw new LuaException("Groups containing clipped frames cannot rotate");
+            }
         }
         super.setRotation(value);
     }

@@ -212,6 +212,50 @@ class GlassesHierarchyTest {
     }
 
     @Test
+    void clippedFrameUnderARotatedAncestorIsRejected() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject rotated = surface.addGroup(0, 0);
+        rotated.setRotation(30);
+        assertThrows(LuaException.class, () -> rotated.addFrame(0, 0, 10, 10));
+
+        GroupObject plainParent = surface.addGroup(0, 0);
+        GroupObject nested = plainParent.addGroup(0, 0);
+        nested.setRotation(15);
+        assertThrows(LuaException.class, () -> nested.addFrame(0, 0, 10, 10));
+    }
+
+    @Test
+    void rotatingAGroupWithAClippedDescendantIsRejected() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject outer = surface.addGroup(0, 0);
+        GroupObject nested = outer.addGroup(0, 0);
+        nested.addFrame(0, 0, 10, 10);
+        assertThrows(LuaException.class, () -> outer.setRotation(10));
+        assertThrows(LuaException.class, () -> nested.setRotation(10));
+        assertEquals(0.0F, outer.getRotation(), 0.0001F);
+    }
+
+    @Test
+    void textItemAndFluidIconsInheritGroupOpacity() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject outer = surface.addGroup(0, 0);
+        GroupObject inner = outer.addGroup(0, 0);
+        TextObject text = inner.addText(0, 0, "hi", null);
+        ItemIconObject icon = inner.addItemIcon(0, 0, "minecraft:stone", null, null);
+        FluidIconObject fluid = inner.addFluidIcon(0, 0, 8, 8, "water", null);
+        outer.setOpacity(0.5);
+        inner.setOpacity(0.5);
+        text.setOpacity(0.5);
+        icon.setOpacity(0.5);
+        fluid.setOpacity(0.5);
+
+        assertEquals(0.125F, surface.effectiveOpacity(text), 0.0001F);
+        assertEquals(0.125F, surface.effectiveOpacity(icon), 0.0001F);
+        assertEquals(0.125F, surface.effectiveOpacity(fluid), 0.0001F);
+        assertEquals(32, (GlassesPaint.argb(0xFFFFFF, surface.effectiveOpacity(icon)) >>> 24) & 0xFF);
+    }
+
+    @Test
     void removingAGroupCascadesThroughDescendants() throws Exception {
         GlassesSurface surface = new GlassesSurface(1L);
         GroupObject group = surface.addGroup(0, 0);

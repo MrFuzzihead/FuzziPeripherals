@@ -434,6 +434,10 @@ public final class GlassesSurface {
         }
         synchronized (this) {
             validateGroupParent(parentId);
+            if (clip && hasRotatedAncestor(parentId)) {
+                // Rendering scissors the frame as an axis-aligned box while hit-testing would use the rotated rect.
+                throw new LuaException("Clipped frames cannot be nested under a rotated group");
+            }
             checkObjectCap(GlassesObjectEntry.GROUP);
             checkGroupCap();
             GroupObject object = new GroupObject(
@@ -481,6 +485,9 @@ public final class GlassesSurface {
                 if (existing.getRotation() % 360.0F != 0.0F) {
                     // The codec rejects a clipped frame that is rotated, so never convert a rotated group in place.
                     throw new LuaException("Clipped frames cannot rotate");
+                }
+                if (hasRotatedAncestor(existing.getParentId())) {
+                    throw new LuaException("Clipped frames cannot be nested under a rotated group");
                 }
                 existing.applyState(
                     clampCoordinate(x),
@@ -570,8 +577,15 @@ public final class GlassesSurface {
     }
 
     /**
-     * Topmost clickable object at a screen point. Traversal mirrors rendering: depth-first roots then children, each
-     * level ordered by (z, id), with group translation/rotation and frame clipping applied.
+     * Topmost clickable object at a screen point. Traversal mirrors rendering exactly: a depth-first walk in the same
+     * {@code (z, id)} draw order defined by {@link GlassesDrawOrder#OBJECT_ORDER}, with group translation/rotation and
+     * frame clipping applied. The last visually drawn matching object wins, so a group's subtree paints at the
+     * group's own order position instead of being reordered by a descendant's {@code z}.
+     *
+     * <p>
+     * Deliberate W4a tie-break: for equal-{@code z} flat objects the higher id is drawn last and therefore wins the
+     * hit. W2 returned the first inserted object; that contradicted the renderer and is replaced by draw order.
+     * </p>
      */
     public synchronized GlassesObject findHit(float screenX, float screenY) {
         return findHit(screenX, screenY, 0, 0);
@@ -590,18 +604,16 @@ public final class GlassesSurface {
         float x = GlassesCoordinates.toVirtualX(screenX, relativeWidth, actualWidth);
         float y = GlassesCoordinates.toVirtualY(screenY, relativeHeight, actualHeight);
         GlassesObject[] best = new GlassesObject[1];
-        float[] bestZ = new float[] { Float.NEGATIVE_INFINITY };
-        int[] bestDepth = new int[] { -1 };
         for (GlassesObject object : sortedChildren(0)) {
             GlassesObjectEntry entry = GlassesCoordinates
                 .resolveRootEntry(object.toEntry(), relativeWidth, relativeHeight);
-            hitTest(object, entry, x, y, best, bestZ, bestDepth, Float.NEGATIVE_INFINITY, 0);
+            hitTest(object, entry, x, y, best);
         }
         return best[0];
     }
 
-    private void hitTest(GlassesObject object, GlassesObjectEntry entry, float x, float y, GlassesObject[] best,
-        float[] bestZ, int[] bestDepth, float inheritedZ, int depth) {
+    /** Walk the subtree in draw order and remember the last match, which is the topmost painted object. */
+    private void hitTest(GlassesObject object, GlassesObjectEntry entry, float x, float y, GlassesObject[] best) {
         if (!entry.visible) {
             return;
         }
@@ -617,18 +629,8 @@ public final class GlassesSurface {
                 && (rotatedX < 0.0D || rotatedY < 0.0D || rotatedX > entry.width || rotatedY > entry.height)) {
                 return;
             }
-            float effectiveZ = Math.max(inheritedZ, entry.z);
             for (GlassesObject child : sortedChildren(entry.id)) {
-                hitTest(
-                    child,
-                    child.toEntry(),
-                    (float) rotatedX,
-                    (float) rotatedY,
-                    best,
-                    bestZ,
-                    bestDepth,
-                    effectiveZ,
-                    depth + 1);
+                hitTest(child, child.toEntry(), (float) rotatedX, (float) rotatedY, best);
             }
             return;
         }
@@ -648,34 +650,17 @@ public final class GlassesSurface {
             width = Math.abs(entry.x2 - entry.x) + 3.0F;
             height = Math.abs(entry.y2 - entry.y) + 3.0F;
         } else if (entry.points != null && entry.points.length >= 4) {
-            float minX = Float.MAX_VALUE;
-            float minY = Float.MAX_VALUE;
-            float maxX = -Float.MAX_VALUE;
-            float maxY = -Float.MAX_VALUE;
-            for (int i = 0; i + 1 < entry.points.length; i += 2) {
-                minX = Math.min(minX, entry.points[i]);
-                minY = Math.min(minY, entry.points[i + 1]);
-                maxX = Math.max(maxX, entry.points[i]);
-                maxY = Math.max(maxY, entry.points[i + 1]);
-            }
-            left = minX;
-            top = minY;
-            width = maxX - minX;
-            height = maxY - minY;
+            float[] pointBounds = GlassesGeometry.pointBounds(entry.points);
+            left = pointBounds[0];
+            top = pointBounds[1];
+            width = pointBounds[2];
+            height = pointBounds[3];
         } else if (entry.type == GlassesObjectEntry.ITEM_ICON) {
             width = 16.0F;
             height = 16.0F;
         }
-        if (entry.anchorX == 1) {
-            left -= width / 2.0F;
-        } else if (entry.anchorX == 2) {
-            left -= width;
-        }
-        if (entry.anchorY == 1) {
-            top -= height / 2.0F;
-        } else if (entry.anchorY == 2) {
-            top -= height;
-        }
+        left += GlassesGeometry.anchorOffsetX(entry.anchorX, width);
+        top += GlassesGeometry.anchorOffsetY(entry.anchorY, height);
         float centerX = left + width / 2.0F;
         float centerY = top + height / 2.0F;
         double radians = Math.toRadians(-entry.rotation);
@@ -684,12 +669,7 @@ public final class GlassesSurface {
         double localX = dx * Math.cos(radians) - dy * Math.sin(radians) + centerX;
         double localY = dx * Math.sin(radians) + dy * Math.cos(radians) + centerY;
         if (localX >= left && localX <= left + width && localY >= top && localY <= top + height) {
-            float effectiveZ = Math.max(inheritedZ, entry.z);
-            if (effectiveZ > bestZ[0] || (effectiveZ == bestZ[0] && depth > bestDepth[0])) {
-                best[0] = object;
-                bestZ[0] = effectiveZ;
-                bestDepth[0] = depth;
-            }
+            best[0] = object;
         }
     }
 
@@ -723,9 +703,42 @@ public final class GlassesSurface {
             }
         }
         children.sort(
-            java.util.Comparator.comparingDouble(GlassesObject::getZ)
-                .thenComparingInt(GlassesObject::getId));
+            (first, second) -> GlassesDrawOrder
+                .compareDrawn(first.getZ(), first.getId(), second.getZ(), second.getId()));
         return children;
+    }
+
+    /**
+     * Whether any ancestor group of {@code objectId} is rotated, which makes AABB frame clipping disagree with hits.
+     */
+    boolean hasRotatedAncestor(int parentId) {
+        int current = parentId;
+        while (current != 0) {
+            GlassesObject object = objects.get(current);
+            if (object == null) {
+                return false;
+            }
+            if (object.getRotation() % 360.0F != 0.0F) {
+                return true;
+            }
+            current = object.getParentId();
+        }
+        return false;
+    }
+
+    /** Whether any group below {@code groupId} is a clipped frame. */
+    boolean hasClippedDescendant(int groupId) {
+        for (GlassesObject object : objects.values()) {
+            if (object.getParentId() != groupId) {
+                continue;
+            }
+            if (object instanceof GroupObject) {
+                if (((GroupObject) object).isClip() || hasClippedDescendant(object.getId())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Effective visibility including hidden ancestor groups. */

@@ -364,8 +364,17 @@ limited to 2D screen-space; 3D/world-space remains W4b.
 - Removing a group cascades through its descendants.
 - `GlassesObjectEntry.parentId` is append-only; W2 flat objects remain parent `0`.
 - Draw order is DFS over roots/children sorted by `(z, id)`. Group z orders its whole subtree;
-  visibility and opacity inherit; group colour is ignored.
-- Groups may rotate. Clipped frames reject rotation in W4a because `glScissor` is axis-aligned.
+  visibility and opacity inherit; group colour is ignored. Opacity inheritance covers text, item icons,
+  fluid icons, boxes, gradients, textures and lines alike.
+- Hit-testing replays that exact draw order and selects the **last painted** matching object, so a child
+  `z` never lifts it above a later-painted root or sibling subtree. Deliberate W4a tie-break: equal-z flat
+  objects resolve to the higher id (the later-painted one); W2 returned the first inserted object, which
+  contradicted rendering.
+- Cross-surface order is global first, private last. The client renderer and capture dispatch share
+  `GlassesDrawOrder`, so a private drawable wins an overlapping hit against a global one.
+- Groups may rotate. Clipped frames reject rotation in W4a because `glScissor` is axis-aligned. A clipped
+  frame cannot be created (surface or codec) under a rotated ancestor, and rotating a group that contains a
+  clipped frame is rejected, so an AABB scissor never disagrees with hit-testing.
 
 **Coordinates**
 
@@ -388,8 +397,10 @@ limited to 2D screen-space; 3D/world-space remains W4b.
   - parent exists and precedes the child in the frame
   - no cycles
   - group depth and child caps
+  - anchors in `0..2`, and finite line endpoints bounded by `glassesMaxComposedCoordinate`
   - finite bounds and coordinate bounds
-  - relative dimensions within limits
+  - relative dimensions within limits; a canvas must set both dimensions or neither
+  - a clipped frame must not be rotated or nested under a rotated group
 - A malformed snapshot is dropped; the next heartbeat replaces it.
 
 **WithId / clearElement**
@@ -436,7 +447,7 @@ W4a.2 notation used by the implementation:
 - Groups and frames share the `GROUP` object type, so an explicit-id upsert may switch a group to a frame
   (or back); a rotated group cannot become a clipped frame because the codec rejects rotated clips.
 
-W4a implementation evidence: **818 unit tests**, **1624/1624 game checks**. Groups, frames, relative mode,
+W4a implementation evidence: **834 unit tests**, **1624/1624 game checks**. Groups, frames, relative mode,
 negative root anchors, resolution-aware hit conversion, `<add>WithId` upserts and `clearElement` are
 implemented; real-client visual validation of relative scaling at GUI scale auto/1/2/3 is still manual.
 

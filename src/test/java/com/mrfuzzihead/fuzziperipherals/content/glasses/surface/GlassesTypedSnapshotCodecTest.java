@@ -366,6 +366,67 @@ class GlassesTypedSnapshotCodecTest {
         assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
     }
 
+    @Test
+    void acceptsItemAndFluidIconsUpToTheirSeparateCaps() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addItemIcon(0, 0, "minecraft:stone", null, null);
+        surface.addFluidIcon(0, 0, 8, 8, "water", null);
+        ByteBuf buffer = encoded(surface, 1);
+        Config.glassesMaxItemIcons = 1;
+        Config.glassesMaxFluidIcons = 1;
+        GlassesTypedSnapshot snapshot = GlassesTypedSnapshotCodec.decode(buffer);
+        assertEquals(2, snapshot.objects.size());
+        assertEquals(GlassesObjectEntry.ITEM_ICON, snapshot.objects.get(0).type);
+        assertEquals(GlassesObjectEntry.FLUID_ICON, snapshot.objects.get(1).type);
+    }
+
+    @Test
+    void rejectsHalfConfiguredRelativeCanvas() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.setRelativeMode(200, 100);
+
+        ByteBuf zeroHeight = encoded(surface, 1);
+        zeroHeight.setInt(23, 0);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(zeroHeight));
+
+        ByteBuf zeroWidth = encoded(surface, 1);
+        zeroWidth.setInt(19, 0);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(zeroWidth));
+    }
+
+    @Test
+    void rejectsOutOfRangeAnchors() throws Exception {
+        ByteBuf badX = encoded(surfaceWithBox(), 1);
+        badX.setByte(OBJECT_START + 18, 3);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(badX));
+
+        ByteBuf badY = encoded(surfaceWithBox(), 1);
+        badY.setByte(OBJECT_START + 19, 9);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(badY));
+    }
+
+    @Test
+    void rejectsLineEndpointsOutsideTheComposedCoordinateBound() throws Exception {
+        ByteBuf badX2 = encoded(surfaceWithLine(), 1);
+        badX2.setFloat(OBJECT_START + 24 + 8, 40000.0F);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(badX2));
+
+        ByteBuf badY2 = encoded(surfaceWithLine(), 1);
+        badY2.setFloat(OBJECT_START + 24 + 12, -40000.0F);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(badY2));
+    }
+
+    @Test
+    void rejectsClippedFrameUnderARotatedAncestor() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject group = surface.addGroup(0, 0);
+        group.addFrame(0, 0, 10, 10);
+        ByteBuf buffer = encoded(surface, 1);
+        // Group body is x/y/width/height/clip (17 bytes) after the 24-byte object header.
+        buffer.setFloat(OBJECT_START + 24 + 17, 30.0F);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
+    }
+
     private static void assertTruncatedBody(GlassesSurface surface) {
         ByteBuf buffer = encoded(surface, 1);
         buffer.writerIndex(buffer.writerIndex() - 1);

@@ -9,6 +9,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesDrawOrder;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObject;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
@@ -78,13 +79,14 @@ public final class GlassesCaptureEvents {
                 int[] resolution = GlassesResolutionCache.get(player, message.getTerminalId());
                 int actualWidth = resolution == null ? 0 : resolution[0];
                 int actualHeight = resolution == null ? 0 : resolution[1];
-                for (GlassesSurface surface : host.getSurfaces(player)) {
+                // Walk surfaces in the same global-then-private paint order the client uses and keep the last hit:
+                // private content is painted on top of global content, so it also wins the hit.
+                for (GlassesSurface surface : GlassesDrawOrder.surfacesInDrawOrder(host.getSurfaces(player))) {
                     GlassesObject candidate = surface
                         .findHit(message.getMouseX(), message.getMouseY(), actualWidth, actualHeight);
                     if (candidate != null) {
                         hit = candidate;
                         hitSurface = surface.getType();
-                        break;
                     }
                 }
             }

@@ -97,14 +97,81 @@ class GlassesSurfaceHitTest {
     }
 
     @Test
-    void equalZKeepsTheFirstInsertedObject() throws Exception {
+    void equalZDrawsTheHigherIdLastAndThatObjectWinsTheHit() throws Exception {
         GlassesSurface surface = new GlassesSurface(1L);
-        BoxObject first = surface.addBox(0, 0, 10, 10, 0xFFFFFF);
-        surface.addBox(0, 0, 10, 10, 0xFF0000);
+        surface.addBox(0, 0, 10, 10, 0xFFFFFF);
+        BoxObject second = surface.addBox(0, 0, 10, 10, 0xFF0000);
         assertEquals(
-            first.getId(),
+            second.getId(),
             surface.findHit(5, 5)
+                .getId(),
+            "W4a tie-break: draw order uses (z, id), so the later equal-z object is painted last and wins");
+    }
+
+    @Test
+    void childZAboveACompetingRootDoesNotOverrideTheRootSubtreeOrder() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject group = surface.addGroup(0, 0);
+        BoxObject deepChild = group.addBox(0, 0, 100, 100, 0x00FF00);
+        deepChild.setZ(100);
+        BoxObject competingRoot = surface.addBox(0, 0, 100, 100, 0xFF0000);
+        competingRoot.setZ(10);
+
+        // The whole group subtree paints at the group's order position, so the z=10 root paints over the z=100 child.
+        assertEquals(
+            competingRoot.getId(),
+            surface.findHit(50, 50)
                 .getId());
+    }
+
+    @Test
+    void equalZSiblingSubtreesPaintInIdOrder() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        GroupObject firstGroup = surface.addGroup(0, 0);
+        BoxObject firstChild = firstGroup.addBox(0, 0, 100, 100, 0x00FF00);
+        firstChild.setZ(50);
+        GroupObject secondGroup = surface.addGroup(0, 0);
+        BoxObject secondChild = secondGroup.addBox(0, 0, 100, 100, 0xFF0000);
+        firstGroup.setZ(3);
+        secondGroup.setZ(3);
+
+        assertEquals(
+            secondChild.getId(),
+            surface.findHit(50, 50)
+                .getId(),
+            "equal-z sibling groups paint by id, so the later subtree wins regardless of descendant z");
+    }
+
+    @Test
+    void anchoredPolygonAndLineStripHitAreasFollowTheRenderedAnchor() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        ShapeObject polygon = surface.addPolygon(points(10, 10, 40, 10, 40, 30), 0xFFFFFF);
+        polygon.setAnchor(2, 2);
+        assertEquals(
+            polygon.getId(),
+            surface.findHit(-20, -10)
+                .getId());
+        assertNull(surface.findHit(20, 20));
+
+        ShapeObject strip = surface.addLineStrip(points(100, 100, 140, 120), 0xFFFFFF);
+        strip.setAnchor(1, 1);
+        assertEquals(
+            strip.getId(),
+            surface.findHit(100, 90)
+                .getId());
+        assertNull(surface.findHit(140, 100));
+    }
+
+    private static java.util.Map<Object, Object> points(int... coordinates) {
+        java.util.Map<Object, Object> table = new java.util.LinkedHashMap<>();
+        int index = 1;
+        for (int i = 0; i + 1 < coordinates.length; i += 2) {
+            java.util.Map<Object, Object> point = new java.util.LinkedHashMap<>();
+            point.put("x", coordinates[i]);
+            point.put("y", coordinates[i + 1]);
+            table.put(index++, point);
+        }
+        return table;
     }
 
 }
