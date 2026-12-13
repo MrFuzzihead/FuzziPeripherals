@@ -212,6 +212,74 @@ public final class GlassesSurface {
         dirty = false;
     }
 
+    /** Topmost clickable object at a screen point, using a rotated bounding box approximation. */
+    public synchronized GlassesObject findHit(float screenX, float screenY) {
+        GlassesObject best = null;
+        float bestZ = Float.NEGATIVE_INFINITY;
+        for (GlassesObject object : objects.values()) {
+            GlassesObjectEntry entry = object.toEntry();
+            if (!entry.visible || !entry.clickable) {
+                continue;
+            }
+            float width = entry.width;
+            float height = entry.height;
+            float left = entry.x;
+            float top = entry.y;
+            if (entry.type == GlassesObjectEntry.TEXT) {
+                width = (entry.text == null ? 0 : entry.text.length()) * 6.0F;
+                height = 8.0F;
+            } else if (entry.type == GlassesObjectEntry.LINE) {
+                left = Math.min(entry.x, entry.x2);
+                top = Math.min(entry.y, entry.y2);
+                width = Math.abs(entry.x2 - entry.x) + 3.0F;
+                height = Math.abs(entry.y2 - entry.y) + 3.0F;
+            } else if (entry.points != null && entry.points.length >= 4) {
+                float minX = Float.MAX_VALUE;
+                float minY = Float.MAX_VALUE;
+                float maxX = -Float.MAX_VALUE;
+                float maxY = -Float.MAX_VALUE;
+                for (int i = 0; i + 1 < entry.points.length; i += 2) {
+                    minX = Math.min(minX, entry.points[i]);
+                    minY = Math.min(minY, entry.points[i + 1]);
+                    maxX = Math.max(maxX, entry.points[i]);
+                    maxY = Math.max(maxY, entry.points[i + 1]);
+                }
+                left = minX;
+                top = minY;
+                width = maxX - minX;
+                height = maxY - minY;
+            } else if (entry.type == GlassesObjectEntry.ITEM_ICON) {
+                width = 16.0F;
+                height = 16.0F;
+            }
+            if (entry.anchorX == 1) {
+                left -= width / 2.0F;
+            } else if (entry.anchorX == 2) {
+                left -= width;
+            }
+            if (entry.anchorY == 1) {
+                top -= height / 2.0F;
+            } else if (entry.anchorY == 2) {
+                top -= height;
+            }
+            float centerX = left + width / 2.0F;
+            float centerY = top + height / 2.0F;
+            double radians = Math.toRadians(-entry.rotation);
+            double dx = screenX - centerX;
+            double dy = screenY - centerY;
+            double localX = dx * Math.cos(radians) - dy * Math.sin(radians) + centerX;
+            double localY = dx * Math.sin(radians) + dy * Math.cos(radians) + centerY;
+            if (localX >= left && localX <= left + width
+                && localY >= top
+                && localY <= top + height
+                && entry.z > bestZ) {
+                best = object;
+                bestZ = entry.z;
+            }
+        }
+        return best;
+    }
+
     public synchronized List<GlassesObjectEntry> snapshotObjects() {
         List<GlassesObjectEntry> result = new ArrayList<>(objects.size());
         for (GlassesObject object : objects.values()) {

@@ -73,6 +73,21 @@ public final class GlassesCaptureEvents {
         }
     }
 
+    private static String eventName(int type, boolean component) {
+        if (component) {
+            if (type == GlassesCaptureMessage.MOUSE_DOWN) {
+                return "glasses_component_mouse_down";
+            }
+            if (type == GlassesCaptureMessage.MOUSE_UP) {
+                return "glasses_component_mouse_up";
+            }
+            if (type == GlassesCaptureMessage.MOUSE_SCROLL) {
+                return "glasses_component_mouse_wheel";
+            }
+        }
+        return eventName(type);
+    }
+
     private static String eventName(int type) {
         switch (type) {
             case GlassesCaptureMessage.CAPTURE_START:
