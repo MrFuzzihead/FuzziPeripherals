@@ -176,6 +176,27 @@ public abstract class GlassesObject {
 
     protected GlassesObjectEntry entry(float x, float y, float width, float height, float x2, float y2, String text,
         String itemId, int damage, int color2, float opacity2, int gradient, float[] points, String fluidId) {
+        return entry(
+            x,
+            y,
+            width,
+            height,
+            x2,
+            y2,
+            text,
+            itemId,
+            damage,
+            color2,
+            opacity2,
+            gradient,
+            points,
+            fluidId,
+            null);
+    }
+
+    protected GlassesObjectEntry entry(float x, float y, float width, float height, float x2, float y2, String text,
+        String itemId, int damage, int color2, float opacity2, int gradient, float[] points, String fluidId,
+        String textureId) {
         return new GlassesObjectEntry(
             getType(),
             id,
@@ -200,7 +221,8 @@ public abstract class GlassesObject {
             opacity2,
             gradient,
             points,
-            fluidId);
+            fluidId,
+            textureId);
     }
 
     protected static boolean isFinite(double value) {

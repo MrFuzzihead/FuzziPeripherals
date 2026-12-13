@@ -81,6 +81,12 @@ public final class GlassesTypedSnapshotCodec {
                 out.writeFloat(object.width);
                 out.writeFloat(object.height);
                 writeString(out, object.fluidId == null ? "" : object.fluidId);
+            } else if (object.type == GlassesObjectEntry.TEXTURE) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                writeString(out, object.textureId == null ? "" : object.textureId);
             } else {
                 throw new IllegalArgumentException("unknown glasses object type " + object.type);
             }
@@ -118,6 +124,7 @@ public final class GlassesTypedSnapshotCodec {
         List<GlassesObjectEntry> objects = new ArrayList<>(count);
         int lines = 0;
         int icons = 0;
+        int textures = 0;
         for (int i = 0; i < count; i++) {
             if (in.readableBytes() < 20) {
                 throw new IllegalArgumentException("truncated typed object");
@@ -144,6 +151,7 @@ public final class GlassesTypedSnapshotCodec {
             int gradient = 0;
             float[] points = null;
             String fluidId = null;
+            String textureId = null;
             if (objectType == GlassesObjectEntry.TEXT) {
                 require(in, 8);
                 x = in.readFloat();
@@ -217,6 +225,26 @@ public final class GlassesTypedSnapshotCodec {
                 if (++icons > Config.glassesMaxFluidIcons) {
                     throw new IllegalArgumentException("typed fluid-icon cap exceeded");
                 }
+            } else if (objectType == GlassesObjectEntry.TEXTURE) {
+                require(in, 16);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                textureId = readString(in, Config.glassesMaxTexturePathLength);
+                try {
+                    textureId = TextureObject.validateTextureId(textureId);
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    throw new IllegalArgumentException("invalid typed texture id", e);
+                }
+                if (width < 0.0F || height < 0.0F
+                    || width > Config.glassesMaxTextureSize
+                    || height > Config.glassesMaxTextureSize) {
+                    throw new IllegalArgumentException("invalid typed texture size");
+                }
+                if (++textures > Config.glassesMaxTextureObjects) {
+                    throw new IllegalArgumentException("typed texture cap exceeded");
+                }
             } else {
                 throw new IllegalArgumentException("unknown typed object " + objectType);
             }
@@ -248,7 +276,8 @@ public final class GlassesTypedSnapshotCodec {
                     opacity2,
                     gradient,
                     points,
-                    fluidId));
+                    fluidId,
+                    textureId));
         }
         if (in.isReadable()) {
             throw new IllegalArgumentException("trailing typed snapshot bytes");

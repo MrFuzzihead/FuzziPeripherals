@@ -70,6 +70,18 @@ which CC version.
     # Maximum fluid icons per surface
     maxFluidIcons = 64
 
+    # Maximum texture drawables per glasses surface
+    maxTextureObjects = 32
+
+    # Maximum length of a texture ResourceLocation
+    maxTexturePathLength = 128
+
+    # Maximum width or height of a texture drawable
+    maxTextureSize = 512
+
+    # Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables
+    textureNamespaces = minecraft,fuzziperipherals
+
     # Maximum payload bytes per snapshot chunk
     snapshotChunkBytes = 24576
 
