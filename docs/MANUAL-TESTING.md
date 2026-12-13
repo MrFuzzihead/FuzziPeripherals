@@ -5,7 +5,7 @@
 
 Current validation queue: **W3a passive glasses HUD**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **643 unit tests**, **1612/1612 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **644 unit tests**, **1612/1612 game checks**
 
 ## W0 glasses
 

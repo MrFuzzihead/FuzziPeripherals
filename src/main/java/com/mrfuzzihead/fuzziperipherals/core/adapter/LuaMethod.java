@@ -270,6 +270,12 @@ public final class LuaMethod {
             return new Object[0];
         }
 
+        if (result instanceof dan200.computercraft.api.lua.MethodResult) {
+            // The Cobalt bridge accepts a single-element MethodResult sentinel and suspends the
+            // coroutine. Do not pass it through LuaTypeConverter, which would turn it into nil.
+            return new Object[] { result };
+        }
+
         Object[] values;
         if (result instanceof IMultiReturn) {
             values = ((IMultiReturn) result).getObjects();

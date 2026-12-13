@@ -335,7 +335,7 @@ wearable, host or input contract. W3b widgets remain out of scope.
 | `glassesMaxResolutionRepliesPerSecond` | 4 | Resolution reply rate limit |
 | `glassesTextureNamespaces` | `minecraft,fuzziperipherals` | Allowed ResourceLocation namespaces |
 
-W3a implementation evidence: **643 unit tests**, **1612/1612 game checks**. Resolution, host-level
+W3a implementation evidence: **644 unit tests**, **1612/1612 game checks**. Resolution, host-level
 messages, validated textures and passive HUD background/visibility are implemented. A real
 ComputerCraft computer receives `glasses_resolution`, uses the message API and creates a texture
 drawable. Manual W3a client validation remains.

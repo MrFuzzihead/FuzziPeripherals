@@ -106,6 +106,25 @@ class AdapterPeripheralTest {
         public String waitForIt(MethodComposerTest.Target target) {
             return "done";
         }
+
+        @ScriptCallable(name = "directWait", asynchronous = false, returnTypes = { ReturnType.STRING })
+        public MethodResult directWait(MethodComposerTest.Target target) {
+            return MethodResult.of("done");
+        }
+    }
+
+    @Test
+    void directMethodResultIsPreservedAsTheLegacySentinel() throws Exception {
+        ComposedAdapter composed = MethodComposer.compose(new AsyncAdapter());
+        AdapterPeripheral peripheral = new AdapterPeripheral(
+            Collections.singletonList(composed),
+            new MethodComposerTest.Target(),
+            0);
+        int index = Arrays.asList(peripheral.getMethodNames())
+            .indexOf("directWait");
+        Object[] result = peripheral.callMethod(null, null, index, new Object[0]);
+        assertEquals(1, result.length);
+        assertTrue(result[0] instanceof MethodResult);
     }
 
     @Test
