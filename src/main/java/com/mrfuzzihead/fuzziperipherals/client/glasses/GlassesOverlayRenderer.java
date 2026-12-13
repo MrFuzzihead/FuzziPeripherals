@@ -93,6 +93,15 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object) {
+        float[] bounds = bounds(font, object);
+        float centerX = bounds[0] + bounds[2] / 2.0F;
+        float centerY = bounds[1] + bounds[3] / 2.0F;
+        GL11.glPushMatrix();
+        if (object.rotation != 0.0F) {
+            GL11.glTranslatef(centerX, centerY, 0.0F);
+            GL11.glRotatef(object.rotation, 0.0F, 0.0F, 1.0F);
+            GL11.glTranslatef(-centerX, -centerY, 0.0F);
+        }
         if (object.type == GlassesObjectEntry.TEXT) {
             int width = font.getStringWidth(object.text == null ? "" : object.text);
             font.drawString(
@@ -109,7 +118,17 @@ public final class GlassesOverlayRenderer {
         } else if (object.type == GlassesObjectEntry.GRADIENT_BOX) {
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
-            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(object));
+            int right = x + (int) object.width;
+            int bottom = y + (int) object.height;
+            if (object.gradient == 2) {
+                int mid = y + (int) object.height / 2;
+                Gui.drawRect(x, y, right, mid, argb(object));
+                Gui.drawRect(x, mid, right, bottom, argb(object.color2, object.opacity2));
+            } else {
+                int mid = x + (int) object.width / 2;
+                Gui.drawRect(x, y, mid, bottom, argb(object));
+                Gui.drawRect(mid, y, right, bottom, argb(object.color2, object.opacity2));
+            }
         } else if (object.type == GlassesObjectEntry.FLUID_ICON) {
             Fluid fluid = FluidRegistry.getFluid(object.fluidId);
             int color = fluid == null ? object.color : fluid.getColor();
@@ -139,6 +158,42 @@ public final class GlassesOverlayRenderer {
                     GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                 }
             }
+        GL11.glPopMatrix();
+    }
+
+    private static float[] bounds(FontRenderer font, GlassesObjectEntry object) {
+        float left = object.x;
+        float top = object.y;
+        float width = object.width;
+        float height = object.height;
+        if (object.type == GlassesObjectEntry.TEXT) {
+            width = font.getStringWidth(object.text == null ? "" : object.text);
+            height = 8.0F;
+        } else if (object.type == GlassesObjectEntry.LINE) {
+            left = Math.min(object.x, object.x2);
+            top = Math.min(object.y, object.y2);
+            width = Math.abs(object.x2 - object.x);
+            height = Math.abs(object.y2 - object.y);
+        } else if (object.points != null && object.points.length >= 4) {
+            float minX = Float.MAX_VALUE;
+            float minY = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE;
+            float maxY = -Float.MAX_VALUE;
+            for (int i = 0; i + 1 < object.points.length; i += 2) {
+                minX = Math.min(minX, object.points[i]);
+                minY = Math.min(minY, object.points[i + 1]);
+                maxX = Math.max(maxX, object.points[i]);
+                maxY = Math.max(maxY, object.points[i + 1]);
+            }
+            left = minX;
+            top = minY;
+            width = maxX - minX;
+            height = maxY - minY;
+        } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
+            width = 16.0F;
+            height = 16.0F;
+        }
+        return new float[] { left + anchorX(object, width), top + anchorY(object, height), width, height };
     }
 
     private static void drawLine(GlassesObjectEntry object) {
@@ -181,8 +236,23 @@ public final class GlassesOverlayRenderer {
             ((color >> 8) & 0xFF) / 255.0F,
             (color & 0xFF) / 255.0F,
             ((color >>> 24) & 0xFF) / 255.0F);
+        int color2 = argb(object.color2, object.opacity2);
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
+        int vertex = 0;
         for (int i = 0; i + 1 < points.length; i += 2) {
+            if (vertex++ == 0) {
+                GL11.glColor4f(
+                    ((color >> 16) & 0xFF) / 255.0F,
+                    ((color >> 8) & 0xFF) / 255.0F,
+                    (color & 0xFF) / 255.0F,
+                    ((color >>> 24) & 0xFF) / 255.0F);
+            } else {
+                GL11.glColor4f(
+                    ((color2 >> 16) & 0xFF) / 255.0F,
+                    ((color2 >> 8) & 0xFF) / 255.0F,
+                    (color2 & 0xFF) / 255.0F,
+                    ((color2 >>> 24) & 0xFF) / 255.0F);
+            }
             GL11.glVertex2f(points[i], points[i + 1]);
         }
         GL11.glEnd();
@@ -206,8 +276,23 @@ public final class GlassesOverlayRenderer {
             (color & 0xFF) / 255.0F,
             ((color >>> 24) & 0xFF) / 255.0F);
         GL11.glLineWidth(1.0F);
+        int color2 = argb(object.color2, object.opacity2);
         GL11.glBegin(GL11.GL_LINE_STRIP);
+        int vertex = 0;
         for (int i = 0; i + 1 < points.length; i += 2) {
+            if (vertex++ == 0) {
+                GL11.glColor4f(
+                    ((color >> 16) & 0xFF) / 255.0F,
+                    ((color >> 8) & 0xFF) / 255.0F,
+                    (color & 0xFF) / 255.0F,
+                    ((color >>> 24) & 0xFF) / 255.0F);
+            } else {
+                GL11.glColor4f(
+                    ((color2 >> 16) & 0xFF) / 255.0F,
+                    ((color2 >> 8) & 0xFF) / 255.0F,
+                    (color2 & 0xFF) / 255.0F,
+                    ((color2 >>> 24) & 0xFF) / 255.0F);
+            }
             GL11.glVertex2f(points[i], points[i + 1]);
         }
         GL11.glEnd();
@@ -236,7 +321,11 @@ public final class GlassesOverlayRenderer {
     }
 
     private static int argb(GlassesObjectEntry object) {
-        int alpha = Math.round(Math.max(0.0F, Math.min(1.0F, object.opacity)) * 255.0F);
-        return (alpha << 24) | (object.color & 0xFFFFFF);
+        return argb(object.color, object.opacity);
+    }
+
+    private static int argb(int color, float opacity) {
+        int alpha = Math.round(Math.max(0.0F, Math.min(1.0F, opacity)) * 255.0F);
+        return (alpha << 24) | (color & 0xFFFFFF);
     }
 }

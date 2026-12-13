@@ -141,6 +141,16 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
             .addText(x, y, text, color);
     }
 
+    @ScriptCallable(
+        name = "getCaptureControl",
+        description = "Get capture control for a linked player.",
+        returnTypes = { ReturnType.OBJECT })
+    public GlassesCaptureControl getCaptureControl(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        return new GlassesCaptureControl(player, host.getTerminalId());
+    }
+
     @ScriptCallable(name = "clear", description = "Clear the host surface.")
     public void clear(DisplayHost host) {
         host.getSurface()

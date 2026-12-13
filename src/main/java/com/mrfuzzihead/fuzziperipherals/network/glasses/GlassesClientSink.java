@@ -7,5 +7,7 @@ public interface GlassesClientSink {
 
     void accept(GlassesTypedSnapshotMessage message);
 
+    void captureConfig(GlassesCaptureConfigMessage message);
+
     void clear(long terminalId);
 }

@@ -9,6 +9,9 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObject;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -59,17 +62,40 @@ public final class GlassesCaptureEvents {
             if (host == null) {
                 continue;
             }
-            String event = eventName(message.getType());
+            GlassesObject hit = null;
+            GlassesSurfaceType hitSurface = null;
+            if (message.getType() == GlassesCaptureMessage.MOUSE_DOWN
+                || message.getType() == GlassesCaptureMessage.MOUSE_UP
+                || message.getType() == GlassesCaptureMessage.MOUSE_SCROLL) {
+                for (GlassesSurface surface : host.getSurfaces(player)) {
+                    GlassesObject candidate = surface.findHit(message.getMouseX(), message.getMouseY());
+                    if (candidate != null) {
+                        hit = candidate;
+                        hitSurface = surface.getType();
+                        break;
+                    }
+                }
+            }
+            String event = eventName(message.getType(), hit != null);
             if (event == null) {
                 continue;
             }
-            host.queueInput(
-                event,
-                new Object[] { TerminalId.format(message.getTerminalId()), player.getCommandSenderName(),
+            Object[] args;
+            if (hit != null) {
+                args = new Object[] { TerminalId.format(message.getTerminalId()), player.getCommandSenderName(),
+                    player.getUniqueID()
+                        .toString(),
+                    hit.getId(), hitSurface.name()
+                        .toLowerCase(java.util.Locale.ROOT),
+                    message.getMouseX(), message.getMouseY(), message.getButton() };
+            } else {
+                args = new Object[] { TerminalId.format(message.getTerminalId()), player.getCommandSenderName(),
                     player.getUniqueID()
                         .toString(),
                     message.getKey(), message.getCharacter(), message.getMouseX(), message.getMouseY(),
-                    message.getWheel(), message.getButton() });
+                    message.getWheel(), message.getButton() };
+            }
+            host.queueInput(event, args);
         }
     }
 

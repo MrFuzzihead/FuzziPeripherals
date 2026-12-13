@@ -25,7 +25,8 @@ public final class GuiGlassesCapture extends GuiScreen {
 
     @Override
     public void initGui() {
-        Keyboard.enableRepeatEvents(true);
+        ClientGlassesCaptureState.stopped = false;
+        Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_START, 0, 0, 0, 0, 0, 0);
     }
 
@@ -88,7 +89,7 @@ public final class GuiGlassesCapture extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawRect(0, 0, width, height, 0x2A00FF00);
+        drawRect(0, 0, width, height, ClientGlassesCaptureState.background);
         drawCenteredString(fontRendererObj, "Glasses capture - Esc to close", width / 2, 10, 0xFFFFFF);
     }
 }

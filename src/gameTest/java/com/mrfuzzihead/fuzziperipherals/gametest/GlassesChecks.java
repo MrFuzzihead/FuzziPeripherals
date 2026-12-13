@@ -79,6 +79,18 @@ final class GlassesChecks {
                 "glasses global surface has addItemIcon",
                 IntegrationTestSupport.callObject(global, "addItemIcon", 5.0, 5.0, "minecraft:stone", null, null)
                     != null);
+            GameTestChecks.check(
+                "glasses global surface has addGradientBox",
+                IntegrationTestSupport
+                    .callObject(global, "addGradientBox", 1.0, 1.0, 4.0, 4.0, 0x112233, 0x445566, 0.5, 1) != null);
+            GameTestChecks.check(
+                "glasses global surface has addTriangle",
+                IntegrationTestSupport.callObject(global, "addTriangle", 0.0, 0.0, 2.0, 0.0, 0.0, 2.0, 0xFFFFFF)
+                    != null);
+            GameTestChecks.check(
+                "glasses global surface has addFluidIcon",
+                IntegrationTestSupport.callObject(global, "addFluidIcon", 1.0, 1.0, 4.0, 4.0, "water", 0xFFFFFF)
+                    != null);
         }
 
         Object[] users = IntegrationTestSupport.call(peripheral, "getUsers");
@@ -103,7 +115,7 @@ final class GlassesChecks {
             "glasses typed objects include box, line and item icon",
             host.getGlobalSurface()
                 .snapshotObjects()
-                .size() >= 4 && host.getGlobalSurface()
+                .size() >= 7 && host.getGlobalSurface()
                     .snapshotObjects()
                     .stream()
                     .anyMatch(
@@ -133,7 +145,7 @@ final class GlassesChecks {
             "glasses surface getAllIds returns all typed objects",
             host.getGlobalSurface()
                 .getAllIds()
-                .size() >= 4);
+                .size() >= 7);
         GameTestChecks.check(
             "glasses surface getById returns object 1",
             host.getGlobalSurface()

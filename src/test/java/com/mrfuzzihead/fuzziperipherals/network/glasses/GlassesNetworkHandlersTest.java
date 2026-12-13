@@ -138,6 +138,9 @@ class GlassesNetworkHandlersTest {
         }
 
         @Override
+        public void captureConfig(GlassesCaptureConfigMessage message) {}
+
+        @Override
         public void clear(long terminalId) {
             lastClear = terminalId;
         }

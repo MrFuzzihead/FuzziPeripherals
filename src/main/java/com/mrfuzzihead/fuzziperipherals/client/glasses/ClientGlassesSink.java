@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureConfigMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesClientSink;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesSnapshotMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesTypedSnapshotMessage;
@@ -19,6 +20,11 @@ public final class ClientGlassesSink implements GlassesClientSink {
     @Override
     public void accept(GlassesTypedSnapshotMessage message) {
         ClientGlassesState.acceptTyped(message);
+    }
+
+    @Override
+    public void captureConfig(GlassesCaptureConfigMessage message) {
+        ClientGlassesCaptureState.apply(message);
     }
 
     @Override

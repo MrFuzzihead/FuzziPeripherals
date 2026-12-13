@@ -4,7 +4,7 @@
 
 Glasses debug host. The host interface is shared so a computer-bound host can replace it later; W1 adds global/private typed surfaces.
 
-**Methods:** 9
+**Methods:** 10
 
 ## FuzziPeripherals methods
 
@@ -28,6 +28,16 @@ Returns: `object`
 Clear the host surface.
 
 Returns: nothing
+
+### `getCaptureControl(player)`
+
+Get capture control for a linked player.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+
+Returns: `object`
 
 ### `getGlobalSurface()`
 
