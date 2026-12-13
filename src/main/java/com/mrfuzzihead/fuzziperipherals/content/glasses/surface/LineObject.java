@@ -21,7 +21,11 @@ public final class LineObject extends GlassesObject {
     private volatile float y2;
 
     LineObject(GlassesSurface surface, int id, float x, float y, float x2, float y2, int color) {
-        super(surface, id);
+        this(surface, id, 0, x, y, x2, y2, color);
+    }
+
+    LineObject(GlassesSurface surface, int id, int parentId, float x, float y, float x2, float y2, int color) {
+        super(surface, id, parentId);
         this.x = x;
         this.y = y;
         this.x2 = x2;
@@ -57,8 +61,8 @@ public final class LineObject extends GlassesObject {
             throw new LuaException("Start must be finite");
         }
         synchronized (surface) {
-            x = clamp(newX);
-            y = clamp(newY);
+            x = clampCoordinate(newX);
+            y = clampCoordinate(newY);
             surface.markDirty();
         }
     }
@@ -70,8 +74,8 @@ public final class LineObject extends GlassesObject {
             throw new LuaException("End must be finite");
         }
         synchronized (surface) {
-            x2 = clamp(newX);
-            y2 = clamp(newY);
+            x2 = clampCoordinate(newX);
+            y2 = clampCoordinate(newY);
             surface.markDirty();
         }
     }

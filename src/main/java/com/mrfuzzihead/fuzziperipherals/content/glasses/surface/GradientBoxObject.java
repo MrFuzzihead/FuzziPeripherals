@@ -20,7 +20,12 @@ public final class GradientBoxObject extends BoxObject {
 
     GradientBoxObject(GlassesSurface surface, int id, float x, float y, float width, float height, int color,
         int color2, float opacity2, int gradient) {
-        super(surface, id, x, y, width, height, color);
+        this(surface, id, 0, x, y, width, height, color, color2, opacity2, gradient);
+    }
+
+    GradientBoxObject(GlassesSurface surface, int id, int parentId, float x, float y, float width, float height,
+        int color, int color2, float opacity2, int gradient) {
+        super(surface, id, parentId, x, y, width, height, color);
         this.color2 = color2 & 0xFFFFFF;
         this.opacity2 = opacity2;
         this.gradient = gradient;

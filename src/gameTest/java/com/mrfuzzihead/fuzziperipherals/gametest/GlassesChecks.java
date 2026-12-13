@@ -139,6 +139,23 @@ final class GlassesChecks {
                 IntegrationTestSupport
                     .callObject(global, "addTexture", 1.0, 1.0, 8.0, 8.0, "fuzziperipherals:textures/gui/test.png")
                     != null);
+            Object[] groupResult = IntegrationTestSupport.callObject(global, "addGroup", 10.0, 10.0);
+            ILuaObject group = groupResult == null || !(groupResult[0] instanceof ILuaObject) ? null
+                : (ILuaObject) groupResult[0];
+            GameTestChecks.check("glasses global surface has addGroup", group != null);
+            Object[] frameResult = IntegrationTestSupport.callObject(global, "addFrame", 20.0, 20.0, 16.0, 16.0);
+            ILuaObject frame = frameResult == null || !(frameResult[0] instanceof ILuaObject) ? null
+                : (ILuaObject) frameResult[0];
+            GameTestChecks.check("glasses global surface has addFrame", frame != null);
+            if (group != null) {
+                Object[] child = IntegrationTestSupport.callObject(group, "addBox", 1.0, 2.0, 4.0, 4.0, 0xFFFFFF);
+                GameTestChecks.check("glasses group has scoped addBox", child != null && child[0] != null);
+                if (frame != null) {
+                    GameTestChecks.check(
+                        "glasses frame has scoped addBox",
+                        IntegrationTestSupport.callObject(frame, "addBox", 1.0, 1.0, 4.0, 4.0, 0xFF00FF) != null);
+                }
+            }
         }
 
         Object[] messageId = IntegrationTestSupport.call(peripheral, "addMessage", "w3a", 0xFFFFFF, 1.0);
@@ -214,6 +231,22 @@ final class GlassesChecks {
                 .anyMatch(
                     object -> object.type
                         == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.TEXTURE));
+        GameTestChecks.check(
+            "glasses typed objects include a group",
+            host.getGlobalSurface()
+                .snapshotObjects()
+                .stream()
+                .anyMatch(
+                    object -> object.type
+                        == com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.GROUP));
+        GameTestChecks.check(
+            "glasses typed objects include a nested child",
+            host.getGlobalSurface()
+                .snapshotObjects()
+                .stream()
+                .anyMatch(
+                    object -> object.parentId > 0 && object.type
+                        != com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry.GROUP));
         GameTestChecks.check(
             "glasses surface getAllIds returns all typed objects",
             host.getGlobalSurface()

@@ -2,7 +2,11 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 
@@ -12,7 +16,7 @@ import io.netty.buffer.ByteBuf;
 public final class GlassesTypedSnapshotCodec {
 
     public static final int MAGIC = 0x474C5432; // GLT2
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     private static final int MAX_ITEM_ID_BYTES = 256;
 
     private GlassesTypedSnapshotCodec() {}
@@ -26,6 +30,8 @@ public final class GlassesTypedSnapshotCodec {
             surface.getType()
                 .ordinal());
         out.writeInt(revision);
+        out.writeInt(surface.getRelativeWidth());
+        out.writeInt(surface.getRelativeHeight());
         out.writeInt(objects.size());
         for (GlassesObjectEntry object : objects) {
             out.writeByte(object.type);
@@ -36,6 +42,7 @@ public final class GlassesTypedSnapshotCodec {
             out.writeFloat(object.opacity);
             out.writeByte(object.anchorX);
             out.writeByte(object.anchorY);
+            out.writeInt(object.parentId);
             if (object.type == GlassesObjectEntry.TEXT) {
                 out.writeFloat(object.x);
                 out.writeFloat(object.y);
@@ -87,6 +94,12 @@ public final class GlassesTypedSnapshotCodec {
                 out.writeFloat(object.width);
                 out.writeFloat(object.height);
                 writeString(out, object.textureId == null ? "" : object.textureId);
+            } else if (object.type == GlassesObjectEntry.GROUP) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                out.writeBoolean(object.clip);
             } else {
                 throw new IllegalArgumentException("unknown glasses object type " + object.type);
             }
@@ -109,7 +122,7 @@ public final class GlassesTypedSnapshotCodec {
         if (version != VERSION) {
             throw new IllegalArgumentException("unsupported typed snapshot version " + version);
         }
-        if (in.readableBytes() < 17) {
+        if (in.readableBytes() < 25) {
             throw new IllegalArgumentException("truncated typed snapshot header");
         }
         long terminalId = in.readLong();
@@ -117,11 +130,23 @@ public final class GlassesTypedSnapshotCodec {
         GlassesSurfaceType type = typeOrdinal == GlassesSurfaceType.PRIVATE.ordinal() ? GlassesSurfaceType.PRIVATE
             : GlassesSurfaceType.GLOBAL;
         int revision = in.readInt();
+        int relativeWidth = in.readInt();
+        int relativeHeight = in.readInt();
+        if (relativeWidth < 0 || relativeHeight < 0
+            || relativeWidth > Config.glassesMaxRelativeDimension
+            || relativeHeight > Config.glassesMaxRelativeDimension) {
+            throw new IllegalArgumentException("bad relative canvas dimensions");
+        }
         int count = in.readInt();
         if (count < 0 || count > Config.glassesMaxObjects) {
             throw new IllegalArgumentException("bad typed object count " + count);
         }
         List<GlassesObjectEntry> objects = new ArrayList<>(count);
+        Set<Integer> seenIds = new HashSet<>();
+        Set<Integer> previousGroups = new HashSet<>();
+        Map<Integer, Integer> groupDepths = new HashMap<>();
+        Map<Integer, Integer> childCounts = new HashMap<>();
+        int groups = 0;
         int lines = 0;
         int icons = 0;
         int textures = 0;
@@ -137,6 +162,10 @@ public final class GlassesTypedSnapshotCodec {
             float opacity = in.readFloat();
             int anchorX = in.readUnsignedByte();
             int anchorY = in.readUnsignedByte();
+            int parentId = in.readInt();
+            if (parentId < 0 || parentId > Config.glassesMaxId) {
+                throw new IllegalArgumentException("bad typed parent id " + parentId);
+            }
             float x = 0;
             float y = 0;
             float width = 0;
@@ -152,6 +181,7 @@ public final class GlassesTypedSnapshotCodec {
             float[] points = null;
             String fluidId = null;
             String textureId = null;
+            boolean clip = false;
             if (objectType == GlassesObjectEntry.TEXT) {
                 require(in, 8);
                 x = in.readFloat();
@@ -215,6 +245,16 @@ public final class GlassesTypedSnapshotCodec {
                         throw new IllegalArgumentException("typed line cap exceeded");
                     }
                 }
+            } else if (objectType == GlassesObjectEntry.GROUP) {
+                require(in, 17);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                clip = in.readBoolean();
+                if (width < 0.0F || height < 0.0F) {
+                    throw new IllegalArgumentException("negative typed group bounds");
+                }
             } else if (objectType == GlassesObjectEntry.FLUID_ICON) {
                 require(in, 16);
                 x = in.readFloat();
@@ -260,10 +300,15 @@ public final class GlassesTypedSnapshotCodec {
             }
             if (points != null) {
                 for (float point : points) {
-                    if (!finite(point)) {
-                        throw new IllegalArgumentException("non-finite typed shape point");
+                    if (!finite(point) || Math.abs(point) > Config.glassesMaxComposedCoordinate) {
+                        throw new IllegalArgumentException("invalid typed shape point");
                     }
                 }
+            }
+            if (Math.abs(x) > Config.glassesMaxComposedCoordinate || Math.abs(y) > Config.glassesMaxComposedCoordinate
+                || Math.abs(width) > Config.glassesMaxComposedCoordinate
+                || Math.abs(height) > Config.glassesMaxComposedCoordinate) {
+                throw new IllegalArgumentException("typed coordinate out of range");
             }
             require(in, 5);
             float rotation = in.readFloat();
@@ -271,6 +316,33 @@ public final class GlassesTypedSnapshotCodec {
                 throw new IllegalArgumentException("non-finite typed rotation");
             }
             boolean clickable = in.readBoolean();
+            if (id <= 0 || id > Config.glassesMaxId || !seenIds.add(id)) {
+                throw new IllegalArgumentException("invalid or duplicate typed object id " + id);
+            }
+            if (parentId != 0) {
+                if (!previousGroups.contains(parentId)) {
+                    throw new IllegalArgumentException("typed parent does not precede its child");
+                }
+                int children = childCounts.getOrDefault(parentId, 0) + 1;
+                if (children > Config.glassesMaxChildrenPerGroup) {
+                    throw new IllegalArgumentException("typed group child cap exceeded");
+                }
+                childCounts.put(parentId, children);
+            }
+            if (objectType == GlassesObjectEntry.GROUP) {
+                if (++groups > Config.glassesMaxGroups) {
+                    throw new IllegalArgumentException("typed group cap exceeded");
+                }
+                int depth = parentId == 0 ? 1 : groupDepths.get(parentId) + 1;
+                if (depth > Config.glassesMaxGroupDepth) {
+                    throw new IllegalArgumentException("typed group depth cap exceeded");
+                }
+                if (clip && rotation % 360.0F != 0.0F) {
+                    throw new IllegalArgumentException("typed clipped frame cannot rotate");
+                }
+                groupDepths.put(id, depth);
+                previousGroups.add(id);
+            }
             objects.add(
                 new GlassesObjectEntry(
                     objectType,
@@ -297,12 +369,14 @@ public final class GlassesTypedSnapshotCodec {
                     gradient,
                     points,
                     fluidId,
-                    textureId));
+                    textureId,
+                    parentId,
+                    clip));
         }
         if (in.isReadable()) {
             throw new IllegalArgumentException("trailing typed snapshot bytes");
         }
-        return new GlassesTypedSnapshot(terminalId, type, revision, objects);
+        return new GlassesTypedSnapshot(terminalId, type, revision, relativeWidth, relativeHeight, objects);
     }
 
     private static boolean isShape(int type) {

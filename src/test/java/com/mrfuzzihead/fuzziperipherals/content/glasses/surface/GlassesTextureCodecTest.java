@@ -21,8 +21,8 @@ import io.netty.buffer.Unpooled;
 /** Boundary and adversarial coverage for texture objects on the typed snapshot codec. */
 class GlassesTextureCodecTest {
 
-    private static final int OBJECT_START = 23;
-    private static final int OBJECT_HEADER = 20;
+    private static final int OBJECT_START = 31;
+    private static final int OBJECT_HEADER = 24;
     private static final int TEXTURE_BODY_START = OBJECT_START + OBJECT_HEADER;
     private static final int TEXTURE_WIDTH_OFFSET = TEXTURE_BODY_START + 8;
     private static final int TEXTURE_HEIGHT_OFFSET = TEXTURE_BODY_START + 12;
@@ -319,6 +319,8 @@ class GlassesTextureCodecTest {
         buffer.writeLong(1L);
         buffer.writeByte(GlassesSurfaceType.GLOBAL.ordinal());
         buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(0);
         buffer.writeInt(1);
         buffer.writeByte(GlassesObjectEntry.TEXTURE);
         buffer.writeInt(1);
@@ -328,6 +330,7 @@ class GlassesTextureCodecTest {
         buffer.writeFloat(1.0F);
         buffer.writeByte(0);
         buffer.writeByte(0);
+        buffer.writeInt(0);
         buffer.writeFloat(0.0F);
         buffer.writeFloat(0.0F);
         buffer.writeFloat(width);

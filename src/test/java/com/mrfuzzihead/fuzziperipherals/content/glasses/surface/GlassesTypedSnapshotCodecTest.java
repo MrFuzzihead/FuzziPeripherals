@@ -23,8 +23,8 @@ import io.netty.buffer.Unpooled;
 
 class GlassesTypedSnapshotCodecTest {
 
-    private static final int OBJECT_START = 23;
-    private static final int OBJECT_HEADER = 20;
+    private static final int OBJECT_START = 31;
+    private static final int OBJECT_HEADER = 24;
     private static final int TEXT_STRING_LENGTH_OFFSET = OBJECT_START + OBJECT_HEADER + 8;
 
     private int maxObjects;
@@ -184,7 +184,7 @@ class GlassesTypedSnapshotCodecTest {
         partialHeader.writeLong(1L);
         partialHeader.writeByte(GlassesSurfaceType.GLOBAL.ordinal());
         partialHeader.writeInt(1);
-        // 13 of the 17 bytes required after the version field.
+        // 13 of the 25 bytes required after the version field.
         assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(partialHeader));
     }
 
@@ -196,6 +196,8 @@ class GlassesTypedSnapshotCodecTest {
         buffer.writeLong(1L);
         buffer.writeByte(GlassesSurfaceType.GLOBAL.ordinal());
         buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(0);
         buffer.writeInt(0);
         assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
     }
@@ -377,6 +379,8 @@ class GlassesTypedSnapshotCodecTest {
         buffer.writeLong(1L);
         buffer.writeByte(GlassesSurfaceType.GLOBAL.ordinal());
         buffer.writeInt(1);
+        buffer.writeInt(0);
+        buffer.writeInt(0);
         buffer.writeInt(count);
         return buffer;
     }

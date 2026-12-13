@@ -21,7 +21,11 @@ public class BoxObject extends GlassesObject {
     private volatile float height;
 
     BoxObject(GlassesSurface surface, int id, float x, float y, float width, float height, int color) {
-        super(surface, id);
+        this(surface, id, 0, x, y, width, height, color);
+    }
+
+    BoxObject(GlassesSurface surface, int id, int parentId, float x, float y, float width, float height, int color) {
+        super(surface, id, parentId);
         this.x = x;
         this.y = y;
         this.width = width;
@@ -57,8 +61,8 @@ public class BoxObject extends GlassesObject {
             throw new LuaException("Position must be finite");
         }
         synchronized (surface) {
-            x = clamp(newX);
-            y = clamp(newY);
+            x = clampCoordinate(newX);
+            y = clampCoordinate(newY);
             surface.markDirty();
         }
     }
@@ -70,8 +74,8 @@ public class BoxObject extends GlassesObject {
             throw new LuaException("Size must be finite and non-negative");
         }
         synchronized (surface) {
-            width = clamp(newWidth);
-            height = clamp(newHeight);
+            width = clampCoordinate(newWidth);
+            height = clampCoordinate(newHeight);
             surface.markDirty();
         }
     }

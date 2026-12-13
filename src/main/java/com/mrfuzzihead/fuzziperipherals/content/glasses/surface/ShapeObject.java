@@ -23,7 +23,12 @@ public final class ShapeObject extends GlassesObject {
 
     ShapeObject(GlassesSurface surface, int id, int shapeType, float[] points, int color, int color2, float opacity2,
         int gradient) {
-        super(surface, id);
+        this(surface, id, 0, shapeType, points, color, color2, opacity2, gradient);
+    }
+
+    ShapeObject(GlassesSurface surface, int id, int parentId, int shapeType, float[] points, int color, int color2,
+        float opacity2, int gradient) {
+        super(surface, id, parentId);
         this.shapeType = shapeType;
         this.points = points.clone();
         this.color2 = color2 & 0xFFFFFF;
@@ -74,8 +79,8 @@ public final class ShapeObject extends GlassesObject {
             throw new LuaException("Point must be finite");
         }
         synchronized (surface) {
-            points[offset] = clamp(x);
-            points[offset + 1] = clamp(y);
+            points[offset] = clampCoordinate(x);
+            points[offset + 1] = clampCoordinate(y);
             surface.markDirty();
         }
     }

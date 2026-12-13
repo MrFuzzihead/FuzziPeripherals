@@ -22,7 +22,12 @@ public final class ItemIconObject extends GlassesObject {
     private volatile int damage;
 
     ItemIconObject(GlassesSurface surface, int id, float x, float y, String itemId, int damage, int color) {
-        super(surface, id);
+        this(surface, id, 0, x, y, itemId, damage, color);
+    }
+
+    ItemIconObject(GlassesSurface surface, int id, int parentId, float x, float y, String itemId, int damage,
+        int color) {
+        super(surface, id, parentId);
         this.x = x;
         this.y = y;
         this.itemId = itemId;
@@ -58,8 +63,8 @@ public final class ItemIconObject extends GlassesObject {
             throw new LuaException("Position must be finite");
         }
         synchronized (surface) {
-            x = clamp(newX);
-            y = clamp(newY);
+            x = clampCoordinate(newX);
+            y = clampCoordinate(newY);
             surface.markDirty();
         }
     }

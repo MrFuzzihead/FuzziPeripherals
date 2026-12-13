@@ -24,7 +24,12 @@ public final class FluidIconObject extends GlassesObject {
 
     FluidIconObject(GlassesSurface surface, int id, float x, float y, float width, float height, String fluidId,
         int color) {
-        super(surface, id);
+        this(surface, id, 0, x, y, width, height, fluidId, color);
+    }
+
+    FluidIconObject(GlassesSurface surface, int id, int parentId, float x, float y, float width, float height,
+        String fluidId, int color) {
+        super(surface, id, parentId);
         this.x = x;
         this.y = y;
         this.width = width;
@@ -65,8 +70,8 @@ public final class FluidIconObject extends GlassesObject {
             throw new LuaException("Position must be finite");
         }
         synchronized (surface) {
-            x = clamp(newX);
-            y = clamp(newY);
+            x = clampCoordinate(newX);
+            y = clampCoordinate(newY);
             surface.markDirty();
         }
     }
@@ -90,8 +95,8 @@ public final class FluidIconObject extends GlassesObject {
             throw new LuaException("Size must be finite and non-negative");
         }
         synchronized (surface) {
-            width = clamp(w);
-            height = clamp(h);
+            width = clampCoordinate(w);
+            height = clampCoordinate(h);
             surface.markDirty();
         }
     }

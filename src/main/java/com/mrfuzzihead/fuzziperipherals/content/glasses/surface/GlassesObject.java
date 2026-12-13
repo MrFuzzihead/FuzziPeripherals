@@ -12,6 +12,8 @@ public abstract class GlassesObject {
 
     protected final GlassesSurface surface;
     private final int id;
+    @Property(readOnly = true, getterDesc = "Parent object id; 0 is a root object")
+    private final int parentId;
 
     @Property(readOnly = true, getterDesc = "Draw order; higher values render above lower ones")
     private volatile float z;
@@ -33,12 +35,21 @@ public abstract class GlassesObject {
     private volatile Object userdata;
 
     protected GlassesObject(GlassesSurface surface, int id) {
+        this(surface, id, 0);
+    }
+
+    protected GlassesObject(GlassesSurface surface, int id, int parentId) {
         this.surface = surface;
         this.id = id;
+        this.parentId = parentId;
     }
 
     public int getId() {
         return id;
+    }
+
+    public int getParentId() {
+        return parentId;
     }
 
     public float getZ() {
@@ -222,7 +233,40 @@ public abstract class GlassesObject {
             gradient,
             points,
             fluidId,
-            textureId);
+            textureId,
+            parentId,
+            false);
+    }
+
+    protected GlassesObjectEntry groupEntry(float x, float y, float width, float height, boolean clip) {
+        return new GlassesObjectEntry(
+            getType(),
+            id,
+            getZ(),
+            getVisible(),
+            getColor(),
+            getOpacity(),
+            getAnchorX(),
+            getAnchorY(),
+            x,
+            y,
+            width,
+            height,
+            0,
+            0,
+            null,
+            null,
+            0,
+            getRotation(),
+            getClickable(),
+            getColor(),
+            getOpacity(),
+            0,
+            null,
+            null,
+            null,
+            parentId,
+            clip);
     }
 
     protected static boolean isFinite(double value) {
@@ -231,5 +275,10 @@ public abstract class GlassesObject {
 
     protected static float clamp(double value) {
         return (float) Math.max(-32768.0D, Math.min(32768.0D, value));
+    }
+
+    protected static float clampCoordinate(double value) {
+        double limit = Math.min(32768.0D, com.mrfuzzihead.fuzziperipherals.Config.glassesMaxComposedCoordinate);
+        return (float) Math.max(-limit, Math.min(limit, value));
     }
 }

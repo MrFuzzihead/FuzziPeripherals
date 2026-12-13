@@ -189,6 +189,12 @@ public final class Config {
     public static boolean glassesEnabled = true;
     public static boolean glassesDebugHostEnabled = false;
     public static int glassesMaxObjects = 256;
+    public static int glassesMaxGroupDepth = 8;
+    public static int glassesMaxGroups = 64;
+    public static int glassesMaxChildrenPerGroup = 64;
+    public static int glassesMaxId = 1 << 20;
+    public static int glassesMaxRelativeDimension = 4096;
+    public static int glassesMaxComposedCoordinate = 32768;
     public static int glassesMaxTextLength = 256;
     public static int glassesMaxLines = 64;
     public static int glassesMaxItemIcons = 64;
@@ -746,6 +752,48 @@ public final class Config {
             1,
             4096,
             "Maximum drawable objects per glasses surface.");
+        glassesMaxGroupDepth = config.getInt(
+            "maxGroupDepth",
+            CATEGORY_GLASSES,
+            glassesMaxGroupDepth,
+            1,
+            32,
+            "Maximum glasses group nesting depth, counting a root group as one level.");
+        glassesMaxGroups = config.getInt(
+            "maxGroups",
+            CATEGORY_GLASSES,
+            glassesMaxGroups,
+            0,
+            4096,
+            "Maximum group and frame objects per glasses surface.");
+        glassesMaxChildrenPerGroup = config.getInt(
+            "maxChildrenPerGroup",
+            CATEGORY_GLASSES,
+            glassesMaxChildrenPerGroup,
+            0,
+            4096,
+            "Maximum direct children per glasses group.");
+        glassesMaxId = config.getInt(
+            "maxId",
+            CATEGORY_GLASSES,
+            glassesMaxId,
+            1,
+            Integer.MAX_VALUE,
+            "Maximum automatic or explicit glasses object id.");
+        glassesMaxRelativeDimension = config.getInt(
+            "maxRelativeDimension",
+            CATEGORY_GLASSES,
+            glassesMaxRelativeDimension,
+            1,
+            65536,
+            "Maximum virtual canvas width or height used by relative coordinates.");
+        glassesMaxComposedCoordinate = config.getInt(
+            "maxComposedCoordinate",
+            CATEGORY_GLASSES,
+            glassesMaxComposedCoordinate,
+            1,
+            65536,
+            "Maximum absolute X, Y, width or height after composition.");
         glassesMaxTextLength = config.getInt(
             "maxTextLength",
             CATEGORY_GLASSES,

@@ -20,7 +20,11 @@ public final class TextObject extends GlassesObject {
     private volatile String text;
 
     TextObject(GlassesSurface surface, int id, float x, float y, String text, int color) {
-        super(surface, id);
+        this(surface, id, 0, x, y, text, color);
+    }
+
+    TextObject(GlassesSurface surface, int id, int parentId, float x, float y, String text, int color) {
+        super(surface, id, parentId);
         this.x = x;
         this.y = y;
         this.text = text;
@@ -65,8 +69,8 @@ public final class TextObject extends GlassesObject {
             throw new LuaException("Position must be finite");
         }
         synchronized (surface) {
-            x = clamp(newX);
-            y = clamp(newY);
+            x = clampCoordinate(newX);
+            y = clampCoordinate(newY);
             surface.markDirty();
         }
     }

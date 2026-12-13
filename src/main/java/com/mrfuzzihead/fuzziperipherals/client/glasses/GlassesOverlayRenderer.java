@@ -2,7 +2,11 @@ package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -77,19 +81,181 @@ public final class GlassesOverlayRenderer {
             return;
         }
         renderPassiveBackground(minecraft, terminalId);
-        List<GlassesObjectEntry> objects = typedObjects(terminalId);
-        if (objects.isEmpty()) {
+        GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
+        GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
+        if (global == null && privateSurface == null) {
             renderLegacyText(minecraft, terminalId, font);
         } else {
-            objects.sort(Comparator.comparingDouble(object -> object.z));
-            for (GlassesObjectEntry object : objects) {
-                if (!object.visible) {
-                    continue;
-                }
-                renderObject(minecraft, font, object);
+            ScaledResolution resolution = new ScaledResolution(
+                minecraft,
+                minecraft.displayWidth,
+                minecraft.displayHeight);
+            if (global != null) {
+                renderSurface(minecraft, font, global, resolution);
+            }
+            if (privateSurface != null) {
+                renderSurface(minecraft, font, privateSurface, resolution);
             }
         }
         renderMessages(minecraft, font, terminalId);
+    }
+
+    private static void renderSurface(Minecraft minecraft, FontRenderer font, GlassesTypedSnapshot snapshot,
+        ScaledResolution resolution) {
+        Set<Integer> ids = new HashSet<>();
+        for (GlassesObjectEntry object : snapshot.objects) {
+            ids.add(object.id);
+        }
+        Map<Integer, List<GlassesObjectEntry>> children = new HashMap<>();
+        List<GlassesObjectEntry> roots = new ArrayList<>();
+        for (GlassesObjectEntry object : snapshot.objects) {
+            if (object.parentId == 0 || !ids.contains(object.parentId)) {
+                roots.add(object);
+            } else {
+                children.computeIfAbsent(object.parentId, key -> new ArrayList<>())
+                    .add(object);
+            }
+        }
+        Comparator<GlassesObjectEntry> order = Comparator.<GlassesObjectEntry>comparingDouble(object -> object.z)
+            .thenComparingInt(object -> object.id);
+        roots.sort(order);
+        for (List<GlassesObjectEntry> list : children.values()) {
+            list.sort(order);
+        }
+        Transform origin = new Transform(0.0F, 0.0F, 0.0F);
+        for (GlassesObjectEntry root : roots) {
+            renderNode(minecraft, font, root, children, 1.0F, origin, null, resolution);
+        }
+    }
+
+    private static void renderNode(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
+        Map<Integer, List<GlassesObjectEntry>> children, float inheritedOpacity, Transform transform,
+        Rect inheritedClip, ScaledResolution resolution) {
+        if (!object.visible) {
+            return;
+        }
+        if (object.type == GlassesObjectEntry.GROUP) {
+            float opacity = inheritedOpacity * object.opacity;
+            Transform childTransform = transform.child(object.x, object.y, object.rotation);
+            Rect clip = inheritedClip;
+            if (object.clip) {
+                Rect frame = childTransform.bounds(0.0F, 0.0F, object.width, object.height);
+                clip = inheritedClip == null ? frame : inheritedClip.intersect(frame);
+                if (clip == null || clip.isEmpty()) {
+                    return;
+                }
+            }
+            GL11.glPushMatrix();
+            GL11.glTranslatef(object.x, object.y, 0.0F);
+            if (object.rotation != 0.0F) {
+                GL11.glRotatef(object.rotation, 0.0F, 0.0F, 1.0F);
+            }
+            boolean scissor = object.clip;
+            if (scissor) {
+                GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_SCISSOR_BIT);
+                applyScissor(clip, minecraft, resolution);
+            }
+            List<GlassesObjectEntry> list = children.get(object.id);
+            if (list != null) {
+                for (GlassesObjectEntry child : list) {
+                    renderNode(minecraft, font, child, children, opacity, childTransform, clip, resolution);
+                }
+            }
+            if (scissor) {
+                GL11.glPopAttrib();
+            }
+            GL11.glPopMatrix();
+            return;
+        }
+        renderObject(minecraft, font, object, inheritedOpacity);
+    }
+
+    private static void applyScissor(Rect rect, Minecraft minecraft, ScaledResolution resolution) {
+        int scale = Math.max(1, resolution.getScaleFactor());
+        int left = (int) Math.floor(rect.left * scale);
+        int right = (int) Math.ceil(rect.right * scale);
+        int top = (int) Math.floor(rect.top * scale);
+        int bottom = (int) Math.ceil(rect.bottom * scale);
+        int x = Math.max(0, left);
+        int y = Math.max(0, minecraft.displayHeight - bottom);
+        int width = Math.min(minecraft.displayWidth, right) - x;
+        int height = Math.min(minecraft.displayHeight, bottom) - Math.max(0, top);
+        if (width <= 0 || height <= 0) {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            return;
+        }
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x, y, width, height);
+    }
+
+    private static final class Transform {
+
+        private final float originX;
+        private final float originY;
+        private final float angle;
+
+        private Transform(float originX, float originY, float angle) {
+            this.originX = originX;
+            this.originY = originY;
+            this.angle = angle;
+        }
+
+        private Transform child(float x, float y, float rotation) {
+            double radians = Math.toRadians(angle);
+            double cos = Math.cos(radians);
+            double sin = Math.sin(radians);
+            return new Transform(
+                (float) (originX + x * cos - y * sin),
+                (float) (originY + x * sin + y * cos),
+                angle + rotation);
+        }
+
+        private Rect bounds(float x, float y, float width, float height) {
+            double radians = Math.toRadians(angle);
+            double cos = Math.cos(radians);
+            double sin = Math.sin(radians);
+            float minX = Float.MAX_VALUE;
+            float minY = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE;
+            float maxY = -Float.MAX_VALUE;
+            float[][] corners = { { x, y }, { x + width, y }, { x + width, y + height }, { x, y + height } };
+            for (float[] corner : corners) {
+                float mappedX = (float) (originX + corner[0] * cos - corner[1] * sin);
+                float mappedY = (float) (originY + corner[0] * sin + corner[1] * cos);
+                minX = Math.min(minX, mappedX);
+                minY = Math.min(minY, mappedY);
+                maxX = Math.max(maxX, mappedX);
+                maxY = Math.max(maxY, mappedY);
+            }
+            return new Rect(minX, minY, maxX, maxY);
+        }
+    }
+
+    private static final class Rect {
+
+        private final float left;
+        private final float top;
+        private final float right;
+        private final float bottom;
+
+        private Rect(float left, float top, float right, float bottom) {
+            this.left = left;
+            this.top = top;
+            this.right = right;
+            this.bottom = bottom;
+        }
+
+        private Rect intersect(Rect other) {
+            return new Rect(
+                Math.max(left, other.left),
+                Math.max(top, other.top),
+                Math.min(right, other.right),
+                Math.min(bottom, other.bottom));
+        }
+
+        private boolean isEmpty() {
+            return right <= left || bottom <= top;
+        }
     }
 
     private static void renderPassiveBackground(Minecraft minecraft, long terminalId) {
@@ -130,19 +296,6 @@ public final class GlassesOverlayRenderer {
         }
     }
 
-    private static List<GlassesObjectEntry> typedObjects(long terminalId) {
-        List<GlassesObjectEntry> result = new ArrayList<>();
-        GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
-        GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
-        if (global != null) {
-            result.addAll(global.objects);
-        }
-        if (privateSurface != null) {
-            result.addAll(privateSurface.objects);
-        }
-        return result;
-    }
-
     private static void renderLegacyText(Minecraft minecraft, long terminalId, FontRenderer font) {
         GlassesSnapshot snapshot = ClientGlassesState.get(terminalId);
         if (snapshot == null) {
@@ -155,7 +308,11 @@ public final class GlassesOverlayRenderer {
         }
     }
 
-    private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object) {
+    private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
+        float inheritedOpacity) {
+        if (object.type == GlassesObjectEntry.GROUP) {
+            return;
+        }
         float[] bounds = bounds(font, object);
         float centerX = bounds[0] + bounds[2] / 2.0F;
         float centerY = bounds[1] + bounds[3] / 2.0F;
@@ -180,15 +337,15 @@ public final class GlassesOverlayRenderer {
         } else if (object.type == GlassesObjectEntry.BOX) {
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
-            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(object));
+            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(object, inheritedOpacity));
         } else if (object.type == GlassesObjectEntry.LINE) {
-            drawLine(object);
+            drawLine(object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.GRADIENT_BOX) {
             int x = (int) (object.x + anchorX(object, object.width));
             int y = (int) (object.y + anchorY(object, object.height));
             int right = x + (int) object.width;
             int bottom = y + (int) object.height;
-            drawGradientQuad(x, y, right, bottom, object);
+            drawGradientQuad(x, y, right, bottom, object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.FLUID_ICON) {
             Fluid fluid = FluidRegistry.getFluid(object.fluidId);
             int color = fluid == null ? object.color : fluid.getColor();
@@ -196,16 +353,16 @@ public final class GlassesOverlayRenderer {
             int y = (int) (object.y + anchorY(object, object.height));
             Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, 0xFF000000 | color);
         } else if (object.type == GlassesObjectEntry.TEXTURE) {
-            drawTexture(minecraft, object);
+            drawTexture(minecraft, object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
             || object.type == GlassesObjectEntry.QUAD
             || object.type == GlassesObjectEntry.GRADIENT_QUAD
             || object.type == GlassesObjectEntry.POLYGON
             || object.type == GlassesObjectEntry.GRADIENT_POLYGON) {
-                drawPolygon(object);
+                drawPolygon(object, inheritedOpacity);
             } else
             if (object.type == GlassesObjectEntry.LINE_STRIP || object.type == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
-                drawLineStrip(object);
+                drawLineStrip(object, inheritedOpacity);
             } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
                 Item item = (Item) Item.itemRegistry.getObject(object.itemId);
                 if (item != null) {
@@ -260,7 +417,7 @@ public final class GlassesOverlayRenderer {
         return new float[] { left + anchorX(object, width), top + anchorY(object, height), width, height };
     }
 
-    private static void drawTexture(Minecraft minecraft, GlassesObjectEntry object) {
+    private static void drawTexture(Minecraft minecraft, GlassesObjectEntry object, float inheritedOpacity) {
         float left = object.x + anchorX(object, object.width);
         float top = object.y + anchorY(object, object.height);
         float right = left + object.width;
@@ -268,7 +425,7 @@ public final class GlassesOverlayRenderer {
         if (right <= left || bottom <= top) {
             return;
         }
-        int tint = argb(object);
+        int tint = argb(object, inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
@@ -312,9 +469,10 @@ public final class GlassesOverlayRenderer {
         GL11.glPopAttrib();
     }
 
-    private static void drawGradientQuad(int left, int top, int right, int bottom, GlassesObjectEntry object) {
-        int first = argb(object);
-        int second = argb(object.color2, object.opacity2);
+    private static void drawGradientQuad(int left, int top, int right, int bottom, GlassesObjectEntry object,
+        float inheritedOpacity) {
+        int first = argb(object, inheritedOpacity);
+        int second = argb(object.color2, object.opacity2 * inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
@@ -347,7 +505,7 @@ public final class GlassesOverlayRenderer {
             ((argb >>> 24) & 0xFF) / 255.0F);
     }
 
-    private static void drawLine(GlassesObjectEntry object) {
+    private static void drawLine(GlassesObjectEntry object, float inheritedOpacity) {
         float minX = Math.min(object.x, object.x2);
         float maxX = Math.max(object.x, object.x2);
         float minY = Math.min(object.y, object.y2);
@@ -356,7 +514,7 @@ public final class GlassesOverlayRenderer {
         int y1 = (int) (object.y + anchorY(object, maxY - minY));
         int x2 = (int) (object.x2 + anchorX(object, maxX - minX));
         int y2 = (int) (object.y2 + anchorY(object, maxY - minY));
-        int color = argb(object);
+        int color = argb(object, inheritedOpacity);
         float alpha = ((color >>> 24) & 0xFF) / 255.0F;
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
@@ -372,12 +530,12 @@ public final class GlassesOverlayRenderer {
         GL11.glPopAttrib();
     }
 
-    private static void drawPolygon(GlassesObjectEntry object) {
+    private static void drawPolygon(GlassesObjectEntry object, float inheritedOpacity) {
         float[] points = object.points;
         if (points == null || points.length < 6) {
             return;
         }
-        int color = argb(object);
+        int color = argb(object, inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
@@ -387,7 +545,7 @@ public final class GlassesOverlayRenderer {
             ((color >> 8) & 0xFF) / 255.0F,
             (color & 0xFF) / 255.0F,
             ((color >>> 24) & 0xFF) / 255.0F);
-        int color2 = argb(object.color2, object.opacity2);
+        int color2 = argb(object.color2, object.opacity2 * inheritedOpacity);
         GL11.glBegin(GL11.GL_TRIANGLE_FAN);
         int vertex = 0;
         for (int i = 0; i + 1 < points.length; i += 2) {
@@ -411,12 +569,12 @@ public final class GlassesOverlayRenderer {
         GL11.glPopAttrib();
     }
 
-    private static void drawLineStrip(GlassesObjectEntry object) {
+    private static void drawLineStrip(GlassesObjectEntry object, float inheritedOpacity) {
         float[] points = object.points;
         if (points == null || points.length < 4) {
             return;
         }
-        int color = argb(object);
+        int color = argb(object, inheritedOpacity);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
@@ -427,7 +585,7 @@ public final class GlassesOverlayRenderer {
             (color & 0xFF) / 255.0F,
             ((color >>> 24) & 0xFF) / 255.0F);
         GL11.glLineWidth(1.0F);
-        int color2 = argb(object.color2, object.opacity2);
+        int color2 = argb(object.color2, object.opacity2 * inheritedOpacity);
         GL11.glBegin(GL11.GL_LINE_STRIP);
         int vertex = 0;
         for (int i = 0; i + 1 < points.length; i += 2) {
@@ -471,8 +629,8 @@ public final class GlassesOverlayRenderer {
         return 0;
     }
 
-    private static int argb(GlassesObjectEntry object) {
-        return argb(object.color, object.opacity);
+    private static int argb(GlassesObjectEntry object, float inheritedOpacity) {
+        return argb(object.color, object.opacity * inheritedOpacity);
     }
 
     private static int argb(int color, float opacity) {
