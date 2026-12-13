@@ -256,7 +256,7 @@ Recommendation:
 | W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
-| W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | 🚧 implemented; manual validation pending |
+| W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
@@ -335,10 +335,10 @@ wearable, host or input contract. W3b widgets remain out of scope.
 | `glassesMaxResolutionRepliesPerSecond` | 4 | Resolution reply rate limit |
 | `glassesTextureNamespaces` | `minecraft,fuzziperipherals` | Allowed ResourceLocation namespaces |
 
-W3a implementation evidence: **644 unit tests**, **1612/1612 game checks**. Resolution, host-level
+W3a implementation evidence: **780 unit tests**, **1612/1612 game checks**. Resolution, host-level
 messages, validated textures and passive HUD background/visibility are implemented. A real
 ComputerCraft computer receives `glasses_resolution`, uses the message API and creates a texture
-drawable. Manual W3a client validation remains.
+drawable. Manual W3a client validation is complete: resolution at Large/Small, messages, texture, passive HUD and capture-over-HUD all passed.
 
 W3b is intentionally deferred: buttons, text fields, focus, widget IDs and widget events introduce a
 new screen lifecycle and C2S surface. Build it only when a concrete script needs it, behind its own
