@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W3a complete; W3b not started**.
+Current validation queue: **W4a structural hierarchy**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **780 unit tests**, **1612/1612 game checks**
 
@@ -67,6 +67,19 @@ Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`,
 
 
 W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **780 unit tests**, **1612/1612 game checks**.
+
+## W4a groups, frames and relative coordinates
+
+- [ ] Create a group with `addGroup`, add nested text/box/texture children through `group:add*`, and confirm children move with the group.
+- [ ] Create a clipped frame, place children partially outside it, and confirm pixels are clipped while hit-testing never selects outside the frame.
+- [ ] Rotate a group and confirm child rendering and component hit-testing stay aligned; confirm rotation on a clipped frame is rejected.
+- [ ] Delete a child, clear a group and remove a group; confirm descendants disappear without affecting siblings or roots.
+- [ ] Add a nested group deeper than the configured cap and confirm a clean Lua error.
+- [ ] Enable relative mode at a virtual size, place objects at positive and negative root coordinates, and confirm right/bottom anchoring at GUI scale auto, 1, 2 and 3.
+- [ ] Use `<add>WithId` twice with the same type and confirm in-place update; use a different type and confirm a clean error with the old object unchanged.
+- [ ] Use `clearElement` on a group and confirm its descendants are removed.
+- [ ] Reconnect and change dimension; confirm the hierarchy and relative-mode state clear and resynchronize.
+- [ ] Run the existing W2/W3a scripts and confirm flat objects still render and capture correctly.
 
 ## Examples
 

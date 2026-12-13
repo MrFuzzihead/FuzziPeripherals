@@ -258,7 +258,8 @@ Recommendation:
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
-| W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
+| W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | 🚧 in progress |
+| W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
@@ -343,6 +344,100 @@ drawable. Manual W3a client validation is complete: resolution at Large/Small, m
 W3b is intentionally deferred: buttons, text fields, focus, widget IDs and widget events introduce a
 new screen lifecycle and C2S surface. Build it only when a concrete script needs it, behind its own
 flag.
+
+### W4a — Structural 2D hierarchy
+
+W4a makes the flat W2/W3 surface composable without changing existing root-level objects. It is
+limited to 2D screen-space; 3D/world-space remains W4b.
+
+**Object model**
+
+- Flat storage remains the source of truth: `GlassesObject` gains `parentId` (`0` = root).
+- New `GroupObject` type:
+  - `addGroup(x, y[, parentId])` — transform-only group.
+  - `addFrame(x, y, width, height[, parentId])` — clipped group.
+- A group owns an ordered child list; parent is fixed at creation (Plethora parity; no reparenting
+  in W4a).
+- Every existing drawable gets a `group:add*` sibling method so children are created with the
+  group as parent.
+- `group:getChildren()`, `group:clear()` (children only), and `object:delete()` are supported.
+- Removing a group cascades through its descendants.
+- `GlassesObjectEntry.parentId` is append-only; W2 flat objects remain parent `0`.
+- Draw order is DFS over roots/children sorted by `(z, id)`. Group z orders its whole subtree;
+  visibility and opacity inherit; group colour is ignored.
+- Groups may rotate. Clipped frames reject rotation in W4a because `glScissor` is axis-aligned.
+
+**Coordinates**
+
+- Object `x/y` are parent-local. Root space is the client framebuffer or the W4a virtual canvas.
+- Anchors and rotation compose in the parent frame.
+- `setRelativeMode(width, height)` enables a virtual canvas; `isRelativeMode()` returns
+  `false` or `true, width, height`.
+- When relative mode is enabled, root-level negative `x` anchors to the right edge
+  (`width + x`) and negative `y` to the bottom (`height + y`). Group-local negatives remain literal
+  offsets. `-0.0` is treated as zero.
+- The client scales virtual coordinates to the actual GUI resolution. Component hit-testing
+  converts the capture mouse position through the same scale and hierarchy.
+
+**Codec**
+
+- Bump the typed snapshot to v2. Decode accepts v2 only; heartbeat recovery handles mismatch.
+- Add `parentId` per object and group body `(x, y, width, height, clip)`.
+- Add optional relative-mode header `(width, height)`.
+- Validate:
+  - parent exists and precedes the child in the frame
+  - no cycles
+  - group depth and child caps
+  - finite bounds and coordinate bounds
+  - relative dimensions within limits
+- A malformed snapshot is dropped; the next heartbeat replaces it.
+
+**WithId / clearElement**
+
+- `clearElement(id)` removes the object and descendants and returns whether anything was removed.
+- `<add>WithId(id, ...)` is provided for the supported drawable constructors.
+- Same id + same type updates in place, preserving identity, userdata and children.
+- Same id + different type is a Lua error; the surface is unchanged. This is deliberately safer
+  than AP's remove-and-append behavior.
+- Explicit ids share the same namespace as automatic ids; rejected ids do not consume capacity.
+
+**Caps**
+
+| Config | Default | Purpose |
+| --- | ---: | --- |
+| `glassesMaxGroupDepth` | 8 | Maximum nesting depth |
+| `glassesMaxGroups` | 64 | Maximum group objects per surface |
+| `glassesMaxChildrenPerGroup` | 64 | Maximum direct children |
+| `glassesMaxId` | 1048576 | Maximum explicit/automatic id |
+| `glassesMaxRelativeDimension` | 4096 | Maximum virtual canvas width/height |
+| `glassesMaxComposedCoordinate` | 32768 | Maximum composed coordinate |
+
+All groups and children also count against `glassesMaxObjects`.
+
+**Milestones**
+
+- **W4a.1 — hierarchy:** group/frame objects, fixed parents, child creation, cascade deletion,
+  codec v2, DFS renderer/hit-testing, depth/cycle/child caps, tests.
+- **W4a.2 — coordinates:** relative/virtual mode, negative root edge anchors, resolution-aware
+  scaling/hit conversion, tests.
+- **W4a.3 — ID convenience:** `<add>WithId`, in-place update semantics, `clearElement`, tests.
+
+**Out of scope**
+
+- 3D/world-space, `RenderWorldLastEvent`, frame-in-frame 3D, interpolation
+- reparenting or moving objects between groups
+- W3b buttons/text fields/focus
+- production computer-bound host (W5)
+- separate AR/smart-helmet item
+
+**Exit criteria**
+
+- A Lua script can build a nested group tree, position children relative to parents, clip a frame,
+  clear a child/group, and synchronize/restore it on the client.
+- Relative coordinates and negative edge anchors behave consistently at GUI scale auto/1/2/3.
+- Hit-testing matches visual transforms and never selects outside a clipped frame.
+- Existing flat W2/W3 scripts remain valid.
+- W0/W1/W2/W3a remain green at **780 unit tests** and **1612/1612 game checks** or better.
 
 ## 6. Decisions and remaining questions
 

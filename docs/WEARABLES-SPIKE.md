@@ -938,15 +938,22 @@ Exit: passive HUD data is live on a real computer and client, with W0/W1/W2 gree
 
 Exit: widgets are additive and do not weaken capture authorization or create a global keylogger.
 
-### W4 — Optional glasses 3D/AR rendering
+### W4a — Structural 2D hierarchy
 
-- Groups/frames.
-- 2D hierarchy.
-- Optional world-space objects and `RenderWorldLastEvent` on the glasses.
-- Relative-screen coordinates and negative edge anchors from AP.
-- Interpolation/auto-update later.
+- Groups/frames and fixed parent-child hierarchy.
+- Relative/virtual-screen coordinates and negative root edge anchors.
+- `WithId` replacement and `clearElement`.
+- Codec v2, DFS rendering and hierarchy-aware hit-testing.
 
-Exit: 3D/AR is additive and does not destabilize the 2D renderer. No separate AR item.
+Exit: nested 2D surfaces are stable, W0–W3a remain green, and no 3D is required.
+
+### W4b — Optional glasses 3D/AR rendering
+
+- World-space objects and `RenderWorldLastEvent`.
+- 3D frames, depth testing and interpolation.
+- No separate AR item.
+
+Exit: 3D/AR is additive and does not destabilize the 2D renderer.
 
 ### W5 — Neural link / kinetic (separate project)
 
