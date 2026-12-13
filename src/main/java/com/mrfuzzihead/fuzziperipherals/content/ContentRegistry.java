@@ -15,6 +15,7 @@ import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSens
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.BlockGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemWirelessKeyboard;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
@@ -64,6 +65,7 @@ public final class ContentRegistry {
     public static Item teleporterUpgrade;
     public static Block meBridge;
     public static Item glasses;
+    public static Item wirelessKeyboard;
     public static Block glassesDebugHost;
 
     private ContentRegistry() {}
@@ -72,6 +74,10 @@ public final class ContentRegistry {
         if (glasses == null) {
             glasses = new ItemGlasses();
             GameRegistry.registerItem(glasses, GLASSES_NAME);
+        }
+        if (wirelessKeyboard == null) {
+            wirelessKeyboard = new ItemWirelessKeyboard();
+            GameRegistry.registerItem(wirelessKeyboard, "wireless_keyboard");
         }
         if (Config.glassesDebugHostEnabled && glassesDebugHost == null) {
             glassesDebugHost = new BlockGlassesDebugHost();

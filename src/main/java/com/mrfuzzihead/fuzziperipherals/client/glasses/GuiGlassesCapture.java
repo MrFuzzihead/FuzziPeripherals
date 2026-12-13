@@ -1,0 +1,94 @@
+package com.mrfuzzihead.fuzziperipherals.client.glasses;
+
+import net.minecraft.client.gui.GuiScreen;
+
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
+/** Minimal W2 capture screen. */
+@SideOnly(Side.CLIENT)
+public final class GuiGlassesCapture extends GuiScreen {
+
+    private final long terminalId;
+    private int lastMouseX = -1;
+    private int lastMouseY = -1;
+
+    public GuiGlassesCapture(long terminalId) {
+        this.terminalId = terminalId;
+    }
+
+    @Override
+    public void initGui() {
+        Keyboard.enableRepeatEvents(true);
+        GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_START, 0, 0, 0, 0, 0, 0);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        Keyboard.enableRepeatEvents(false);
+        GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() {
+        return false;
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) {
+        if (keyCode == Keyboard.KEY_ESCAPE) {
+            mc.displayGuiScreen(null);
+            return;
+        }
+        GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.KEY_DOWN, keyCode, typedChar, 0, 0, 0, 0);
+    }
+
+    @Override
+    public void handleKeyboardInput() {
+        int key = Keyboard.getEventKey();
+        if (key != Keyboard.KEY_ESCAPE && !Keyboard.getEventKeyState()) {
+            GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.KEY_UP, key, 0, 0, 0, 0, 0);
+        }
+        super.handleKeyboardInput();
+    }
+
+    @Override
+    public void handleMouseInput() {
+        super.handleMouseInput();
+        int x = Mouse.getEventX() * width / mc.displayWidth;
+        int y = height - Mouse.getEventY() * height / mc.displayHeight - 1;
+        int button = Mouse.getEventButton();
+        int wheel = Mouse.getEventDWheel();
+        if (button >= 0) {
+            GlassesNetwork.sendCapture(
+                terminalId,
+                Mouse.getEventButtonState() ? GlassesCaptureMessage.MOUSE_DOWN : GlassesCaptureMessage.MOUSE_UP,
+                button,
+                0,
+                x,
+                y,
+                0,
+                0);
+        }
+        if (wheel != 0) {
+            GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_SCROLL, 0, 0, x, y, wheel, 0);
+        }
+        if (lastMouseX >= 0 && (x != lastMouseX || y != lastMouseY)) {
+            GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_DRAG, 0, 0, x, y, 0, 0);
+        }
+        lastMouseX = x;
+        lastMouseY = y;
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        drawRect(0, 0, width, height, 0x2A00FF00);
+        drawCenteredString(fontRendererObj, "Glasses capture - Esc to close", width / 2, 10, 0xFFFFFF);
+    }
+}

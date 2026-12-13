@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayerMP;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotChunker;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotCodec;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
@@ -34,6 +35,7 @@ public final class GlassesNetwork {
             channel.registerMessage(SnapshotHandler.class, GlassesSnapshotMessage.class, 0, Side.CLIENT);
             channel.registerMessage(ClearHandler.class, GlassesClearMessage.class, 1, Side.CLIENT);
             channel.registerMessage(TypedSnapshotHandler.class, GlassesTypedSnapshotMessage.class, 2, Side.CLIENT);
+            channel.registerMessage(CaptureHandler.class, GlassesCaptureMessage.class, 3, Side.SERVER);
         }
     }
 
@@ -105,6 +107,12 @@ public final class GlassesNetwork {
         }
     }
 
+    public static void sendCapture(long terminalId, int type, int key, int character, int mouseX, int mouseY, int wheel,
+        int button) {
+        channel()
+            .sendToServer(new GlassesCaptureMessage(terminalId, type, key, character, mouseX, mouseY, wheel, button));
+    }
+
     public static void sendClear(EntityPlayerMP player, long terminalId) {
         if (player != null && terminalId > 0L) {
             channel().sendTo(new GlassesClearMessage(terminalId), player);
@@ -118,6 +126,17 @@ public final class GlassesNetwork {
             GlassesClientSink sink = clientSink;
             if (context.side == Side.CLIENT && sink != null) {
                 sink.accept(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class CaptureHandler implements IMessageHandler<GlassesCaptureMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesCaptureMessage message, MessageContext context) {
+            if (context.side == Side.SERVER) {
+                GlassesCaptureEvents.enqueue(context.getServerHandler().playerEntity, message);
             }
             return null;
         }

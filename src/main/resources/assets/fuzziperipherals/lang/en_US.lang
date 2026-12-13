@@ -57,3 +57,6 @@ item.fuzziperipherals.glasses.name=Glasses
 item.fuzziperipherals.glasses.tooltip=W0 helmet-slot glasses. Right-click a hidden debug host to bind a terminal.
 tile.fuzziperipherals.glasses_debug_host.name=Glasses Debug Host
 tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host. No recipe or creative-tab entry.
+
+item.fuzziperipherals.wireless_keyboard.name=Wireless Keyboard
+item.fuzziperipherals.wireless_keyboard.tooltip=Right-click while wearing bound glasses to capture keyboard and mouse input.

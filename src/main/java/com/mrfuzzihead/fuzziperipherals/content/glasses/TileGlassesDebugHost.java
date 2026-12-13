@@ -165,6 +165,17 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         queueEvent("glasses_detach", player);
     }
 
+    @Override
+    public void queueInput(String event, Object[] args) {
+        for (IComputerAccess computer : computers) {
+            try {
+                computer.queueEvent(event, args);
+            } catch (RuntimeException ignored) {
+                // A computer can detach while input is being dispatched.
+            }
+        }
+    }
+
     private void queueEvent(String name, EntityPlayerMP player) {
         if (player == null) {
             return;

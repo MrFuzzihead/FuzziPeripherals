@@ -9,7 +9,7 @@ import dan200.computercraft.api.lua.LuaException;
 
 /** A filled rectangle. */
 @ScriptObject
-public final class BoxObject extends GlassesObject {
+public class BoxObject extends GlassesObject {
 
     @Property(readOnly = true, getterDesc = "Box X position")
     private volatile float x;

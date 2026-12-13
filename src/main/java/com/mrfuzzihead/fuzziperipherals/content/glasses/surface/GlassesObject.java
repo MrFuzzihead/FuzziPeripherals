@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
 
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Property;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ArgType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 
 import dan200.computercraft.api.lua.LuaException;
@@ -24,6 +25,12 @@ public abstract class GlassesObject {
     private volatile int anchorX;
     @Property(readOnly = true, getterDesc = "Vertical anchor: 0 top, 1 middle, 2 bottom")
     private volatile int anchorY;
+    @Property(readOnly = true, getterDesc = "Rotation in degrees")
+    private volatile float rotation;
+    @Property(readOnly = true, getterDesc = "Whether mouse hit-testing may select this object")
+    private volatile boolean clickable = true;
+    @Property(type = ArgType.OBJECT, nullable = true, readOnly = true, getterDesc = "Server-only script userdata")
+    private volatile Object userdata;
 
     protected GlassesObject(GlassesSurface surface, int id) {
         this.surface = surface;
@@ -56,6 +63,18 @@ public abstract class GlassesObject {
 
     public int getAnchorY() {
         return anchorY;
+    }
+
+    public float getRotation() {
+        return rotation;
+    }
+
+    public boolean getClickable() {
+        return clickable;
+    }
+
+    public Object getUserdata() {
+        return userdata;
     }
 
     @ScriptCallable(name = "getId", description = "Get the stable drawable id.", returnTypes = {})
@@ -114,6 +133,33 @@ public abstract class GlassesObject {
         }
     }
 
+    @ScriptCallable(name = "setRotation", description = "Set rotation in degrees.")
+    public void setRotation(@Arg(name = "degrees", description = "Rotation in degrees") double value)
+        throws LuaException {
+        if (!isFinite(value)) {
+            throw new LuaException("Rotation must be finite");
+        }
+        synchronized (surface) {
+            rotation = (float) (value % 360.0D);
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setClickable", description = "Allow or deny mouse hit-testing.")
+    public void setClickable(@Arg(name = "clickable", description = "Clickable") boolean value) {
+        synchronized (surface) {
+            clickable = value;
+            surface.markDirty();
+        }
+    }
+
+    @ScriptCallable(name = "setUserdata", description = "Set server-only userdata.")
+    public void setUserdata(@Arg(name = "data", description = "Arbitrary Lua value") Object value) {
+        synchronized (surface) {
+            userdata = value;
+        }
+    }
+
     @ScriptCallable(name = "delete", description = "Remove this object from its surface.")
     public void delete() {
         surface.remove(id);
@@ -125,6 +171,11 @@ public abstract class GlassesObject {
 
     protected GlassesObjectEntry entry(float x, float y, float width, float height, float x2, float y2, String text,
         String itemId, int damage) {
+        return entry(x, y, width, height, x2, y2, text, itemId, damage, color, opacity, 0, null, null);
+    }
+
+    protected GlassesObjectEntry entry(float x, float y, float width, float height, float x2, float y2, String text,
+        String itemId, int damage, int color2, float opacity2, int gradient, float[] points, String fluidId) {
         return new GlassesObjectEntry(
             getType(),
             id,
@@ -142,7 +193,14 @@ public abstract class GlassesObject {
             y2,
             text,
             itemId,
-            damage);
+            damage,
+            rotation,
+            clickable,
+            color2,
+            opacity2,
+            gradient,
+            points,
+            fluidId);
     }
 
     protected static boolean isFinite(double value) {

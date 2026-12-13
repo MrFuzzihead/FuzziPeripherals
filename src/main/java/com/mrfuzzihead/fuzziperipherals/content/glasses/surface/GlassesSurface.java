@@ -239,11 +239,217 @@ public final class GlassesSurface {
         return result;
     }
 
+    @ScriptCallable(name = "addGradientBox", description = "Add a two-colour box.", returnTypes = {})
+    public GradientBoxObject addGradientBox(@Arg(name = "x") double x, @Arg(name = "y") double y,
+        @Arg(name = "width") double width, @Arg(name = "height") double height, @Arg(name = "color") int color,
+        @Arg(name = "color2") int color2, @Optionals @Arg(name = "opacity2") Double opacity2,
+        @Optionals @Arg(name = "gradient") Integer gradient) throws LuaException {
+        validatePosition(x, y);
+        if (!isFinite(width) || !isFinite(height) || width < 0 || height < 0) {
+            throw new LuaException("Box size must be finite and non-negative");
+        }
+        synchronized (this) {
+            checkObjectCap(GlassesObjectEntry.GRADIENT_BOX);
+            GradientBoxObject object = new GradientBoxObject(
+                this,
+                nextId++,
+                clamp(x),
+                clamp(y),
+                clamp(width),
+                clamp(height),
+                color,
+                color2,
+                opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+                gradient == null ? 1 : gradient);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    @ScriptCallable(name = "addTriangle", description = "Add a solid triangle.", returnTypes = {})
+    public ShapeObject addTriangle(@Arg(name = "x1") double x1, @Arg(name = "y1") double y1,
+        @Arg(name = "x2") double x2, @Arg(name = "y2") double y2, @Arg(name = "x3") double x3,
+        @Arg(name = "y3") double y3, @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        return addShape(
+            GlassesObjectEntry.TRIANGLE,
+            new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3) },
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(name = "addGradientTriangle", description = "Add a gradient triangle.", returnTypes = {})
+    public ShapeObject addGradientTriangle(@Arg(name = "x1") double x1, @Arg(name = "y1") double y1,
+        @Arg(name = "x2") double x2, @Arg(name = "y2") double y2, @Arg(name = "x3") double x3,
+        @Arg(name = "y3") double y3, @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return addShape(
+            GlassesObjectEntry.GRADIENT_TRIANGLE,
+            new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3) },
+            color,
+            color2,
+            opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+            1);
+    }
+
+    @ScriptCallable(name = "addQuad", description = "Add a solid quad.", returnTypes = {})
+    public ShapeObject addQuad(@Arg(name = "x1") double x1, @Arg(name = "y1") double y1, @Arg(name = "x2") double x2,
+        @Arg(name = "y2") double y2, @Arg(name = "x3") double x3, @Arg(name = "y3") double y3,
+        @Arg(name = "x4") double x4, @Arg(name = "y4") double y4, @Optionals @Arg(name = "color") Integer color)
+        throws LuaException {
+        return addShape(
+            GlassesObjectEntry.QUAD,
+            new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3), clamp(x4), clamp(y4) },
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(name = "addGradientQuad", description = "Add a gradient quad.", returnTypes = {})
+    public ShapeObject addGradientQuad(@Arg(name = "x1") double x1, @Arg(name = "y1") double y1,
+        @Arg(name = "x2") double x2, @Arg(name = "y2") double y2, @Arg(name = "x3") double x3,
+        @Arg(name = "y3") double y3, @Arg(name = "x4") double x4, @Arg(name = "y4") double y4,
+        @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return addShape(
+            GlassesObjectEntry.GRADIENT_QUAD,
+            new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3), clamp(x4), clamp(y4) },
+            color,
+            color2,
+            opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+            1);
+    }
+
+    @ScriptCallable(name = "addPolygon", description = "Add a solid polygon from a point table.", returnTypes = {})
+    public ShapeObject addPolygon(@Arg(name = "points") Object points, @Optionals @Arg(name = "color") Integer color)
+        throws LuaException {
+        return addShape(
+            GlassesObjectEntry.POLYGON,
+            parsePoints(points),
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(name = "addGradientPolygon", description = "Add a gradient polygon.", returnTypes = {})
+    public ShapeObject addGradientPolygon(@Arg(name = "points") Object points, @Arg(name = "color") int color,
+        @Arg(name = "color2") int color2, @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return addShape(
+            GlassesObjectEntry.GRADIENT_POLYGON,
+            parsePoints(points),
+            color,
+            color2,
+            opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+            1);
+    }
+
+    @ScriptCallable(name = "addLineStrip", description = "Add a solid line strip.", returnTypes = {})
+    public ShapeObject addLineStrip(@Arg(name = "points") Object points, @Optionals @Arg(name = "color") Integer color)
+        throws LuaException {
+        return addShape(
+            GlassesObjectEntry.LINE_STRIP,
+            parsePoints(points),
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(name = "addGradientLineStrip", description = "Add a gradient line strip.", returnTypes = {})
+    public ShapeObject addGradientLineStrip(@Arg(name = "points") Object points, @Arg(name = "color") int color,
+        @Arg(name = "color2") int color2, @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return addShape(
+            GlassesObjectEntry.GRADIENT_LINE_STRIP,
+            parsePoints(points),
+            color,
+            color2,
+            opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+            1);
+    }
+
+    @ScriptCallable(name = "addFluidIcon", description = "Add a fluid swatch.", returnTypes = {})
+    public FluidIconObject addFluidIcon(@Arg(name = "x") double x, @Arg(name = "y") double y,
+        @Arg(name = "width") double width, @Arg(name = "height") double height, @Arg(name = "fluidId") String fluidId,
+        @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        validatePosition(x, y);
+        if (fluidId == null || fluidId.trim()
+            .isEmpty()) {
+            throw new LuaException("Fluid id cannot be empty");
+        }
+        synchronized (this) {
+            checkObjectCap(GlassesObjectEntry.FLUID_ICON);
+            FluidIconObject object = new FluidIconObject(
+                this,
+                nextId++,
+                clamp(x),
+                clamp(y),
+                clamp(width),
+                clamp(height),
+                fluidId.trim(),
+                color == null ? 0xFFFFFF : color);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    private ShapeObject addShape(int type, float[] points, int color, int color2, float opacity2, int gradient)
+        throws LuaException {
+        if (points.length < 4 || points.length % 2 != 0) {
+            throw new LuaException("Shape needs at least two x/y points");
+        }
+        if (points.length / 2 > Config.glassesMaxPolygonPoints) {
+            throw new LuaException("Shape has too many points");
+        }
+        synchronized (this) {
+            checkObjectCap(type);
+            ShapeObject object = new ShapeObject(this, nextId++, type, points, color, color2, opacity2, gradient);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    private static float[] parsePoints(Object value) throws LuaException {
+        java.util.List<Object> list = new java.util.ArrayList<>();
+        if (value instanceof Map) {
+            Map<?, ?> table = (Map<?, ?>) value;
+            for (int i = 1; i <= table.size(); i++) {
+                list.add(table.get(i));
+            }
+        } else if (value instanceof java.util.Collection) {
+            list.addAll((java.util.Collection<?>) value);
+        } else {
+            throw new LuaException("Points must be a table");
+        }
+        if (list.size() < 2) {
+            throw new LuaException("Points must contain at least two x/y points");
+        }
+        float[] result = new float[list.size() * 2];
+        for (int i = 0; i < list.size(); i++) {
+            Object point = list.get(i);
+            if (!(point instanceof Map)) {
+                throw new LuaException("Each point must be an {x=, y=} table");
+            }
+            Map<?, ?> map = (Map<?, ?>) point;
+            Object x = map.containsKey("x") ? map.get("x") : map.get(1);
+            Object y = map.containsKey("y") ? map.get("y") : map.get(2);
+            if (!(x instanceof Number) || !(y instanceof Number)) {
+                throw new LuaException("Point coordinates must be numbers");
+            }
+            result[i * 2] = clamp(((Number) x).doubleValue());
+            result[i * 2 + 1] = clamp(((Number) y).doubleValue());
+        }
+        return result;
+    }
+
     private void checkObjectCap(int type) throws LuaException {
         if (objects.size() >= Config.glassesMaxObjects) {
             throw new LuaException("Surface has reached its object limit");
         }
-        if (type == GlassesObjectEntry.LINE) {
+        if (type == GlassesObjectEntry.LINE || type == GlassesObjectEntry.LINE_STRIP
+            || type == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
             int lines = 0;
             for (GlassesObject object : objects.values()) {
                 if (object.getType() == GlassesObjectEntry.LINE) {
@@ -262,6 +468,16 @@ public final class GlassesSurface {
             }
             if (icons >= Config.glassesMaxItemIcons) {
                 throw new LuaException("Surface has reached its item-icon limit");
+            }
+        } else if (type == GlassesObjectEntry.FLUID_ICON) {
+            int fluids = 0;
+            for (GlassesObject object : objects.values()) {
+                if (object.getType() == GlassesObjectEntry.FLUID_ICON) {
+                    fluids++;
+                }
+            }
+            if (fluids >= Config.glassesMaxFluidIcons) {
+                throw new LuaException("Surface has reached its fluid-icon limit");
             }
         }
         dirty = true;

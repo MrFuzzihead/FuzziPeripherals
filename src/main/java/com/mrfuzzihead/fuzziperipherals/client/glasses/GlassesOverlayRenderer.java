@@ -12,6 +12,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 
 import org.lwjgl.opengl.GL11;
 
@@ -104,20 +106,39 @@ public final class GlassesOverlayRenderer {
             Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(object));
         } else if (object.type == GlassesObjectEntry.LINE) {
             drawLine(object);
-        } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
-            Item item = (Item) Item.itemRegistry.getObject(object.itemId);
-            if (item != null) {
-                int x = (int) (object.x + anchorX(object, 16));
-                int y = (int) (object.y + anchorY(object, 16));
-                ITEM_RENDERER.renderItemAndEffectIntoGUI(
-                    font,
-                    minecraft.getTextureManager(),
-                    new ItemStack(item, 1, object.damage),
-                    x,
-                    y);
-                GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        } else if (object.type == GlassesObjectEntry.GRADIENT_BOX) {
+            int x = (int) (object.x + anchorX(object, object.width));
+            int y = (int) (object.y + anchorY(object, object.height));
+            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(object));
+        } else if (object.type == GlassesObjectEntry.FLUID_ICON) {
+            Fluid fluid = FluidRegistry.getFluid(object.fluidId);
+            int color = fluid == null ? object.color : fluid.getColor();
+            int x = (int) (object.x + anchorX(object, object.width));
+            int y = (int) (object.y + anchorY(object, object.height));
+            Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, 0xFF000000 | color);
+        } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
+            || object.type == GlassesObjectEntry.QUAD
+            || object.type == GlassesObjectEntry.GRADIENT_QUAD
+            || object.type == GlassesObjectEntry.POLYGON
+            || object.type == GlassesObjectEntry.GRADIENT_POLYGON) {
+                drawPolygon(object);
+            } else
+            if (object.type == GlassesObjectEntry.LINE_STRIP || object.type == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
+                drawLineStrip(object);
+            } else if (object.type == GlassesObjectEntry.ITEM_ICON) {
+                Item item = (Item) Item.itemRegistry.getObject(object.itemId);
+                if (item != null) {
+                    int x = (int) (object.x + anchorX(object, 16));
+                    int y = (int) (object.y + anchorY(object, 16));
+                    ITEM_RENDERER.renderItemAndEffectIntoGUI(
+                        font,
+                        minecraft.getTextureManager(),
+                        new ItemStack(item, 1, object.damage),
+                        x,
+                        y);
+                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+                }
             }
-        }
     }
 
     private static void drawLine(GlassesObjectEntry object) {
@@ -140,6 +161,55 @@ public final class GlassesOverlayRenderer {
         GL11.glBegin(GL11.GL_LINES);
         GL11.glVertex2f(x1, y1);
         GL11.glVertex2f(x2, y2);
+        GL11.glEnd();
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
+    }
+
+    private static void drawPolygon(GlassesObjectEntry object) {
+        float[] points = object.points;
+        if (points == null || points.length < 6) {
+            return;
+        }
+        int color = argb(object);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(
+            ((color >> 16) & 0xFF) / 255.0F,
+            ((color >> 8) & 0xFF) / 255.0F,
+            (color & 0xFF) / 255.0F,
+            ((color >>> 24) & 0xFF) / 255.0F);
+        GL11.glBegin(GL11.GL_TRIANGLE_FAN);
+        for (int i = 0; i + 1 < points.length; i += 2) {
+            GL11.glVertex2f(points[i], points[i + 1]);
+        }
+        GL11.glEnd();
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
+    }
+
+    private static void drawLineStrip(GlassesObjectEntry object) {
+        float[] points = object.points;
+        if (points == null || points.length < 4) {
+            return;
+        }
+        int color = argb(object);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(
+            ((color >> 16) & 0xFF) / 255.0F,
+            ((color >> 8) & 0xFF) / 255.0F,
+            (color & 0xFF) / 255.0F,
+            ((color >>> 24) & 0xFF) / 255.0F);
+        GL11.glLineWidth(1.0F);
+        GL11.glBegin(GL11.GL_LINE_STRIP);
+        for (int i = 0; i + 1 < points.length; i += 2) {
+            GL11.glVertex2f(points[i], points[i + 1]);
+        }
         GL11.glEnd();
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         GL11.glPopAttrib();

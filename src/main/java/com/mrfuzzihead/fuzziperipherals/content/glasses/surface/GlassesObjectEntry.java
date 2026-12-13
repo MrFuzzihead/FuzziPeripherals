@@ -7,6 +7,16 @@ public final class GlassesObjectEntry {
     public static final int BOX = 2;
     public static final int LINE = 3;
     public static final int ITEM_ICON = 4;
+    public static final int GRADIENT_BOX = 5;
+    public static final int TRIANGLE = 6;
+    public static final int GRADIENT_TRIANGLE = 7;
+    public static final int QUAD = 8;
+    public static final int GRADIENT_QUAD = 9;
+    public static final int POLYGON = 10;
+    public static final int GRADIENT_POLYGON = 11;
+    public static final int LINE_STRIP = 12;
+    public static final int GRADIENT_LINE_STRIP = 13;
+    public static final int FLUID_ICON = 14;
 
     public final int type;
     public final int id;
@@ -25,10 +35,48 @@ public final class GlassesObjectEntry {
     public final String text;
     public final String itemId;
     public final int damage;
+    public final float rotation;
+    public final boolean clickable;
+    public final int color2;
+    public final float opacity2;
+    public final int gradient;
+    public final float[] points;
+    public final String fluidId;
 
     public GlassesObjectEntry(int type, int id, float z, boolean visible, int color, float opacity, int anchorX,
         int anchorY, float x, float y, float width, float height, float x2, float y2, String text, String itemId,
         int damage) {
+        this(
+            type,
+            id,
+            z,
+            visible,
+            color,
+            opacity,
+            anchorX,
+            anchorY,
+            x,
+            y,
+            width,
+            height,
+            x2,
+            y2,
+            text,
+            itemId,
+            damage,
+            0,
+            true,
+            color,
+            opacity,
+            0,
+            null,
+            null);
+    }
+
+    public GlassesObjectEntry(int type, int id, float z, boolean visible, int color, float opacity, int anchorX,
+        int anchorY, float x, float y, float width, float height, float x2, float y2, String text, String itemId,
+        int damage, float rotation, boolean clickable, int color2, float opacity2, int gradient, float[] points,
+        String fluidId) {
         this.type = type;
         this.id = id;
         this.z = z;
@@ -46,5 +94,12 @@ public final class GlassesObjectEntry {
         this.text = text;
         this.itemId = itemId;
         this.damage = damage;
+        this.rotation = rotation;
+        this.clickable = clickable;
+        this.color2 = color2;
+        this.opacity2 = opacity2;
+        this.gradient = gradient;
+        this.points = points == null ? null : points.clone();
+        this.fluidId = fluidId;
     }
 }

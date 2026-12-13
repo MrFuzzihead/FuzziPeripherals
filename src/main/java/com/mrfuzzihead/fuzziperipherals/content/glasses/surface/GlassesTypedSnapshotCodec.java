@@ -55,9 +55,37 @@ public final class GlassesTypedSnapshotCodec {
                 out.writeFloat(object.y);
                 writeString(out, object.itemId == null ? "" : object.itemId);
                 out.writeInt(object.damage);
+            } else if (object.type == GlassesObjectEntry.GRADIENT_BOX) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                out.writeInt(object.color2);
+                out.writeFloat(object.opacity2);
+                out.writeInt(object.gradient);
+            } else if (isShape(object.type)) {
+                out.writeInt(object.points == null ? 0 : object.points.length);
+                if (object.points != null) {
+                    for (float point : object.points) {
+                        out.writeFloat(point);
+                    }
+                }
+                if (isGradientShape(object.type)) {
+                    out.writeInt(object.color2);
+                    out.writeFloat(object.opacity2);
+                    out.writeInt(object.gradient);
+                }
+            } else if (object.type == GlassesObjectEntry.FLUID_ICON) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                writeString(out, object.fluidId == null ? "" : object.fluidId);
             } else {
                 throw new IllegalArgumentException("unknown glasses object type " + object.type);
             }
+            out.writeFloat(object.rotation);
+            out.writeBoolean(object.clickable);
         }
     }
 
@@ -111,6 +139,11 @@ public final class GlassesTypedSnapshotCodec {
             String text = null;
             String itemId = null;
             int damage = 0;
+            int color2 = color;
+            float opacity2 = opacity;
+            int gradient = 0;
+            float[] points = null;
+            String fluidId = null;
             if (objectType == GlassesObjectEntry.TEXT) {
                 require(in, 8);
                 x = in.readFloat();
@@ -141,9 +174,55 @@ public final class GlassesTypedSnapshotCodec {
                 if (++icons > Config.glassesMaxItemIcons) {
                     throw new IllegalArgumentException("typed item-icon cap exceeded");
                 }
+            } else if (objectType == GlassesObjectEntry.GRADIENT_BOX) {
+                require(in, 24);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                color2 = in.readInt();
+                opacity2 = in.readFloat();
+                gradient = in.readInt();
+            } else if (isShape(objectType)) {
+                require(in, 4);
+                int pointCount = in.readInt();
+                if (pointCount < 4 || pointCount % 2 != 0 || pointCount / 2 > Config.glassesMaxPolygonPoints) {
+                    throw new IllegalArgumentException("bad typed shape point count");
+                }
+                require(in, pointCount * 4);
+                points = new float[pointCount];
+                for (int p = 0; p < pointCount; p++) {
+                    points[p] = in.readFloat();
+                }
+                if (isGradientShape(objectType)) {
+                    require(in, 12);
+                    color2 = in.readInt();
+                    opacity2 = in.readFloat();
+                    gradient = in.readInt();
+                }
+                if (objectType == GlassesObjectEntry.LINE_STRIP
+                    || objectType == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
+                    lines += pointCount / 2;
+                    if (lines > Config.glassesMaxLines) {
+                        throw new IllegalArgumentException("typed line cap exceeded");
+                    }
+                }
+            } else if (objectType == GlassesObjectEntry.FLUID_ICON) {
+                require(in, 16);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                fluidId = readString(in, MAX_ITEM_ID_BYTES);
+                if (++icons > Config.glassesMaxFluidIcons) {
+                    throw new IllegalArgumentException("typed fluid-icon cap exceeded");
+                }
             } else {
                 throw new IllegalArgumentException("unknown typed object " + objectType);
             }
+            require(in, 5);
+            float rotation = in.readFloat();
+            boolean clickable = in.readBoolean();
             objects.add(
                 new GlassesObjectEntry(
                     objectType,
@@ -162,12 +241,29 @@ public final class GlassesTypedSnapshotCodec {
                     y2,
                     text,
                     itemId,
-                    damage));
+                    damage,
+                    rotation,
+                    clickable,
+                    color2,
+                    opacity2,
+                    gradient,
+                    points,
+                    fluidId));
         }
         if (in.isReadable()) {
             throw new IllegalArgumentException("trailing typed snapshot bytes");
         }
         return new GlassesTypedSnapshot(terminalId, type, revision, objects);
+    }
+
+    private static boolean isShape(int type) {
+        return type >= GlassesObjectEntry.TRIANGLE && type <= GlassesObjectEntry.GRADIENT_LINE_STRIP;
+    }
+
+    private static boolean isGradientShape(int type) {
+        return type == GlassesObjectEntry.GRADIENT_TRIANGLE || type == GlassesObjectEntry.GRADIENT_QUAD
+            || type == GlassesObjectEntry.GRADIENT_POLYGON
+            || type == GlassesObjectEntry.GRADIENT_LINE_STRIP;
     }
 
     private static void require(ByteBuf in, int bytes) {

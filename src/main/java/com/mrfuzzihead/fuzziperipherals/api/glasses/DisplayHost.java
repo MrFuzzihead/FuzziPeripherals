@@ -44,6 +44,8 @@ public interface DisplayHost {
 
     default void onUserDetached(EntityPlayerMP player) {}
 
+    default void queueInput(String event, Object[] args) {}
+
     List<EntityPlayerMP> getUsers();
 
     void sync();

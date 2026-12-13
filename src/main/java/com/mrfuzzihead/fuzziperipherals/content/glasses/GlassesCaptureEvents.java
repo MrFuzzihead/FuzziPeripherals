@@ -1,0 +1,119 @@
+package com.mrfuzzihead.fuzziperipherals.content.glasses;
+
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+
+import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+
+/** Bounded netty-to-server capture queue with terminal authentication and a simple per-tick budget. */
+public final class GlassesCaptureEvents {
+
+    private static final int MAX_PENDING = 256;
+    private static final Queue<Pending> PENDING = new ConcurrentLinkedQueue<>();
+    private static boolean initialized;
+    private static int tickCount;
+    private static int tickBudget;
+
+    private GlassesCaptureEvents() {}
+
+    public static void init() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new Listener());
+    }
+
+    public static void enqueue(EntityPlayerMP player, GlassesCaptureMessage message) {
+        if (player == null || message == null || PENDING.size() >= MAX_PENDING) {
+            return;
+        }
+        PENDING.add(new Pending(player, message));
+    }
+
+    private static void drain() {
+        if (tickCount++ % 1 == 0) {
+            tickBudget = Config.glassesInputEventsPerTick;
+        }
+        Pending pending;
+        while (tickBudget-- > 0 && (pending = PENDING.poll()) != null) {
+            EntityPlayerMP player = pending.player;
+            GlassesCaptureMessage message = pending.message;
+            if (player == null || player.worldObj == null
+                || GlassesSlots.terminalId(player) != message.getTerminalId()) {
+                continue;
+            }
+            DisplayHost host = GlassesHostRegistry.get(message.getTerminalId());
+            if (host == null) {
+                continue;
+            }
+            String event = eventName(message.getType());
+            if (event == null) {
+                continue;
+            }
+            host.queueInput(
+                event,
+                new Object[] { TerminalId.format(message.getTerminalId()), player.getCommandSenderName(),
+                    player.getUniqueID()
+                        .toString(),
+                    message.getKey(), message.getCharacter(), message.getMouseX(), message.getMouseY(),
+                    message.getWheel(), message.getButton() });
+        }
+    }
+
+    private static String eventName(int type) {
+        switch (type) {
+            case GlassesCaptureMessage.CAPTURE_START:
+                return "glasses_capture";
+            case GlassesCaptureMessage.CAPTURE_STOP:
+                return "glasses_release";
+            case GlassesCaptureMessage.KEY_DOWN:
+                return "glasses_key_down";
+            case GlassesCaptureMessage.KEY_UP:
+                return "glasses_key_up";
+            case GlassesCaptureMessage.MOUSE_DOWN:
+                return "glasses_mouse_down";
+            case GlassesCaptureMessage.MOUSE_UP:
+                return "glasses_mouse_up";
+            case GlassesCaptureMessage.MOUSE_SCROLL:
+                return "glasses_mouse_scroll";
+            case GlassesCaptureMessage.MOUSE_DRAG:
+                return "glasses_mouse_drag";
+            default:
+                return null;
+        }
+    }
+
+    public static final class Listener {
+
+        @SubscribeEvent
+        public void onServerTick(TickEvent.ServerTickEvent event) {
+            if (event.phase == TickEvent.Phase.END) {
+                drain();
+            }
+        }
+    }
+
+    private static final class Pending {
+
+        private final EntityPlayerMP player;
+        private final GlassesCaptureMessage message;
+
+        private Pending(EntityPlayerMP player, GlassesCaptureMessage message) {
+            this.player = player;
+            this.message = message;
+        }
+    }
+}

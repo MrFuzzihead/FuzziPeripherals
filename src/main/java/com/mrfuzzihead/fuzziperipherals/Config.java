@@ -192,6 +192,8 @@ public final class Config {
     public static int glassesMaxTextLength = 256;
     public static int glassesMaxLines = 64;
     public static int glassesMaxItemIcons = 64;
+    public static int glassesMaxPolygonPoints = 64;
+    public static int glassesMaxFluidIcons = 64;
     public static int glassesSnapshotChunkBytes = 24576;
     public static int glassesMaxSnapshotChunks = 64;
     public static int glassesInputEventsPerTick = 64;
@@ -755,6 +757,20 @@ public final class Config {
             0,
             4096,
             "Maximum item-icon objects per glasses surface.");
+        glassesMaxPolygonPoints = config.getInt(
+            "maxPolygonPoints",
+            CATEGORY_GLASSES,
+            glassesMaxPolygonPoints,
+            3,
+            4096,
+            "Maximum points per polygon or line strip.");
+        glassesMaxFluidIcons = config.getInt(
+            "maxFluidIcons",
+            CATEGORY_GLASSES,
+            glassesMaxFluidIcons,
+            0,
+            4096,
+            "Maximum fluid icons per surface.");
         glassesSnapshotChunkBytes = config.getInt(
             "snapshotChunkBytes",
             CATEGORY_GLASSES,
