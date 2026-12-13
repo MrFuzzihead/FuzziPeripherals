@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.MultipleReturn;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Optionals;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptObject;
@@ -55,14 +56,79 @@ public final class GlassesSurface {
         return revision;
     }
 
-    /** Virtual canvas width from the codec header. W4a.1 always reports 0. */
+    /** Virtual canvas width from the codec header; 0 when relative mode is off. */
     public int getRelativeWidth() {
         return relativeWidth;
     }
 
-    /** Virtual canvas height from the codec header. W4a.1 always reports 0. */
+    /** Virtual canvas height from the codec header; 0 when relative mode is off. */
     public int getRelativeHeight() {
         return relativeHeight;
+    }
+
+    /** Whether a virtual canvas is configured. */
+    public boolean isRelativeModeEnabled() {
+        return GlassesCoordinates.hasCanvas(relativeWidth, relativeHeight);
+    }
+
+    /**
+     * Enable the virtual canvas used by relative mode, or disable it.
+     *
+     * <p>
+     * Passing no arguments, {@code nil, nil} or {@code 0, 0} disables relative mode. Any other pair must be two
+     * positive integers no larger than {@code glassesMaxRelativeDimension}; anything else raises a Lua error and
+     * leaves the previous canvas untouched. Disabling also clears the persisted canvas dimensions on the next
+     * snapshot.
+     * </p>
+     */
+    @ScriptCallable(
+        name = "setRelativeMode",
+        description = "Enable a virtual canvas of width x height, or pass 0,0 / nil,nil to disable it.")
+    public void setRelativeMode(@Optionals @Arg(name = "width", description = "Virtual canvas width") Integer width,
+        @Optionals @Arg(name = "height", description = "Virtual canvas height") Integer height) throws LuaException {
+        boolean disable = (width == null || width == 0) && (height == null || height == 0);
+        if (disable) {
+            synchronized (this) {
+                if (relativeWidth != 0 || relativeHeight != 0) {
+                    relativeWidth = 0;
+                    relativeHeight = 0;
+                    markDirty();
+                }
+            }
+            return;
+        }
+        if (width == null || height == null) {
+            throw new LuaException("Relative mode needs both a width and a height");
+        }
+        if (width <= 0 || height <= 0) {
+            throw new LuaException("Relative canvas dimensions must be positive");
+        }
+        if (width > Config.glassesMaxRelativeDimension || height > Config.glassesMaxRelativeDimension) {
+            throw new LuaException("Relative canvas dimensions must not exceed " + Config.glassesMaxRelativeDimension);
+        }
+        synchronized (this) {
+            relativeWidth = width;
+            relativeHeight = height;
+            markDirty();
+        }
+    }
+
+    /** Lua-visible relative mode state: {@code false} or {@code true, width, height}. */
+    @MultipleReturn
+    @ScriptCallable(
+        name = "isRelativeMode",
+        description = "Return false, or true plus the virtual canvas width and height.",
+        returnTypes = { com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType.BOOLEAN,
+            com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType.NUMBER,
+            com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType.NUMBER },
+        validateReturn = false)
+    public Object[] isRelativeMode() {
+        synchronized (this) {
+            if (!GlassesCoordinates.hasCanvas(relativeWidth, relativeHeight)) {
+                return new Object[] { Boolean.FALSE };
+            }
+            return new Object[] { Boolean.TRUE, relativeWidth, relativeHeight };
+        }
     }
 
     public synchronized int nextRevision() {
@@ -84,27 +150,55 @@ public final class GlassesSurface {
     }
 
     TextObject addTextInGroup(int parentId, double x, double y, String text, Integer color) throws LuaException {
+        return createText(0, parentId, x, y, text, color);
+    }
+
+    @ScriptCallable(
+        name = "addTextWithId",
+        description = "Add or update a text object by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public TextObject addTextWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "text", description = "Text to draw") String text,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
         validatePosition(x, y);
-        if (text == null) {
-            text = "";
+        String value = validateTextValue(text);
+        synchronized (this) {
+            TextObject existing = existingAs(id, GlassesObjectEntry.TEXT, TextObject.class);
+            if (existing != null) {
+                existing.applyState(clampCoordinate(x), clampCoordinate(y), value, color == null ? 0xFFFFFF : color);
+                return existing;
+            }
         }
-        if (text.length() > Config.glassesMaxTextLength) {
-            throw new LuaException("Text is longer than " + Config.glassesMaxTextLength + " characters");
-        }
+        return createText(id, 0, x, y, value, color);
+    }
+
+    private TextObject createText(int id, int parentId, double x, double y, String text, Integer color)
+        throws LuaException {
+        validatePosition(x, y);
+        String value = validateTextValue(text);
         synchronized (this) {
             validateChildParent(parentId);
             checkObjectCap(0);
             TextObject object = new TextObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
-                text,
+                value,
                 color == null ? 0xFFFFFF : color);
             objects.put(object.getId(), object);
             return object;
         }
+    }
+
+    private static String validateTextValue(String text) throws LuaException {
+        String value = text == null ? "" : text;
+        if (value.length() > Config.glassesMaxTextLength) {
+            throw new LuaException("Text is longer than " + Config.glassesMaxTextLength + " characters");
+        }
+        return value;
     }
 
     @ScriptCallable(name = "addBox", description = "Add a filled box to this surface.", returnTypes = {})
@@ -117,16 +211,45 @@ public final class GlassesSurface {
 
     BoxObject addBoxInGroup(int parentId, double x, double y, double width, double height, Integer color)
         throws LuaException {
+        return createBox(0, parentId, x, y, width, height, color);
+    }
+
+    @ScriptCallable(
+        name = "addBoxWithId",
+        description = "Add or update a box by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public BoxObject addBoxWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
         validatePosition(x, y);
-        if (!isFinite(width) || !isFinite(height) || width < 0.0D || height < 0.0D) {
-            throw new LuaException("Box size must be finite and non-negative");
+        validateBoxSize(width, height);
+        synchronized (this) {
+            BoxObject existing = existingAs(id, GlassesObjectEntry.BOX, BoxObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    color == null ? 0xFFFFFF : color);
+                return existing;
+            }
         }
+        return createBox(id, 0, x, y, width, height, color);
+    }
+
+    private BoxObject createBox(int id, int parentId, double x, double y, double width, double height, Integer color)
+        throws LuaException {
+        validatePosition(x, y);
+        validateBoxSize(width, height);
         synchronized (this) {
             validateChildParent(parentId);
             checkObjectCap(0);
             BoxObject object = new BoxObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
@@ -135,6 +258,12 @@ public final class GlassesSurface {
                 color == null ? 0xFFFFFF : color);
             objects.put(object.getId(), object);
             return object;
+        }
+    }
+
+    private static void validateBoxSize(double width, double height) throws LuaException {
+        if (!isFinite(width) || !isFinite(height) || width < 0.0D || height < 0.0D) {
+            throw new LuaException("Box size must be finite and non-negative");
         }
     }
 
@@ -148,6 +277,36 @@ public final class GlassesSurface {
 
     LineObject addLineInGroup(int parentId, double x1, double y1, double x2, double y2, Integer color)
         throws LuaException {
+        return createLine(0, parentId, x1, y1, x2, y2, color);
+    }
+
+    @ScriptCallable(
+        name = "addLineWithId",
+        description = "Add or update a line by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public LineObject addLineWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x1", description = "Start X") double x1, @Arg(name = "y1", description = "Start Y") double y1,
+        @Arg(name = "x2", description = "End X") double x2, @Arg(name = "y2", description = "End Y") double y2,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
+        validatePosition(x1, y1);
+        validatePosition(x2, y2);
+        synchronized (this) {
+            LineObject existing = existingAs(id, GlassesObjectEntry.LINE, LineObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x1),
+                    clampCoordinate(y1),
+                    clampCoordinate(x2),
+                    clampCoordinate(y2),
+                    color == null ? 0xFFFFFF : color);
+                return existing;
+            }
+        }
+        return createLine(id, 0, x1, y1, x2, y2, color);
+    }
+
+    private LineObject createLine(int id, int parentId, double x1, double y1, double x2, double y2, Integer color)
+        throws LuaException {
         validatePosition(x1, y1);
         validatePosition(x2, y2);
         synchronized (this) {
@@ -155,7 +314,7 @@ public final class GlassesSurface {
             checkObjectCap(GlassesObjectEntry.LINE, 1);
             LineObject object = new LineObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x1),
                 clampCoordinate(y1),
@@ -178,7 +337,57 @@ public final class GlassesSurface {
 
     ItemIconObject addItemIconInGroup(int parentId, double x, double y, String itemId, Integer damage, Integer color)
         throws LuaException {
+        return createItemIcon(0, parentId, x, y, itemId, damage, color);
+    }
+
+    @ScriptCallable(
+        name = "addItemIconWithId",
+        description = "Add or update an item icon by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ItemIconObject addItemIconWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "itemId", description = "Item registry name") String itemId,
+        @Optionals @Arg(name = "damage", description = "Item damage/meta") Integer damage,
+        @Optionals @Arg(name = "color", description = "Tint colour") Integer color) throws LuaException {
         validatePosition(x, y);
+        String normalized = validateItemId(itemId);
+        synchronized (this) {
+            ItemIconObject existing = existingAs(id, GlassesObjectEntry.ITEM_ICON, ItemIconObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    normalized,
+                    damage == null ? 0 : Math.max(0, damage),
+                    color == null ? 0xFFFFFF : color);
+                return existing;
+            }
+        }
+        return createItemIcon(id, 0, x, y, normalized, damage, color);
+    }
+
+    private ItemIconObject createItemIcon(int id, int parentId, double x, double y, String itemId, Integer damage,
+        Integer color) throws LuaException {
+        validatePosition(x, y);
+        String normalized = validateItemId(itemId);
+        synchronized (this) {
+            validateChildParent(parentId);
+            checkObjectCap(GlassesObjectEntry.ITEM_ICON);
+            ItemIconObject object = new ItemIconObject(
+                this,
+                allocateId(id),
+                parentId,
+                clampCoordinate(x),
+                clampCoordinate(y),
+                normalized,
+                damage == null ? 0 : Math.max(0, damage),
+                color == null ? 0xFFFFFF : color);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    private static String validateItemId(String itemId) throws LuaException {
         if (itemId == null || itemId.trim()
             .isEmpty()) {
             throw new LuaException("Item id cannot be empty");
@@ -186,21 +395,7 @@ public final class GlassesSurface {
         if (itemId.length() > 256) {
             throw new LuaException("Item id is too long");
         }
-        synchronized (this) {
-            validateChildParent(parentId);
-            checkObjectCap(GlassesObjectEntry.ITEM_ICON);
-            ItemIconObject object = new ItemIconObject(
-                this,
-                allocateId(),
-                parentId,
-                clampCoordinate(x),
-                clampCoordinate(y),
-                itemId.trim(),
-                damage == null ? 0 : Math.max(0, damage),
-                color == null ? 0xFFFFFF : color);
-            objects.put(object.getId(), object);
-            return object;
-        }
+        return itemId.trim();
     }
 
     @ScriptCallable(name = "addGroup", description = "Add a transform-only group to this surface.", returnTypes = {})
@@ -210,20 +405,46 @@ public final class GlassesSurface {
     }
 
     GroupObject addGroupInGroup(int parentId, double x, double y) throws LuaException {
+        return createGroup(0, parentId, x, y, 0, 0, false);
+    }
+
+    @ScriptCallable(
+        name = "addGroupWithId",
+        description = "Add or update a transform-only group by id; a frame id becomes a plain group.",
+        returnTypes = {})
+    public GroupObject addGroupWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Parent-local X") double x,
+        @Arg(name = "y", description = "Parent-local Y") double y) throws LuaException {
         validatePosition(x, y);
+        synchronized (this) {
+            GroupObject existing = existingAs(id, GlassesObjectEntry.GROUP, GroupObject.class);
+            if (existing != null) {
+                existing.applyState(clampCoordinate(x), clampCoordinate(y), 0, 0, false);
+                return existing;
+            }
+        }
+        return createGroup(id, 0, x, y, 0, 0, false);
+    }
+
+    private GroupObject createGroup(int id, int parentId, double x, double y, double width, double height, boolean clip)
+        throws LuaException {
+        validatePosition(x, y);
+        if (!isFinite(width) || !isFinite(height) || width < 0.0D || height < 0.0D) {
+            throw new LuaException("Frame size must be finite and non-negative");
+        }
         synchronized (this) {
             validateGroupParent(parentId);
             checkObjectCap(GlassesObjectEntry.GROUP);
             checkGroupCap();
             GroupObject object = new GroupObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
-                0,
-                0,
-                false);
+                clampCoordinate(width),
+                clampCoordinate(height),
+                clip);
             objects.put(object.getId(), object);
             return object;
         }
@@ -238,26 +459,39 @@ public final class GlassesSurface {
     }
 
     GroupObject addFrameInGroup(int parentId, double x, double y, double width, double height) throws LuaException {
+        return createGroup(0, parentId, x, y, width, height, true);
+    }
+
+    @ScriptCallable(
+        name = "addFrameWithId",
+        description = "Add or update a clipped frame by id; a group id becomes a clipped frame.",
+        returnTypes = {})
+    public GroupObject addFrameWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Parent-local X") double x,
+        @Arg(name = "y", description = "Parent-local Y") double y,
+        @Arg(name = "width", description = "Clip width") double width,
+        @Arg(name = "height", description = "Clip height") double height) throws LuaException {
         validatePosition(x, y);
         if (!isFinite(width) || !isFinite(height) || width < 0.0D || height < 0.0D) {
             throw new LuaException("Frame size must be finite and non-negative");
         }
         synchronized (this) {
-            validateGroupParent(parentId);
-            checkObjectCap(GlassesObjectEntry.GROUP);
-            checkGroupCap();
-            GroupObject object = new GroupObject(
-                this,
-                allocateId(),
-                parentId,
-                clampCoordinate(x),
-                clampCoordinate(y),
-                clampCoordinate(width),
-                clampCoordinate(height),
-                true);
-            objects.put(object.getId(), object);
-            return object;
+            GroupObject existing = existingAs(id, GlassesObjectEntry.GROUP, GroupObject.class);
+            if (existing != null) {
+                if (existing.getRotation() % 360.0F != 0.0F) {
+                    // The codec rejects a clipped frame that is rotated, so never convert a rotated group in place.
+                    throw new LuaException("Clipped frames cannot rotate");
+                }
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    true);
+                return existing;
+            }
         }
+        return createGroup(id, 0, x, y, width, height, true);
     }
 
     @ScriptCallable(name = "clear", description = "Remove every object from this surface.")
@@ -297,6 +531,14 @@ public final class GlassesSurface {
         }
     }
 
+    @ScriptCallable(
+        name = "clearElement",
+        description = "Remove one object and any group descendants by id.",
+        returnTypes = { com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType.BOOLEAN })
+    public boolean clearElement(@Arg(name = "id", description = "Object id") int id) {
+        return remove(id);
+    }
+
     @ScriptCallable(name = "getById", description = "Get an object by id.", returnTypes = {})
     public GlassesObject getById(@Arg(name = "id", description = "Object id") int id) {
         synchronized (this) {
@@ -328,45 +570,68 @@ public final class GlassesSurface {
     }
 
     /**
-     * Topmost clickable object at a screen point. Traversal mirrors rendering: depth-first roots then children,
-     * each level ordered by (z, id), with group translation/rotation and frame clipping applied.
+     * Topmost clickable object at a screen point. Traversal mirrors rendering: depth-first roots then children, each
+     * level ordered by (z, id), with group translation/rotation and frame clipping applied.
      */
     public synchronized GlassesObject findHit(float screenX, float screenY) {
+        return findHit(screenX, screenY, 0, 0);
+    }
+
+    /**
+     * Topmost clickable object at an actual client point.
+     *
+     * <p>
+     * When relative mode is on and both actual dimensions are known, the point is converted into virtual canvas space
+     * before the hierarchy is walked. Unknown actual dimensions ({@code 0}) fall back to treating the point as already
+     * virtual, which keeps flat surfaces and unresolved terminals working.
+     * </p>
+     */
+    public synchronized GlassesObject findHit(float screenX, float screenY, int actualWidth, int actualHeight) {
+        float x = GlassesCoordinates.toVirtualX(screenX, relativeWidth, actualWidth);
+        float y = GlassesCoordinates.toVirtualY(screenY, relativeHeight, actualHeight);
         GlassesObject[] best = new GlassesObject[1];
         float[] bestZ = new float[] { Float.NEGATIVE_INFINITY };
         int[] bestDepth = new int[] { -1 };
         for (GlassesObject object : sortedChildren(0)) {
-            hitTest(object, screenX, screenY, best, bestZ, bestDepth, Float.NEGATIVE_INFINITY, 0);
+            GlassesObjectEntry entry = GlassesCoordinates
+                .resolveRootEntry(object.toEntry(), relativeWidth, relativeHeight);
+            hitTest(object, entry, x, y, best, bestZ, bestDepth, Float.NEGATIVE_INFINITY, 0);
         }
         return best[0];
     }
 
-    private void hitTest(GlassesObject object, float x, float y, GlassesObject[] best, float[] bestZ, int[] bestDepth,
-        float inheritedZ, int depth) {
-        if (!object.getVisible()) {
+    private void hitTest(GlassesObject object, GlassesObjectEntry entry, float x, float y, GlassesObject[] best,
+        float[] bestZ, int[] bestDepth, float inheritedZ, int depth) {
+        if (!entry.visible) {
             return;
         }
         if (object instanceof GroupObject) {
-            GroupObject group = (GroupObject) object;
-            float localX = x - group.getX();
-            float localY = y - group.getY();
-            double radians = Math.toRadians(-group.getRotation());
+            float localX = x - entry.x;
+            float localY = y - entry.y;
+            double radians = Math.toRadians(-entry.rotation);
             double cos = Math.cos(radians);
             double sin = Math.sin(radians);
             double rotatedX = localX * cos - localY * sin;
             double rotatedY = localX * sin + localY * cos;
-            if (group.isClip() && (rotatedX < 0.0D || rotatedY < 0.0D
-                || rotatedX > group.getWidth()
-                || rotatedY > group.getHeight())) {
+            if (entry.clip
+                && (rotatedX < 0.0D || rotatedY < 0.0D || rotatedX > entry.width || rotatedY > entry.height)) {
                 return;
             }
-            float effectiveZ = Math.max(inheritedZ, group.getZ());
-            for (GlassesObject child : sortedChildren(group.getId())) {
-                hitTest(child, (float) rotatedX, (float) rotatedY, best, bestZ, bestDepth, effectiveZ, depth + 1);
+            float effectiveZ = Math.max(inheritedZ, entry.z);
+            for (GlassesObject child : sortedChildren(entry.id)) {
+                hitTest(
+                    child,
+                    child.toEntry(),
+                    (float) rotatedX,
+                    (float) rotatedY,
+                    best,
+                    bestZ,
+                    bestDepth,
+                    effectiveZ,
+                    depth + 1);
             }
             return;
         }
-        GlassesObjectEntry entry = object.toEntry();
         if (!entry.clickable) {
             return;
         }
@@ -523,16 +788,48 @@ public final class GlassesSurface {
 
     GradientBoxObject addGradientBoxInGroup(int parentId, double x, double y, double width, double height, int color,
         int color2, Double opacity2, Integer gradient) throws LuaException {
+        return createGradientBox(0, parentId, x, y, width, height, color, color2, opacity2, gradient);
+    }
+
+    @ScriptCallable(
+        name = "addGradientBoxWithId",
+        description = "Add or update a two-colour box by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public GradientBoxObject addGradientBoxWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x") double x, @Arg(name = "y") double y, @Arg(name = "width") double width,
+        @Arg(name = "height") double height, @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2, @Optionals @Arg(name = "gradient") Integer gradient)
+        throws LuaException {
         validatePosition(x, y);
-        if (!isFinite(width) || !isFinite(height) || width < 0 || height < 0) {
-            throw new LuaException("Box size must be finite and non-negative");
+        validateBoxSize(width, height);
+        synchronized (this) {
+            GradientBoxObject existing = existingAs(id, GlassesObjectEntry.GRADIENT_BOX, GradientBoxObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    color,
+                    color2,
+                    normalizeOpacity2(opacity2),
+                    gradient == null ? 1 : gradient);
+                return existing;
+            }
         }
+        return createGradientBox(id, 0, x, y, width, height, color, color2, opacity2, gradient);
+    }
+
+    private GradientBoxObject createGradientBox(int id, int parentId, double x, double y, double width, double height,
+        int color, int color2, Double opacity2, Integer gradient) throws LuaException {
+        validatePosition(x, y);
+        validateBoxSize(width, height);
         synchronized (this) {
             validateChildParent(parentId);
             checkObjectCap(GlassesObjectEntry.GRADIENT_BOX);
             GradientBoxObject object = new GradientBoxObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
@@ -540,11 +837,15 @@ public final class GlassesSurface {
                 clampCoordinate(height),
                 color,
                 color2,
-                opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2)),
+                normalizeOpacity2(opacity2),
                 gradient == null ? 1 : gradient);
             objects.put(object.getId(), object);
             return object;
         }
+    }
+
+    private static float normalizeOpacity2(Double opacity2) {
+        return opacity2 == null ? 1.0F : (float) Math.max(0, Math.min(1, opacity2));
     }
 
     @ScriptCallable(name = "addTriangle", description = "Add a solid triangle.", returnTypes = {})
@@ -667,6 +968,154 @@ public final class GlassesSurface {
             1);
     }
 
+    @ScriptCallable(
+        name = "addTriangleWithId",
+        description = "Add or update a solid triangle by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addTriangleWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x1") double x1, @Arg(name = "y1") double y1, @Arg(name = "x2") double x2,
+        @Arg(name = "y2") double y2, @Arg(name = "x3") double x3, @Arg(name = "y3") double y3,
+        @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3);
+        return upsertShape(
+            id,
+            GlassesObjectEntry.TRIANGLE,
+            new float[] { clampCoordinate(x1), clampCoordinate(y1), clampCoordinate(x2), clampCoordinate(y2),
+                clampCoordinate(x3), clampCoordinate(y3) },
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(
+        name = "addGradientTriangleWithId",
+        description = "Add or update a gradient triangle by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addGradientTriangleWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x1") double x1, @Arg(name = "y1") double y1, @Arg(name = "x2") double x2,
+        @Arg(name = "y2") double y2, @Arg(name = "x3") double x3, @Arg(name = "y3") double y3,
+        @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3);
+        return upsertShape(
+            id,
+            GlassesObjectEntry.GRADIENT_TRIANGLE,
+            new float[] { clampCoordinate(x1), clampCoordinate(y1), clampCoordinate(x2), clampCoordinate(y2),
+                clampCoordinate(x3), clampCoordinate(y3) },
+            color,
+            color2,
+            normalizeOpacity2(opacity2),
+            1);
+    }
+
+    @ScriptCallable(
+        name = "addQuadWithId",
+        description = "Add or update a solid quad by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addQuadWithId(@Arg(name = "id", description = "Object id") int id, @Arg(name = "x1") double x1,
+        @Arg(name = "y1") double y1, @Arg(name = "x2") double x2, @Arg(name = "y2") double y2,
+        @Arg(name = "x3") double x3, @Arg(name = "y3") double y3, @Arg(name = "x4") double x4,
+        @Arg(name = "y4") double y4, @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3, x4, y4);
+        return upsertShape(
+            id,
+            GlassesObjectEntry.QUAD,
+            new float[] { clampCoordinate(x1), clampCoordinate(y1), clampCoordinate(x2), clampCoordinate(y2),
+                clampCoordinate(x3), clampCoordinate(y3), clampCoordinate(x4), clampCoordinate(y4) },
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(
+        name = "addGradientQuadWithId",
+        description = "Add or update a gradient quad by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addGradientQuadWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x1") double x1, @Arg(name = "y1") double y1, @Arg(name = "x2") double x2,
+        @Arg(name = "y2") double y2, @Arg(name = "x3") double x3, @Arg(name = "y3") double y3,
+        @Arg(name = "x4") double x4, @Arg(name = "y4") double y4, @Arg(name = "color") int color,
+        @Arg(name = "color2") int color2, @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3, x4, y4);
+        return upsertShape(
+            id,
+            GlassesObjectEntry.GRADIENT_QUAD,
+            new float[] { clampCoordinate(x1), clampCoordinate(y1), clampCoordinate(x2), clampCoordinate(y2),
+                clampCoordinate(x3), clampCoordinate(y3), clampCoordinate(x4), clampCoordinate(y4) },
+            color,
+            color2,
+            normalizeOpacity2(opacity2),
+            1);
+    }
+
+    @ScriptCallable(
+        name = "addPolygonWithId",
+        description = "Add or update a solid polygon by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addPolygonWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "points") Object points, @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        return upsertShape(
+            id,
+            GlassesObjectEntry.POLYGON,
+            parsePoints(points),
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(
+        name = "addGradientPolygonWithId",
+        description = "Add or update a gradient polygon by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addGradientPolygonWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "points") Object points, @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return upsertShape(
+            id,
+            GlassesObjectEntry.GRADIENT_POLYGON,
+            parsePoints(points),
+            color,
+            color2,
+            normalizeOpacity2(opacity2),
+            1);
+    }
+
+    @ScriptCallable(
+        name = "addLineStripWithId",
+        description = "Add or update a solid line strip by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addLineStripWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "points") Object points, @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        return upsertShape(
+            id,
+            GlassesObjectEntry.LINE_STRIP,
+            parsePoints(points),
+            color == null ? 0xFFFFFF : color,
+            0xFFFFFF,
+            1.0F,
+            0);
+    }
+
+    @ScriptCallable(
+        name = "addGradientLineStripWithId",
+        description = "Add or update a gradient line strip by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ShapeObject addGradientLineStripWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "points") Object points, @Arg(name = "color") int color, @Arg(name = "color2") int color2,
+        @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        return upsertShape(
+            id,
+            GlassesObjectEntry.GRADIENT_LINE_STRIP,
+            parsePoints(points),
+            color,
+            color2,
+            normalizeOpacity2(opacity2),
+            1);
+    }
+
     @ScriptCallable(name = "addFluidIcon", description = "Add a fluid swatch.", returnTypes = {})
     public FluidIconObject addFluidIcon(@Arg(name = "x") double x, @Arg(name = "y") double y,
         @Arg(name = "width") double width, @Arg(name = "height") double height, @Arg(name = "fluidId") String fluidId,
@@ -676,32 +1125,73 @@ public final class GlassesSurface {
 
     FluidIconObject addFluidIconInGroup(int parentId, double x, double y, double width, double height, String fluidId,
         Integer color) throws LuaException {
+        return createFluidIcon(0, parentId, x, y, width, height, fluidId, color);
+    }
+
+    @ScriptCallable(
+        name = "addFluidIconWithId",
+        description = "Add or update a fluid swatch by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public FluidIconObject addFluidIconWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x") double x, @Arg(name = "y") double y, @Arg(name = "width") double width,
+        @Arg(name = "height") double height, @Arg(name = "fluidId") String fluidId,
+        @Optionals @Arg(name = "color") Integer color) throws LuaException {
         validatePosition(x, y);
-        if (fluidId == null || fluidId.trim()
-            .isEmpty()) {
-            throw new LuaException("Fluid id cannot be empty");
+        String normalized = validateFluidId(fluidId);
+        validateFluidSize(width, height);
+        synchronized (this) {
+            FluidIconObject existing = existingAs(id, GlassesObjectEntry.FLUID_ICON, FluidIconObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    normalized,
+                    color == null ? 0xFFFFFF : color);
+                return existing;
+            }
         }
-        if (!isFinite(width) || !isFinite(height) || width < 0 || height < 0) {
-            throw new LuaException("Fluid icon size must be finite and non-negative");
-        }
-        if (fluidId.length() > 256) {
-            throw new LuaException("Fluid id is too long");
-        }
+        return createFluidIcon(id, 0, x, y, width, height, normalized, color);
+    }
+
+    private FluidIconObject createFluidIcon(int id, int parentId, double x, double y, double width, double height,
+        String fluidId, Integer color) throws LuaException {
+        validatePosition(x, y);
+        String normalized = validateFluidId(fluidId);
+        validateFluidSize(width, height);
         synchronized (this) {
             validateChildParent(parentId);
             checkObjectCap(GlassesObjectEntry.FLUID_ICON);
             FluidIconObject object = new FluidIconObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
                 clampCoordinate(width),
                 clampCoordinate(height),
-                fluidId.trim(),
+                normalized,
                 color == null ? 0xFFFFFF : color);
             objects.put(object.getId(), object);
             return object;
+        }
+    }
+
+    private static String validateFluidId(String fluidId) throws LuaException {
+        if (fluidId == null || fluidId.trim()
+            .isEmpty()) {
+            throw new LuaException("Fluid id cannot be empty");
+        }
+        if (fluidId.length() > 256) {
+            throw new LuaException("Fluid id is too long");
+        }
+        return fluidId.trim();
+    }
+
+    private static void validateFluidSize(double width, double height) throws LuaException {
+        if (!isFinite(width) || !isFinite(height) || width < 0 || height < 0) {
+            throw new LuaException("Fluid icon size must be finite and non-negative");
         }
     }
 
@@ -716,6 +1206,40 @@ public final class GlassesSurface {
 
     TextureObject addTextureInGroup(int parentId, double x, double y, double width, double height, String texture)
         throws LuaException {
+        return createTexture(0, parentId, x, y, width, height, texture);
+    }
+
+    @ScriptCallable(
+        name = "addTextureWithId",
+        description = "Add or update a texture drawable by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public TextureObject addTextureWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "texture", description = "Texture as namespace:textures/... .png") String texture)
+        throws LuaException {
+        validatePosition(x, y);
+        TextureObject.validateSize(width, height);
+        String textureId = TextureObject.validateTextureId(texture);
+        synchronized (this) {
+            TextureObject existing = existingAs(id, GlassesObjectEntry.TEXTURE, TextureObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    textureId,
+                    0xFFFFFF);
+                return existing;
+            }
+        }
+        return createTexture(id, 0, x, y, width, height, textureId);
+    }
+
+    private TextureObject createTexture(int id, int parentId, double x, double y, double width, double height,
+        String texture) throws LuaException {
         validatePosition(x, y);
         TextureObject.validateSize(width, height);
         String textureId = TextureObject.validateTextureId(texture);
@@ -724,7 +1248,7 @@ public final class GlassesSurface {
             checkObjectCap(GlassesObjectEntry.TEXTURE);
             TextureObject object = new TextureObject(
                 this,
-                allocateId(),
+                allocateId(id),
                 parentId,
                 clampCoordinate(x),
                 clampCoordinate(y),
@@ -841,6 +1365,44 @@ public final class GlassesSurface {
 
     private ShapeObject addShapeInGroup(int parentId, int type, float[] points, int color, int color2, float opacity2,
         int gradient) throws LuaException {
+        return createShape(0, parentId, type, points, color, color2, opacity2, gradient);
+    }
+
+    private ShapeObject createShape(int id, int parentId, int type, float[] points, int color, int color2,
+        float opacity2, int gradient) throws LuaException {
+        validateShapePoints(points);
+        synchronized (this) {
+            validateChildParent(parentId);
+            checkObjectCap(type, points.length / 2);
+            ShapeObject object = new ShapeObject(
+                this,
+                allocateId(id),
+                parentId,
+                type,
+                points,
+                color,
+                color2,
+                opacity2,
+                gradient);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    private ShapeObject upsertShape(int id, int type, float[] points, int color, int color2, float opacity2,
+        int gradient) throws LuaException {
+        validateShapePoints(points);
+        synchronized (this) {
+            ShapeObject existing = existingAs(id, type, ShapeObject.class);
+            if (existing != null) {
+                existing.applyState(points, color, color2, opacity2, gradient);
+                return existing;
+            }
+        }
+        return createShape(id, 0, type, points, color, color2, opacity2, gradient);
+    }
+
+    private static void validateShapePoints(float[] points) throws LuaException {
         if (points.length < 4 || points.length % 2 != 0) {
             throw new LuaException("Shape needs at least two x/y points");
         }
@@ -851,22 +1413,6 @@ public final class GlassesSurface {
             if (Float.isNaN(point) || Float.isInfinite(point)) {
                 throw new LuaException("Shape coordinates must be finite");
             }
-        }
-        synchronized (this) {
-            validateChildParent(parentId);
-            checkObjectCap(type, points.length / 2);
-            ShapeObject object = new ShapeObject(
-                this,
-                allocateId(),
-                parentId,
-                type,
-                points,
-                color,
-                color2,
-                opacity2,
-                gradient);
-            objects.put(object.getId(), object);
-            return object;
         }
     }
 
@@ -995,11 +1541,51 @@ public final class GlassesSurface {
         }
     }
 
-    private int allocateId() throws LuaException {
-        if (nextId <= 0 || nextId > Config.glassesMaxId) {
-            throw new LuaException("Surface has reached its object id limit");
+    private int allocateId(int explicitId) throws LuaException {
+        if (explicitId == 0) {
+            if (nextId <= 0 || nextId > Config.glassesMaxId) {
+                throw new LuaException("Surface has reached its object id limit");
+            }
+            return nextId++;
         }
-        return nextId++;
+        if (explicitId < 0) {
+            throw new LuaException("Object id must be positive");
+        }
+        if (explicitId > Config.glassesMaxId) {
+            throw new LuaException("Object id must not exceed " + Config.glassesMaxId);
+        }
+        if (objects.containsKey(explicitId)) {
+            throw new LuaException("Object id " + explicitId + " is already in use");
+        }
+        if (explicitId >= nextId) {
+            nextId = explicitId + 1;
+        }
+        return explicitId;
+    }
+
+    /**
+     * Look up an object for an in-place update. A missing id returns {@code null} (create path); an id owned by another
+     * type raises without touching the surface.
+     */
+    private <T extends GlassesObject> T existingAs(int id, int type, Class<T> expected) throws LuaException {
+        validateExplicitId(id);
+        GlassesObject existing = objects.get(id);
+        if (existing == null) {
+            return null;
+        }
+        if (existing.getType() != type || !expected.isInstance(existing)) {
+            throw new LuaException("Object id " + id + " is already used by a different object type");
+        }
+        return expected.cast(existing);
+    }
+
+    private static void validateExplicitId(int id) throws LuaException {
+        if (id <= 0) {
+            throw new LuaException("Object id must be positive");
+        }
+        if (id > Config.glassesMaxId) {
+            throw new LuaException("Object id must not exceed " + Config.glassesMaxId);
+        }
     }
 
     private void validateChildParent(int parentId) throws LuaException {

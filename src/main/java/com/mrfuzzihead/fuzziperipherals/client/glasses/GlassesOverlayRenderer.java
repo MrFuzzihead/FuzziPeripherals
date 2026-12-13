@@ -26,6 +26,7 @@ import org.lwjgl.opengl.GL11;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesSlots;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesCoordinates;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshot;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
@@ -123,14 +124,32 @@ public final class GlassesOverlayRenderer {
             list.sort(order);
         }
         Transform origin = new Transform(0.0F, 0.0F, 0.0F);
+        Viewport viewport = new Viewport(resolution, snapshot.relativeWidth, snapshot.relativeHeight);
+        boolean scaled = viewport.scaleX != 1.0F || viewport.scaleY != 1.0F;
+        if (scaled) {
+            // One transform for the whole tree: children, anchors, rotations and clips stay in virtual space.
+            GL11.glPushMatrix();
+            GL11.glScalef(viewport.scaleX, viewport.scaleY, 1.0F);
+        }
         for (GlassesObjectEntry root : roots) {
-            renderNode(minecraft, font, root, children, 1.0F, origin, null, resolution);
+            renderNode(
+                minecraft,
+                font,
+                GlassesCoordinates.resolveRootEntry(root, snapshot.relativeWidth, snapshot.relativeHeight),
+                children,
+                1.0F,
+                origin,
+                null,
+                viewport);
+        }
+        if (scaled) {
+            GL11.glPopMatrix();
         }
     }
 
     private static void renderNode(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         Map<Integer, List<GlassesObjectEntry>> children, float inheritedOpacity, Transform transform,
-        Rect inheritedClip, ScaledResolution resolution) {
+        Rect inheritedClip, Viewport viewport) {
         if (!object.visible) {
             return;
         }
@@ -153,12 +172,12 @@ public final class GlassesOverlayRenderer {
             boolean scissor = object.clip;
             if (scissor) {
                 GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_SCISSOR_BIT);
-                applyScissor(clip, minecraft, resolution);
+                applyScissor(clip, minecraft, viewport);
             }
             List<GlassesObjectEntry> list = children.get(object.id);
             if (list != null) {
                 for (GlassesObjectEntry child : list) {
-                    renderNode(minecraft, font, child, children, opacity, childTransform, clip, resolution);
+                    renderNode(minecraft, font, child, children, opacity, childTransform, clip, viewport);
                 }
             }
             if (scissor) {
@@ -170,12 +189,18 @@ public final class GlassesOverlayRenderer {
         renderObject(minecraft, font, object, inheritedOpacity);
     }
 
-    private static void applyScissor(Rect rect, Minecraft minecraft, ScaledResolution resolution) {
-        int scale = Math.max(1, resolution.getScaleFactor());
-        int left = (int) Math.floor(rect.left * scale);
-        int right = (int) Math.ceil(rect.right * scale);
-        int top = (int) Math.floor(rect.top * scale);
-        int bottom = (int) Math.ceil(rect.bottom * scale);
+    /**
+     * Scissor rectangles are framebuffer pixels, so they bypass the GL scale matrix: convert virtual bounds through
+     * the viewport scale and the GUI scale factor explicitly.
+     */
+    private static void applyScissor(Rect rect, Minecraft minecraft, Viewport viewport) {
+        int scale = Math.max(1, viewport.resolution.getScaleFactor());
+        float pixelScaleX = viewport.scaleX * scale;
+        float pixelScaleY = viewport.scaleY * scale;
+        int left = (int) Math.floor(rect.left * pixelScaleX);
+        int right = (int) Math.ceil(rect.right * pixelScaleX);
+        int top = (int) Math.floor(rect.top * pixelScaleY);
+        int bottom = (int) Math.ceil(rect.bottom * pixelScaleY);
         int x = Math.max(0, left);
         int y = Math.max(0, minecraft.displayHeight - bottom);
         int width = Math.min(minecraft.displayWidth, right) - x;
@@ -186,6 +211,19 @@ public final class GlassesOverlayRenderer {
         }
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(x, y, width, height);
+    }
+
+    private static final class Viewport {
+
+        private final ScaledResolution resolution;
+        private final float scaleX;
+        private final float scaleY;
+
+        private Viewport(ScaledResolution resolution, int relativeWidth, int relativeHeight) {
+            this.resolution = resolution;
+            this.scaleX = GlassesCoordinates.scaleX(relativeWidth, resolution.getScaledWidth());
+            this.scaleY = GlassesCoordinates.scaleY(relativeHeight, resolution.getScaledHeight());
+        }
     }
 
     private static final class Transform {

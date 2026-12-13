@@ -156,6 +156,33 @@ final class GlassesChecks {
                         IntegrationTestSupport.callObject(frame, "addBox", 1.0, 1.0, 4.0, 4.0, 0xFF00FF) != null);
                 }
             }
+            Object[] relativeOn = IntegrationTestSupport.callObject(global, "setRelativeMode", 64.0, 48.0);
+            GameTestChecks.check("glasses surface exposes setRelativeMode", relativeOn != null);
+            Object[] relativeState = IntegrationTestSupport.callObject(global, "isRelativeMode");
+            GameTestChecks.check(
+                "glasses surface reports the relative canvas",
+                relativeState != null && relativeState.length == 3
+                    && Boolean.TRUE.equals(relativeState[0])
+                    && IntegrationTestSupport.number(relativeState, 1) != null
+                    && IntegrationTestSupport.number(relativeState, 1) == 64
+                    && IntegrationTestSupport.number(relativeState, 2) != null
+                    && IntegrationTestSupport.number(relativeState, 2) == 48);
+            Object[] byId = IntegrationTestSupport
+                .callObject(global, "addBoxWithId", 900.0, 1.0, 1.0, 4.0, 4.0, 0xFFFFFF);
+            GameTestChecks.check("glasses surface has addBoxWithId", byId != null && byId[0] != null);
+            Object[] cleared = IntegrationTestSupport.callObject(global, "clearElement", 900.0);
+            GameTestChecks.check(
+                "glasses surface clearElement removes the object",
+                cleared != null && Boolean.TRUE.equals(cleared[0]));
+            Object[] clearedAgain = IntegrationTestSupport.callObject(global, "clearElement", 900.0);
+            GameTestChecks.check(
+                "glasses surface clearElement reports a missing id",
+                clearedAgain != null && Boolean.FALSE.equals(clearedAgain[0]));
+            IntegrationTestSupport.callObject(global, "setRelativeMode", 0.0, 0.0);
+            Object[] relativeOff = IntegrationTestSupport.callObject(global, "isRelativeMode");
+            GameTestChecks.check(
+                "glasses surface disables relative mode",
+                relativeOff != null && relativeOff.length == 1 && Boolean.FALSE.equals(relativeOff[0]));
         }
 
         Object[] messageId = IntegrationTestSupport.call(peripheral, "addMessage", "w3a", 0xFFFFFF, 1.0);

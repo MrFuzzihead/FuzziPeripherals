@@ -176,6 +176,11 @@ public abstract class GlassesObject {
         surface.remove(id);
     }
 
+    /** Overwrite the colour without marking the surface dirty; callers already hold the surface lock. */
+    protected final void refreshColor(int value) {
+        color = value & 0xFFFFFF;
+    }
+
     public abstract int getType();
 
     public abstract GlassesObjectEntry toEntry();

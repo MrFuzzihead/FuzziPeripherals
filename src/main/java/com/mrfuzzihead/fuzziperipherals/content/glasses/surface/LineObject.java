@@ -84,4 +84,16 @@ public final class LineObject extends GlassesObject {
     public GlassesObjectEntry toEntry() {
         return entry(x, y, 0, 0, x2, y2, null, null, 0);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, float newX2, float newY2, int newColor) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            x2 = newX2;
+            y2 = newY2;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
 }

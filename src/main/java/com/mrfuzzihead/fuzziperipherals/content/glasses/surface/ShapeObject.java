@@ -89,4 +89,16 @@ public final class ShapeObject extends GlassesObject {
     public GlassesObjectEntry toEntry() {
         return entry(0, 0, 0, 0, 0, 0, null, null, 0, color2, opacity2, gradient, points, null);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the shape type and instance never change. */
+    void applyState(float[] newPoints, int newColor, int newColor2, float newOpacity2, int newGradient) {
+        synchronized (surface) {
+            points = newPoints.clone();
+            color2 = newColor2 & 0xFFFFFF;
+            opacity2 = newOpacity2;
+            gradient = newGradient;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
 }

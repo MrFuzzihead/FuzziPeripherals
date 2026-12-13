@@ -26,7 +26,7 @@ public final class GroupObject extends GlassesObject {
     @Property(readOnly = true, getterDesc = "Frame clip height; 0 for a plain group")
     private volatile float height;
     @Property(readOnly = true, getterDesc = "Whether children are clipped to the frame bounds")
-    private final boolean clip;
+    private volatile boolean clip;
 
     GroupObject(GlassesSurface surface, int id, int parentId, float x, float y, float width, float height,
         boolean clip) {
@@ -234,5 +234,20 @@ public final class GroupObject extends GlassesObject {
     @Override
     public GlassesObjectEntry toEntry() {
         return groupEntry(x, y, width, height, clip);
+    }
+
+    /**
+     * Replace the group state for an explicit-id upsert. Groups and frames share one object type, so an upsert may
+     * switch between the two; the object instance, its userdata and its children are preserved.
+     */
+    void applyState(float newX, float newY, float newWidth, float newHeight, boolean newClip) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            width = newWidth;
+            height = newHeight;
+            clip = newClip;
+            surface.markDirty();
+        }
     }
 }

@@ -84,4 +84,16 @@ public class BoxObject extends GlassesObject {
     public GlassesObjectEntry toEntry() {
         return entry(x, y, width, height, 0, 0, null, null, 0);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, float newWidth, float newHeight, int newColor) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            width = newWidth;
+            height = newHeight;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
 }

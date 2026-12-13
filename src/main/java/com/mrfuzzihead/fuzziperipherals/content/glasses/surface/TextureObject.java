@@ -112,6 +112,19 @@ public final class TextureObject extends GlassesObject {
         return entry(x, y, width, height, 0, 0, null, null, 0, getColor(), getOpacity(), 0, null, null, textureId);
     }
 
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, float newWidth, float newHeight, String newTextureId, int newColor) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            width = newWidth;
+            height = newHeight;
+            textureId = newTextureId;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
+
     /** Validate width/height against the finiteness, non-negativity and size caps. */
     static void validateSize(double width, double height) throws LuaException {
         if (!isFinite(width) || !isFinite(height) || width < 0.0D || height < 0.0D) {

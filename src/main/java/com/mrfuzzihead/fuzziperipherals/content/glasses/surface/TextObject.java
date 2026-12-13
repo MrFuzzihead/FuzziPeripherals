@@ -79,4 +79,15 @@ public final class TextObject extends GlassesObject {
     public GlassesObjectEntry toEntry() {
         return entry(x, y, 0, 0, 0, 0, text, null, 0);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, String newText, int newColor) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            text = newText;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
 }

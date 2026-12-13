@@ -96,4 +96,16 @@ public final class GradientBoxObject extends BoxObject {
             null,
             null);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, float newWidth, float newHeight, int newColor, int newColor2,
+        float newOpacity2, int newGradient) {
+        synchronized (surface) {
+            super.applyState(newX, newY, newWidth, newHeight, newColor);
+            color2 = newColor2 & 0xFFFFFF;
+            opacity2 = newOpacity2;
+            gradient = newGradient;
+            surface.markDirty();
+        }
+    }
 }

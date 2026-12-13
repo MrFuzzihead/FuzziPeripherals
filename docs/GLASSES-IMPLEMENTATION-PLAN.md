@@ -422,6 +422,24 @@ All groups and children also count against `glassesMaxObjects`.
   scaling/hit conversion, tests.
 - **W4a.3 — ID convenience:** `<add>WithId`, in-place update semantics, `clearElement`, tests.
 
+W4a.2 notation used by the implementation:
+
+- `setRelativeMode(width, height)` enables the canvas. `setRelativeMode(nil, nil)`, `setRelativeMode()` and
+  `setRelativeMode(0, 0)` disable it. Any other pair must be two positive integers no larger than
+  `glassesMaxRelativeDimension`; anything else raises `LuaException` and leaves the canvas untouched.
+- `isRelativeMode()` returns a single `false`, or `true, width, height`.
+- Root anchors resolve in the codec
+  snapshot client-side (`GlassesCoordinates.resolveRootEntry`) and in server hit-testing
+  (`findHit(x, y, actualWidth, actualHeight)`), so the wire format keeps authored coordinates.
+- Capture hit-testing converts through `GlassesResolutionCache`; an unknown resolution
+  (`findHit(x, y)`) keeps the virtual interpretation, so flat surfaces and unresolved terminals behave as before.
+- Groups and frames share the `GROUP` object type, so an explicit-id upsert may switch a group to a frame
+  (or back); a rotated group cannot become a clipped frame because the codec rejects rotated clips.
+
+W4a implementation evidence: **818 unit tests**, **1624/1624 game checks**. Groups, frames, relative mode,
+negative root anchors, resolution-aware hit conversion, `<add>WithId` upserts and `clearElement` are
+implemented; real-client visual validation of relative scaling at GUI scale auto/1/2/3 is still manual.
+
 **Out of scope**
 
 - 3D/world-space, `RenderWorldLastEvent`, frame-in-frame 3D, interpolation

@@ -73,8 +73,14 @@ public final class GlassesCaptureEvents {
             if (message.getType() == GlassesCaptureMessage.MOUSE_DOWN
                 || message.getType() == GlassesCaptureMessage.MOUSE_UP
                 || message.getType() == GlassesCaptureMessage.MOUSE_SCROLL) {
+                // Relative surfaces hit-test in virtual space, so convert through the cached client resolution when
+                // W3a knows it. Unknown resolutions fall back to treating the capture point as already virtual.
+                int[] resolution = GlassesResolutionCache.get(player, message.getTerminalId());
+                int actualWidth = resolution == null ? 0 : resolution[0];
+                int actualHeight = resolution == null ? 0 : resolution[1];
                 for (GlassesSurface surface : host.getSurfaces(player)) {
-                    GlassesObject candidate = surface.findHit(message.getMouseX(), message.getMouseY());
+                    GlassesObject candidate = surface
+                        .findHit(message.getMouseX(), message.getMouseY(), actualWidth, actualHeight);
                     if (candidate != null) {
                         hit = candidate;
                         hitSurface = surface.getType();

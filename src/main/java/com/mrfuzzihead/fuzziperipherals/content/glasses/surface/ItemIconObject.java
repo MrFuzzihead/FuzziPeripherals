@@ -87,4 +87,16 @@ public final class ItemIconObject extends GlassesObject {
     public GlassesObjectEntry toEntry() {
         return entry(x, y, 0, 0, 0, 0, null, itemId, damage);
     }
+
+    /** Replace the drawable state for an explicit-id upsert; the object instance never changes. */
+    void applyState(float newX, float newY, String newItemId, int newDamage, int newColor) {
+        synchronized (surface) {
+            x = newX;
+            y = newY;
+            itemId = newItemId;
+            damage = newDamage;
+            refreshColor(newColor);
+            surface.markDirty();
+        }
+    }
 }
