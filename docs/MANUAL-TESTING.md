@@ -52,14 +52,17 @@ W2 manual result: all seven drawables rendered with gradients; component hit ret
 
 ## W3a passive glasses HUD
 
-- [ ] Run `getResolution()` before and after changing GUI scale; confirm the cached width/height updates and `waitForResolution()` returns a named `width`/`height` table.
-- [ ] Reconnect and change dimension; confirm the resolution cache clears and repopulates for the current terminal.
-- [ ] Add several messages, run `sync()`, and confirm they stack predictably and survive sync; remove them with `clearMessages()`.
-- [ ] Add a texture from an allowed namespace; confirm it renders at the requested position/size and follows z/visibility/anchors/rotation.
-- [ ] Try a URL, an item registry name, a path with `..`, a disallowed namespace and an oversized texture; confirm each produces a clean Lua error or safe drop.
-- [ ] Set a passive HUD background and confirm it renders with the keyboard closed, then restore the normal HUD.
-- [ ] Open keyboard capture over the passive HUD; confirm capture events still work, HUD visibility is restored on close, and no stale background/messages remain after detach.
-- [ ] Repeat at GUI scale auto, 2 and 3; confirm message text and texture alignment remain correct.
+Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`, `w3a_clear`. Results are written to `/w3a_*_result` on computer 29.
+
+- [ ] Place the glasses debug host, connect computer 29, bind/equip the glasses, and confirm `host.getUsers()` is non-empty.
+- [ ] Run `w3a_resolution`; expect `PLAYER=Developer`, `CACHED=nil` or a resolution, and `WAITED=<width>x<height>`. Change GUI scale and rerun; expect the cached/waited values to change. Send `/w3a_resolution_result`.
+- [ ] Run `w3a_messages`; expect three message ids, `COUNT=3`, and three `MSG=` lines. Screenshot the bottom-left message stack while the keyboard is closed; send `/w3a_messages_result`.
+- [ ] Run `w3a_texture`; expect `BOX_ID`, `TEX_ID`, `TEX_PATH=fuzziperipherals:textures/gui/w3a_test.png`, `TEX_SIZE=80x80`. Screenshot the centered, rotated, checker texture and its dark box; send `/w3a_texture_result`.
+- [ ] Run `w3a_hud`; expect `BACKGROUND=112233`, `VISIBLE=true`, `MESSAGES=2`. Screenshot the passive dark background and messages while the keyboard is closed. Open the wireless keyboard capture screen; confirm the passive layer remains visible, capture still works, and closing capture restores the normal HUD. Send `/w3a_hud_result`.
+- [ ] Run `w3a_invalid`; expect `EXPECTED_ERROR=` for URL, registry name, traversal, namespace, oversized texture, long path, empty message and long message, followed by `MESSAGE_COUNT=16` and `DONE=invalid`. Send `/w3a_invalid_result`.
+- [ ] Run `w3a_clear`; confirm the texture, messages and passive background disappear and `CLEARED=true`/`DONE=clear` are printed. Send `/w3a_clear_result`.
+- [ ] Relog, change dimension, unequip/reequip the glasses, and break/replace the host; confirm passive HUD/messages/resolution cache clear and only the current terminal repopulates.
+- [ ] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
 
 ## Examples
 
