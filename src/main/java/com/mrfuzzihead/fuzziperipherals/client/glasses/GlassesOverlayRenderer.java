@@ -37,7 +37,18 @@ public final class GlassesOverlayRenderer {
 
     @SubscribeEvent
     public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
-        if (!Config.glassesEnabled || event.type != RenderGameOverlayEvent.ElementType.ALL) {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) {
+            return;
+        }
+        renderForCurrentPlayer();
+    }
+
+    /**
+     * Render the current player's surface. Also used by the capture screen so drawables stay visible above its
+     * background.
+     */
+    public static void renderForCurrentPlayer() {
+        if (!Config.glassesEnabled) {
             return;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
@@ -96,6 +107,9 @@ public final class GlassesOverlayRenderer {
         float[] bounds = bounds(font, object);
         float centerX = bounds[0] + bounds[2] / 2.0F;
         float centerY = bounds[1] + bounds[3] / 2.0F;
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glPushMatrix();
         if (object.rotation != 0.0F) {
             GL11.glTranslatef(centerX, centerY, 0.0F);
@@ -159,6 +173,7 @@ public final class GlassesOverlayRenderer {
                 }
             }
         GL11.glPopMatrix();
+        GL11.glPopAttrib();
     }
 
     private static float[] bounds(FontRenderer font, GlassesObjectEntry object) {

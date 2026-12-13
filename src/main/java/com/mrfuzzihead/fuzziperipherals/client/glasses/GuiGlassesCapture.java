@@ -124,6 +124,7 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawRect(0, 0, width, height, ClientGlassesCaptureState.background);
+        GlassesOverlayRenderer.renderForCurrentPlayer();
         drawCenteredString(fontRendererObj, "Glasses capture - Esc to close", width / 2, 10, 0xFFFFFF);
     }
 }
