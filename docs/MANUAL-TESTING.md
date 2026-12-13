@@ -37,6 +37,8 @@ W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, p
 
 ## W2 glasses drawables and capture
 
+Computer 29 scripts: `w2_drawables`, `w2_capture`, `w2_control`. Results are written to `w2_drawables_result`, `w2_capture_result`.
+
 - [ ] Add gradient box, triangle, quad, polygon, line strip and fluid icon to the global surface; confirm each renders with the expected color/gradient and z-order.
 - [ ] Set rotation and clickable on text/box/shape objects; confirm rotation is visual and mouse hit-testing follows the rotated bounds.
 - [ ] Set `userdata` on an object and confirm it never appears on the client.
