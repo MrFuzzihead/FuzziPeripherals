@@ -94,6 +94,7 @@ public final class GlassesServerEvents {
                     host.sendSnapshot(player);
                     TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
                 } else if (previous.dimension != dimension) {
+                    host.onUserDimensionChanged(player);
                     GlassesNetwork.sendClear(player, terminalId);
                     GlassesResolutionCache.clear(player, terminalId);
                     host.sendSnapshot(player);

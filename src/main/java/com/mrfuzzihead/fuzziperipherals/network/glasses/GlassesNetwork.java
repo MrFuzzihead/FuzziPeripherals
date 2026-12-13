@@ -1,10 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.network.glasses;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotChunker;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotCodec;
@@ -37,10 +39,12 @@ public final class GlassesNetwork {
             channel.registerMessage(TypedSnapshotHandler.class, GlassesTypedSnapshotMessage.class, 2, Side.CLIENT);
             channel.registerMessage(CaptureHandler.class, GlassesCaptureMessage.class, 3, Side.SERVER);
             channel.registerMessage(CaptureConfigHandler.class, GlassesCaptureConfigMessage.class, 4, Side.CLIENT);
-            // 5/6: resolution handshake. Keep 7/8 for the W3a message snapshot/HUD config.
+            // 5/6: resolution handshake. 7/8: passive HUD message snapshot and HUD config.
             channel
                 .registerMessage(ResolutionRequestHandler.class, GlassesResolutionRequestMessage.class, 5, Side.CLIENT);
             channel.registerMessage(ResolutionReplyHandler.class, GlassesResolutionReplyMessage.class, 6, Side.SERVER);
+            channel.registerMessage(MessageSnapshotHandler.class, GlassesMessageSnapshotMessage.class, 7, Side.CLIENT);
+            channel.registerMessage(HudConfigHandler.class, GlassesHudConfigMessage.class, 8, Side.CLIENT);
         }
     }
 
@@ -166,6 +170,34 @@ public final class GlassesNetwork {
         }
     }
 
+    public static void sendMessages(EntityPlayerMP player, long terminalId, int revision,
+        List<GlassesMessage> messages) {
+        if (player == null || terminalId <= 0L || messages == null) {
+            return;
+        }
+        List<GlassesMessageSnapshotMessage.Entry> entries = new ArrayList<>(messages.size());
+        for (GlassesMessage message : messages) {
+            if (message == null) {
+                continue;
+            }
+            entries.add(
+                new GlassesMessageSnapshotMessage.Entry(
+                    message.id,
+                    message.createdTick,
+                    message.color,
+                    message.alpha,
+                    message.text));
+        }
+        channel().sendTo(new GlassesMessageSnapshotMessage(terminalId, revision, entries), player);
+    }
+
+    public static void sendHudConfig(EntityPlayerMP player, long terminalId, int type, int color, int alpha,
+        int value) {
+        if (player != null && terminalId > 0L) {
+            channel().sendTo(new GlassesHudConfigMessage(terminalId, type, color, alpha, value), player);
+        }
+    }
+
     public static final class SnapshotHandler implements IMessageHandler<GlassesSnapshotMessage, IMessage> {
 
         @Override
@@ -208,6 +240,31 @@ public final class GlassesNetwork {
             GlassesClientSink sink = clientSink;
             if (context.side == Side.CLIENT && sink != null) {
                 sink.accept(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class MessageSnapshotHandler
+        implements IMessageHandler<GlassesMessageSnapshotMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesMessageSnapshotMessage message, MessageContext context) {
+            GlassesClientSink sink = clientSink;
+            if (context.side == Side.CLIENT && sink != null) {
+                sink.accept(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class HudConfigHandler implements IMessageHandler<GlassesHudConfigMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesHudConfigMessage message, MessageContext context) {
+            GlassesClientSink sink = clientSink;
+            if (context.side == Side.CLIENT && sink != null) {
+                sink.hudConfig(message);
             }
             return null;
         }

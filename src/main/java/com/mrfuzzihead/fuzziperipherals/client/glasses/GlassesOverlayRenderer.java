@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -19,6 +20,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import org.lwjgl.opengl.GL11;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesSlots;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshot;
@@ -74,17 +76,57 @@ public final class GlassesOverlayRenderer {
         if (font == null) {
             return;
         }
+        renderPassiveBackground(minecraft, terminalId);
         List<GlassesObjectEntry> objects = typedObjects(terminalId);
         if (objects.isEmpty()) {
             renderLegacyText(minecraft, terminalId, font);
+        } else {
+            objects.sort(Comparator.comparingDouble(object -> object.z));
+            for (GlassesObjectEntry object : objects) {
+                if (!object.visible) {
+                    continue;
+                }
+                renderObject(minecraft, font, object);
+            }
+        }
+        renderMessages(minecraft, font, terminalId);
+    }
+
+    private static void renderPassiveBackground(Minecraft minecraft, long terminalId) {
+        if (!ClientGlassesHudState.isVisible() || ClientGlassesHudState.getTerminalId() != terminalId) {
             return;
         }
-        objects.sort(Comparator.comparingDouble(object -> object.z));
-        for (GlassesObjectEntry object : objects) {
-            if (!object.visible) {
+        float alpha = ClientGlassesHudState.getBackgroundAlpha();
+        int alphaByte = Math.round(Math.max(0.0F, Math.min(1.0F, alpha)) * 255.0F);
+        if (alphaByte <= 0) {
+            return;
+        }
+        ScaledResolution resolution = new ScaledResolution(minecraft, minecraft.displayWidth, minecraft.displayHeight);
+        Gui.drawRect(
+            0,
+            0,
+            resolution.getScaledWidth(),
+            resolution.getScaledHeight(),
+            (alphaByte << 24) | (ClientGlassesHudState.getBackground() & 0xFFFFFF));
+    }
+
+    private static void renderMessages(Minecraft minecraft, FontRenderer font, long terminalId) {
+        List<GlassesMessage> messages = ClientGlassesMessageState.get(terminalId);
+        if (messages.isEmpty()) {
+            return;
+        }
+        ScaledResolution resolution = new ScaledResolution(minecraft, minecraft.displayWidth, minecraft.displayHeight);
+        int limit = Math.min(messages.size(), Math.max(1, Config.glassesMaxMessages));
+        int y = resolution.getScaledHeight() - 2 - font.FONT_HEIGHT;
+        int drawn = 0;
+        for (int index = messages.size() - 1; index >= 0 && drawn < limit; index--) {
+            GlassesMessage message = messages.get(index);
+            if (message.text.isEmpty()) {
                 continue;
             }
-            renderObject(minecraft, font, object);
+            font.drawStringWithShadow(message.text, 2, y, message.color & 0xFFFFFF);
+            y -= font.FONT_HEIGHT + 2;
+            drawn++;
         }
     }
 

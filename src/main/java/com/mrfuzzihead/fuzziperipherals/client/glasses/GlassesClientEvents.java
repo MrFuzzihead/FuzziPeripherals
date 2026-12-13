@@ -39,7 +39,7 @@ public final class GlassesClientEvents {
         Minecraft minecraft = Minecraft.getMinecraft();
         EntityPlayer player = minecraft.thePlayer;
         if (player == null) {
-            ClientGlassesState.clearAll();
+            clearClientGlassesState();
             lastDimension = Integer.MIN_VALUE;
             lastTerminalId = 0L;
             return;
@@ -47,12 +47,18 @@ public final class GlassesClientEvents {
         int dimension = player.worldObj == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
         long terminalId = Config.glassesEnabled ? GlassesSlots.terminalId(player) : 0L;
         if (dimension != lastDimension || terminalId != lastTerminalId) {
-            ClientGlassesState.clearAll();
-            ClientGlassesResolutionState.resetForTest();
+            clearClientGlassesState();
             lastDimension = dimension;
             lastTerminalId = terminalId;
         }
         ClientGlassesResolutionState.tick(terminalId);
+    }
+
+    private static void clearClientGlassesState() {
+        ClientGlassesState.clearAll();
+        ClientGlassesMessageState.clearAll();
+        ClientGlassesHudState.clearAll();
+        ClientGlassesResolutionState.resetForTest();
     }
 
     public static final class Listener {
@@ -67,8 +73,7 @@ public final class GlassesClientEvents {
 
         @SubscribeEvent
         public void onDisconnect(ClientDisconnectionFromServerEvent event) {
-            ClientGlassesState.clearAll();
-            ClientGlassesResolutionState.resetForTest();
+            clearClientGlassesState();
             lastDimension = Integer.MIN_VALUE;
             lastTerminalId = 0L;
         }

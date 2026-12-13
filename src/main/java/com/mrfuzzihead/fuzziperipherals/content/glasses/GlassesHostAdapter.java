@@ -1,12 +1,15 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
 import com.mojang.authlib.GameProfile;
+import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
@@ -15,6 +18,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
@@ -208,5 +212,62 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
     public void clear(DisplayHost host) {
         host.getSurface()
             .clear();
+    }
+
+    @ScriptCallable(
+        name = "addMessage",
+        description = "Add a passive HUD message. Returns the message id.",
+        returnTypes = { ReturnType.NUMBER })
+    public int addMessage(DisplayHost host, @Arg(name = "text", description = "Message text") String text,
+        @Optionals @Arg(name = "color", description = "Color as 0xRRGGBB") Integer color,
+        @Optionals @Arg(name = "alpha", description = "Opacity from 0 to 1") Double alpha) throws LuaException {
+        if (text == null || text.isEmpty()) {
+            throw new LuaException("Message text must not be empty");
+        }
+        int maxLength = Math.max(1, Config.glassesMaxMessageLength);
+        if (text.codePointCount(0, text.length()) > maxLength) {
+            throw new LuaException("Message text exceeds the maximum length of " + maxLength + " characters");
+        }
+        float opacity = alpha == null ? 1.0F : (float) Math.max(0.0D, Math.min(1.0D, alpha));
+        int id = host.addMessage(text, color == null ? 0xFFFFFF : color, opacity);
+        if (id <= 0) {
+            throw new LuaException("This host does not accept passive messages");
+        }
+        return id;
+    }
+
+    @ScriptCallable(
+        name = "getMessages",
+        description = "Get the queued passive HUD messages.",
+        returnTypes = { ReturnType.TABLE })
+    public List<Map<Object, Object>> getMessages(DisplayHost host) {
+        List<Map<Object, Object>> result = new ArrayList<>();
+        for (GlassesMessage message : host.getMessages()) {
+            Map<Object, Object> table = new LinkedHashMap<>();
+            table.put("id", message.id);
+            table.put("text", message.text);
+            table.put("color", message.color);
+            table.put("alpha", message.alpha);
+            table.put("createdTick", message.createdTick);
+            result.add(table);
+        }
+        return result;
+    }
+
+    @ScriptCallable(name = "clearMessages", description = "Clear the queued passive HUD messages.")
+    public void clearMessages(DisplayHost host) {
+        host.clearMessages();
+    }
+
+    @ScriptCallable(name = "setHudBackground", description = "Set the passive HUD background color.")
+    public void setHudBackground(DisplayHost host, @Arg(name = "color", description = "Color as 0xRRGGBB") int color,
+        @Optionals @Arg(name = "alpha", description = "Opacity from 0 to 1") Double alpha) {
+        float opacity = alpha == null ? 1.0F : (float) Math.max(0.0D, Math.min(1.0D, alpha));
+        host.setHudBackground(color, opacity);
+    }
+
+    @ScriptCallable(name = "setHudVisible", description = "Show or hide the passive HUD background.")
+    public void setHudVisible(DisplayHost host, @Arg(name = "visible") boolean visible) {
+        host.setHudVisible(visible);
     }
 }

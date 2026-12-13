@@ -200,6 +200,9 @@ public final class Config {
     public static String glassesTextureNamespaces = "minecraft,fuzziperipherals";
     public static int glassesSnapshotChunkBytes = 24576;
     public static int glassesMaxSnapshotChunks = 64;
+    public static int glassesMaxMessages = 16;
+    public static int glassesMaxMessageLength = 128;
+    public static int glassesMaxMessageBytes = 8192;
     public static int glassesInputEventsPerTick = 64;
     public static int glassesDragEventsPerSecond = 20;
     public static int glassesMaxResolutionRepliesPerSecond = 4;
@@ -818,6 +821,27 @@ public final class Config {
             1,
             1024,
             "Maximum number of chunks accepted for one glasses snapshot.");
+        glassesMaxMessages = config.getInt(
+            "maxMessages",
+            CATEGORY_GLASSES,
+            glassesMaxMessages,
+            1,
+            256,
+            "Maximum number of queued passive HUD messages per glasses host.");
+        glassesMaxMessageLength = config.getInt(
+            "maxMessageLength",
+            CATEGORY_GLASSES,
+            glassesMaxMessageLength,
+            1,
+            1024,
+            "Maximum characters per passive HUD message.");
+        glassesMaxMessageBytes = config.getInt(
+            "maxMessageBytes",
+            CATEGORY_GLASSES,
+            glassesMaxMessageBytes,
+            256,
+            65536,
+            "Maximum UTF-8 payload bytes in one passive HUD message snapshot.");
         glassesInputEventsPerTick = config.getInt(
             "inputEventsPerTick",
             CATEGORY_GLASSES,

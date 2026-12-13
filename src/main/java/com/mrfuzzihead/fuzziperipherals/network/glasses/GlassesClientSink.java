@@ -7,6 +7,10 @@ public interface GlassesClientSink {
 
     void accept(GlassesTypedSnapshotMessage message);
 
+    void accept(GlassesMessageSnapshotMessage message);
+
+    void hudConfig(GlassesHudConfigMessage message);
+
     void captureConfig(GlassesCaptureConfigMessage message);
 
     default void resolutionRequest(GlassesResolutionRequestMessage message) {}

@@ -88,6 +88,15 @@ which CC version.
     # Maximum chunks accepted for one snapshot
     maxSnapshotChunks = 64
 
+    # Maximum queued passive HUD messages per host
+    maxMessages = 16
+
+    # Maximum characters per passive HUD message
+    maxMessageLength = 128
+
+    # Maximum UTF-8 bytes in one passive HUD message snapshot
+    maxMessageBytes = 8192
+
     # Reserved for future keyboard capture
     inputEventsPerTick = 64
     dragEventsPerSecond = 20

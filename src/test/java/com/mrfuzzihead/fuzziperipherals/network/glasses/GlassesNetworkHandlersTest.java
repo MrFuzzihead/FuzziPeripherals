@@ -75,10 +75,16 @@ class GlassesNetworkHandlersTest {
             .onMessage(new GlassesSnapshotMessage(7L, 1, 0, 1, 1, new byte[0]), context(Side.SERVER));
         new GlassesNetwork.TypedSnapshotHandler()
             .onMessage(new GlassesTypedSnapshotMessage(7L, 0, 1, 0, 1, 0, new byte[0]), context(Side.SERVER));
+        new GlassesNetwork.MessageSnapshotHandler()
+            .onMessage(new GlassesMessageSnapshotMessage(7L, 1, null), context(Side.SERVER));
+        new GlassesNetwork.HudConfigHandler()
+            .onMessage(new GlassesHudConfigMessage(7L, GlassesHudConfigMessage.VISIBLE, 0, 0, 1), context(Side.SERVER));
         new GlassesNetwork.ClearHandler().onMessage(new GlassesClearMessage(7L), context(Side.SERVER));
 
         assertNull(sink.lastSnapshot);
         assertNull(sink.lastTyped);
+        assertNull(sink.lastMessages);
+        assertNull(sink.lastHud);
         assertNull(sink.lastClear);
     }
 
@@ -93,6 +99,13 @@ class GlassesNetworkHandlersTest {
             new GlassesNetwork.TypedSnapshotHandler()
                 .onMessage(new GlassesTypedSnapshotMessage(7L, 0, 1, 0, 1, 0, new byte[0]), context(Side.CLIENT)));
         assertNull(new GlassesNetwork.ClearHandler().onMessage(new GlassesClearMessage(7L), context(Side.CLIENT)));
+        assertNull(
+            new GlassesNetwork.MessageSnapshotHandler()
+                .onMessage(new GlassesMessageSnapshotMessage(7L, 1, null), context(Side.CLIENT)));
+        assertNull(
+            new GlassesNetwork.HudConfigHandler().onMessage(
+                new GlassesHudConfigMessage(7L, GlassesHudConfigMessage.VISIBLE, 0, 0, 1),
+                context(Side.CLIENT)));
     }
 
     @Test
@@ -108,6 +121,10 @@ class GlassesNetworkHandlersTest {
         GlassesNetwork.sendClear(null, 1L);
         GlassesNetwork.sendClear(player, 0L);
         GlassesNetwork.sendClear(player, -1L);
+        GlassesNetwork.sendMessages(null, 1L, 1, java.util.Collections.emptyList());
+        GlassesNetwork.sendMessages(player, 1L, 1, null);
+        GlassesNetwork.sendHudConfig(null, 1L, GlassesHudConfigMessage.VISIBLE, 0, 0, 1);
+        GlassesNetwork.sendHudConfig(player, 0L, GlassesHudConfigMessage.VISIBLE, 0, 0, 1);
     }
 
     private static MessageContext context(Side side) {
@@ -125,6 +142,8 @@ class GlassesNetworkHandlersTest {
 
         private GlassesSnapshotMessage lastSnapshot;
         private GlassesTypedSnapshotMessage lastTyped;
+        private GlassesMessageSnapshotMessage lastMessages;
+        private GlassesHudConfigMessage lastHud;
         private Long lastClear;
 
         @Override
@@ -135,6 +154,16 @@ class GlassesNetworkHandlersTest {
         @Override
         public void accept(GlassesTypedSnapshotMessage message) {
             lastTyped = message;
+        }
+
+        @Override
+        public void accept(GlassesMessageSnapshotMessage message) {
+            lastMessages = message;
+        }
+
+        @Override
+        public void hudConfig(GlassesHudConfigMessage message) {
+            lastHud = message;
         }
 
         @Override

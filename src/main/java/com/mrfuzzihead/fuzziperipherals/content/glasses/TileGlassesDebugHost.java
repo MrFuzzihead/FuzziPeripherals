@@ -15,9 +15,11 @@ import net.minecraft.tileentity.TileEntity;
 
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesHudConfigMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -30,9 +32,13 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     private final Set<IComputerAccess> computers = Collections
         .newSetFromMap(new ConcurrentHashMap<IComputerAccess, Boolean>());
     private final Map<UUID, GlassesSurface> privateSurfaces = new ConcurrentHashMap<>();
+    private final GlassesMessageQueue messageQueue = new GlassesMessageQueue();
     private long terminalId;
     private int revision;
     private GlassesSurface globalSurface;
+    private int hudBackground;
+    private float hudBackgroundAlpha;
+    private boolean hudVisible;
 
     @Override
     public long getTerminalId() {
@@ -108,6 +114,56 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     }
 
     @Override
+    public int addMessage(String text, int color, float alpha) {
+        int createdTick = 0;
+        if (worldObj != null) {
+            createdTick = (int) (worldObj.getTotalWorldTime() & 0x7FFFFFFFL);
+        }
+        return messageQueue.add(text, color, alpha, createdTick);
+    }
+
+    @Override
+    public List<GlassesMessage> getMessages() {
+        return messageQueue.snapshot();
+    }
+
+    @Override
+    public int getMessageRevision() {
+        return messageQueue.getRevision();
+    }
+
+    @Override
+    public void clearMessages() {
+        messageQueue.clear();
+    }
+
+    @Override
+    public int getHudBackground() {
+        return hudBackground;
+    }
+
+    @Override
+    public float getHudBackgroundAlpha() {
+        return hudBackgroundAlpha;
+    }
+
+    @Override
+    public boolean isHudVisible() {
+        return hudVisible;
+    }
+
+    @Override
+    public void setHudBackground(int color, float alpha) {
+        hudBackground = color & 0xFFFFFF;
+        hudBackgroundAlpha = Math.max(0.0F, Math.min(1.0F, alpha));
+    }
+
+    @Override
+    public void setHudVisible(boolean visible) {
+        hudVisible = visible;
+    }
+
+    @Override
     public void sendSnapshot(EntityPlayerMP player) {
         if (player == null) {
             return;
@@ -117,6 +173,38 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         GlassesSurface privateSurface = getPrivateSurface(player);
         if (privateSurface != null) {
             sendSurface(player, privateSurface, privateSurface.nextRevision());
+        }
+        sendMessages(player);
+        sendHudConfig(player);
+    }
+
+    private void sendMessages(EntityPlayerMP player) {
+        try {
+            GlassesNetwork
+                .sendMessages(player, getOrCreateTerminalId(), messageQueue.getRevision(), messageQueue.snapshot());
+        } catch (RuntimeException ignored) {
+            // A message snapshot must never break the surface snapshot path.
+        }
+    }
+
+    private void sendHudConfig(EntityPlayerMP player) {
+        try {
+            GlassesNetwork.sendHudConfig(
+                player,
+                getOrCreateTerminalId(),
+                GlassesHudConfigMessage.BACKGROUND,
+                hudBackground,
+                Math.round(hudBackgroundAlpha * 255.0F),
+                0);
+            GlassesNetwork.sendHudConfig(
+                player,
+                getOrCreateTerminalId(),
+                GlassesHudConfigMessage.VISIBLE,
+                0,
+                0,
+                hudVisible ? 1 : 0);
+        } catch (RuntimeException ignored) {
+            // A HUD config must never break the surface snapshot path.
         }
     }
 
@@ -158,11 +246,27 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     @Override
     public void onUserAttached(EntityPlayerMP player) {
         queueEvent("glasses_attach", player);
+        if (player != null) {
+            sendHudConfig(player);
+        }
     }
 
     @Override
     public void onUserDetached(EntityPlayerMP player) {
         queueEvent("glasses_detach", player);
+        resetPassiveHud();
+    }
+
+    @Override
+    public void onUserDimensionChanged(EntityPlayerMP player) {
+        resetPassiveHud();
+    }
+
+    private void resetPassiveHud() {
+        messageQueue.clear();
+        hudBackground = 0;
+        hudBackgroundAlpha = 0.0F;
+        hudVisible = false;
     }
 
     @Override
@@ -211,6 +315,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
+        resetPassiveHud();
         super.invalidate();
     }
 
@@ -226,6 +331,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
+        resetPassiveHud();
         super.onChunkUnload();
     }
 
@@ -239,6 +345,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         }
         globalSurface = new GlassesSurface(terminalId);
         privateSurfaces.clear();
+        resetPassiveHud();
     }
 
     @Override

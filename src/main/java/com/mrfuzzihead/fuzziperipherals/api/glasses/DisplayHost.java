@@ -46,6 +46,39 @@ public interface DisplayHost {
 
     default void queueInput(String event, Object[] args) {}
 
+    /** Adds a passive HUD message. Returns the new message id, or 0 when rejected. */
+    default int addMessage(String text, int color, float alpha) {
+        return 0;
+    }
+
+    default List<GlassesMessage> getMessages() {
+        return Collections.emptyList();
+    }
+
+    default int getMessageRevision() {
+        return 0;
+    }
+
+    default void clearMessages() {}
+
+    default int getHudBackground() {
+        return 0;
+    }
+
+    default float getHudBackgroundAlpha() {
+        return 0.0F;
+    }
+
+    default boolean isHudVisible() {
+        return false;
+    }
+
+    default void setHudBackground(int color, float alpha) {}
+
+    default void setHudVisible(boolean visible) {}
+
+    default void onUserDimensionChanged(EntityPlayerMP player) {}
+
     List<EntityPlayerMP> getUsers();
 
     void sync();
