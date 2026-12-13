@@ -36,6 +36,17 @@ public final class GlassesOverlayRenderer {
     private static final RenderItem ITEM_RENDERER = RenderItem.getInstance();
 
     @SubscribeEvent
+    public void onRenderOverlayPre(RenderGameOverlayEvent.Pre event) {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getMinecraft();
+        if (minecraft.currentScreen instanceof GuiGlassesCapture && !ClientGlassesCaptureState.hudVisible) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
         if (event.type != RenderGameOverlayEvent.ElementType.ALL) {
             return;
@@ -110,6 +121,8 @@ public final class GlassesOverlayRenderer {
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
+        int shadeModel = GL11.glGetInteger(GL11.GL_SHADE_MODEL);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
         GL11.glPushMatrix();
         if (object.rotation != 0.0F) {
             GL11.glTranslatef(centerX, centerY, 0.0F);
@@ -134,15 +147,7 @@ public final class GlassesOverlayRenderer {
             int y = (int) (object.y + anchorY(object, object.height));
             int right = x + (int) object.width;
             int bottom = y + (int) object.height;
-            if (object.gradient == 2) {
-                int mid = y + (int) object.height / 2;
-                Gui.drawRect(x, y, right, mid, argb(object));
-                Gui.drawRect(x, mid, right, bottom, argb(object.color2, object.opacity2));
-            } else {
-                int mid = x + (int) object.width / 2;
-                Gui.drawRect(x, y, mid, bottom, argb(object));
-                Gui.drawRect(mid, y, right, bottom, argb(object.color2, object.opacity2));
-            }
+            drawGradientQuad(x, y, right, bottom, object);
         } else if (object.type == GlassesObjectEntry.FLUID_ICON) {
             Fluid fluid = FluidRegistry.getFluid(object.fluidId);
             int color = fluid == null ? object.color : fluid.getColor();
@@ -173,6 +178,7 @@ public final class GlassesOverlayRenderer {
                 }
             }
         GL11.glPopMatrix();
+        GL11.glShadeModel(shadeModel);
         GL11.glPopAttrib();
     }
 
@@ -209,6 +215,41 @@ public final class GlassesOverlayRenderer {
             height = 16.0F;
         }
         return new float[] { left + anchorX(object, width), top + anchorY(object, height), width, height };
+    }
+
+    private static void drawGradientQuad(int left, int top, int right, int bottom, GlassesObjectEntry object) {
+        int first = argb(object);
+        int second = argb(object.color2, object.opacity2);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glBegin(GL11.GL_QUADS);
+        setColor(first);
+        if (object.gradient == 2) {
+            GL11.glVertex2f(left, top);
+            GL11.glVertex2f(right, top);
+            setColor(second);
+            GL11.glVertex2f(right, bottom);
+            GL11.glVertex2f(left, bottom);
+        } else {
+            GL11.glVertex2f(left, top);
+            GL11.glVertex2f(left, bottom);
+            setColor(second);
+            GL11.glVertex2f(right, bottom);
+            GL11.glVertex2f(right, top);
+        }
+        GL11.glEnd();
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        GL11.glPopAttrib();
+    }
+
+    private static void setColor(int argb) {
+        GL11.glColor4f(
+            ((argb >> 16) & 0xFF) / 255.0F,
+            ((argb >> 8) & 0xFF) / 255.0F,
+            (argb & 0xFF) / 255.0F,
+            ((argb >>> 24) & 0xFF) / 255.0F);
     }
 
     private static void drawLine(GlassesObjectEntry object) {
