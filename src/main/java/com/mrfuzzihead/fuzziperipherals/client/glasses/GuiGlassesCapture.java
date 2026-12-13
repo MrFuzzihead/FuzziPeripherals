@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraftforge.client.GuiIngameForge;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -22,6 +23,7 @@ public final class GuiGlassesCapture extends GuiScreen {
     private int pendingDragY;
     private boolean dragPending;
     private int dragCooldown;
+    private boolean previousRenderHealth;
 
     public GuiGlassesCapture(long terminalId) {
         this.terminalId = terminalId;
@@ -30,13 +32,16 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void initGui() {
         ClientGlassesCaptureState.stopped = false;
+        previousRenderHealth = GuiIngameForge.renderHealth;
         Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
+        applyHudVisibility();
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_START, 0, 0, 0, 0, 0, 0);
     }
 
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        GuiIngameForge.renderHealth = previousRenderHealth;
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
     }
 
@@ -106,6 +111,7 @@ public final class GuiGlassesCapture extends GuiScreen {
             mc.displayGuiScreen(null);
             return;
         }
+        applyHudVisibility();
         if (dragCooldown > 0) {
             dragCooldown--;
         }
@@ -115,6 +121,10 @@ public final class GuiGlassesCapture extends GuiScreen {
             dragPending = false;
             dragCooldown = Math.max(0, ClientGlassesCaptureState.dragPeriod);
         }
+    }
+
+    private void applyHudVisibility() {
+        GuiIngameForge.renderHealth = previousRenderHealth && ClientGlassesCaptureState.hudVisible;
     }
 
     @Override
