@@ -130,6 +130,7 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
         return resolutionTable(resolution[0], resolution[1]);
     }
 
+    @Asynchronous(false)
     @ScriptCallable(
         name = "waitForResolution",
         description = "Wait for the client's GUI resolution.",
