@@ -50,6 +50,11 @@ public final class GlassesCaptureEvents {
         drain();
     }
 
+    static void resetForTest() {
+        PENDING.clear();
+        LIMITER.beginTick(0);
+    }
+
     private static void drain() {
         LIMITER.beginTick(Config.glassesInputEventsPerTick);
         Pending pending;
@@ -101,7 +106,9 @@ public final class GlassesCaptureEvents {
     }
 
     public static boolean isAuthorized(EntityPlayerMP player, long terminalId) {
-        return player != null && player.worldObj != null && GlassesSlots.terminalId(player) == terminalId;
+        return player != null && player.worldObj != null
+            && terminalId > 0L
+            && GlassesSlots.terminalId(player) == terminalId;
     }
 
     private static String eventName(int type, boolean component) {

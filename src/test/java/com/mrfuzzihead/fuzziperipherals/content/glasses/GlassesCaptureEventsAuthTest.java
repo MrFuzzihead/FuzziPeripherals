@@ -27,6 +27,7 @@ class GlassesCaptureEventsAuthTest {
 
         assertTrue(GlassesCaptureEvents.isAuthorized(player, 99L));
         assertFalse(GlassesCaptureEvents.isAuthorized(player, 100L));
+        assertFalse(GlassesCaptureEvents.isAuthorized(player, 0L));
         assertFalse(GlassesCaptureEvents.isAuthorized(null, 99L));
     }
 }

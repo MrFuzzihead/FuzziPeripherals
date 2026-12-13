@@ -255,7 +255,7 @@ Recommendation:
 |---|---|---|
 | W0 | Config module, network channel + chunked snapshot, **debug host** with `sync`/`getGuid`/`getUsers`, glasses item with terminal key, one text object, overlay renderer, cleanup, packet test, game test | ✅ implemented and manually validated |
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
-| W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented; manual W2 validation pending |
+| W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3 | Glasses HUD features (P++ lessons): passive overlay, resolution handshake, message queue, texture drawing, optional buttons/text fields; no separate smart-helmet item | Planned |
 | W4 | Plethora/AP additions: groups/frames, 2D hierarchy, optional 3D/world-space rendering on the glasses, relative/virtual-screen coordinates, `WithId`/`clearElement`; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
@@ -265,7 +265,7 @@ W0 is complete and manually validated. W1 is implemented: global/private surface
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
 typed snapshots and client rendering.
 
-W2 evidence: **543 unit tests**, **1575/1575 game checks**. W2 drawables, rotation/clickable/userdata, keyboard capture, authenticated input, component hit dispatch and capture controls are implemented. Chat events remain explicitly deferred in W2 because they need an OPA chat routing policy; vanilla HUD visibility is implemented by `toggleGuiElements`. Manual W2 client validation remains. Manual
+W2 evidence: **565 unit tests**, **1597/1597 game checks**. W2 drawables, rotation/clickable/userdata, keyboard capture, authenticated input, component hit dispatch and capture controls are implemented. The game suite now includes a real ComputerCraft computer receiving keyboard, mouse, scroll, drag, component and release events. Chat events remain explicitly deferred in W2 because they need an OPA chat routing policy; vanilla HUD visibility is implemented by `toggleGuiElements`. Manual W2 client validation is complete.
 evidence: global surface with 4 typed objects, private surface with 2 objects, and detach/attach
 events carrying the matching terminal/player UUID. Recent fix: server startup no longer clears the
 live host registry, and computer attach queues an attach event for already-linked wearers.

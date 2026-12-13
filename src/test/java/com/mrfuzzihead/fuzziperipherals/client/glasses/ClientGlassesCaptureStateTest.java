@@ -41,4 +41,42 @@ class ClientGlassesCaptureStateTest {
         ClientGlassesCaptureState.apply(new GlassesCaptureConfigMessage(1L, GlassesCaptureConfigMessage.STOP, 0, 0));
         assertTrue(ClientGlassesCaptureState.stopped);
     }
+
+    @Test
+    void defaultsMatchTheCaptureControlContract() {
+        ClientGlassesCaptureState.resetForTest();
+        assertEquals(0x2A00FF00, ClientGlassesCaptureState.background);
+        assertFalse(ClientGlassesCaptureState.keyRepeat);
+        assertEquals(4, ClientGlassesCaptureState.dragThreshold);
+        assertEquals(2, ClientGlassesCaptureState.dragPeriod);
+        assertFalse(ClientGlassesCaptureState.stopped);
+        assertTrue(ClientGlassesCaptureState.hudVisible);
+    }
+
+    @Test
+    void negativeDragParametersClampToZero() {
+        ClientGlassesCaptureState.apply(new GlassesCaptureConfigMessage(1L, GlassesCaptureConfigMessage.DRAG, -3, -1));
+        assertEquals(0, ClientGlassesCaptureState.dragThreshold);
+        assertEquals(0, ClientGlassesCaptureState.dragPeriod);
+    }
+
+    @Test
+    void unknownConfigTypeIsIgnored() {
+        int background = ClientGlassesCaptureState.background;
+        boolean repeat = ClientGlassesCaptureState.keyRepeat;
+        int threshold = ClientGlassesCaptureState.dragThreshold;
+        int period = ClientGlassesCaptureState.dragPeriod;
+        boolean stopped = ClientGlassesCaptureState.stopped;
+        boolean hud = ClientGlassesCaptureState.hudVisible;
+
+        ClientGlassesCaptureState.apply(new GlassesCaptureConfigMessage(1L, 99, 1, 1));
+
+        assertEquals(background, ClientGlassesCaptureState.background);
+        assertEquals(repeat, ClientGlassesCaptureState.keyRepeat);
+        assertEquals(threshold, ClientGlassesCaptureState.dragThreshold);
+        assertEquals(period, ClientGlassesCaptureState.dragPeriod);
+        assertEquals(stopped, ClientGlassesCaptureState.stopped);
+        assertEquals(hud, ClientGlassesCaptureState.hudVisible);
+    }
+
 }

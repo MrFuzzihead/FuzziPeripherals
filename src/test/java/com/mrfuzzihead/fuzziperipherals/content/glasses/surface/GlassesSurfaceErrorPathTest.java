@@ -20,6 +20,8 @@ class GlassesSurfaceErrorPathTest {
     private int maxTextLength;
     private int maxLines;
     private int maxItemIcons;
+    private int maxFluidIcons;
+    private int maxPolygonPoints;
 
     @BeforeEach
     void captureConfig() {
@@ -27,6 +29,8 @@ class GlassesSurfaceErrorPathTest {
         maxTextLength = Config.glassesMaxTextLength;
         maxLines = Config.glassesMaxLines;
         maxItemIcons = Config.glassesMaxItemIcons;
+        maxFluidIcons = Config.glassesMaxFluidIcons;
+        maxPolygonPoints = Config.glassesMaxPolygonPoints;
     }
 
     @AfterEach
@@ -35,6 +39,8 @@ class GlassesSurfaceErrorPathTest {
         Config.glassesMaxTextLength = maxTextLength;
         Config.glassesMaxLines = maxLines;
         Config.glassesMaxItemIcons = maxItemIcons;
+        Config.glassesMaxFluidIcons = maxFluidIcons;
+        Config.glassesMaxPolygonPoints = maxPolygonPoints;
     }
 
     @Test
@@ -185,4 +191,88 @@ class GlassesSurfaceErrorPathTest {
             "Anchor must be between 0 and 2",
             assertThrows(LuaException.class, () -> text.setAnchor(0, 3)).getMessage());
     }
+
+    @Test
+    void fluidIconCapIsBoundaryExactAndFreesInternalCapacity() throws Exception {
+        Config.glassesMaxFluidIcons = 2;
+        GlassesSurface surface = new GlassesSurface(1L);
+        FluidIconObject first = surface.addFluidIcon(0, 0, 4, 4, "water", null);
+        surface.addFluidIcon(1, 1, 4, 4, "lava", null);
+
+        LuaException error = assertThrows(LuaException.class, () -> surface.addFluidIcon(2, 2, 4, 4, "water", null));
+        assertEquals("Surface has reached its fluid-icon limit", error.getMessage());
+
+        assertTrue(surface.remove(first.getId()));
+        assertNotNull(surface.addFluidIcon(2, 2, 4, 4, "water", null));
+    }
+
+    @Test
+    void polygonPointCapIsBoundaryExact() throws Exception {
+        Config.glassesMaxPolygonPoints = 3;
+        GlassesSurface surface = new GlassesSurface(1L);
+        assertNotNull(surface.addPolygon(points(3), null));
+        assertEquals(
+            "Shape has too many points",
+            assertThrows(LuaException.class, () -> surface.addPolygon(points(4), null)).getMessage());
+    }
+
+    @Test
+    void lineStripSegmentsCountTowardTheLineCap() throws Exception {
+        Config.glassesMaxLines = 4;
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addLineStrip(points(2), null);
+        surface.addGradientLineStrip(points(2), 0xFFFFFF, 0x000000, 0.5);
+
+        LuaException error = assertThrows(LuaException.class, () -> surface.addLineStrip(points(2), null));
+        assertEquals("Surface has reached its line limit", error.getMessage());
+        assertEquals(
+            2,
+            surface.getAllIds()
+                .size());
+    }
+
+    @Test
+    void fluidSizeAndIdValidationMatchOtherDrawables() {
+        GlassesSurface surface = new GlassesSurface(1L);
+        assertEquals(
+            "Fluid icon size must be finite and non-negative",
+            assertThrows(LuaException.class, () -> surface.addFluidIcon(0, 0, -1, 4, "water", null)).getMessage());
+        assertEquals(
+            "Fluid icon size must be finite and non-negative",
+            assertThrows(LuaException.class, () -> surface.addFluidIcon(0, 0, 4, Double.NaN, "water", null))
+                .getMessage());
+
+        StringBuilder tooLong = new StringBuilder();
+        while (tooLong.length() <= 256) {
+            tooLong.append('a');
+        }
+        assertEquals(
+            "Fluid id is too long",
+            assertThrows(LuaException.class, () -> surface.addFluidIcon(0, 0, 4, 4, tooLong.toString(), null))
+                .getMessage());
+    }
+
+    @Test
+    void shapeCoordinatesMustBeFinite() {
+        GlassesSurface surface = new GlassesSurface(1L);
+        assertEquals(
+            "Shape coordinates must be finite",
+            assertThrows(LuaException.class, () -> surface.addTriangle(Double.NaN, 0, 2, 0, 0, 2, null)).getMessage());
+        assertEquals(
+            "Shape coordinates must be finite",
+            assertThrows(LuaException.class, () -> surface.addQuad(0, 0, Double.POSITIVE_INFINITY, 0, 2, 2, 0, 2, null))
+                .getMessage());
+    }
+
+    private static java.util.Map<Object, Object> points(int count) {
+        java.util.Map<Object, Object> table = new java.util.LinkedHashMap<>();
+        for (int i = 1; i <= count; i++) {
+            java.util.Map<Object, Object> point = new java.util.LinkedHashMap<>();
+            point.put("x", i);
+            point.put("y", i + 1);
+            table.put(i, point);
+        }
+        return table;
+    }
+
 }

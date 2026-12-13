@@ -18,6 +18,15 @@ public final class ClientGlassesCaptureState {
 
     private ClientGlassesCaptureState() {}
 
+    static void resetForTest() {
+        background = 0x2A00FF00;
+        keyRepeat = false;
+        dragThreshold = 4;
+        dragPeriod = 2;
+        stopped = false;
+        hudVisible = true;
+    }
+
     public static void apply(GlassesCaptureConfigMessage message) {
         switch (message.getType()) {
             case GlassesCaptureConfigMessage.BACKGROUND:

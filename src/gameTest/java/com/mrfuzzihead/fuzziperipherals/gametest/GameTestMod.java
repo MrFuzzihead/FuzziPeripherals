@@ -52,6 +52,7 @@ public class GameTestMod {
         if (event.phase == TickEvent.Phase.START) {
             ComputerChecks.keepAlive();
             SensorEventChecks.tick();
+            GlassesComputerChecks.tick();
         }
     }
 
@@ -82,6 +83,7 @@ public class GameTestMod {
                 .executeCommand(MinecraftServer.getServer(), "fuzziperipherals selftest");
             GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
             ComputerChecks.prepare(overworld);
+            GlassesComputerChecks.prepare(overworld);
         } catch (Throwable t) {
             t.printStackTrace();
             System.out.println(FAIL_MARKER + ": " + t);
@@ -96,6 +98,7 @@ public class GameTestMod {
                 int[] result;
                 try {
                     result = ComputerChecks.run(COMPUTER_TIMEOUT_MILLIS);
+                    GlassesComputerChecks.await(30_000L);
                 } catch (Throwable t) {
                     t.printStackTrace();
                     System.out.println(FAIL_MARKER + ": " + t);

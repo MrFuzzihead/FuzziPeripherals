@@ -121,7 +121,7 @@ public final class GlassesSurface {
         validatePosition(x1, y1);
         validatePosition(x2, y2);
         synchronized (this) {
-            checkObjectCap(GlassesObjectEntry.LINE);
+            checkObjectCap(GlassesObjectEntry.LINE, 1);
             LineObject object = new LineObject(
                 this,
                 nextId++,
@@ -339,6 +339,7 @@ public final class GlassesSurface {
     public ShapeObject addTriangle(@Arg(name = "x1") double x1, @Arg(name = "y1") double y1,
         @Arg(name = "x2") double x2, @Arg(name = "y2") double y2, @Arg(name = "x3") double x3,
         @Arg(name = "y3") double y3, @Optionals @Arg(name = "color") Integer color) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3);
         return addShape(
             GlassesObjectEntry.TRIANGLE,
             new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3) },
@@ -353,6 +354,7 @@ public final class GlassesSurface {
         @Arg(name = "x2") double x2, @Arg(name = "y2") double y2, @Arg(name = "x3") double x3,
         @Arg(name = "y3") double y3, @Arg(name = "color") int color, @Arg(name = "color2") int color2,
         @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3);
         return addShape(
             GlassesObjectEntry.GRADIENT_TRIANGLE,
             new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3) },
@@ -367,6 +369,7 @@ public final class GlassesSurface {
         @Arg(name = "y2") double y2, @Arg(name = "x3") double x3, @Arg(name = "y3") double y3,
         @Arg(name = "x4") double x4, @Arg(name = "y4") double y4, @Optionals @Arg(name = "color") Integer color)
         throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3, x4, y4);
         return addShape(
             GlassesObjectEntry.QUAD,
             new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3), clamp(x4), clamp(y4) },
@@ -382,6 +385,7 @@ public final class GlassesSurface {
         @Arg(name = "y3") double y3, @Arg(name = "x4") double x4, @Arg(name = "y4") double y4,
         @Arg(name = "color") int color, @Arg(name = "color2") int color2,
         @Optionals @Arg(name = "opacity2") Double opacity2) throws LuaException {
+        validateCoordinates(x1, y1, x2, y2, x3, y3, x4, y4);
         return addShape(
             GlassesObjectEntry.GRADIENT_QUAD,
             new float[] { clamp(x1), clamp(y1), clamp(x2), clamp(y2), clamp(x3), clamp(y3), clamp(x4), clamp(y4) },
@@ -448,6 +452,12 @@ public final class GlassesSurface {
             .isEmpty()) {
             throw new LuaException("Fluid id cannot be empty");
         }
+        if (!isFinite(width) || !isFinite(height) || width < 0 || height < 0) {
+            throw new LuaException("Fluid icon size must be finite and non-negative");
+        }
+        if (fluidId.length() > 256) {
+            throw new LuaException("Fluid id is too long");
+        }
         synchronized (this) {
             checkObjectCap(GlassesObjectEntry.FLUID_ICON);
             FluidIconObject object = new FluidIconObject(
@@ -472,8 +482,13 @@ public final class GlassesSurface {
         if (points.length / 2 > Config.glassesMaxPolygonPoints) {
             throw new LuaException("Shape has too many points");
         }
+        for (float point : points) {
+            if (Float.isNaN(point) || Float.isInfinite(point)) {
+                throw new LuaException("Shape coordinates must be finite");
+            }
+        }
         synchronized (this) {
-            checkObjectCap(type);
+            checkObjectCap(type, points.length / 2);
             ShapeObject object = new ShapeObject(this, nextId++, type, points, color, color2, opacity2, gradient);
             objects.put(object.getId(), object);
             return object;
@@ -512,8 +527,13 @@ public final class GlassesSurface {
             if (!(x instanceof Number) || !(y instanceof Number)) {
                 throw new LuaException("Point coordinates must be numbers");
             }
-            result[i * 2] = clamp(((Number) x).doubleValue());
-            result[i * 2 + 1] = clamp(((Number) y).doubleValue());
+            double pointX = ((Number) x).doubleValue();
+            double pointY = ((Number) y).doubleValue();
+            if (!isFinite(pointX) || !isFinite(pointY)) {
+                throw new LuaException("Shape coordinates must be finite");
+            }
+            result[i * 2] = clamp(pointX);
+            result[i * 2 + 1] = clamp(pointY);
         }
         return result;
     }
@@ -601,18 +621,31 @@ public final class GlassesSurface {
     }
 
     private void checkObjectCap(int type) throws LuaException {
+        checkObjectCap(type, 0);
+    }
+
+    private void checkObjectCap(int type, int pendingLineSegments) throws LuaException {
         if (objects.size() >= Config.glassesMaxObjects) {
             throw new LuaException("Surface has reached its object limit");
         }
-        if (type == GlassesObjectEntry.LINE || type == GlassesObjectEntry.LINE_STRIP
-            || type == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
+        int pendingLines = type == GlassesObjectEntry.LINE ? 1
+            : type == GlassesObjectEntry.LINE_STRIP || type == GlassesObjectEntry.GRADIENT_LINE_STRIP
+                ? Math.max(0, pendingLineSegments)
+                : 0;
+        if (pendingLines > 0) {
             int lines = 0;
             for (GlassesObject object : objects.values()) {
                 if (object.getType() == GlassesObjectEntry.LINE) {
                     lines++;
+                } else if (object instanceof ShapeObject) {
+                    int shapeType = object.getType();
+                    if (shapeType == GlassesObjectEntry.LINE_STRIP
+                        || shapeType == GlassesObjectEntry.GRADIENT_LINE_STRIP) {
+                        lines += ((ShapeObject) object).getPoints().length / 2;
+                    }
                 }
             }
-            if (lines >= Config.glassesMaxLines) {
+            if (lines + pendingLines > Config.glassesMaxLines) {
                 throw new LuaException("Surface has reached its line limit");
             }
         } else if (type == GlassesObjectEntry.ITEM_ICON) {
@@ -637,6 +670,14 @@ public final class GlassesSurface {
             }
         }
         dirty = true;
+    }
+
+    private static void validateCoordinates(double... coordinates) throws LuaException {
+        for (double coordinate : coordinates) {
+            if (!isFinite(coordinate)) {
+                throw new LuaException("Shape coordinates must be finite");
+            }
+        }
     }
 
     private static void validatePosition(double x, double y) throws LuaException {

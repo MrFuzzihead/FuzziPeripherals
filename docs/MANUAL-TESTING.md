@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W1 glasses typed surfaces**.
+Current validation queue: **none — W2 complete; W3 not started**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **543 unit tests**, **1575/1575 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **565 unit tests**, **1597/1597 game checks**
 
 ## W0 glasses
 
@@ -39,14 +39,16 @@ W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, p
 
 Computer 29 scripts: `w2_drawables`, `w2_capture`, `w2_control`. Results are written to `w2_drawables_result`, `w2_capture_result`, `w2_control_result`.
 
-- [ ] Add gradient box, triangle, quad, polygon, line strip and fluid icon to the global surface; confirm each renders with the expected color/gradient and z-order.
-- [ ] Set rotation and clickable on text/box/shape objects; confirm rotation is visual and mouse hit-testing follows the rotated bounds.
-- [ ] Set `userdata` on an object and confirm it never appears on the client.
-- [ ] Bind/equip the glasses and right-click with the wireless keyboard; confirm the capture screen opens.
-- [ ] Confirm key down/up, mouse down/up, wheel and drag events reach the host with `glasses_*` names.
-- [ ] Click a visible/clickable object and confirm `glasses_component_mouse_*` includes the object id and surface type.
-- [ ] Use `getCaptureControl(player)` to stop capture, change background, key repeat and drag parameters.
-- [ ] Chat events remain deferred in W2; confirm `toggleGuiElements` hides and restores the vanilla HUD.
+- [x] Add gradient box, triangle, quad, polygon, line strip and fluid icon to the global surface; confirm each renders with the expected color/gradient and z-order.
+- [x] Set rotation and clickable on text/box/shape objects; confirm rotation is visual and mouse hit-testing follows the rotated bounds.
+- [x] Set `userdata` on an object and confirm it never appears on the client.
+- [x] Bind/equip the glasses and right-click with the wireless keyboard; confirm the capture screen opens.
+- [x] Confirm key down/up, mouse down/up, wheel and drag events reach the host with `glasses_*` names.
+- [x] Click a visible/clickable object and confirm `glasses_component_mouse_*` includes the object id and surface type.
+- [x] Use `getCaptureControl(player)` to stop capture, change background, key repeat and drag parameters.
+- [x] Chat events remain deferred in W2; confirm `toggleGuiElements` hides and restores the vanilla HUD.
+
+W2 manual result: all seven drawables rendered with gradients; component hit returned object `7` on `global` at `(238,35)`; HUD hidden during capture and restored afterward. Automated `1597/1597` game checks now include a real ComputerCraft computer receiving `glasses_capture`, key, mouse, scroll, drag, component and release events.
 
 ## Examples
 

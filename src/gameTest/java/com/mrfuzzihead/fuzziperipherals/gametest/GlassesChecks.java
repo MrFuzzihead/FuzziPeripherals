@@ -45,7 +45,7 @@ final class GlassesChecks {
         GameTestChecks
             .check("glasses debug host type", peripheral != null && "glasses_debug".equals(peripheral.getType()));
         for (String method : new String[] { "sync", "getGuid", "getUsers", "getSurface", "getGlobalSurface",
-            "getPrivateSurface", "getSurfaceByName", "addText", "clear" }) {
+            "getPrivateSurface", "getSurfaceByName", "addText", "clear", "getCaptureControl" }) {
             GameTestChecks
                 .check("glasses host exposes " + method, IntegrationTestSupport.hasMethod(peripheral, method));
         }
@@ -89,6 +89,45 @@ final class GlassesChecks {
             GameTestChecks.check(
                 "glasses global surface has addTriangle",
                 IntegrationTestSupport.callObject(global, "addTriangle", 0.0, 0.0, 2.0, 0.0, 0.0, 2.0, 0xFFFFFF)
+                    != null);
+            GameTestChecks.check(
+                "glasses global surface has addGradientTriangle",
+                IntegrationTestSupport
+                    .callObject(global, "addGradientTriangle", 0.0, 0.0, 2.0, 0.0, 0.0, 2.0, 0xFFFFFF, 0x000000, 0.5)
+                    != null);
+            GameTestChecks.check(
+                "glasses global surface has addQuad",
+                IntegrationTestSupport.callObject(global, "addQuad", 0.0, 0.0, 2.0, 0.0, 2.0, 2.0, 0.0, 2.0, 0xFFFFFF)
+                    != null);
+            GameTestChecks.check(
+                "glasses global surface has addGradientQuad",
+                IntegrationTestSupport.callObject(
+                    global,
+                    "addGradientQuad",
+                    0.0,
+                    0.0,
+                    2.0,
+                    0.0,
+                    2.0,
+                    2.0,
+                    0.0,
+                    2.0,
+                    0xFFFFFF,
+                    0x000000,
+                    0.5) != null);
+            GameTestChecks.check(
+                "glasses global surface has addPolygon",
+                IntegrationTestSupport.callObject(global, "addPolygon", points(3), 0xFFFFFF) != null);
+            GameTestChecks.check(
+                "glasses global surface has addGradientPolygon",
+                IntegrationTestSupport.callObject(global, "addGradientPolygon", points(3), 0xFFFFFF, 0x000000, 0.5)
+                    != null);
+            GameTestChecks.check(
+                "glasses global surface has addLineStrip",
+                IntegrationTestSupport.callObject(global, "addLineStrip", points(3), 0xFFFFFF) != null);
+            GameTestChecks.check(
+                "glasses global surface has addGradientLineStrip",
+                IntegrationTestSupport.callObject(global, "addGradientLineStrip", points(3), 0xFFFFFF, 0x000000, 0.5)
                     != null);
             GameTestChecks.check(
                 "glasses global surface has addFluidIcon",
@@ -176,6 +215,10 @@ final class GlassesChecks {
             "glasses item format is stable",
             TerminalId.format(terminalId)
                 .equals(TerminalId.format(item.getTerminalId(glasses))));
+        GameTestChecks.check("wireless keyboard item is registered", ContentRegistry.wirelessKeyboard != null);
+        GameTestChecks.check(
+            "wireless keyboard is non-stackable",
+            ContentRegistry.wirelessKeyboard != null && ContentRegistry.wirelessKeyboard.getItemStackLimit() == 1);
 
         FakePlayer fake = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
         fake.inventory.mainInventory[fake.inventory.currentItem] = glasses;
@@ -316,6 +359,17 @@ final class GlassesChecks {
             }
         }
         return false;
+    }
+
+    private static java.util.Map<Object, Object> points(int count) {
+        java.util.Map<Object, Object> table = new java.util.LinkedHashMap<>();
+        for (int i = 1; i <= count; i++) {
+            java.util.Map<Object, Object> point = new java.util.LinkedHashMap<>();
+            point.put("x", i);
+            point.put("y", i + 1);
+            table.put(i, point);
+        }
+        return table;
     }
 
     private static final class RecordingComputer implements IComputerAccess {

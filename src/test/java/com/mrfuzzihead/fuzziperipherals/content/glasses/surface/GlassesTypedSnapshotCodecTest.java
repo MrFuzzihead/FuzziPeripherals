@@ -1,11 +1,13 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +31,8 @@ class GlassesTypedSnapshotCodecTest {
     private int maxTextLength;
     private int maxLines;
     private int maxItemIcons;
+    private int maxFluidIcons;
+    private int maxPolygonPoints;
 
     @BeforeEach
     void captureConfig() {
@@ -36,6 +40,8 @@ class GlassesTypedSnapshotCodecTest {
         maxTextLength = Config.glassesMaxTextLength;
         maxLines = Config.glassesMaxLines;
         maxItemIcons = Config.glassesMaxItemIcons;
+        maxFluidIcons = Config.glassesMaxFluidIcons;
+        maxPolygonPoints = Config.glassesMaxPolygonPoints;
     }
 
     @AfterEach
@@ -44,6 +50,8 @@ class GlassesTypedSnapshotCodecTest {
         Config.glassesMaxTextLength = maxTextLength;
         Config.glassesMaxLines = maxLines;
         Config.glassesMaxItemIcons = maxItemIcons;
+        Config.glassesMaxFluidIcons = maxFluidIcons;
+        Config.glassesMaxPolygonPoints = maxPolygonPoints;
     }
 
     @Test
@@ -282,6 +290,74 @@ class GlassesTypedSnapshotCodecTest {
     }
 
     @Test
+    void roundTripsEveryW2DrawableFamily() throws Exception {
+        GlassesSurface surface = new GlassesSurface(77L);
+        surface.addGradientBox(1, 2, 3, 4, 0x112233, 0x445566, 0.5, 2);
+        ShapeObject triangle = surface.addGradientTriangle(0, 0, 10, 0, 0, 10, 0xFF0000, 0x00FF00, 0.8);
+        ShapeObject quad = surface.addGradientQuad(0, 20, 10, 20, 10, 30, 0, 30, 0x0000FF, 0x00FFFF, 0.7);
+        ShapeObject polygon = surface.addGradientPolygon(points(3), 0xFF00FF, 0x00FFFF, 0.6);
+        ShapeObject strip = surface.addGradientLineStrip(points(3), 0xFFFFFF, 0x000000, 0.5);
+        surface.addFluidIcon(1, 2, 3, 4, "water", 0xAABBCC);
+
+        GlassesTypedSnapshot snapshot = GlassesTypedSnapshotCodec.decode(encoded(surface, 4));
+        assertEquals(6, snapshot.objects.size());
+        assertEquals(GlassesObjectEntry.GRADIENT_BOX, snapshot.objects.get(0).type);
+        assertEquals(GlassesObjectEntry.GRADIENT_TRIANGLE, snapshot.objects.get(1).type);
+        assertEquals(GlassesObjectEntry.GRADIENT_QUAD, snapshot.objects.get(2).type);
+        assertEquals(GlassesObjectEntry.GRADIENT_POLYGON, snapshot.objects.get(3).type);
+        assertEquals(GlassesObjectEntry.GRADIENT_LINE_STRIP, snapshot.objects.get(4).type);
+        assertEquals(GlassesObjectEntry.FLUID_ICON, snapshot.objects.get(5).type);
+
+        assertArrayEquals(triangle.getPoints(), snapshot.objects.get(1).points, 0.0001F);
+        assertArrayEquals(quad.getPoints(), snapshot.objects.get(2).points, 0.0001F);
+        assertArrayEquals(polygon.getPoints(), snapshot.objects.get(3).points, 0.0001F);
+        assertArrayEquals(strip.getPoints(), snapshot.objects.get(4).points, 0.0001F);
+        assertEquals(0x00FF00, snapshot.objects.get(1).color2);
+        assertEquals(0.8F, snapshot.objects.get(1).opacity2, 0.0001F);
+        assertEquals(1, snapshot.objects.get(1).gradient);
+        assertEquals("water", snapshot.objects.get(5).fluidId);
+        assertEquals(3.0F, snapshot.objects.get(5).width, 0.0001F);
+        assertEquals(4.0F, snapshot.objects.get(5).height, 0.0001F);
+    }
+
+    @Test
+    void userdataIsNeverEncoded() throws Exception {
+        GlassesSurface withUserdata = new GlassesSurface(1L);
+        TextObject text = withUserdata.addText(1, 2, "same", 0xFFFFFF);
+        text.setUserdata("secret-userdata");
+        GlassesSurface withoutUserdata = new GlassesSurface(1L);
+        withoutUserdata.addText(1, 2, "same", 0xFFFFFF);
+
+        ByteBuf first = encoded(withUserdata, 1);
+        ByteBuf second = encoded(withoutUserdata, 1);
+        byte[] firstBytes = new byte[first.readableBytes()];
+        byte[] secondBytes = new byte[second.readableBytes()];
+        first.readBytes(firstBytes);
+        second.readBytes(secondBytes);
+        assertArrayEquals(secondBytes, firstBytes);
+        assertFalse(new String(firstBytes, StandardCharsets.UTF_8).contains("secret-userdata"));
+    }
+
+    @Test
+    void rejectsFluidIconOverCap() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addFluidIcon(0, 0, 1, 1, "water", null);
+        surface.addFluidIcon(1, 1, 1, 1, "lava", null);
+        ByteBuf buffer = encoded(surface, 1);
+        Config.glassesMaxFluidIcons = 1;
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
+    }
+
+    @Test
+    void rejectsPolygonOverPointCap() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addPolygon(points(3), null);
+        ByteBuf buffer = encoded(surface, 1);
+        Config.glassesMaxPolygonPoints = 2;
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(buffer));
+    }
+
+    @Test
     void rejectsTrailingBytes() throws Exception {
         ByteBuf buffer = encoded(surfaceWithText("x"), 1);
         buffer.writeByte(1);
@@ -333,6 +409,17 @@ class GlassesTypedSnapshotCodecTest {
         GlassesSurface surface = new GlassesSurface(1L);
         surface.addItemIcon(0, 0, "minecraft:stone", null, null);
         return surface;
+    }
+
+    private static java.util.Map<Object, Object> points(int count) {
+        java.util.Map<Object, Object> table = new java.util.LinkedHashMap<>();
+        for (int i = 1; i <= count; i++) {
+            java.util.Map<Object, Object> point = new java.util.LinkedHashMap<>();
+            point.put("x", i);
+            point.put("y", i + 1);
+            table.put(i, point);
+        }
+        return table;
     }
 
     private static GlassesObjectEntry entry(int type, int id, String text) {
