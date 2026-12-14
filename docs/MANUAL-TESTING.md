@@ -5,7 +5,7 @@
 
 Current validation queue: **W5b Pocket Computer binding and lifecycle**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1054 unit tests**, **1793/1793 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1075 unit tests**, **1808/1808 game checks**
 
 ## W0 glasses
 
@@ -100,27 +100,24 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 - [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
 
-W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1054 unit tests**, **1793/1793 game checks**.
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1075 unit tests**, **1808/1808 game checks**.
 
 ## W5b Pocket Computer binding
 
-Automated result: **1075 unit tests**, **1808/1808 game checks**. The real Pocket Computer game check covers
-`bind`/`unbind`/`isBound`, worn-versus-carried selection, terminal preservation, dropping the pocket
-computer, copied holders, reattachment and shutdown cleanup. Manual checks below remain queued.
-Backhand is a stretch convenience and is not implemented; Turtle binding stays in W5c.
+Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b_clear`. Results are written to `/w5b_*_result` on computer 31.
 
-- [ ] Place/hold a Pocket Computer; confirm the normal Pocket Computer GUI remains the programming path.
-- [ ] From the Pocket Computer terminal, run `glasses.isBound()` before binding; expect `false`.
-- [ ] Wear or carry the glasses and run `glasses.bind()`; expect success and a bound computer ID/terminal GUID.
-- [ ] Run a Lua surface script on the Pocket Computer; confirm the glasses overlay updates and keyboard capture reaches the Pocket Computer.
-- [ ] Run `glasses.unbind()`; confirm the binding clears while the terminal identity survives.
-- [ ] Drop the Pocket Computer, store it in a chest, destroy it and turn it off; confirm the glasses overlay clears and no stale host remains.
+- [ ] Hold/open the Pocket Computer (normal Pocket Computer GUI remains the programming path), wear the glasses, and run `w5b_bind`; expect `BEFORE=false`, `BIND=true|<GUID>`, `AFTER=true`, `DONE=bind`.
+- [ ] Run `w5b_surface`; expect `BOX`, `TEXT`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the glasses overlay.
+- [ ] Confirm the wireless keyboard continues to capture glasses input only; it does not replace the Pocket Computer terminal.
+- [ ] Drop the Pocket Computer, store it in a chest, destroy it, and turn it off; confirm the glasses overlay clears and the host is unavailable.
 - [ ] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
-- [ ] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access.
-- [ ] Verify `glasses.bind()` works without Backhand; Backhand sneak-right-click is a stretch convenience only, not required.
-- [ ] Confirm the wireless keyboard captures glasses input only and does not replace the Pocket Computer terminal.
-- [ ] Turtle binding is W5c and is not part of this pass.
+- [ ] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
+- [ ] Run `w5b_unbind`; expect `BEFORE=true`, `UNBIND=true|true`, `AFTER=false`, `DONE=unbind`.
+- [ ] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [ ] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
+- [ ] Turtle binding is W5c and remains rejected in W5b.
 
+## Examples
 ## Examples
 ## Examples
 ## Examples

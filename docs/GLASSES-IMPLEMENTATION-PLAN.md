@@ -611,6 +611,8 @@ device and does not replace the pocket terminal.
 - Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
   keyboard capture only, and no Backhand required.
 
+W5b implementation evidence: **1075 unit tests**, **1808/1808 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup and reattach are implemented. Manual W5b validation remains.
+
 **W5c — Optional Turtle binding**
 
 Turtle binding is deliberately separated into W5c. The fixed-Computer binding path can be extended
