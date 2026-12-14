@@ -187,7 +187,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 |---|---|---|---|
 | 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0 and W1 validated; W2 drawable/keyboard parity next. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
 | 6.2 | Wireless keyboard + GUI capture | L | ✅ W2 implemented and manually validated |
-| 6.3 | Glasses host (no production bridge) | L | 🚧 W5a fixed-Computer host foundation; W5b Pocket Computer pairing/lifecycle |
+| 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host validated; W5b Pocket Computer pairing/lifecycle |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ✅ W3a passive HUD complete; W3b widgets optional/deferred |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |

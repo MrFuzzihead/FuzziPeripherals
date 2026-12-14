@@ -260,7 +260,7 @@ Recommendation:
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
-| W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented; automated coverage complete, manual client pass pending |
+| W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer pairing UX, terminal path, ownership/copy/drop lifecycle and optional fixed-computer range policy | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
@@ -503,7 +503,7 @@ fixture. No production bridge and no item-hosted glasses computer are introduced
   HUD and capture control) through the per-computer API.
 - Keep range disabled by default for fixed Computers; availability follows chunk/computer lifecycle.
 
-**W5a implementation evidence:** **970 unit tests**, **1703/1703 game checks**. The reusable
+**W5a implementation evidence:** **1054 unit tests**, **1793/1793 game checks**. The reusable
 `GlassesHostState` now owns the shared surface/private/message/HUD behavior for both
 `TileGlassesDebugHost` and the new `ComputerGlassesHost`; the debug host keeps its existing
 behavior. `GlassesComputerApiFactory` registers a per-computer `glasses` global whose methods are
@@ -555,7 +555,7 @@ debug host block placed. Manual client rendering checks remain queued below.
 - W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
   deferred with a concrete follow-up.
 
-W5a implementation evidence: **970 unit tests**, **1703/1703 game checks**. The per-computer
+W5a implementation evidence: **1054 unit tests**, **1793/1793 game checks**. The per-computer
 `glasses` API, reusable host state, fixed-Computer binding, lifecycle cleanup and debug-host
 separation are implemented. Manual W5a validation is complete: fixed-Computer binding, live API, restart, wearer reattach, dimension change, loaded-chunk computer, break cleanup, rebinding and debug-host absence passed.
 
