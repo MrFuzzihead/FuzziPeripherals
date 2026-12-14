@@ -955,7 +955,16 @@ Exit: nested 2D surfaces are stable, W0–W3a remain green, and no 3D is require
 
 Exit: 3D/AR is additive and does not destabilize the 2D renderer.
 
-### W5 — Neural link / kinetic (separate project)
+### W5 — Computer-bound glasses host
+
+- Per-computer `glasses` Lua API through CC-Legacy's existing API factory hook.
+- Reusable computer-bound DisplayHost keyed by computer ID.
+- Fixed-Computer binding and lifecycle; Pocket Computer pairing in W5b.
+- No production bridge and no item-hosted glasses computer.
+
+Exit: a bound Computer drives the glasses surface and input lifecycle without the debug host.
+
+### W6 — Neural link / kinetic (separate project)
 
 - `neural_link` block + wearable interface item.
 - External computer; player/mob host sessions.

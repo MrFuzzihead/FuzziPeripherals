@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W4a complete**.
+Current validation queue: **W5a computer-bound host**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **915 unit tests**, **1689/1689 game checks**
 
@@ -83,6 +83,17 @@ Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, 
 
 
 W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **915 unit tests**, **1689/1689 game checks**.
+
+## W5a computer-bound host
+
+- [ ] Bind glasses to a fixed Computer by right-clicking the Computer while holding the glasses.
+- [ ] Run a Lua script on that Computer using the `glasses` API; confirm `getGuid`, `getUsers`, `getGlobalSurface`, `sync`, messages, HUD and capture controls work without the debug host.
+- [ ] Create text/boxes/groups/textures and confirm the overlay updates on the wearer.
+- [ ] Send keyboard capture events and confirm component hit-testing reaches the bound Computer.
+- [ ] Turn the Computer off, unload its chunk and restart it; confirm the host unregisters/clears and reattaches safely.
+- [ ] Unequip the glasses, drop the computer, change dimension and replace the binding; confirm no stale terminal/host state remains.
+- [ ] Confirm the debug host is not available unless its debug config is explicitly enabled.
+- [ ] W5b Pocket Computer pairing and dropped/stored/copied lifecycle are not claimed until their dedicated pass.
 
 ## Examples
 ## Examples

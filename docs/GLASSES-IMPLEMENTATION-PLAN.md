@@ -260,7 +260,8 @@ Recommendation:
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
-| W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
+| W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | 🚧 in progress |
+| W5b | Pocket Computer pairing UX, terminal path, ownership/copy/drop lifecycle and optional fixed-computer range policy | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -469,6 +470,77 @@ implemented; real-client visual validation of relative scaling at GUI scale auto
 - Hit-testing matches visual transforms and never selects outside a clipped frame.
 - Existing flat W2/W3 scripts remain valid.
 - W0/W1/W2/W3a remain green at **780 unit tests** and **1612/1612 game checks** or better.
+
+### W5 — Computer-bound host
+
+W5 replaces the debug host in the release path. The debug host remains a hidden development/test
+fixture. No production bridge and no item-hosted glasses computer are introduced.
+
+**Confirmed technical direction**
+
+- CC-Legacy already supports `LuaEnvironment.instance.registerAPI(ILuaAPIFactory)` and
+  `ILuaAPI`; no upstream CC-Legacy change is required for W5a.
+- Inject one `glasses` global API per computer through an `ILuaAPIFactory`.
+- Reuse `GlassesHostAdapter` through an adapter-backed Lua API object; do not duplicate the
+  surface/message/HUD methods.
+- Host state is keyed by the ComputerCraft **computer ID**, not by a block position or item-stack
+  identity.
+- `DisplayHost` remains the boundary; `ComputerGlassesHost` owns the surface, message/HUD state,
+  users, snapshot/input dispatch and lifecycle.
+- The debug host remains available only when explicitly enabled for development/tests.
+
+**W5a — fixed-Computer foundation**
+
+- Add a computer-bound `ComputerGlassesHost` with the same surface/message/HUD behavior as the
+  debug host.
+- Add a per-computer `glasses` API via a `GlassesComputerApiFactory`.
+- Bind glasses to a fixed Computer by right-clicking the Computer with the glasses item; store the
+  computer ID and terminal ID in the glasses item.
+- On computer API startup, resolve the bound wearer/host and register the terminal host.
+- On API shutdown, computer off, chunk unload, wearer detach or binding replacement, deregister and
+  clear host/session state safely.
+- Expose the existing host methods (`sync`, `getGuid`, `getUsers`, surfaces, resolution, messages,
+  HUD and capture control) through the per-computer API.
+- Keep range disabled by default for fixed Computers; availability follows chunk/computer lifecycle.
+
+**W5b — Pocket Computer and ownership**
+
+- Define a Pocket Computer pairing interaction without relying on offhand inventories. Preferred
+  direction: a small pairing command/GUI invoked while holding the Pocket Computer, or a
+  right-click pairing flow that can be implemented cleanly in 1.7.10.
+- Store the Pocket Computer's computer ID, not item-stack identity.
+- Define behavior when the Pocket Computer is dropped, stored, copied, destroyed, turned off or
+  changes hands.
+- Keep the normal Pocket Computer terminal as the programming path; the wireless keyboard remains
+  a glasses display-input device, not a replacement terminal.
+- Optional fixed-Computer `maxRange` config only; Pocket Computers have no meaningful range check.
+
+**Binding and ownership rules**
+
+- A glasses item has one terminal ID and at most one bound computer ID.
+- Binding replaces the previous computer binding only with explicit action.
+- A computer may own one active glasses terminal at a time.
+- The wearer must be online and wearing the item for host users/snapshots/input.
+- A stale computer ID must not retain surface state after the computer is unavailable.
+- The debug host must not be registered in the release path by default.
+
+**Caps and config**
+
+- Reuse all surface/message/HUD/capture caps.
+- Add `glassesFixedHostMaxRange` only if needed; default disabled.
+- No new unbounded static maps; bindings resolve from the online wearer/bound computer and clear
+  with lifecycle events.
+
+**Exit criteria**
+
+- A real Computer receives a `glasses` API, can create/mutate/sync surfaces and receive
+  glasses input events without the debug host.
+- Right-click binding a fixed Computer works and can be replaced/cleared.
+- Computer shutdown/chunk unload/wearer detach clears host state and the overlay.
+- The debug host remains test-only and does not become the release host.
+- W0-W4a remain green at **915 unit tests** and **1689/1689 game checks** or better.
+- W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
+  deferred with a concrete follow-up.
 
 ## 6. Decisions and remaining questions
 
