@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -16,13 +17,16 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
@@ -221,6 +225,57 @@ class GlassesComputerApiTest {
         GlassesServerEvents.drainTasksForTest();
         assertNull(ComputerGlassesHosts.get(COMPUTER_ID));
         assertNull(GlassesHostRegistry.get(TERMINAL_ID + 1));
+    }
+
+    @Test
+    void fixedComputerApiDoesNotExposePocketBindingCalls() {
+        GlassesWearers.setSource(Collections::emptyList);
+        GlassesComputerApi api = new GlassesComputerApi(computer(COMPUTER_ID));
+        api.startup();
+
+        assertTrue(api.getHost() instanceof ComputerGlassesHost);
+        assertFalse(api.getHost() instanceof PocketComputerGlassesHost);
+        for (String method : new String[] { "bind", "unbind", "isBound" }) {
+            assertFalse(
+                Arrays.asList(api.getMethodNames())
+                    .contains(method),
+                "a fixed Computer must not expose " + method);
+        }
+
+        api.shutdown();
+    }
+
+    @Test
+    void pocketComputerApiExposesAndRunsBindUnbindAndIsBound() throws Exception {
+        AdapterRegistry.register(new GlassesPocketHostAdapter());
+        EntityPlayerMP holder = PocketComputerGlassesHostTest.holder("PocketHolder");
+        ItemStack glasses = new ItemStack(
+            ContentRegistry.glasses == null ? new ItemGlasses() : ContentRegistry.glasses);
+        TerminalId.set(glasses, 4242L);
+        holder.inventory.armorInventory[3] = glasses;
+        PocketComputerGlassesHostTest.putPocket(holder, COMPUTER_ID, 0);
+        GlassesWearers.setSource(() -> Collections.singletonList(holder));
+
+        GlassesComputerApi api = new GlassesComputerApi(computer(COMPUTER_ID));
+        api.startup();
+        assertTrue(api.getHost() instanceof PocketComputerGlassesHost);
+        assertEquals(false, invoke(api, "isBound"), "nothing is bound before the explicit call");
+
+        assertEquals(TerminalId.format(4242L), invoke(api, "bind"));
+        assertEquals(true, invoke(api, "isBound"));
+        assertEquals(COMPUTER_ID, ComputerBinding.getComputerId(glasses));
+        assertEquals(4242L, TerminalId.get(glasses));
+        assertSame(api.getHost(), GlassesHostRegistry.get(4242L));
+
+        assertEquals(true, invoke(api, "unbind"));
+        assertEquals(false, invoke(api, "isBound"));
+        assertEquals(0, ComputerBinding.getComputerId(glasses));
+        assertEquals(4242L, TerminalId.get(glasses));
+        assertFalse(
+            api.getHost()
+                .isSessionActive());
+
+        api.shutdown();
     }
 
     private static void runOnWorker(Runnable runnable) throws InterruptedException {

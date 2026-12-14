@@ -14,6 +14,7 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
 public class ItemGlasses extends ItemArmor {
@@ -93,6 +94,12 @@ public class ItemGlasses extends ItemArmor {
             return false;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileTurtle) {
+            // Turtle binding is W5c. Turtles are TileComputerBase subclasses, so reject them explicitly instead of
+            // silently treating them as fixed Computers.
+            player.addChatMessage(new ChatComponentText("Glasses cannot be bound to Turtles yet."));
+            return true;
+        }
         if (!(tile instanceof TileComputerBase)) {
             return false;
         }

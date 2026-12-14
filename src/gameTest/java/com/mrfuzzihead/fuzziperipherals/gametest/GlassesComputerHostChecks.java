@@ -288,6 +288,10 @@ final class GlassesComputerHostChecks {
         }
     }
 
+    static boolean isDone() {
+        return done;
+    }
+
     static void await(long timeoutMillis) {
         if (skipped) {
             return;

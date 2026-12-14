@@ -36,17 +36,17 @@ import dan200.computercraft.api.peripheral.IComputerAccess;
  * state instead of touching players, worlds or the network from a computer worker thread.
  * </p>
  */
-public final class ComputerGlassesHost implements DisplayHost {
+public class ComputerGlassesHost implements DisplayHost {
 
-    private final int computerId;
-    private final GlassesHostState state = new GlassesHostState(0L);
+    protected final int computerId;
+    protected final GlassesHostState state = new GlassesHostState(0L);
     private final Set<IComputerAccess> computers = Collections
         .newSetFromMap(new ConcurrentHashMap<IComputerAccess, Boolean>());
     private final AtomicBoolean refreshQueued = new AtomicBoolean();
-    private volatile List<EntityPlayerMP> users = Collections.emptyList();
-    private volatile long activeTerminalId;
-    private volatile boolean registered;
-    private volatile boolean deactivated;
+    protected volatile List<EntityPlayerMP> users = Collections.emptyList();
+    protected volatile long activeTerminalId;
+    protected volatile boolean registered;
+    protected volatile boolean deactivated;
 
     public ComputerGlassesHost(int computerId) {
         this.computerId = computerId;
@@ -100,6 +100,14 @@ public final class ComputerGlassesHost implements DisplayHost {
         if (deactivated) {
             return;
         }
+        refreshSession();
+    }
+
+    /**
+     * Resolve the current session. Subclasses override this to add host-specific ownership rules; the default is the
+     * fixed-Computer rule of an online wearer with a matching binding.
+     */
+    protected void refreshSession() {
         List<EntityPlayerMP> candidates = GlassesWearers.wearingComputer(computerId);
         if (candidates.isEmpty() && activeTerminalId > 0L) {
             for (EntityPlayerMP other : GlassesWearers.wearingTerminal(activeTerminalId)) {
@@ -140,7 +148,7 @@ public final class ComputerGlassesHost implements DisplayHost {
                 }
             }
         }
-        users = active.isEmpty() ? Collections.<EntityPlayerMP>emptyList() : Collections.unmodifiableList(active);
+        setUsers(active);
         // Keep the server-side surface alive while the computer is running and only the wearer is absent,
         // but stop claiming the terminal in the global registry so another host/session cannot see a live owner.
         // GlassesServerEvents clears the client on detach; the next attach re-registers and resends this surface.
@@ -148,6 +156,12 @@ public final class ComputerGlassesHost implements DisplayHost {
             GlassesHostRegistry.unregister(this);
             registered = false;
         }
+    }
+
+    /** Replace the resolved user list. */
+    protected void setUsers(List<EntityPlayerMP> active) {
+        users = active == null || active.isEmpty() ? Collections.<EntityPlayerMP>emptyList()
+            : Collections.unmodifiableList(new ArrayList<>(active));
     }
 
     private long resolveTerminal(List<EntityPlayerMP> candidates) {
@@ -175,7 +189,7 @@ public final class ComputerGlassesHost implements DisplayHost {
         return worn == null ? 0L : TerminalId.get(worn);
     }
 
-    private void startSession(long terminalId) {
+    protected void startSession(long terminalId) {
         ComputerGlassesHost current = ComputerGlassesHosts.get(computerId);
         if (current != null && current != this) {
             // A stale API instance must not reclaim the terminal after a replacement host exists.
@@ -195,7 +209,7 @@ public final class ComputerGlassesHost implements DisplayHost {
         endSession(true);
     }
 
-    private synchronized void endSession(boolean notifyClients) {
+    protected synchronized void endSession(boolean notifyClients) {
         if (activeTerminalId > 0L) {
             GlassesResolutionCache.clearTerminal(activeTerminalId);
             if (notifyClients) {

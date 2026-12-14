@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: direction confirmed, implementation not started.
+Status: W0-W5b implemented; W5c planned. W5b manual validation is queued.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -261,8 +261,8 @@ Recommendation:
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
-| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | 🚧 in progress |
-| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID and exercise the host lifecycle for moving/loaded turtles | Planned |
+| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented; manual validation queued |
+| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID and exercise the host lifecycle for moving/loaded turtles. W5b rejects Turtle right-click binding explicitly. | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -519,15 +519,19 @@ debug host block placed. Manual client rendering checks remain queued below.
 
 **W5b — Pocket Computer and ownership**
 
-- Define a Pocket Computer pairing interaction without relying on offhand inventories. Preferred
-  direction: a small pairing command/GUI invoked while holding the Pocket Computer, or a
-  right-click pairing flow that can be implemented cleanly in 1.7.10.
-- Store the Pocket Computer's computer ID, not item-stack identity.
-- Define behavior when the Pocket Computer is dropped, stored, copied, destroyed, turned off or
-  changes hands.
+- Pocket binding is the explicit `glasses.bind()` / `glasses.unbind()` / `glasses.isBound()` call
+  surface. No pairing command, GUI or right-click flow is added for W5b.
+- The holder is resolved by scanning online players' main inventories for
+  `ItemPocketComputer` stacks whose `getComputerID(stack)` equals `IComputerAccess.getID()`. The
+  host never keys by item-stack identity. Two matching stacks, in one inventory or split across
+  players, are treated as a creative copy and rejected as ambiguous.
+- `bind()` targets the holder's worn glasses first, otherwise the lowest main-inventory slot with
+  a glasses stack. It replaces an existing computer binding only because the caller explicitly
+  asked; the terminal id is preserved. `unbind()` clears this computer's binding from every
+  glasses stack the holder wears or carries and preserves every terminal id.
 - Keep the normal Pocket Computer terminal as the programming path; the wireless keyboard remains
   a glasses display-input device, not a replacement terminal.
-- Optional fixed-Computer `maxRange` config only; Pocket Computers have no meaningful range check.
+- No Pocket Computer range check and no fixed-Computer `maxRange` work is part of W5b.
 
 **Binding and ownership rules**
 
@@ -600,9 +604,10 @@ device and does not replace the pocket terminal.
 **Testing**
 
 - Unit: player/computer resolution, bind/unbind/replace, NBT, copy/drop/stored/destroyed/off
-  lifecycle, host reattach, duplicate/copy authorization.
-- Game: real Pocket Computer using `glasses.bind()`, surface, input, restart/off, drop/store,
-  rebind and cleanup.
+  lifecycle, host reattach, duplicate/copy authorization, worn-versus-carried selection,
+  non-pocket rejection and the API method surface.
+- Game: real Pocket Computer using `glasses.bind()`, surface, restart/off, drop/store, rebind,
+  copied-holder rejection and cleanup.
 - Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
   keyboard capture only, and no Backhand required.
 
@@ -611,7 +616,21 @@ device and does not replace the pocket terminal.
 Turtle binding is deliberately separated into W5c. The fixed-Computer binding path can be extended
 to Turtle computer IDs after W5b proves the Pocket Computer player/inventory and lifecycle rules.
 W5c must cover moving turtles, chunk unload/reload, turtle death/removal, copy/duplicate IDs and the
-same host cleanup and authorization rules.
+same host cleanup and authorization rules. W5b rejects a Turtle in `ItemGlasses.onItemUse` with an
+explicit message instead of treating it as a fixed Computer, because `TileTurtle` is a
+`TileComputerBase` subclass.
+
+**W5b implementation evidence:** **1075 unit tests**, **1808/1808 game checks**. The Pocket host is a
+`ComputerGlassesHost` subclass behind a `PocketGlassesHost` interface; `GlassesPocketHostAdapter`
+adds `bind`/`unbind`/`isBound` through the main-thread adapter dispatch and the fixed/debug hosts do
+not expose them. Binding resolves the online holder by pocket computer id and rejects copied
+holders, prefers worn glasses over the lowest carried slot, and preserves terminal ids.
+`PocketComputerGlassesHost` requires a resolved holder before serving, ends and clears the session
+when the holder is dropped, stored or copied, reattaches the same terminal when the holder returns,
+and reuses the W5a user authorization and duplicate-terminal takeover rules. A real Pocket Computer
+game check covers bind/unbind/isBound, worn/carried selection, terminal preservation, drop and copy
+rejection, reattachment and shutdown cleanup. Backhand remains a stretch convenience; no Backhand
+dependency or mixin was added.
 
 ## 6. Decisions and remaining questions
 

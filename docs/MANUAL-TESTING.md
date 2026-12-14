@@ -104,6 +104,11 @@ W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer 
 
 ## W5b Pocket Computer binding
 
+Automated result: **1075 unit tests**, **1808/1808 game checks**. The real Pocket Computer game check covers
+`bind`/`unbind`/`isBound`, worn-versus-carried selection, terminal preservation, dropping the pocket
+computer, copied holders, reattachment and shutdown cleanup. Manual checks below remain queued.
+Backhand is a stretch convenience and is not implemented; Turtle binding stays in W5c.
+
 - [ ] Place/hold a Pocket Computer; confirm the normal Pocket Computer GUI remains the programming path.
 - [ ] From the Pocket Computer terminal, run `glasses.isBound()` before binding; expect `false`.
 - [ ] Wear or carry the glasses and run `glasses.bind()`; expect success and a bound computer ID/terminal GUID.

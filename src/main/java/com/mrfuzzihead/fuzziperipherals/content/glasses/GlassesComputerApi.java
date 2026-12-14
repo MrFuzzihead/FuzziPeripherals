@@ -28,9 +28,17 @@ public final class GlassesComputerApi implements ILuaAPI {
     private boolean started;
 
     public GlassesComputerApi(IComputerAccess computer) {
+        this(computer, PocketComputers.isPocketComputer(computer == null ? -1 : computer.getID()));
+    }
+
+    /**
+     * Build the API with an explicit host family. The factory uses the holder scan so a Pocket Computer gets the
+     * binding calls while a fixed Computer keeps the W5a surface only.
+     */
+    public GlassesComputerApi(IComputerAccess computer, boolean pocketComputer) {
         this.computer = computer;
         int computerId = computer == null ? -1 : computer.getID();
-        this.host = new ComputerGlassesHost(computerId);
+        this.host = pocketComputer ? new PocketComputerGlassesHost(computerId) : new ComputerGlassesHost(computerId);
         // The Lua machine wraps this object before startup(), so the adapter-backed method set must exist now.
         this.peripheral = AdapterRegistry.peripheralFor(host, 2);
     }

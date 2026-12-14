@@ -960,6 +960,8 @@ Exit: 3D/AR is additive and does not destabilize the 2D renderer.
 - W5a: per-computer `glasses` Lua API through CC-Legacy's existing API factory hook.
 - W5a: reusable computer-bound DisplayHost keyed by computer ID; fixed-Computer binding/lifecycle.
 - W5b: Pocket Computer `glasses.bind()`/`unbind()` and ownership/copy/drop/off lifecycle.
+  Implemented; holder resolution is an online-player inventory scan by computer id, copied holders are
+  rejected, and Turtle binding is explicitly out of scope until W5c.
 - W5c: optional Turtle binding.
 - No production bridge and no item-hosted glasses computer.
 

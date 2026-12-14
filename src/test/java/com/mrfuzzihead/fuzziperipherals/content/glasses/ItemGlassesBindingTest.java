@@ -21,6 +21,7 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ServerComputer;
+import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 class ItemGlassesBindingTest {
 
@@ -176,6 +177,24 @@ class ItemGlassesBindingTest {
         assertTrue(item.getTerminalId(stack) > 0L);
         assertTrue(item.getTerminalId(stack) != debugTerminal);
         debugHost.invalidate();
+    }
+
+    @Test
+    void turtleBlocksAreRejectedExplicitlyUntilW5c() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = mock(World.class);
+        TileTurtle turtle = mock(TileTurtle.class);
+        when(turtle.getWorldObj()).thenReturn(world);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(turtle);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+        assertEquals(0L, TerminalId.get(stack));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+        verify(turtle, never()).getServerComputer();
     }
 
     private static World world() {
