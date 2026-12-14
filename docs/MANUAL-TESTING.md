@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W5b complete; W5c not started**.
+Current validation queue: **W5c Turtle binding and lifecycle**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1129 unit tests**, **1873/1873 game checks**
 
@@ -119,6 +119,20 @@ Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b
 
 
 W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach, unbind, clear, turtle rejection and the bound-computer tooltip all passed.
+
+## W5c Turtle binding
+
+Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`.
+
+- [ ] Obtain/place a Turtle with computer ID 32. Equip the glasses and right-click the Turtle with the glasses; expect a Turtle binding chat message.
+- [ ] Run `w5c_status` on Turtle 32; expect the bound computer/terminal and the wearer user.
+- [ ] Run `w5c_surface`; expect a text/box surface on the glasses; screenshot it.
+- [ ] Move the Turtle forward/turn and use any available teleport/transport; confirm the host remains and the surface is stable.
+- [ ] Unload the Turtle chunk and return; confirm the overlay clears and reattaches/resynchronizes.
+- [ ] Break the Turtle, pick it up, re-place it and confirm the binding survives/re-attaches; then rebind to another Turtle or Computer and confirm the old host clears.
+- [ ] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot create duplicate access or stale hosts.
+- [ ] Run `w5c_clear`; expect the surface to clear.
+- [ ] Confirm Backhand is not required and Turtle right-click binding works without it.
 
 ## Examples
 ## Examples

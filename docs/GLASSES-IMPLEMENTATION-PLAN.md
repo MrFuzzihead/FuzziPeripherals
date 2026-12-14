@@ -262,7 +262,7 @@ Recommendation:
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
-| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID and exercise the host lifecycle for moving/loaded turtles. W5b rejects Turtle right-click binding explicitly. | Planned |
+| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | 🚧 in progress |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -615,24 +615,31 @@ W5b implementation evidence: **1129 unit tests**, **1873/1873 game checks**. Poc
 
 **W5c — Optional Turtle binding**
 
-Turtle binding is deliberately separated into W5c. The fixed-Computer binding path can be extended
-to Turtle computer IDs after W5b proves the Pocket Computer player/inventory and lifecycle rules.
-W5c must cover moving turtles, chunk unload/reload, turtle death/removal, copy/duplicate IDs and the
-same host cleanup and authorization rules. W5b rejects a Turtle in `ItemGlasses.onItemUse` with an
-explicit message instead of treating it as a fixed Computer, because `TileTurtle` is a
-`TileComputerBase` subclass.
+Turtle binding adds Turtles as a third computer-host form. Turtles already expose the per-computer
+`glasses` API and are `TileComputerBase` subclasses, so W5c reuses `ComputerGlassesHost` rather than
+adding a new host type.
 
-**W5b implementation evidence:** **1129 unit tests**, **1873/1873 game checks**. The Pocket host is a
-`ComputerGlassesHost` subclass behind a `PocketGlassesHost` interface; `GlassesPocketHostAdapter`
-adds `bind`/`unbind`/`isBound` through the main-thread adapter dispatch and the fixed/debug hosts do
-not expose them. Binding resolves the online holder by pocket computer id and rejects copied
-holders, prefers worn glasses over the lowest carried slot, and preserves terminal ids.
-`PocketComputerGlassesHost` requires a resolved holder before serving, ends and clears the session
-when the holder is dropped, stored or copied, reattaches the same terminal when the holder returns,
-and reuses the W5a user authorization and duplicate-terminal takeover rules. A real Pocket Computer
-game check covers bind/unbind/isBound, worn/carried selection, terminal preservation, drop and copy
-rejection, reattachment and shutdown cleanup. Backhand remains a stretch convenience; no Backhand
-dependency or mixin was added.
+- Allow right-click binding to a `TileTurtle` through the shared fixed-computer binding service.
+- Preserve the Turtle's computer ID and the glasses terminal ID; normal Turtle placement and the
+  normal Turtle terminal remain the programming path.
+- Keep one active host per computer ID. Duplicate copied Turtle items with the same computer ID
+  use the W5a last-registered-host takeover rule; the old host must clear its terminal and client.
+- Exercise movement/teleport, chunk unload/reload, break/drop/re-place, Turtle death/removal,
+  repeated binding and copied Turtle/glasses items.
+- Do not add a new Turtle item, range check, world-space tracking or production bridge.
+- Backhand sneak-right-click remains an optional stretch convenience and is not required.
+- W5b remains the Pocket Computer host; W5c must not regress it.
+
+Exit criteria:
+
+- Right-click Turtle binding works with a clear chat message.
+- The Turtle's `glasses` API and glasses surface/input lifecycle work while the Turtle is loaded.
+- Movement/teleport does not duplicate or lose the host; chunk unload/reload and break/re-place
+  clear and reattach correctly.
+- Copied Turtle/glasses IDs cannot create duplicate terminal access; stale hosts clear.
+- W0-W5b remain green at **1129 unit tests** and **1873/1873 game checks** or better.
+- W5c manual validation covers binding, surface, movement, chunk unload, break/re-place, rebinding,
+  copied IDs and no Backhand requirement.
 
 ## 6. Decisions and remaining questions
 
