@@ -611,7 +611,7 @@ device and does not replace the pocket terminal.
 - Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
   keyboard capture only, and no Backhand required.
 
-W5b implementation evidence: **1129 unit tests**, **1873/1873 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup, reattach and the bound-computer tooltip are implemented. Manual W5b validation is complete.
+W5b implementation evidence: **1136 unit tests**, **1889/1889 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup, reattach and the bound-computer tooltip are implemented. Manual W5b validation is complete.
 
 **W5c — Optional Turtle binding**
 
@@ -637,9 +637,11 @@ Exit criteria:
 - Movement/teleport does not duplicate or lose the host; chunk unload/reload and break/re-place
   clear and reattach correctly.
 - Copied Turtle/glasses IDs cannot create duplicate terminal access; stale hosts clear.
-- W0-W5b remain green at **1129 unit tests** and **1873/1873 game checks** or better.
+- W0-W5b remain green at **1136 unit tests** and **1889/1889 game checks** or better.
 - W5c manual validation covers binding, surface, movement, chunk unload, break/re-place, rebinding,
   copied IDs and no Backhand requirement.
+
+W5c implementation evidence: **1136 unit tests**, **1889/1889 game checks**. Turtle right-click binding, shared host/API, teleport, chunk unload/reload, break/drop/re-place, duplicate takeover and copied-glasses denial are implemented. Manual W5c validation remains.
 
 W5c implementation evidence: **1136 unit tests**, **1889/1889 game checks**. `ItemGlasses.onItemUse`
 now binds a `TileTurtle` through the shared `TileComputerBase` path with the fixed-Computer rules

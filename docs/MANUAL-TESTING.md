@@ -100,7 +100,7 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 - [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
 
-W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1129 unit tests**, **1873/1873 game checks**.
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1136 unit tests**, **1889/1889 game checks**.
 
 ## W5b Pocket Computer binding
 
@@ -122,20 +122,19 @@ W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach
 
 ## W5c Turtle binding
 
-Automated result: **1136 unit tests**, **1889/1889 game checks**. The real Turtle game check uses computer ID 32 and covers right-click binding, the per-computer `glasses` API wearer/surface/messages/HUD/capture path, teleport host/session identity, chunk unload/reload clear and reattach, break/drop/re-place with label/id persistence, duplicate labeled Turtle last-registered takeover, copied-glasses denial and shutdown cleanup. Manual checks below remain queued for the client overlay and real-player interaction; no Backhand dependency is required.
+Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`. Results are written to `/w5c_*_result`.
 
-Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`.
+- [ ] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message.
+- [ ] Run `w5c_status`; expect `GUID`, `USERS=1`, `OBJECTS`, `DONE=status`.
+- [ ] Run `w5c_surface`; expect `BOX`, `TEXT`, `GROUP`, `NESTED`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the overlay.
+- [ ] Move/turn the Turtle and use any teleport/transport available; confirm the host/terminal remains and the surface is stable.
+- [ ] Unload the Turtle chunk and return; confirm the overlay clears, then reattaches and resynchronizes.
+- [ ] Break the Turtle, pick it up, re-place it and confirm the binding/re-attach; then rebind to another Turtle/Computer and confirm the old host clears.
+- [ ] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot duplicate access or leave stale hosts.
+- [ ] Run `w5c_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [ ] Confirm Backhand is not required and Turtle binding works without it.
 
-- [ ] Obtain/place a Turtle with computer ID 32. Equip the glasses and right-click the Turtle with the glasses; expect a Turtle binding chat message.
-- [ ] Run `w5c_status` on Turtle 32; expect the bound computer/terminal and the wearer user.
-- [ ] Run `w5c_surface`; expect a text/box surface on the glasses; screenshot it.
-- [ ] Move the Turtle forward/turn and use any available teleport/transport; confirm the host remains and the surface is stable.
-- [ ] Unload the Turtle chunk and return; confirm the overlay clears and reattaches/resynchronizes.
-- [ ] Break the Turtle, pick it up, re-place it and confirm the binding survives/re-attaches; then rebind to another Turtle or Computer and confirm the old host clears.
-- [ ] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot create duplicate access or stale hosts.
-- [ ] Run `w5c_clear`; expect the surface to clear.
-- [ ] Confirm Backhand is not required and Turtle right-click binding works without it.
-
+## Examples
 ## Examples
 ## Examples
 ## Examples

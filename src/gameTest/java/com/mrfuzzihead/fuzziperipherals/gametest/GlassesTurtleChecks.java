@@ -567,7 +567,7 @@ final class GlassesTurtleChecks {
         int chunkZ = Z >> 4;
         world.getChunkFromChunkCoords(chunkX, chunkZ)
             .setChunkModified();
-        world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
+        world.theChunkProviderServer.unloadAllChunks();
         world.theChunkProviderServer.unloadQueuedChunks();
         return true;
     }
