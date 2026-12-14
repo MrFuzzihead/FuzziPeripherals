@@ -3,12 +3,16 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 
+import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
@@ -22,6 +26,7 @@ public final class GlassesServerEvents {
 
     private static final int HEARTBEAT_TICKS = 40;
     private static final Map<UUID, Tracked> TRACKED = new HashMap<>();
+    private static final Queue<Runnable> TASKS = new ConcurrentLinkedQueue<>();
     private static boolean initialized;
     private static int ticks;
 
@@ -39,14 +44,49 @@ public final class GlassesServerEvents {
 
     public static void reset() {
         TRACKED.clear();
+        TASKS.clear();
         GlassesResolutionCache.clearAll();
         ticks = 0;
     }
 
-    private static void tick() {
+    /** Whether the caller is on the server thread (or in a server-less unit test). */
+    static boolean isServerThread() {
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server == null) {
+            return true;
+        }
+        return "Server thread".equals(
+            Thread.currentThread()
+                .getName());
+    }
+
+    /** Queue work that must run on the server tick, such as host activation/refresh/teardown or a packet send. */
+    public static void enqueueTask(Runnable task) {
+        if (task != null) {
+            TASKS.add(task);
+        }
+    }
+
+    public static void drainTasksForTest() {
+        drainTasks();
+    }
+
+    private static void drainTasks() {
+        Runnable task;
+        while ((task = TASKS.poll()) != null) {
+            try {
+                task.run();
+            } catch (RuntimeException ignored) {
+                // One bad queued host task must not kill the global tick.
+            }
+        }
+    }
+
+    static void tick() {
         MinecraftServer server = MinecraftServer.getServer();
         if (server == null || server.getConfigurationManager() == null) {
             TRACKED.clear();
+            drainTasks();
             return;
         }
         Set<UUID> online = new HashSet<>();
@@ -59,31 +99,26 @@ public final class GlassesServerEvents {
                 UUID uuid = player.getUniqueID();
                 online.add(uuid);
                 long terminalId = GlassesSlots.terminalId(player);
-                int dimension = player.worldObj == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
+                ItemStack worn = GlassesSlots.worn(player);
+                int binding = worn == null ? 0 : ComputerBinding.getComputerId(worn);
+                int dimension = player.worldObj == null || player.worldObj.provider == null ? Integer.MIN_VALUE
+                    : player.worldObj.provider.dimensionId;
                 Tracked previous = TRACKED.get(uuid);
                 DisplayHost host = GlassesHostRegistry.get(terminalId);
+                if (host != null && !host.acceptsUser(player)) {
+                    host = null;
+                }
 
-                if (previous != null && previous.terminalId != terminalId) {
-                    DisplayHost oldHost = GlassesHostRegistry.get(previous.terminalId);
-                    if (oldHost != null) {
-                        oldHost.onUserDetached(player);
-                    }
-                    if (previous.terminalId > 0L) {
-                        GlassesNetwork.sendClear(player, previous.terminalId);
-                        GlassesResolutionCache.clear(player, previous.terminalId);
-                    }
+                if (previous != null
+                    && (previous.terminalId != terminalId || previous.host != host || previous.binding != binding)) {
+                    detach(previous, player, true);
                     TRACKED.remove(uuid);
                     previous = null;
                 }
 
                 if (host == null || terminalId <= 0L) {
                     if (previous != null) {
-                        DisplayHost oldHost = GlassesHostRegistry.get(previous.terminalId);
-                        if (oldHost != null) {
-                            oldHost.onUserDetached(player);
-                        }
-                        GlassesNetwork.sendClear(player, previous.terminalId);
-                        GlassesResolutionCache.clear(player, previous.terminalId);
+                        detach(previous, player, true);
                         TRACKED.remove(uuid);
                     }
                     continue;
@@ -92,19 +127,19 @@ public final class GlassesServerEvents {
                 if (previous == null) {
                     host.onUserAttached(player);
                     host.sendSnapshot(player);
-                    TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
+                    TRACKED.put(uuid, new Tracked(player, host, terminalId, binding, dimension, ticks));
                 } else if (previous.dimension != dimension) {
                     host.onUserDimensionChanged(player);
-                    GlassesNetwork.sendClear(player, terminalId);
+                    sendClear(player, terminalId);
                     GlassesResolutionCache.clear(player, terminalId);
                     host.sendSnapshot(player);
-                    TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
+                    TRACKED.put(uuid, new Tracked(player, host, terminalId, binding, dimension, ticks));
                 } else if (ticks - previous.lastSent >= HEARTBEAT_TICKS) {
                     try {
                         host.sendSnapshot(player);
-                        TRACKED.put(uuid, new Tracked(player, terminalId, dimension, ticks));
+                        TRACKED.put(uuid, new Tracked(player, host, terminalId, binding, dimension, ticks));
                     } catch (RuntimeException e) {
-                        GlassesNetwork.sendClear(player, terminalId);
+                        sendClear(player, terminalId);
                     }
                 }
             } catch (RuntimeException ignored) {
@@ -115,28 +150,52 @@ public final class GlassesServerEvents {
             .removeIf(entry -> {
                 if (!online.contains(entry.getKey())) {
                     Tracked tracked = entry.getValue();
-                    DisplayHost host = GlassesHostRegistry.get(tracked.terminalId);
-                    if (host != null) {
-                        host.onUserDetached(tracked.player);
-                    }
-                    GlassesResolutionCache.clear(tracked.player, tracked.terminalId);
+                    detach(tracked, tracked.player, false);
                     return true;
                 }
                 return false;
             });
+        drainTasks();
         ticks++;
+    }
+
+    private static void detach(Tracked previous, EntityPlayerMP player, boolean sendClear) {
+        if (previous.host != null) {
+            try {
+                previous.host.onUserDetached(player);
+            } catch (RuntimeException ignored) {
+                // A bad host must not strand the remaining detach work.
+            }
+        }
+        if (previous.terminalId > 0L) {
+            if (sendClear) {
+                sendClear(player, previous.terminalId);
+            }
+            GlassesResolutionCache.clear(player, previous.terminalId);
+        }
+    }
+
+    private static void sendClear(EntityPlayerMP player, long terminalId) {
+        if (player != null && player.playerNetServerHandler != null) {
+            GlassesNetwork.sendClear(player, terminalId);
+        }
     }
 
     private static final class Tracked {
 
         private final EntityPlayerMP player;
+        private final DisplayHost host;
         private final long terminalId;
+        private final int binding;
         private final int dimension;
         private final int lastSent;
 
-        private Tracked(EntityPlayerMP player, long terminalId, int dimension, int lastSent) {
+        private Tracked(EntityPlayerMP player, DisplayHost host, long terminalId, int binding, int dimension,
+            int lastSent) {
             this.player = player;
+            this.host = host;
             this.terminalId = terminalId;
+            this.binding = binding;
             this.dimension = dimension;
             this.lastSent = lastSent;
         }

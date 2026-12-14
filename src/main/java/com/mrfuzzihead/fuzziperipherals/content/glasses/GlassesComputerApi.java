@@ -68,7 +68,7 @@ public final class GlassesComputerApi implements ILuaAPI {
     @Override
     public void advance(double timestep) {
         if (started) {
-            host.refresh();
+            host.requestRefresh();
         }
     }
 

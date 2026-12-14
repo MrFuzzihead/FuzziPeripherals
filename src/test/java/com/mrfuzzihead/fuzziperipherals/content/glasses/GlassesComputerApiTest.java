@@ -57,6 +57,7 @@ class GlassesComputerApiTest {
         GlassesHostRegistry.clear();
         ComputerGlassesHosts.clear();
         GlassesResolutionCache.clearAll();
+        GlassesServerEvents.reset();
     }
 
     @Test
@@ -100,6 +101,7 @@ class GlassesComputerApiTest {
         assertNull(GlassesHostRegistry.get(TERMINAL_ID));
 
         api.advance(0.05D);
+        GlassesServerEvents.drainTasksForTest();
 
         assertEquals(
             TERMINAL_ID,
@@ -117,6 +119,7 @@ class GlassesComputerApiTest {
         GlassesComputerApi api = new GlassesComputerApi(computer(COMPUTER_ID));
         api.startup();
         api.advance(0.05D);
+        GlassesServerEvents.drainTasksForTest();
 
         Object surface = invoke(api, "getGlobalSurface");
         assertNotNull(surface, "the adapter must return a Lua surface object");
@@ -163,10 +166,13 @@ class GlassesComputerApiTest {
             .setSource(() -> Collections.singletonList(ComputerGlassesHostTest.wearer(COMPUTER_ID, TERMINAL_ID)));
         GlassesComputerApi api = new GlassesComputerApi(computer(COMPUTER_ID));
         api.startup();
+        GlassesServerEvents.drainTasksForTest();
         api.advance(0.05D);
+        GlassesServerEvents.drainTasksForTest();
         assertNotNull(ComputerGlassesHosts.get(COMPUTER_ID));
 
         api.shutdown();
+        GlassesServerEvents.drainTasksForTest();
 
         assertNull(ComputerGlassesHosts.get(COMPUTER_ID));
         assertNull(GlassesHostRegistry.get(TERMINAL_ID));
@@ -178,6 +184,63 @@ class GlassesComputerApiTest {
             api.getHost()
                 .computerCount());
         assertTrue(api.getMethodNames().length > 0, "the Lua method table stays stable across shutdown");
+    }
+
+    @Test
+    void lifecycleWorkIsQueuedFromAWorkerThreadAndAppliedOnServerDrain() throws Exception {
+        EntityPlayerMP first = ComputerGlassesHostTest.wearer(COMPUTER_ID, TERMINAL_ID);
+        GlassesWearers.setSource(() -> Collections.singletonList(first));
+        GlassesComputerApi api = new GlassesComputerApi(computer(COMPUTER_ID));
+
+        runOnWorker(api::startup);
+        assertNull(ComputerGlassesHosts.get(COMPUTER_ID), "startup must not register from a worker thread");
+        GlassesServerEvents.drainTasksForTest();
+        assertNotNull(ComputerGlassesHosts.get(COMPUTER_ID));
+        assertEquals(
+            TERMINAL_ID,
+            api.getHost()
+                .getTerminalId());
+
+        EntityPlayerMP moved = ComputerGlassesHostTest.wearer(COMPUTER_ID, TERMINAL_ID + 1);
+        GlassesWearers.setSource(() -> Collections.singletonList(moved));
+        runOnWorker(() -> api.advance(0.05D));
+        assertEquals(
+            TERMINAL_ID,
+            api.getHost()
+                .getTerminalId(),
+            "advance must not refresh on the worker thread");
+        GlassesServerEvents.drainTasksForTest();
+        assertEquals(
+            TERMINAL_ID + 1,
+            api.getHost()
+                .getTerminalId());
+
+        runOnWorker(api::shutdown);
+        assertNotNull(ComputerGlassesHosts.get(COMPUTER_ID), "shutdown must not unregister from a worker thread");
+        assertNotNull(GlassesHostRegistry.get(TERMINAL_ID + 1));
+        GlassesServerEvents.drainTasksForTest();
+        assertNull(ComputerGlassesHosts.get(COMPUTER_ID));
+        assertNull(GlassesHostRegistry.get(TERMINAL_ID + 1));
+    }
+
+    private static void runOnWorker(Runnable runnable) throws InterruptedException {
+        final Throwable[] failure = new Throwable[1];
+        Thread worker = new Thread(new Runnable() {
+
+            @Override
+            public void run() {
+                try {
+                    runnable.run();
+                } catch (Throwable t) {
+                    failure[0] = t;
+                }
+            }
+        }, "ComputerCraft worker");
+        worker.start();
+        worker.join(5000L);
+        if (failure[0] != null) {
+            throw new AssertionError(failure[0]);
+        }
     }
 
     @Test

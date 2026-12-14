@@ -97,6 +97,21 @@ class GlassesCaptureEventsDrainTest {
         assertEquals("private", host.lastArgs[4]);
     }
 
+    @Test
+    void hostRejectedUserInputIsNotDispatched() {
+        RecordingHost host = new RecordingHost(99L);
+        host.acceptsUser = false;
+        GlassesHostRegistry.register(host);
+        EntityPlayerMP player = playerWithTerminal(99L);
+        GlassesCaptureEvents.resetForTest();
+        GlassesCaptureEvents
+            .enqueue(player, new GlassesCaptureMessage(99L, GlassesCaptureMessage.KEY_DOWN, 30, 97, 0, 0, 0, 0));
+
+        GlassesCaptureEvents.drainForTest();
+
+        assertEquals(0, host.events.size());
+    }
+
     private static EntityPlayerMP playerWithTerminal(long terminalId) {
         EntityPlayerMP player = mock(EntityPlayerMP.class);
         InventoryPlayer inventory = new InventoryPlayer(player);
@@ -176,6 +191,7 @@ class GlassesCaptureEventsDrainTest {
         private final long terminalId;
         private final GlassesSurface surface;
         private final List<String> events = new ArrayList<>();
+        private boolean acceptsUser = true;
 
         private RecordingHost(long terminalId) {
             this.terminalId = terminalId;
@@ -195,6 +211,11 @@ class GlassesCaptureEventsDrainTest {
         @Override
         public List<EntityPlayerMP> getUsers() {
             return Collections.emptyList();
+        }
+
+        @Override
+        public boolean acceptsUser(EntityPlayerMP player) {
+            return acceptsUser;
         }
 
         @Override

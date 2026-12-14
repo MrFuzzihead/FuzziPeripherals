@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.server.MinecraftServer;
 
 import com.mojang.authlib.GameProfile;
 import com.mrfuzzihead.fuzziperipherals.Config;
@@ -137,7 +136,9 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
         returnTypes = { ReturnType.TABLE })
     public MethodResult waitForResolution(DisplayHost host,
         @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
-        EntityPlayerMP player = findUser(host, playerName);
+        // This method runs on the computer worker thread, so use the host's latest server-resolved user list and
+        // queue the network request for the server tick instead of scanning players or sending a packet here.
+        EntityPlayerMP player = findResolvedUser(host, playerName);
         int[] resolution = GlassesResolutionCache.get(player, host.getTerminalId());
         if (resolution != null) {
             return MethodResult.of(resolutionTable(resolution[0], resolution[1]));
@@ -146,7 +147,7 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
         final String uuid = player.getUniqueID()
             .toString();
         final String terminal = TerminalId.format(terminalId);
-        GlassesResolutionCache.request(host, player);
+        GlassesResolutionCache.requestLater(host, player);
         return MethodResult.pullEvent(event -> {
             if (event == null || event.length < 6 || !"glasses_resolution".equals(event[0])) {
                 return null;
@@ -169,17 +170,22 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
     }
 
     private static EntityPlayerMP findUser(DisplayHost host, String playerName) throws LuaException {
-        MinecraftServer server = MinecraftServer.getServer();
-        if (server != null && server.getConfigurationManager() != null && playerName != null) {
-            for (Object object : server.getConfigurationManager().playerEntityList) {
-                if (object instanceof EntityPlayerMP
-                    && playerName.equals(((EntityPlayerMP) object).getCommandSenderName())) {
-                    EntityPlayerMP player = (EntityPlayerMP) object;
-                    if (host.getUsers()
-                        .contains(player)) {
-                        return player;
-                    }
-                    break;
+        if (playerName != null) {
+            List<EntityPlayerMP> users = host.getUsers();
+            for (EntityPlayerMP player : GlassesWearers.online()) {
+                if (playerName.equals(player.getCommandSenderName()) && users.contains(player)) {
+                    return player;
+                }
+            }
+        }
+        throw new LuaException("Player is not linked to this terminal: " + playerName);
+    }
+
+    private static EntityPlayerMP findResolvedUser(DisplayHost host, String playerName) throws LuaException {
+        if (playerName != null) {
+            for (EntityPlayerMP player : host.getUsers()) {
+                if (playerName.equals(player.getCommandSenderName())) {
+                    return player;
                 }
             }
         }

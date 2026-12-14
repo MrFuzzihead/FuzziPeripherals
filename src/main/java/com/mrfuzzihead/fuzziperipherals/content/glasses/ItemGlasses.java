@@ -9,6 +9,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
@@ -41,9 +42,24 @@ public class ItemGlasses extends ItemArmor {
         return ComputerBinding.getComputerId(stack);
     }
 
-    /** Bind to a fixed Computer. A missing terminal id is created alongside the binding. */
+    /**
+     * Bind to a fixed Computer. A missing terminal id is created alongside the binding. If the existing terminal id
+     * belongs to a debug host, the binding gets a fresh terminal id so one terminal has one explicit owner.
+     */
     public void bindToComputer(ItemStack stack, int computerId) {
+        if (stack != null) {
+            long existing = TerminalId.get(stack);
+            if (existing > 0L && GlassesHostRegistry.get(existing) instanceof TileGlassesDebugHost) {
+                TerminalId.set(stack, TerminalId.random());
+            }
+        }
         ComputerBinding.bind(stack, computerId);
+    }
+
+    /** Bind to a debug host terminal and clear any fixed-Computer binding so the two cannot coexist. */
+    public void bindToDebugHost(ItemStack stack, long terminalId) {
+        ComputerBinding.clear(stack);
+        TerminalId.set(stack, terminalId);
     }
 
     /** Remove the fixed-Computer binding; the terminal identity survives. */
@@ -97,7 +113,7 @@ public class ItemGlasses extends ItemArmor {
                         + ". Sneak-right-click to replace that binding."));
             return true;
         }
-        ComputerBinding.bind(stack, computerId);
+        bindToComputer(stack, computerId);
         long terminalId = TerminalId.get(stack);
         player.addChatMessage(
             new ChatComponentText(

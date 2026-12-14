@@ -66,7 +66,7 @@ public final class GlassesCaptureEvents {
                 continue;
             }
             DisplayHost host = GlassesHostRegistry.get(message.getTerminalId());
-            if (host == null) {
+            if (host == null || !host.acceptsUser(player)) {
                 continue;
             }
             GlassesObject hit = null;

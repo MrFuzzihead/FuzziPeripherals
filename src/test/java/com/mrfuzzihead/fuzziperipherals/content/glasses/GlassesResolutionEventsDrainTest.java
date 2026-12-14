@@ -70,16 +70,27 @@ class GlassesResolutionEventsDrainTest {
     }
 
     @Test
-    void replyForAnUnknownHostStillUpdatesTheCacheButQueuesNothing() {
+    void replyForAnUnknownHostIsIgnoredWithoutCaching() {
         EntityPlayerMP player = playerWithTerminal(99L, "Alice");
 
         GlassesResolutionEvents.enqueue(player, new GlassesResolutionReplyMessage(99L, 0, 427, 240));
 
         assertEquals(0, GlassesResolutionEvents.drainForTest());
-        assertArrayEquals(
-            new int[] { 427, 240 },
-            GlassesResolutionCache.get(player, 99L),
-            "the cache is written before the host lookup");
+        assertNull(GlassesResolutionCache.get(player, 99L));
+    }
+
+    @Test
+    void replyRejectedByTheHostIsNotAcceptedOrReported() {
+        RecordingHost host = new RecordingHost(99L);
+        host.acceptsUser = false;
+        GlassesHostRegistry.register(host);
+        EntityPlayerMP player = playerWithTerminal(99L, "Alice");
+
+        GlassesResolutionEvents.enqueue(player, new GlassesResolutionReplyMessage(99L, 0, 427, 240));
+
+        assertEquals(0, GlassesResolutionEvents.drainForTest());
+        assertTrue(host.events.isEmpty());
+        assertNull(GlassesResolutionCache.get(player, 99L));
     }
 
     @Test
@@ -162,6 +173,7 @@ class GlassesResolutionEventsDrainTest {
         private final GlassesSurface surface;
         private final List<String> events = new ArrayList<>();
         private final List<Object[]> arguments = new ArrayList<>();
+        private boolean acceptsUser = true;
 
         private RecordingHost(long terminalId) {
             this.terminalId = terminalId;
@@ -181,6 +193,11 @@ class GlassesResolutionEventsDrainTest {
         @Override
         public List<EntityPlayerMP> getUsers() {
             return Collections.emptyList();
+        }
+
+        @Override
+        public boolean acceptsUser(EntityPlayerMP player) {
+            return acceptsUser;
         }
 
         @Override

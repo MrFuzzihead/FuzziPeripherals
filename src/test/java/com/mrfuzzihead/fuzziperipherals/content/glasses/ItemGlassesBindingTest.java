@@ -148,6 +148,36 @@ class ItemGlassesBindingTest {
         assertEquals(63, ComputerBinding.getComputerId(stack));
     }
 
+    @Test
+    void bindingToADebugHostClearsTheComputerBinding() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        item.bindToComputer(stack, 42);
+        assertEquals(42, item.getBoundComputerId(stack));
+
+        item.bindToDebugHost(stack, 555L);
+
+        assertEquals(0, item.getBoundComputerId(stack));
+        assertEquals(555L, item.getTerminalId(stack));
+    }
+
+    @Test
+    void bindingToAComputerAvoidsATerminalOwnedByADebugHost() {
+        TileGlassesDebugHost debugHost = new TileGlassesDebugHost();
+        debugHost.validate();
+        long debugTerminal = debugHost.getTerminalId();
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        TerminalId.set(stack, debugTerminal);
+
+        item.bindToComputer(stack, 42);
+
+        assertEquals(42, item.getBoundComputerId(stack));
+        assertTrue(item.getTerminalId(stack) > 0L);
+        assertTrue(item.getTerminalId(stack) != debugTerminal);
+        debugHost.invalidate();
+    }
+
     private static World world() {
         World world = mock(World.class);
         TileComputerBase tile = computerTile(world, 42);

@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 
+import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
@@ -28,9 +31,9 @@ import dan200.computercraft.api.peripheral.IComputerAccess;
  * </p>
  *
  * <p>
- * The host registers itself in {@link GlassesHostRegistry} only while a bound wearer is online. Teardown (API
- * shutdown, computer off, chunk unload, wearer detach, dimension change or binding replacement) unregisters it and
- * clears surfaces, messages, HUD values and computer references.
+ * The host registers itself in {@link GlassesHostRegistry} only while a bound wearer is online. Activation, normal
+ * refresh and teardown are serialized onto the server tick queue; Lua-facing reads use the latest server-resolved
+ * state instead of touching players, worlds or the network from a computer worker thread.
  * </p>
  */
 public final class ComputerGlassesHost implements DisplayHost {
@@ -39,9 +42,10 @@ public final class ComputerGlassesHost implements DisplayHost {
     private final GlassesHostState state = new GlassesHostState(0L);
     private final Set<IComputerAccess> computers = Collections
         .newSetFromMap(new ConcurrentHashMap<IComputerAccess, Boolean>());
-    private List<EntityPlayerMP> users = Collections.emptyList();
-    private long activeTerminalId;
-    private boolean registered;
+    private final AtomicBoolean refreshQueued = new AtomicBoolean();
+    private volatile List<EntityPlayerMP> users = Collections.emptyList();
+    private volatile long activeTerminalId;
+    private volatile boolean registered;
 
     public ComputerGlassesHost(int computerId) {
         this.computerId = computerId;
@@ -64,11 +68,34 @@ public final class ComputerGlassesHost implements DisplayHost {
      * Re-resolve the wearer and terminal for this computer.
      *
      * <p>
-     * Called from the Lua API's {@code advance} so a binding created after the computer started is picked up
-     * without a reboot, and from every host-facing Lua call so a script never observes a stale session.
+     * On the server thread this resolves immediately. From any other thread it only schedules a server-tick refresh
+     * and returns, so a Lua read can never touch the player list or send packets from a computer worker thread.
      * </p>
      */
     public synchronized void refresh() {
+        if (!GlassesServerEvents.isServerThread()) {
+            requestRefresh();
+            return;
+        }
+        refreshNow();
+    }
+
+    /** Queue a refresh for the next server tick without blocking the caller. */
+    public void requestRefresh() {
+        if (!refreshQueued.compareAndSet(false, true)) {
+            return;
+        }
+        GlassesServerEvents.enqueueTask(new Runnable() {
+
+            @Override
+            public void run() {
+                refreshQueued.set(false);
+                refreshNow();
+            }
+        });
+    }
+
+    private synchronized void refreshNow() {
         List<EntityPlayerMP> candidates = GlassesWearers.wearingComputer(computerId);
         long resolvedTerminal = resolveTerminal(candidates);
         if (resolvedTerminal > 0L) {
@@ -153,18 +180,60 @@ public final class ComputerGlassesHost implements DisplayHost {
     }
 
     /**
-     * Registers this host with the per-computer registry. The session itself resolves on the next server tick
-     * ({@link #refresh()}), which keeps the worker-thread API startup off the server player list.
+     * Schedules activation on the server tick queue. The server ticks {@link #activateNow()} so worker-thread API
+     * startup never touches the player list or registry directly.
      */
-    public synchronized void activate() {
-        ComputerGlassesHosts.register(this);
+    public void activate() {
+        GlassesServerEvents.enqueueTask(new Runnable() {
+
+            @Override
+            public void run() {
+                activateNow();
+            }
+        });
     }
 
-    /** Full teardown used on API shutdown, computer off and chunk unload. */
-    public synchronized void deactivate() {
+    synchronized void activateNow() {
+        ComputerGlassesHosts.register(this);
+        refreshNow();
+    }
+
+    /** Schedules full teardown on the server tick queue. */
+    public void deactivate() {
+        GlassesServerEvents.enqueueTask(new Runnable() {
+
+            @Override
+            public void run() {
+                deactivateNow();
+            }
+        });
+    }
+
+    synchronized void deactivateNow() {
         endSession();
         ComputerGlassesHosts.unregister(this);
         computers.clear();
+    }
+
+    @Override
+    public boolean acceptsUser(EntityPlayerMP player) {
+        if (player == null || activeTerminalId <= 0L) {
+            return false;
+        }
+        UUID uuid = player.getUniqueID();
+        boolean listed = false;
+        for (EntityPlayerMP user : users) {
+            if (user == player || (uuid != null && uuid.equals(user.getUniqueID()))) {
+                listed = true;
+                break;
+            }
+        }
+        if (!listed) {
+            return false;
+        }
+        ItemStack worn = GlassesSlots.worn(player);
+        return worn != null && ComputerBinding.getComputerId(worn) == computerId
+            && TerminalId.get(worn) == activeTerminalId;
     }
 
     @Override
@@ -226,26 +295,31 @@ public final class ComputerGlassesHost implements DisplayHost {
 
     @Override
     public int getMessageRevision() {
+        refresh();
         return state.getMessageRevision();
     }
 
     @Override
     public void clearMessages() {
+        refresh();
         state.clearMessages();
     }
 
     @Override
     public int getHudBackground() {
+        refresh();
         return state.getHudBackground();
     }
 
     @Override
     public float getHudBackgroundAlpha() {
+        refresh();
         return state.getHudBackgroundAlpha();
     }
 
     @Override
     public boolean isHudVisible() {
+        refresh();
         return state.isHudVisible();
     }
 
@@ -269,6 +343,7 @@ public final class ComputerGlassesHost implements DisplayHost {
 
     @Override
     public void sendClear(EntityPlayerMP player) {
+        refresh();
         state.sendClear(player);
     }
 

@@ -27,17 +27,47 @@ public final class GlassesResolutionCache {
 
     private GlassesResolutionCache() {}
 
-    public static synchronized int request(DisplayHost host, EntityPlayerMP player) {
-        if (host == null || player == null || host.getTerminalId() <= 0L) {
+    public static int request(DisplayHost host, EntityPlayerMP player) {
+        if (host == null || player == null) {
             return 0;
         }
-        long terminalId = host.getTerminalId();
+        return requestForTerminal(player, host.getTerminalId());
+    }
+
+    /**
+     * Queue a resolution request for the server tick. Used by {@code waitForResolution}, which is called on a
+     * computer worker thread and must not send packets directly.
+     */
+    public static void requestLater(DisplayHost host, EntityPlayerMP player) {
+        if (host == null || player == null) {
+            return;
+        }
+        final long terminalId = host.getTerminalId();
+        if (terminalId <= 0L) {
+            return;
+        }
+        final EntityPlayerMP target = player;
+        GlassesServerEvents.enqueueTask(new Runnable() {
+
+            @Override
+            public void run() {
+                requestForTerminal(target, terminalId);
+            }
+        });
+    }
+
+    private static synchronized int requestForTerminal(EntityPlayerMP player, long terminalId) {
+        if (player == null || terminalId <= 0L) {
+            return 0;
+        }
         Key key = new Key(player.getUniqueID(), terminalId);
         Entry entry = ENTRIES.computeIfAbsent(key, ignored -> new Entry());
         entry.sequence++;
         entry.pendingSequence = entry.sequence;
         entry.requestedAt = System.currentTimeMillis();
-        GlassesNetwork.sendResolutionRequest(player, terminalId, entry.pendingSequence);
+        if (player.playerNetServerHandler != null) {
+            GlassesNetwork.sendResolutionRequest(player, terminalId, entry.pendingSequence);
+        }
         return entry.pendingSequence;
     }
 

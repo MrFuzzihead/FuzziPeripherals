@@ -52,12 +52,12 @@ public final class GlassesResolutionEvents {
         int accepted = 0;
         Pending pending;
         while ((pending = PENDING.poll()) != null) {
-            if (GlassesResolutionCache.accept(pending.player, pending.message)
-                != GlassesResolutionCache.Result.ACCEPTED) {
+            DisplayHost host = GlassesHostRegistry.get(pending.message.getTerminalId());
+            if (host == null || !host.acceptsUser(pending.player)) {
                 continue;
             }
-            DisplayHost host = GlassesHostRegistry.get(pending.message.getTerminalId());
-            if (host == null) {
+            if (GlassesResolutionCache.accept(pending.player, pending.message)
+                != GlassesResolutionCache.Result.ACCEPTED) {
                 continue;
             }
             host.queueInput(

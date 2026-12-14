@@ -27,7 +27,7 @@ public final class ComputerGlassesHosts {
         }
         ComputerGlassesHost previous = HOSTS.put(host.getComputerId(), host);
         if (previous != null && previous != host) {
-            previous.deactivate();
+            previous.deactivateNow();
         }
     }
 

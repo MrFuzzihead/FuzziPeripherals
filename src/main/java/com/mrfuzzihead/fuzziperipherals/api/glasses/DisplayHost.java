@@ -35,6 +35,15 @@ public interface DisplayHost {
         return null;
     }
 
+    /**
+     * Whether this host accepts the player as a local user. The debug host accepts any player for development and
+     * test compatibility; a computer-bound host requires the player to be one of its resolved users and to wear an
+     * item bound to its computer id.
+     */
+    default boolean acceptsUser(EntityPlayerMP player) {
+        return true;
+    }
+
     default List<GlassesSurface> getSurfaces(EntityPlayerMP player) {
         GlassesSurface global = getGlobalSurface();
         GlassesSurface privateSurface = getPrivateSurface(player);

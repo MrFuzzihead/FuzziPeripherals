@@ -95,40 +95,40 @@ public final class GlassesHostState {
         return result;
     }
 
-    public int addMessage(String text, int color, float alpha, int createdTick) {
+    public synchronized int addMessage(String text, int color, float alpha, int createdTick) {
         return messageQueue.add(text, color, alpha, createdTick);
     }
 
-    public List<GlassesMessage> getMessages() {
+    public synchronized List<GlassesMessage> getMessages() {
         return messageQueue.snapshot();
     }
 
-    public int getMessageRevision() {
+    public synchronized int getMessageRevision() {
         return messageQueue.getRevision();
     }
 
-    public void clearMessages() {
+    public synchronized void clearMessages() {
         messageQueue.clear();
     }
 
-    public int getHudBackground() {
+    public synchronized int getHudBackground() {
         return hudBackground;
     }
 
-    public float getHudBackgroundAlpha() {
+    public synchronized float getHudBackgroundAlpha() {
         return hudBackgroundAlpha;
     }
 
-    public boolean isHudVisible() {
+    public synchronized boolean isHudVisible() {
         return hudVisible;
     }
 
-    public void setHudBackground(int color, float alpha) {
+    public synchronized void setHudBackground(int color, float alpha) {
         hudBackground = color & 0xFFFFFF;
         hudBackgroundAlpha = Math.max(0.0F, Math.min(1.0F, alpha));
     }
 
-    public void setHudVisible(boolean visible) {
+    public synchronized void setHudVisible(boolean visible) {
         hudVisible = visible;
     }
 

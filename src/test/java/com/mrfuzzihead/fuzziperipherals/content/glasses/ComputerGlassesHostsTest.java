@@ -18,6 +18,7 @@ class ComputerGlassesHostsTest {
         GlassesHostRegistry.clear();
         ComputerGlassesHosts.clear();
         GlassesResolutionCache.clearAll();
+        GlassesServerEvents.reset();
     }
 
     @Test

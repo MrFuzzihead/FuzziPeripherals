@@ -39,7 +39,7 @@ public class BlockGlassesDebugHost extends BlockContainer {
             return false;
         }
         long terminalId = ((TileGlassesDebugHost) tile).getOrCreateTerminalId();
-        ((ItemGlasses) held.getItem()).setTerminalId(held, terminalId);
+        ((ItemGlasses) held.getItem()).bindToDebugHost(held, terminalId);
         player.addChatMessage(
             new ChatComponentText(
                 "Glasses bound to terminal "
