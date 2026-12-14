@@ -258,7 +258,7 @@ Recommendation:
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
-| W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | 🚧 implemented; manual validation pending |
+| W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5 | Computer-bound host: replace debug host, bind to Computer, Pocket Computer first; CC API injection; binding/unbinding/lifecycle tests | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
@@ -425,7 +425,7 @@ limited to 2D screen-space; 3D/world-space remains W4b.
 
 All groups and children also count against `glassesMaxObjects`.
 
-**Implementation evidence:** **834 unit tests**, **1624/1624 game checks**. Hierarchy, codec v2, relative coordinates, edge anchors, `WithId` and `clearElement` are implemented. Manual W4a client validation remains.
+**Implementation evidence:** **915 unit tests**, **1689/1689 game checks**. Hierarchy, codec v2, relative coordinates, edge anchors, `WithId` and `clearElement` are implemented. Manual W4a client validation is complete; the latest hierarchy and relative screenshots confirm the corrected layout.
 
 **Milestones**
 

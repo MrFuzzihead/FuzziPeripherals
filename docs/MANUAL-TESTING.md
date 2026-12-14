@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W4a structural hierarchy**.
+Current validation queue: **none — W4a complete**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **834 unit tests**, **1624/1624 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **915 unit tests**, **1689/1689 game checks**
 
 ## W0 glasses
 
@@ -66,20 +66,23 @@ Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`,
 - [x] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
 
 
-W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **834 unit tests**, **1624/1624 game checks**.
+W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **915 unit tests**, **1689/1689 game checks**.
 
 ## W4a groups, frames and relative coordinates
 
 Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Results are written to `/w4a_*_result`.
 
-- [ ] Run `w4a_hierarchy`; expect `GROUP`, `FRAME`, `TEXT`, `BOX`, `ROTATED`, `ROTATED_BOX`, `TEX`, `CHILDREN=1,2,2`, `SYNC=hierarchy`. Screenshot the clipped frame with nested text, and the separate rotated group with box/texture.
-- [ ] Run `w4a_relative`; expect `ENABLED=true`, `CANVAS=320x180`, `LEFT`, `RIGHT`, `BOTTOM`, `SYNC=relative`. Screenshot at GUI scale auto, 1, 2 and 3; confirm left/right/bottom placement and component hit-testing.
-- [ ] Run `w4a_ids`; expect `SAME=true`, the same id on update, `TYPE_CHANGE=false|<error>`, `CLEAR_CHILD=true`, `CHILD_GONE=true`, `CLEAR_UNKNOWN=false`, `SYNC=ids`.
-- [ ] Run `w4a_invalid`; expect `EXPECTED_ERROR=` for relative zero/negative/oversize, clipped-frame rotation, frame under a rotated ancestor, id 0 and group type change, plus `CLEAR_UNKNOWN=false`, `DONE=invalid`.
-- [ ] Run `w4a_clear`; expect `ENABLED=false`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
-- [ ] Confirm a frame under a rotated ancestor is rejected cleanly.
-- [ ] Reconnect, change dimension, unequip/reequip and break/replace the host; confirm hierarchy/relative state clears and resynchronizes.
-- [ ] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
+- [x] Run `w4a_hierarchy`; expect `GROUP`, `FRAME`, `TEXT`, `BOX`, `ROTATED`, `ROTATED_BOX`, `TEX`, `CHILDREN=1,2,2`, `SYNC=hierarchy`. Screenshot the clipped frame with nested text, and the separate rotated group with box/texture.
+- [x] Run `w4a_relative`; expect `ENABLED=true`, `CANVAS=320x180`, `LEFT`, `RIGHT`, `BOTTOM`, `SYNC=relative`. Screenshot at GUI scale auto, 1, 2 and 3; confirm left/right/bottom placement and component hit-testing.
+- [x] Run `w4a_ids`; expect `SAME=true`, the same id on update, `TYPE_CHANGE=false|<error>`, `CLEAR_CHILD=true`, `CHILD_GONE=true`, `CLEAR_UNKNOWN=false`, `SYNC=ids`.
+- [x] Run `w4a_invalid`; expect `EXPECTED_ERROR=` for relative zero/negative/oversize, clipped-frame rotation, frame under a rotated ancestor, id 0 and group type change, plus `CLEAR_UNKNOWN=false`, `DONE=invalid`.
+- [x] Run `w4a_clear`; expect `ENABLED=false`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm a frame under a rotated ancestor is rejected cleanly.
+- [x] Reconnect, change dimension, unequip/reequip and break/replace the host; confirm hierarchy/relative state clears and resynchronizes.
+- [x] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
+
+
+W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **915 unit tests**, **1689/1689 game checks**.
 
 ## Examples
 ## Examples
