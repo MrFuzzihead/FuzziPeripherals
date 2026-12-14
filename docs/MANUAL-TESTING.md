@@ -124,7 +124,7 @@ W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach
 
 Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`. Results are written to `/w5c_*_result`.
 
-- [ ] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message. Unlabeled Turtles are auto-labeled `Glasses-32` so their computer ID survives break/re-place. If a Turtle was labeled before binding, keep that label when breaking/replacing.
+- [ ] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message.
 - [ ] Run `w5c_status`; expect `GUID`, `USERS=1`, `OBJECTS`, `DONE=status`.
 - [ ] Run `w5c_surface`; expect `BOX`, `TEXT`, `GROUP`, `NESTED`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the overlay.
 - [ ] Move/turn the Turtle and use any teleport/transport available; confirm the host/terminal remains and the surface is stable.
