@@ -50,6 +50,7 @@ final class GlassesComputerHostChecks {
     private static Block computerBlock;
     private static ServerComputer computer;
     private static FakePlayer wearer;
+    private static ItemStack glassesStack;
     private static long terminalId;
     private static int computerId = -1;
     private static int stage;
@@ -60,7 +61,12 @@ final class GlassesComputerHostChecks {
     private static boolean done;
     private static boolean computerHostObserved;
     private static boolean cleanupObserved;
+    private static boolean beforeBindingObserved;
+    private static boolean bindingClearedObserved;
+    private static boolean secondRunObserved;
+    private static boolean secondCleanupObserved;
     private static String reason;
+    private static String firstResult;
     private static String result;
 
     private GlassesComputerHostChecks() {}
@@ -94,14 +100,14 @@ final class GlassesComputerHostChecks {
             ((TileComputerBase) tile).updateInput();
 
             wearer = FakePlayerFactory.get(world, new GameProfile(UUID.randomUUID(), "W5aWearer"));
-            ItemStack glasses = new ItemStack(ContentRegistry.glasses);
-            ComputerBinding.bind(glasses, computerId);
-            terminalId = TerminalId.get(glasses);
-            ((ItemGlasses) glasses.getItem()).setTerminalId(glasses, terminalId);
-            wearer.inventory.armorInventory[3] = glasses;
+            glassesStack = new ItemStack(ContentRegistry.glasses);
+            ComputerBinding.bind(glassesStack, computerId);
+            terminalId = TerminalId.get(glassesStack);
+            ((ItemGlasses) glassesStack.getItem()).setTerminalId(glassesStack, terminalId);
+            wearer.inventory.armorInventory[3] = glassesStack;
             GlassesWearers.setSource(() -> Collections.<EntityPlayerMP>singletonList(wearer));
 
-            writeStartup(computer);
+            writeStartup(computer, false);
             computer.turnOn();
             prepared = true;
         } catch (Throwable t) {
@@ -177,10 +183,73 @@ final class GlassesComputerHostChecks {
             case 7:
                 if (GlassesHostRegistry.get(terminalId) == null && ComputerGlassesHosts.get(computerId) == null) {
                     cleanupObserved = true;
+                    firstResult = result;
+                    stage = 8;
+                    ticks = 0;
+                } else if (++ticks > EVENT_TIMEOUT_TICKS) {
+                    fail("host state survived computer shutdown");
+                }
+                break;
+            case 8:
+                if (++ticks < BASELINE_TICKS) {
+                    break;
+                }
+                ((ItemGlasses) glassesStack.getItem()).clearComputerBinding(glassesStack);
+                bindingClearedObserved = !ComputerBinding.isBound(glassesStack)
+                    && TerminalId.get(glassesStack) == terminalId;
+                result = null;
+                try {
+                    writeStartup(computer, true);
+                } catch (Exception e) {
+                    fail("setup second startup: " + e);
+                    break;
+                }
+                computer.turnOn();
+                stage = 9;
+                ticks = 0;
+                break;
+            case 9:
+                if (contains("second=1") && contains("started=1")) {
+                    beforeBindingObserved = ComputerGlassesHosts.get(computerId) != null
+                        && !ComputerGlassesHosts.get(computerId)
+                            .isSessionActive()
+                        && GlassesHostRegistry.get(terminalId) == null
+                        && !ComputerBinding.isBound(glassesStack);
+                    ComputerBinding.bind(glassesStack, computerId);
+                    stage = 10;
+                    ticks = 0;
+                } else {
+                    timeout("waiting for second startup before binding");
+                }
+                break;
+            case 10:
+                if (contains("second=1") && contains("guid=" + TerminalId.format(terminalId))
+                    && contains("users=true,1")
+                    && contains("surfacealias=true,true")
+                    && contains("surface=1,text=true")
+                    && contains("messages=true,1")
+                    && contains("hud=1")
+                    && contains("private=true,true")
+                    && contains("capturecontrol=true,true")) {
+                    secondRunObserved = true;
+                    stage = 11;
+                    ticks = 0;
+                } else {
+                    timeout("waiting for API calls after binding the second startup");
+                }
+                break;
+            case 11:
+                computer.shutdown();
+                stage = 12;
+                ticks = 0;
+                break;
+            case 12:
+                if (GlassesHostRegistry.get(terminalId) == null && ComputerGlassesHosts.get(computerId) == null) {
+                    secondCleanupObserved = true;
                     done = true;
                     cleanup();
                 } else if (++ticks > EVENT_TIMEOUT_TICKS) {
-                    fail("host state survived computer shutdown");
+                    fail("host state survived the second computer shutdown");
                 }
                 break;
             default:
@@ -197,7 +266,7 @@ final class GlassesComputerHostChecks {
             sleep(100);
         }
         if (!prepared) {
-            GameTestChecks.check("W5a glasses computer host prepared", false);
+            GameTestChecks.check("W5a glasses computer host failed to prepare", false);
             if (reason != null) {
                 System.out.println(GameTestMod.PREFIX + " FAIL W5a computer host setup: " + reason);
             }
@@ -207,23 +276,46 @@ final class GlassesComputerHostChecks {
         GameTestChecks.check("W5a glasses computer host prepared", !failed);
         GameTestChecks.check(
             "W5a real computer resolved the glasses global API",
-            contains("guid=" + TerminalId.format(terminalId)));
+            firstContains("guid=" + TerminalId.format(terminalId)));
         GameTestChecks.check("W5a host is the computer-bound host, not the debug tile", computerHostObserved);
-        GameTestChecks.check("W5a real computer created a global surface object", contains("surface=1,text=true"));
-        GameTestChecks.check("W5a real computer queued a passive HUD message", contains("messages=true,1"));
-        GameTestChecks.check("W5a real computer configured the passive HUD", contains("hud=1"));
+        GameTestChecks.check("W5a real computer created a global surface object", firstContains("surface=1,text=true"));
+        GameTestChecks.check("W5a real computer queued a passive HUD message", firstContains("messages=true,1"));
+        GameTestChecks.check("W5a real computer configured the passive HUD", firstContains("hud=1"));
+        GameTestChecks.check(
+            "W5a real computer exposed getUsers and the getSurface alias",
+            firstContains("users=true,1") && firstContains("surfacealias=true,true"));
         GameTestChecks
-            .check("W5a computer getPrivateSurface resolves the game-test wearer", contains("private=true,true"));
+            .check("W5a computer getPrivateSurface resolves the game-test wearer", firstContains("private=true,true"));
         GameTestChecks.check(
             "W5a computer getCaptureControl resolves the game-test wearer",
-            contains("capturecontrol=true,true"));
-        GameTestChecks.check("W5a real computer received glasses_capture", contains("capture=1"));
-        GameTestChecks
-            .check("W5a real computer received glasses_key_down with key and character", contains("keydown=30,97"));
-        GameTestChecks.check("W5a real computer received glasses_key_up", contains("keyup=30"));
-        GameTestChecks.check("W5a real computer received glasses_release", contains("release=1"));
+            firstContains("capturecontrol=true,true"));
+        GameTestChecks.check("W5a real computer received glasses_capture", firstContains("capture=1"));
+        GameTestChecks.check(
+            "W5a real computer received glasses_key_down with key and character",
+            firstContains("keydown=30,97"));
+        GameTestChecks.check("W5a real computer received glasses_key_up", firstContains("keyup=30"));
+        GameTestChecks.check("W5a real computer received glasses_release", firstContains("release=1"));
         GameTestChecks.check("W5a computer shutdown cleared host and terminal state", cleanupObserved);
-        GameTestChecks.check("W5a glasses computer host test completed without timeout", done && !failed);
+        GameTestChecks
+            .check("W5a real computer cleared binding after shutdown preserving terminal", bindingClearedObserved);
+        GameTestChecks
+            .check("W5a real computer API started before binding without a host session", beforeBindingObserved);
+        GameTestChecks.check(
+            "W5a real computer bound after startup and resolved the terminal",
+            secondRunObserved && contains("second=1") && contains("guid=" + TerminalId.format(terminalId)));
+        GameTestChecks.check(
+            "W5a real computer startup-before-binding exposed users, surfaces, messages, HUD and capture control",
+            contains("users=true,1") && contains("surfacealias=true,true")
+                && contains("surface=1,text=true")
+                && contains("messages=true,1")
+                && contains("hud=1")
+                && contains("private=true,true")
+                && contains("capturecontrol=true,true"));
+        GameTestChecks
+            .check("W5a real computer shutdown after startup-before-binding cleared host state", secondCleanupObserved);
+        GameTestChecks.check(
+            "W5a glasses computer host test completed without timeout",
+            done && !failed && cleanupObserved && secondCleanupObserved);
         if (failed || !done || !cleanupObserved) {
             System.out.println(
                 GameTestMod.PREFIX + " FAIL glasses computer host: " + (reason == null ? "timed out" : reason));
@@ -236,6 +328,10 @@ final class GlassesComputerHostChecks {
     private static boolean contains(String marker) {
         refreshResult();
         return result != null && result.contains(marker);
+    }
+
+    private static boolean firstContains(String marker) {
+        return firstResult != null && firstResult.contains(marker);
     }
 
     private static void refreshResult() {
@@ -278,13 +374,17 @@ final class GlassesComputerHostChecks {
         }
     }
 
-    private static void writeStartup(ServerComputer serverComputer) throws Exception {
+    private static void writeStartup(ServerComputer serverComputer, boolean second) throws Exception {
         String[] lines = new String[] { "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")",
-            "local function w(s) out.write(s .. \"\\n\") out.flush() end", "w(\"started=1\")",
+            "local function w(s) out.write(s .. \"\\n\") out.flush() end",
+            "if " + (second ? "true" : "false") + " then w(\"second=1\") end", "w(\"started=1\")",
             "w(\"glasses=\" .. tostring(glasses))", "local guid = \"0\"", "for i = 1, 100 do",
             "  local okGuid, value = pcall(function() return glasses.getGuid() end)",
             "  if okGuid and value ~= \"0\" then guid = value break end", "  sleep(0.05)", "end",
-            "w(\"guid=\" .. guid)",
+            "w(\"guid=\" .. guid)", "local okUsers, users = pcall(function() return glasses.getUsers() end)",
+            "w(\"users=\" .. tostring(okUsers) .. \",\" .. tostring(okUsers and #users or -1))",
+            "local okAlias, surfaceAlias = pcall(function() return glasses.getSurface() end)",
+            "w(\"surfacealias=\" .. tostring(okAlias) .. \",\" .. tostring(surfaceAlias ~= nil))",
             "local okPrivate, privateSurface = pcall(function() return glasses.getPrivateSurface(\"W5aWearer\") end)",
             "w(\"private=\" .. tostring(okPrivate) .. \",\" .. tostring(privateSurface ~= nil))",
             "local okCapture, captureControl = pcall(function() return glasses.getCaptureControl(\"W5aWearer\") end)",
