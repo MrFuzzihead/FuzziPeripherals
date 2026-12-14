@@ -32,8 +32,8 @@ public final class GlassesModule implements IModule {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         ContentRegistry.registerGlasses();
-        AdapterRegistry.register(new GlassesHostAdapter());
         AdapterRegistry.register(new GlassesPocketHostAdapter());
+        AdapterRegistry.register(new GlassesHostAdapter());
         LuaEnvironment.instance.registerAPI(new GlassesComputerApiFactory());
         GlassesNetwork.init();
         GlassesServerEvents.init();
