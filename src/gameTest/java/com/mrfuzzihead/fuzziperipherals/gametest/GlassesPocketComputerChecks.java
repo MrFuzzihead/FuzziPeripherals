@@ -58,6 +58,8 @@ final class GlassesPocketComputerChecks {
     private static String result;
 
     private static boolean startedObserved;
+    private static boolean normalProjectPathObserved;
+    private static boolean apiSurfaceObserved;
     private static boolean initiallyUnboundObserved;
     private static boolean bindObserved;
     private static boolean surfaceObserved;
@@ -133,8 +135,9 @@ final class GlassesPocketComputerChecks {
         PocketComputerGlassesHost host = host();
         switch (stage) {
             case 0:
-                if (contains("started=1")) {
+                if (contains("started=1") && contains("project=1")) {
                     startedObserved = true;
+                    normalProjectPathObserved = true;
                     queue("status1");
                     stage = 1;
                     ticks = 0;
@@ -163,8 +166,10 @@ final class GlassesPocketComputerChecks {
                 }
                 break;
             case 3:
-                if (contains("surface1=1,text=true")) {
+                if (contains("surface1=1,text=true")
+                    && contains("api1=users=1,private=true,capture=true,messages=1,hud=true")) {
                     surfaceObserved = true;
+                    apiSurfaceObserved = true;
                     holder.inventory.mainInventory[0] = null;
                     stage = 4;
                     ticks = 0;
@@ -306,9 +311,15 @@ final class GlassesPocketComputerChecks {
         }
         GameTestChecks.check("W5b pocket computer host prepared", !failed);
         GameTestChecks.check("W5b real pocket computer started the glasses global API", startedObserved);
+        GameTestChecks.check(
+            "W5b real pocket computer ran a normal program file through the shell path",
+            normalProjectPathObserved);
         GameTestChecks.check("W5b glasses.isBound() is false before bind()", initiallyUnboundObserved);
         GameTestChecks.check("W5b glasses.bind() bound the worn glasses and preserved the terminal", bindObserved);
         GameTestChecks.check("W5b bound pocket computer drives the glasses surface", surfaceObserved);
+        GameTestChecks.check(
+            "W5b bound pocket API exposed messages, HUD, private surface and capture control",
+            apiSurfaceObserved);
         GameTestChecks.check("W5b dropping the pocket computer ended and cleared the session", droppedClearedObserved);
         GameTestChecks.check("W5b returning the pocket computer reattached the session", reattachedObserved);
         GameTestChecks.check("W5b glasses.unbind() cleared the binding and preserved the terminal", unbindObserved);
@@ -381,8 +392,8 @@ final class GlassesPocketComputerChecks {
 
     private static void writeStartup(ServerComputer serverComputer) throws Exception {
         String[] lines = new String[] { "local out = fs.open(\"" + RESULT_FILE + "\", \"w\")",
-            "local function w(s) out.write(s .. \"\\n\") out.flush() end", "w(\"started=1\")", "while true do",
-            "  local _, cmd = os.pullEvent(\"w5b\")",
+            "local function w(s) out.write(s .. \"\\n\") out.flush() end", "w(\"started=1\")", "w(\"project=1\")",
+            "while true do", "  local _, cmd = os.pullEvent(\"w5b\")",
             "  if cmd == \"status1\" or cmd == \"status2\" or cmd == \"status3\" then",
             "    w(cmd .. \"_bound=\" .. tostring(glasses.isBound()))",
             "  elseif cmd == \"bind1\" or cmd == \"bind2\" then",
@@ -395,14 +406,25 @@ final class GlassesPocketComputerChecks {
             "      local textOk = pcall(function() surface.addText(1, 1, \"w5b\") end)",
             "      w(\"surface1=\" .. tostring(#surface.getAllIds()) .. \",text=\" .. tostring(textOk))",
             "      glasses.sync()", "    else w(\"surfaceerror=\" .. tostring(surface)) end",
+            "    local okUsers, users = pcall(function() return glasses.getUsers() end)",
+            "    local okPrivate, privateSurface = pcall(function() return glasses.getPrivateSurface(\"W5bPocketHolder\") end)",
+            "    local okCapture, captureControl = pcall(function() return glasses.getCaptureControl(\"W5bPocketHolder\") end)",
+            "    local okMessage = pcall(function() return glasses.addMessage(\"w5b\", 0xFFFFFF, 1.0) end)",
+            "    local okMessages, messages = pcall(function() return glasses.getMessages() end)",
+            "    local okHud = pcall(function() glasses.setHudBackground(0x112233, 0.5) glasses.setHudVisible(true) end)",
+            "    w(\"api1=users=\" .. tostring(okUsers and #users or -1) .. \",private=\" .. tostring(okPrivate and privateSurface ~= nil) .. \",capture=\" .. tostring(okCapture and captureControl ~= nil) .. \",messages=\" .. tostring(okMessage and okMessages and #messages or -1) .. \",hud=\" .. tostring(okHud))",
             "  elseif cmd == \"quit\" then", "    break", "  end", "end", "w(\"done=1\")", "out.close()" };
-        String script = String.join("\n", lines);
+        writeRootFile(serverComputer, "w5b_project.lua", String.join("\n", lines));
+        writeRootFile(serverComputer, "startup.lua", "shell.run(\"w5b_project\")");
+    }
+
+    private static void writeRootFile(ServerComputer serverComputer, String name, String contents) throws Exception {
         OutputStream file = serverComputer.getRootMount()
-            .openForWrite("startup.lua");
+            .openForWrite(name);
         if (file == null) {
-            throw new IllegalStateException("could not open startup.lua");
+            throw new IllegalStateException("could not open " + name);
         }
-        file.write(script.getBytes(StandardCharsets.UTF_8));
+        file.write(contents.getBytes(StandardCharsets.UTF_8));
         file.flush();
         file.close();
     }
