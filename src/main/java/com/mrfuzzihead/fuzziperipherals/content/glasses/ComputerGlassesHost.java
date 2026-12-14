@@ -105,11 +105,15 @@ public final class ComputerGlassesHost implements DisplayHost {
                 resolvedTerminal = 0L;
             }
         }
-        if (resolvedTerminal != activeTerminalId) {
+        if (resolvedTerminal > 0L && resolvedTerminal != activeTerminalId) {
             endSession();
-            if (resolvedTerminal > 0L) {
-                startSession(resolvedTerminal);
-            }
+            startSession(resolvedTerminal);
+        } else if (resolvedTerminal > 0L && !registered) {
+            GlassesHostRegistry.register(this);
+            registered = true;
+        } else if (resolvedTerminal == 0L && !candidates.isEmpty()) {
+            // A wearer exists but is no longer bound to this computer; do not leave a stale session.
+            endSession();
         } else if (registered && GlassesHostRegistry.get(activeTerminalId) != this) {
             // Another host took over this terminal (for example a copied item bound to a second computer).
             endSession();
@@ -123,8 +127,12 @@ public final class ComputerGlassesHost implements DisplayHost {
             }
         }
         users = active.isEmpty() ? Collections.<EntityPlayerMP>emptyList() : Collections.unmodifiableList(active);
-        if (users.isEmpty() && activeTerminalId > 0L) {
-            endSession();
+        // Keep the server-side surface alive while the computer is running and only the wearer is absent,
+        // but stop claiming the terminal in the global registry so another host/session cannot see a live owner.
+        // GlassesServerEvents clears the client on detach; the next attach re-registers and resends this surface.
+        if (users.isEmpty() && activeTerminalId > 0L && registered) {
+            GlassesHostRegistry.unregister(this);
+            registered = false;
         }
     }
 
@@ -222,8 +230,9 @@ public final class ComputerGlassesHost implements DisplayHost {
         }
         UUID uuid = player.getUniqueID();
         boolean listed = false;
-        for (EntityPlayerMP user : users) {
-            if (user == player || (uuid != null && uuid.equals(user.getUniqueID()))) {
+        for (EntityPlayerMP candidate : GlassesWearers.wearingComputer(computerId)) {
+            if (candidate == player
+                || (uuid != null && candidate.getUniqueID() != null && uuid.equals(candidate.getUniqueID()))) {
                 listed = true;
                 break;
             }

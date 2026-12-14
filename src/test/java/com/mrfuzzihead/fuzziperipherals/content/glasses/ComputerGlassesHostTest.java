@@ -330,4 +330,38 @@ class ComputerGlassesHostTest {
         player.inventory.armorInventory[3] = stack;
         return player;
     }
+
+    @Test
+    void preservesSurfaceAcrossWearerDetachAndReattach() throws Exception {
+        EntityPlayerMP wearer = wearer(7, 99L);
+        GlassesWearers.setSource(() -> Collections.singletonList(wearer));
+        ComputerGlassesHost host = new ComputerGlassesHost(7);
+        host.refresh();
+        host.getGlobalSurface()
+            .addText(1, 1, "persistent", null);
+        int id = host.getGlobalSurface()
+            .getAllIds()
+            .get(0);
+
+        GlassesWearers.setSource(Collections::emptyList);
+        host.refresh();
+        assertTrue(host.isSessionActive());
+        assertEquals(99L, host.getTerminalId());
+        assertNull(GlassesHostRegistry.get(99L));
+
+        GlassesWearers.setSource(() -> Collections.singletonList(wearer));
+        host.refresh();
+        assertSame(host, GlassesHostRegistry.get(99L));
+        assertEquals(
+            id,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
+        assertEquals(
+            "persistent",
+            host.getGlobalSurface()
+                .getById(id)
+                .toEntry().text);
+    }
+
 }
