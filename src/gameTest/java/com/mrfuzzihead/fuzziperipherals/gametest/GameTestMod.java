@@ -85,6 +85,7 @@ public class GameTestMod {
                 .executeCommand(MinecraftServer.getServer(), "fuzziperipherals selftest");
             GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
             GlassesComputerHostCoverageChecks.run(overworld);
+            GlassesPocketCoverageChecks.run(overworld);
             ComputerChecks.prepare(overworld);
             GlassesComputerChecks.prepare(overworld);
             GlassesComputerHostChecks.prepare(overworld);
