@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W5b Pocket Computer binding and lifecycle**.
+Current validation queue: **none — W5b complete; W5c not started**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1079 unit tests**, **1808/1808 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1129 unit tests**, **1873/1873 game checks**
 
 ## W0 glasses
 
@@ -100,7 +100,7 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 - [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
 
-W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1079 unit tests**, **1808/1808 game checks**.
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1129 unit tests**, **1873/1873 game checks**.
 
 ## W5b Pocket Computer binding
 
@@ -116,6 +116,9 @@ Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b
 - [x] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
 - [x] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
 - [x] Turtle binding is W5c and remains rejected in W5b.
+
+
+W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach, unbind, clear, turtle rejection and the bound-computer tooltip all passed.
 
 ## Examples
 ## Examples

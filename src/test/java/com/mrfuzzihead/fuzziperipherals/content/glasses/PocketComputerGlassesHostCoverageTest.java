@@ -577,7 +577,7 @@ class PocketComputerGlassesHostCoverageTest {
 
         GlassesServerEvents.drainTasksForTest();
 
-        assertEquals(2, sourceCalls.get(), "duplicate queued refreshes must collapse into one server refresh");
+        assertEquals(1, sourceCalls.get(), "duplicate queued refreshes must collapse into one server refresh");
         assertEquals(1502L, host.getTerminalId());
         assertSame(host, GlassesHostRegistry.get(1502L));
         assertNull(GlassesHostRegistry.get(1501L));

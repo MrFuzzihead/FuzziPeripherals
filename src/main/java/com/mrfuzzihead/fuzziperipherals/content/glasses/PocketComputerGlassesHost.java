@@ -95,6 +95,9 @@ public final class PocketComputerGlassesHost extends ComputerGlassesHost impleme
 
     @Override
     public boolean isBound() {
+        if (deactivated) {
+            return false;
+        }
         PocketComputers.Resolution resolution = PocketComputers.resolve(getComputerId());
         return resolution.resolved() && GlassesBindingService.isBound(resolution.holder, getComputerId());
     }
@@ -140,11 +143,11 @@ public final class PocketComputerGlassesHost extends ComputerGlassesHost impleme
             startSession(resolvedTerminal);
         }
         List<EntityPlayerMP> active = new ArrayList<>();
-        for (EntityPlayerMP player : GlassesWearers.online()) {
-            ItemStack worn = GlassesSlots.worn(player);
+        if (resolution.holder != null) {
+            ItemStack worn = GlassesSlots.worn(resolution.holder);
             if (worn != null && TerminalId.get(worn) == activeTerminalId
                 && ComputerBinding.getComputerId(worn) == getComputerId()) {
-                active.add(player);
+                active.add(resolution.holder);
             }
         }
         setUsers(active);
@@ -162,7 +165,7 @@ public final class PocketComputerGlassesHost extends ComputerGlassesHost impleme
             return false;
         }
         PocketComputers.Resolution resolution = PocketComputers.resolve(getComputerId());
-        if (!resolution.resolved()) {
+        if (!resolution.resolved() || resolution.holder != player) {
             return false;
         }
         return super.acceptsUser(player);

@@ -261,7 +261,7 @@ Recommendation:
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
-| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented; manual validation queued |
+| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID and exercise the host lifecycle for moving/loaded turtles. W5b rejects Turtle right-click binding explicitly. | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
@@ -520,7 +520,7 @@ debug host block placed. Manual client rendering checks remain queued below.
 **W5b — Pocket Computer and ownership**
 
 - Pocket binding is the explicit `glasses.bind()` / `glasses.unbind()` / `glasses.isBound()` call
-  surface. No pairing command, GUI or right-click flow is added for W5b.
+  surface. No command, GUI or right-click flow is added for W5b; the Lua calls are the pairing path.
 - The holder is resolved by scanning online players' main inventories for
   `ItemPocketComputer` stacks whose `getComputerID(stack)` equals `IComputerAccess.getID()`. The
   host never keys by item-stack identity. Two matching stacks, in one inventory or split across
@@ -556,7 +556,7 @@ debug host block placed. Manual client rendering checks remain queued below.
 - Right-click binding a fixed Computer works and can be replaced/cleared.
 - Computer shutdown/chunk unload/wearer detach clears host state and the overlay.
 - The debug host remains test-only and does not become the release host.
-- W0-W5a remain green at **970 unit tests** and **1703/1703 game checks** or better.
+- W0-W5a remain green at **1129 unit tests** and **1873/1873 game checks** or better.
 - W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
   deferred with a concrete follow-up.
 
@@ -611,7 +611,7 @@ device and does not replace the pocket terminal.
 - Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
   keyboard capture only, and no Backhand required.
 
-W5b implementation evidence: **1079 unit tests**, **1808/1808 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup and reattach are implemented. Manual W5b validation remains.
+W5b implementation evidence: **1129 unit tests**, **1873/1873 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup, reattach and the bound-computer tooltip are implemented. Manual W5b validation is complete.
 
 **W5c — Optional Turtle binding**
 
@@ -622,7 +622,7 @@ same host cleanup and authorization rules. W5b rejects a Turtle in `ItemGlasses.
 explicit message instead of treating it as a fixed Computer, because `TileTurtle` is a
 `TileComputerBase` subclass.
 
-**W5b implementation evidence:** **1079 unit tests**, **1808/1808 game checks**. The Pocket host is a
+**W5b implementation evidence:** **1129 unit tests**, **1873/1873 game checks**. The Pocket host is a
 `ComputerGlassesHost` subclass behind a `PocketGlassesHost` interface; `GlassesPocketHostAdapter`
 adds `bind`/`unbind`/`isBound` through the main-thread adapter dispatch and the fixed/debug hosts do
 not expose them. Binding resolves the online holder by pocket computer id and rejects copied

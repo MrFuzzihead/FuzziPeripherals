@@ -47,6 +47,7 @@ public class ComputerGlassesHost implements DisplayHost {
     protected volatile long activeTerminalId;
     protected volatile boolean registered;
     protected volatile boolean deactivated;
+    private volatile long lastTerminalId;
 
     public ComputerGlassesHost(int computerId) {
         this.computerId = computerId;
@@ -199,6 +200,7 @@ public class ComputerGlassesHost implements DisplayHost {
             ComputerGlassesHosts.register(this);
         }
         activeTerminalId = terminalId;
+        lastTerminalId = terminalId;
         state.reset(terminalId, 0);
         GlassesHostRegistry.register(this);
         registered = true;
@@ -452,7 +454,8 @@ public class ComputerGlassesHost implements DisplayHost {
         if (player == null) {
             return;
         }
-        Object[] args = new Object[] { TerminalId.format(getTerminalId()), player.getCommandSenderName(),
+        long eventTerminal = getTerminalId() > 0L ? getTerminalId() : lastTerminalId;
+        Object[] args = new Object[] { TerminalId.format(eventTerminal), player.getCommandSenderName(),
             player.getUniqueID()
                 .toString() };
         for (IComputerAccess computer : computers) {
