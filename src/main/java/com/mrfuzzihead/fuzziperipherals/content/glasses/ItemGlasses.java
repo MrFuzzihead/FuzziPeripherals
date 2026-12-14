@@ -4,10 +4,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.world.World;
 
+import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
 public class ItemGlasses extends ItemArmor {
@@ -32,6 +37,20 @@ public class ItemGlasses extends ItemArmor {
         TerminalId.clear(stack);
     }
 
+    public int getBoundComputerId(ItemStack stack) {
+        return ComputerBinding.getComputerId(stack);
+    }
+
+    /** Bind to a fixed Computer. A missing terminal id is created alongside the binding. */
+    public void bindToComputer(ItemStack stack, int computerId) {
+        ComputerBinding.bind(stack, computerId);
+    }
+
+    /** Remove the fixed-Computer binding; the terminal identity survives. */
+    public void clearComputerBinding(ItemStack stack) {
+        ComputerBinding.clear(stack);
+    }
+
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type) {
         return "minecraft:textures/models/armor/leather_layer_1.png";
@@ -40,5 +59,49 @@ public class ItemGlasses extends ItemArmor {
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
         return stack;
+    }
+
+    /**
+     * Right-click a Computer to bind this item to it.
+     *
+     * <p>
+     * An unbound item binds. An item already bound to a different computer changes its binding only while the
+     * player is sneaking, which keeps an accidental right-click from stealing a terminal. Rebinding the same
+     * computer is a no-op. Invalid computer ids are rejected with a message and never stored.
+     * </p>
+     */
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (world == null || world.isRemote || stack == null || player == null) {
+            return false;
+        }
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (!(tile instanceof TileComputerBase)) {
+            return false;
+        }
+        int computerId = ComputerIds.resolve((TileComputerBase) tile);
+        if (computerId <= 0) {
+            player.addChatMessage(new ChatComponentText("That Computer is not ready to bind yet."));
+            return true;
+        }
+        int existing = ComputerBinding.getComputerId(stack);
+        if (existing == computerId) {
+            player.addChatMessage(new ChatComponentText("These glasses are already bound to Computer " + computerId));
+            return true;
+        }
+        if (existing > 0 && !player.isSneaking()) {
+            player.addChatMessage(
+                new ChatComponentText(
+                    "These glasses are bound to Computer " + existing
+                        + ". Sneak-right-click to replace that binding."));
+            return true;
+        }
+        ComputerBinding.bind(stack, computerId);
+        long terminalId = TerminalId.get(stack);
+        player.addChatMessage(
+            new ChatComponentText(
+                "Glasses bound to Computer " + computerId + " (terminal " + TerminalId.format(terminalId) + ")"));
+        return true;
     }
 }

@@ -260,7 +260,7 @@ Recommendation:
 | W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
-| W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | 🚧 in progress |
+| W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented; automated coverage complete, manual client pass pending |
 | W5b | Pocket Computer pairing UX, terminal path, ownership/copy/drop lifecycle and optional fixed-computer range policy | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
@@ -503,6 +503,19 @@ fixture. No production bridge and no item-hosted glasses computer are introduced
   HUD and capture control) through the per-computer API.
 - Keep range disabled by default for fixed Computers; availability follows chunk/computer lifecycle.
 
+**W5a implementation evidence:** **955 unit tests**, **1701/1701 game checks**. The reusable
+`GlassesHostState` now owns the shared surface/private/message/HUD behavior for both
+`TileGlassesDebugHost` and the new `ComputerGlassesHost`; the debug host keeps its existing
+behavior. `GlassesComputerApiFactory` registers a per-computer `glasses` global whose methods are
+the existing `GlassesHostAdapter` reached through `AdapterRegistry.peripheralFor` (no duplicated
+host methods). Fixed-Computer binding stores the computer id next to the terminal id in the item
+NBT, requires sneaking to replace a different binding, and clears without destroying the terminal.
+Hosts resolve by the online wearer plus bound computer id, register under the terminal id only
+while a session is live, and unregister/clear on API shutdown, computer off, chunk unload, wearer
+detach, dimension change, binding replacement and duplicate/stale ids. The game suite runs a real
+Computer using surface, message, HUD and capture/input calls and verifies shutdown cleanup with no
+debug host block placed. Manual client rendering checks remain queued below.
+
 **W5b — Pocket Computer and ownership**
 
 - Define a Pocket Computer pairing interaction without relying on offhand inventories. Preferred
@@ -538,7 +551,7 @@ fixture. No production bridge and no item-hosted glasses computer are introduced
 - Right-click binding a fixed Computer works and can be replaced/cleared.
 - Computer shutdown/chunk unload/wearer detach clears host state and the overlay.
 - The debug host remains test-only and does not become the release host.
-- W0-W4a remain green at **915 unit tests** and **1689/1689 game checks** or better.
+- W0-W5a remain green at **955 unit tests** and **1701/1701 game checks** or better.
 - W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
   deferred with a concrete follow-up.
 

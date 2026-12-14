@@ -51,7 +51,7 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(name = "getGuid", description = "Get the terminal GUID.", returnTypes = { ReturnType.STRING })
     public String getGuid(DisplayHost host) {
-        return TerminalId.format(host.getTerminalId());
+        return TerminalId.format(host.resolveTerminalId());
     }
 
     @ScriptCallable(

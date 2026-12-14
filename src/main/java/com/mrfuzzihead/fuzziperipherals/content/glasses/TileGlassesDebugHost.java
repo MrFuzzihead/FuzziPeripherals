@@ -3,9 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -18,9 +16,6 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
-import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
-import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesHudConfigMessage;
-import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
 
@@ -31,26 +26,21 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     private static final String TAG_REVISION = "revision";
     private final Set<IComputerAccess> computers = Collections
         .newSetFromMap(new ConcurrentHashMap<IComputerAccess, Boolean>());
-    private final Map<UUID, GlassesSurface> privateSurfaces = new ConcurrentHashMap<>();
-    private final GlassesMessageQueue messageQueue = new GlassesMessageQueue();
-    private long terminalId;
+    private final GlassesHostState state = new GlassesHostState(0L);
+    /** Persisted mirror of {@link GlassesHostState#getRevision()}; refreshed on every NBT write. */
     private int revision;
-    private GlassesSurface globalSurface;
-    private int hudBackground;
-    private float hudBackgroundAlpha;
-    private boolean hudVisible;
 
     @Override
     public long getTerminalId() {
-        return terminalId;
+        return state.getTerminalId();
     }
 
     public long getOrCreateTerminalId() {
-        if (terminalId <= 0L) {
-            terminalId = TerminalId.random();
+        if (state.getTerminalId() <= 0L) {
+            state.setTerminalId(TerminalId.random());
             markDirty();
         }
-        return terminalId;
+        return state.getTerminalId();
     }
 
     @Override
@@ -60,31 +50,20 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
 
     @Override
     public GlassesSurface getGlobalSurface() {
-        if (globalSurface == null || globalSurface.getTerminalId() != getOrCreateTerminalId()) {
-            globalSurface = new GlassesSurface(getOrCreateTerminalId(), GlassesSurfaceType.GLOBAL, null);
-        }
-        return globalSurface;
+        getOrCreateTerminalId();
+        return state.getGlobalSurface();
     }
 
     @Override
     public GlassesSurface getPrivateSurface(EntityPlayerMP player) {
-        if (player == null) {
-            return null;
-        }
-        UUID uuid = player.getUniqueID();
-        return privateSurfaces
-            .computeIfAbsent(uuid, key -> new GlassesSurface(getOrCreateTerminalId(), GlassesSurfaceType.PRIVATE, key));
+        getOrCreateTerminalId();
+        return state.getPrivateSurface(player);
     }
 
     @Override
     public List<GlassesSurface> getSurfaces(EntityPlayerMP player) {
-        List<GlassesSurface> result = new ArrayList<>(2);
-        result.add(getGlobalSurface());
-        GlassesSurface privateSurface = getPrivateSurface(player);
-        if (privateSurface != null) {
-            result.add(privateSurface);
-        }
-        return result;
+        getOrCreateTerminalId();
+        return state.getSurfaces(player);
     }
 
     @Override
@@ -119,109 +98,57 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
         if (worldObj != null) {
             createdTick = (int) (worldObj.getTotalWorldTime() & 0x7FFFFFFFL);
         }
-        return messageQueue.add(text, color, alpha, createdTick);
+        return state.addMessage(text, color, alpha, createdTick);
     }
 
     @Override
     public List<GlassesMessage> getMessages() {
-        return messageQueue.snapshot();
+        return state.getMessages();
     }
 
     @Override
     public int getMessageRevision() {
-        return messageQueue.getRevision();
+        return state.getMessageRevision();
     }
 
     @Override
     public void clearMessages() {
-        messageQueue.clear();
+        state.clearMessages();
     }
 
     @Override
     public int getHudBackground() {
-        return hudBackground;
+        return state.getHudBackground();
     }
 
     @Override
     public float getHudBackgroundAlpha() {
-        return hudBackgroundAlpha;
+        return state.getHudBackgroundAlpha();
     }
 
     @Override
     public boolean isHudVisible() {
-        return hudVisible;
+        return state.isHudVisible();
     }
 
     @Override
     public void setHudBackground(int color, float alpha) {
-        hudBackground = color & 0xFFFFFF;
-        hudBackgroundAlpha = Math.max(0.0F, Math.min(1.0F, alpha));
+        state.setHudBackground(color, alpha);
     }
 
     @Override
     public void setHudVisible(boolean visible) {
-        hudVisible = visible;
+        state.setHudVisible(visible);
     }
 
     @Override
     public void sendSnapshot(EntityPlayerMP player) {
-        if (player == null) {
-            return;
-        }
-        GlassesSurface global = getGlobalSurface();
-        sendSurface(player, global, ++revision);
-        GlassesSurface privateSurface = getPrivateSurface(player);
-        if (privateSurface != null) {
-            sendSurface(player, privateSurface, privateSurface.nextRevision());
-        }
-        sendMessages(player);
-        sendHudConfig(player);
-    }
-
-    private void sendMessages(EntityPlayerMP player) {
-        try {
-            GlassesNetwork
-                .sendMessages(player, getOrCreateTerminalId(), messageQueue.getRevision(), messageQueue.snapshot());
-        } catch (RuntimeException ignored) {
-            // A message snapshot must never break the surface snapshot path.
-        }
-    }
-
-    private void sendHudConfig(EntityPlayerMP player) {
-        try {
-            GlassesNetwork.sendHudConfig(
-                player,
-                getOrCreateTerminalId(),
-                GlassesHudConfigMessage.BACKGROUND,
-                hudBackground,
-                Math.round(hudBackgroundAlpha * 255.0F),
-                0);
-            GlassesNetwork.sendHudConfig(
-                player,
-                getOrCreateTerminalId(),
-                GlassesHudConfigMessage.VISIBLE,
-                0,
-                0,
-                hudVisible ? 1 : 0);
-        } catch (RuntimeException ignored) {
-            // A HUD config must never break the surface snapshot path.
-        }
-    }
-
-    private void sendSurface(EntityPlayerMP player, GlassesSurface surface, int surfaceRevision) {
-        try {
-            GlassesNetwork
-                .sendTypedSnapshot(player, getOrCreateTerminalId(), surface.getType(), surfaceRevision, surface);
-        } catch (RuntimeException e) {
-            GlassesNetwork.sendClear(player, getTerminalId());
-        }
+        state.sendSnapshot(player);
     }
 
     @Override
     public void sendClear(EntityPlayerMP player) {
-        if (player != null) {
-            GlassesNetwork.sendClear(player, getTerminalId());
-        }
+        state.sendClear(player);
     }
 
     @Override
@@ -246,27 +173,18 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     @Override
     public void onUserAttached(EntityPlayerMP player) {
         queueEvent("glasses_attach", player);
-        if (player != null) {
-            sendHudConfig(player);
-        }
+        state.sendHudConfig(player);
     }
 
     @Override
     public void onUserDetached(EntityPlayerMP player) {
         queueEvent("glasses_detach", player);
-        resetPassiveHud();
+        state.resetPassiveHud();
     }
 
     @Override
     public void onUserDimensionChanged(EntityPlayerMP player) {
-        resetPassiveHud();
-    }
-
-    private void resetPassiveHud() {
-        messageQueue.clear();
-        hudBackground = 0;
-        hudBackgroundAlpha = 0.0F;
-        hudVisible = false;
+        state.resetPassiveHud();
     }
 
     @Override
@@ -315,7 +233,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
-        resetPassiveHud();
+        state.resetPassiveHud();
         super.invalidate();
     }
 
@@ -331,26 +249,25 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
-        resetPassiveHud();
+        state.resetPassiveHud();
         super.onChunkUnload();
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        terminalId = tag.getLong(TAG_TERMINAL);
-        revision = tag.getInteger(TAG_REVISION);
-        if (terminalId <= 0L) {
-            terminalId = TerminalId.random();
+        long restoredTerminal = tag.getLong(TAG_TERMINAL);
+        if (restoredTerminal <= 0L) {
+            restoredTerminal = TerminalId.random();
         }
-        globalSurface = new GlassesSurface(terminalId);
-        privateSurfaces.clear();
-        resetPassiveHud();
+        revision = tag.getInteger(TAG_REVISION);
+        state.reset(restoredTerminal, revision);
     }
 
     @Override
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
+        revision = state.getRevision();
         tag.setLong(TAG_TERMINAL, getOrCreateTerminalId());
         tag.setInteger(TAG_REVISION, revision);
     }

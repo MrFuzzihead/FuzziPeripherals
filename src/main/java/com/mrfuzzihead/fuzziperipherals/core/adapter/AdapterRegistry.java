@@ -68,6 +68,25 @@ public final class AdapterRegistry {
     }
 
     /**
+     * Build a peripheral for an arbitrary target object, or {@code null} when no adapter applies.
+     *
+     * <p>
+     * Lua APIs use this to reuse an existing adapter's methods without owning a tile entity. The call is cheap but
+     * still resolves the class-keyed adapter list, so construct the result once per API session.
+     * </p>
+     */
+    public static IPeripheral peripheralFor(Object target, int side) {
+        if (target == null) {
+            return null;
+        }
+        List<ComposedAdapter> adapters = adaptersFor(target.getClass());
+        if (adapters.isEmpty()) {
+            return null;
+        }
+        return new AdapterPeripheral(adapters, target, side);
+    }
+
+    /**
      * @return one module for this tile, or an empty list when no adapter matches
      */
     public static List<IPeripheral> modulesFor(TileEntity tile, int side) {
@@ -79,7 +98,7 @@ public final class AdapterRegistry {
             return Collections.emptyList();
         }
 
-        AdapterPeripheral main = new AdapterPeripheral(adapters, tile, side);
+        IPeripheral main = new AdapterPeripheral(adapters, tile, side);
         List<IPeripheral> modules = new ArrayList<>(
             1 + main.getAdditionalTypes()
                 .size());

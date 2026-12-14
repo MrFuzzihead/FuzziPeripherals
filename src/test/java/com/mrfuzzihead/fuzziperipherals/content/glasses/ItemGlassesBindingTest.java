@@ -1,0 +1,172 @@
+package com.mrfuzzihead.fuzziperipherals.content.glasses;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+
+import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+
+import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.computer.core.ServerComputer;
+
+class ItemGlassesBindingTest {
+
+    @Test
+    void rightClickBindsAnUnboundItemToTheComputer() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+        assertTrue(TerminalId.get(stack) > 0L);
+    }
+
+    @Test
+    void rightClickingANonComputerBlockIsIgnored() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+        when(world.getTileEntity(0, 0, 0)).thenReturn(null);
+
+        assertFalse(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+    }
+
+    @Test
+    void invalidComputerIsRejectedWithoutStoringABinding() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+        TileComputerBase tile = mock(TileComputerBase.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(null);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void rightClickingTheSameComputerIsANoOp() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+        ComputerBinding.bind(stack, 42);
+        long terminalId = TerminalId.get(stack);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+    }
+
+    @Test
+    void rebindingAnotherComputerRequiresSneaking() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = world();
+        ComputerBinding.bind(stack, 42);
+
+        EntityPlayer notSneaking = player(false);
+        assertTrue(item.onItemUse(stack, notSneaking, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+
+        EntityPlayer sneaking = player(true);
+        TileComputerBase otherComputer = computerTile(world, 77);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(otherComputer);
+        assertTrue(item.onItemUse(stack, sneaking, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(77, ComputerBinding.getComputerId(stack));
+    }
+
+    @Test
+    void clearBindingKeepsTheTerminalIdentity() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        item.bindToComputer(stack, 42);
+        long terminalId = item.getTerminalId(stack);
+
+        item.clearComputerBinding(stack);
+
+        assertEquals(0, item.getBoundComputerId(stack));
+        assertEquals(terminalId, item.getTerminalId(stack));
+    }
+
+    @Test
+    void clientSideClicksNeverBind() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+        world.isRemote = true;
+
+        assertFalse(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        verify(player, never()).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+    }
+
+    @Test
+    void fallsBackToThePersistedComputerIdWhenTheComputerIsNotRunning() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = mock(World.class);
+        TileComputerBase tile = mock(TileComputerBase.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(null);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            NBTTagCompound tag = invocation.getArgument(0);
+            tag.setInteger("computerID", 63);
+            return null;
+        })
+            .when(tile)
+            .writeToNBT(any(NBTTagCompound.class));
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(63, ComputerBinding.getComputerId(stack));
+    }
+
+    private static World world() {
+        World world = mock(World.class);
+        TileComputerBase tile = computerTile(world, 42);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+        return world;
+    }
+
+    private static TileComputerBase computerTile(World world, int computerId) {
+        TileComputerBase tile = mock(TileComputerBase.class);
+        ServerComputer computer = mock(ServerComputer.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(computer);
+        when(computer.getID()).thenReturn(computerId);
+        return tile;
+    }
+
+    private static EntityPlayer player(boolean sneaking) {
+        EntityPlayer player = mock(EntityPlayer.class);
+        when(player.isSneaking()).thenReturn(sneaking);
+        return player;
+    }
+}

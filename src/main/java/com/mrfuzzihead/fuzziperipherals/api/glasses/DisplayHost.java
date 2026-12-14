@@ -17,6 +17,14 @@ public interface DisplayHost {
 
     long getTerminalId();
 
+    /**
+     * Terminal id for script-visible reads. A host whose terminal depends on a lazily resolved binding refreshes
+     * here; the debug host keeps the plain id.
+     */
+    default long resolveTerminalId() {
+        return getTerminalId();
+    }
+
     GlassesSurface getSurface();
 
     default GlassesSurface getGlobalSurface() {

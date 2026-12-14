@@ -2,7 +2,7 @@
 
 # glasses_debug
 
-Glasses debug host. The host interface is shared so a computer-bound host can replace it later; W1 adds global/private typed surfaces.
+Glasses host API shared by the hidden debug host and a fixed Computer. A Computer also exposes the same methods as the per-computer `glasses` global.
 
 **Methods:** 17
 

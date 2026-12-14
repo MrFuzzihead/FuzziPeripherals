@@ -53,6 +53,7 @@ public class GameTestMod {
             ComputerChecks.keepAlive();
             SensorEventChecks.tick();
             GlassesComputerChecks.tick();
+            GlassesComputerHostChecks.tick();
         }
     }
 
@@ -84,6 +85,7 @@ public class GameTestMod {
             GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
             ComputerChecks.prepare(overworld);
             GlassesComputerChecks.prepare(overworld);
+            GlassesComputerHostChecks.prepare(overworld);
         } catch (Throwable t) {
             t.printStackTrace();
             System.out.println(FAIL_MARKER + ": " + t);
@@ -99,6 +101,7 @@ public class GameTestMod {
                 try {
                     result = ComputerChecks.run(COMPUTER_TIMEOUT_MILLIS);
                     GlassesComputerChecks.await(30_000L);
+                    GlassesComputerHostChecks.await(30_000L);
                 } catch (Throwable t) {
                     t.printStackTrace();
                     System.out.println(FAIL_MARKER + ": " + t);

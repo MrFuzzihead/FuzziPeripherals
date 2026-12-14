@@ -5,7 +5,7 @@
 
 Current validation queue: **W5a computer-bound host**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **915 unit tests**, **1689/1689 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **955 unit tests**, **1701/1701 game checks**
 
 ## W0 glasses
 
@@ -85,6 +85,10 @@ Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, 
 W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **915 unit tests**, **1689/1689 game checks**.
 
 ## W5a computer-bound host
+
+Automated coverage: binding NBT/replacement/clear, host resolution and lifecycle, the per-computer
+`glasses` API and a real-Computer game test (`W5a` game checks). The overlay rendering below still
+needs a client.
 
 - [ ] Bind glasses to a fixed Computer by right-clicking the Computer while holding the glasses.
 - [ ] Run a Lua script on that Computer using the `glasses` API; confirm `getGuid`, `getUsers`, `getGlobalSurface`, `sync`, messages, HUD and capture controls work without the debug host.
