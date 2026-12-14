@@ -66,7 +66,7 @@ Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`,
 - [x] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
 
 
-W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **915 unit tests**, **1689/1689 game checks**.
+W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **955 unit tests**, **1701/1701 game checks**.
 
 ## W4a groups, frames and relative coordinates
 
@@ -82,23 +82,24 @@ Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, 
 - [x] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
 
 
-W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **915 unit tests**, **1689/1689 game checks**.
+W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **955 unit tests**, **1701/1701 game checks**.
 
 ## W5a computer-bound host
 
-Automated coverage: binding NBT/replacement/clear, host resolution and lifecycle, the per-computer
-`glasses` API and a real-Computer game test (`W5a` game checks). The overlay rendering below still
-needs a client.
+Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_result` and `/w5a_clear_result`.
 
-- [ ] Bind glasses to a fixed Computer by right-clicking the Computer while holding the glasses.
-- [ ] Run a Lua script on that Computer using the `glasses` API; confirm `getGuid`, `getUsers`, `getGlobalSurface`, `sync`, messages, HUD and capture controls work without the debug host.
-- [ ] Create text/boxes/groups/textures and confirm the overlay updates on the wearer.
-- [ ] Send keyboard capture events and confirm component hit-testing reaches the bound Computer.
-- [ ] Turn the Computer off, unload its chunk and restart it; confirm the host unregisters/clears and reattaches safely.
-- [ ] Unequip the glasses, drop the computer, change dimension and replace the binding; confirm no stale terminal/host state remains.
-- [ ] Confirm the debug host is not available unless its debug config is explicitly enabled.
-- [ ] W5b Pocket Computer pairing and dropped/stored/copied lifecycle are not claimed until their dedicated pass.
+- [ ] Place a normal Computer, hold the glasses, and right-click the Computer; confirm the chat binding message includes a computer id and terminal GUID.
+- [ ] Run `w5a_api` on that Computer; expect `GUID=<base36>`, `USERS=1`, a `BOX` id, a `TEXT` id, `SYNC=w5a`, `DONE=w5a`. Screenshot the overlay.
+- [ ] Confirm `glasses.getGlobalSurface()`, `glasses.sync()`, `glasses.getMessages()`, `glasses.setHudVisible()` and `glasses.getCaptureControl()` work without the debug host.
+- [ ] Turn the Computer off and on; confirm the host reattaches and the overlay resynchronizes.
+- [ ] Unload the Computer chunk; confirm the host clears and does not serve stale surfaces. Return and confirm reattachment.
+- [ ] Unequip/reequip the glasses and change dimension; confirm detach/attach and resynchronization.
+- [ ] Sneak-right-click a different Computer to replace the binding, then run `w5a_api` there; confirm old state is gone.
+- [ ] Remove the bound Computer and confirm the overlay clears; the debug host must remain disabled unless explicitly configured.
+- [ ] Run `w5a_clear`; expect `GUID=...`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [ ] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
+## Examples
 ## Examples
 ## Examples
 

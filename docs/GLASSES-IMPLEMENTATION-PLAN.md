@@ -555,6 +555,10 @@ debug host block placed. Manual client rendering checks remain queued below.
 - W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
   deferred with a concrete follow-up.
 
+W5a implementation evidence: **955 unit tests**, **1701/1701 game checks**. The per-computer
+`glasses` API, reusable host state, fixed-Computer binding, lifecycle cleanup and debug-host
+separation are implemented. Manual W5a client validation remains.
+
 ## 6. Decisions and remaining questions
 
 ### 6.1 Resolved
