@@ -619,7 +619,7 @@ Turtle binding adds Turtles as a third computer-host form. Turtles already expos
 `glasses` API and are `TileComputerBase` subclasses, so W5c reuses `ComputerGlassesHost` rather than
 adding a new host type.
 
-- Allow right-click binding to a `TileTurtle` through the shared fixed-computer binding service.
+- Allow right-click binding to a `TileTurtle` through the shared fixed-computer binding service. An unlabeled Turtle is auto-labeled `Glasses-<id>` at bind time so ComputerCraft preserves its computer ID across break/re-place.
 - Preserve the Turtle's computer ID and the glasses terminal ID; normal Turtle placement and the
   normal Turtle terminal remain the programming path.
 - Keep one active host per computer ID. Duplicate copied Turtle items with the same computer ID

@@ -18,6 +18,7 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ClientComputer;
+import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
 public class ItemGlasses extends ItemArmor {
@@ -135,10 +136,21 @@ public class ItemGlasses extends ItemArmor {
         if (!(tile instanceof TileComputerBase)) {
             return false;
         }
-        int computerId = ComputerIds.resolve((TileComputerBase) tile);
+        TileComputerBase computer = (TileComputerBase) tile;
+        int computerId = ComputerIds.resolve(computer);
         if (computerId <= 0) {
             player.addChatMessage(new ChatComponentText("That Computer or Turtle is not ready to bind yet."));
             return true;
+        }
+        if (tile instanceof TileTurtle) {
+            String label = computer.getComputer() == null ? null
+                : computer.getComputer()
+                    .getLabel();
+            if (label == null || label.trim()
+                .isEmpty()) {
+                // ComputerCraft preserves a Turtle's computer id on break/re-place only when it has a label.
+                computer.setLabel("Glasses-" + computerId);
+            }
         }
         int existing = ComputerBinding.getComputerId(stack);
         if (existing == computerId) {
