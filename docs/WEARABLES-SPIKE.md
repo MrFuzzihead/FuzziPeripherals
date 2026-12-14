@@ -957,12 +957,14 @@ Exit: 3D/AR is additive and does not destabilize the 2D renderer.
 
 ### W5 — Computer-bound glasses host
 
-- Per-computer `glasses` Lua API through CC-Legacy's existing API factory hook.
-- Reusable computer-bound DisplayHost keyed by computer ID.
-- Fixed-Computer binding and lifecycle; Pocket Computer pairing in W5b.
+- W5a: per-computer `glasses` Lua API through CC-Legacy's existing API factory hook.
+- W5a: reusable computer-bound DisplayHost keyed by computer ID; fixed-Computer binding/lifecycle.
+- W5b: Pocket Computer `glasses.bind()`/`unbind()` and ownership/copy/drop/off lifecycle.
+- W5c: optional Turtle binding.
 - No production bridge and no item-hosted glasses computer.
 
-Exit: a bound Computer drives the glasses surface and input lifecycle without the debug host.
+Exit: a bound Computer/Pocket Computer drives the glasses surface and input lifecycle without the
+debug host.
 
 ### W6 — Neural link / kinetic (separate project)
 

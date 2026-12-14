@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W5a complete; W5b not started**.
+Current validation queue: **W5b Pocket Computer binding and lifecycle**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1054 unit tests**, **1793/1793 game checks**
 
@@ -101,6 +101,20 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 
 
 W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1054 unit tests**, **1793/1793 game checks**.
+
+## W5b Pocket Computer binding
+
+- [ ] Place/hold a Pocket Computer; confirm the normal Pocket Computer GUI remains the programming path.
+- [ ] From the Pocket Computer terminal, run `glasses.isBound()` before binding; expect `false`.
+- [ ] Wear or carry the glasses and run `glasses.bind()`; expect success and a bound computer ID/terminal GUID.
+- [ ] Run a Lua surface script on the Pocket Computer; confirm the glasses overlay updates and keyboard capture reaches the Pocket Computer.
+- [ ] Run `glasses.unbind()`; confirm the binding clears while the terminal identity survives.
+- [ ] Drop the Pocket Computer, store it in a chest, destroy it and turn it off; confirm the glasses overlay clears and no stale host remains.
+- [ ] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
+- [ ] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access.
+- [ ] Verify `glasses.bind()` works without Backhand; Backhand sneak-right-click is a stretch convenience only, not required.
+- [ ] Confirm the wireless keyboard captures glasses input only and does not replace the Pocket Computer terminal.
+- [ ] Turtle binding is W5c and is not part of this pass.
 
 ## Examples
 ## Examples

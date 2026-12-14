@@ -261,7 +261,8 @@ Recommendation:
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
-| W5b | Pocket Computer pairing UX, terminal path, ownership/copy/drop lifecycle and optional fixed-computer range policy | Planned |
+| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | 🚧 in progress |
+| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID and exercise the host lifecycle for moving/loaded turtles | Planned |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -558,6 +559,59 @@ debug host block placed. Manual client rendering checks remain queued below.
 W5a implementation evidence: **1054 unit tests**, **1793/1793 game checks**. The per-computer
 `glasses` API, reusable host state, fixed-Computer binding, lifecycle cleanup and debug-host
 separation are implemented. Manual W5a validation is complete: fixed-Computer binding, live API, restart, wearer reattach, dimension change, loaded-chunk computer, break cleanup, rebinding and debug-host absence passed.
+
+### W5b — Pocket Computer binding and ownership
+
+W5b adds the Pocket Computer as a first-class glasses host. The normal Pocket Computer terminal
+remains the programming/start-stop path; the wireless keyboard remains a glasses display-input
+device and does not replace the pocket terminal.
+
+**Binding API**
+
+- Add `glasses.bind()`, `glasses.unbind()` and `glasses.isBound()` to the per-computer API when
+  the computer is a Pocket Computer.
+- Resolve the player holding the Pocket Computer by computer ID against online player inventories;
+  do not key by item-stack identity.
+- Bind the player's worn glasses, or a carried glasses item when no worn one exists.
+- Store the Pocket Computer's computer ID plus the glasses terminal ID.
+- `bind()` replaces an existing computer binding only through the explicit call; `unbind()`
+  preserves the terminal identity.
+- The normal Pocket Computer GUI remains the path for editing and starting/stopping programs.
+
+**Lifecycle**
+
+- Pocket Computer dropped, stored in a chest, destroyed, turned off, copied, or transferred:
+  - host becomes unavailable
+  - client clear is sent
+  - stale surfaces/messages/HUD/input are not served
+  - a returning/bound computer reattaches and resynchronizes
+- Copied glasses/Pocket Computers must not duplicate access to a terminal; W5a host authorization
+  and duplicate-terminal takeover rules apply.
+- Ownership transfer must be explicit; no silent reassignment from a copied item.
+- No artificial Pocket Computer range check.
+
+**Backhand**
+
+- Sneak-right-click binding through Backhand is a **stretch convenience**, not a requirement.
+- Do not add a hard Backhand dependency or mixin requirement.
+- If implemented later, it must call the same binding service as `glasses.bind()`.
+- No debug command is planned as the Pocket binding path.
+
+**Testing**
+
+- Unit: player/computer resolution, bind/unbind/replace, NBT, copy/drop/stored/destroyed/off
+  lifecycle, host reattach, duplicate/copy authorization.
+- Game: real Pocket Computer using `glasses.bind()`, surface, input, restart/off, drop/store,
+  rebind and cleanup.
+- Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
+  keyboard capture only, and no Backhand required.
+
+**W5c — Optional Turtle binding**
+
+Turtle binding is deliberately separated into W5c. The fixed-Computer binding path can be extended
+to Turtle computer IDs after W5b proves the Pocket Computer player/inventory and lifecycle rules.
+W5c must cover moving turtles, chunk unload/reload, turtle death/removal, copy/duplicate IDs and the
+same host cleanup and authorization rules.
 
 ## 6. Decisions and remaining questions
 
