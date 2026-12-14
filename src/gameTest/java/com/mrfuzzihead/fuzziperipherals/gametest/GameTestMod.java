@@ -55,6 +55,7 @@ public class GameTestMod {
             GlassesComputerChecks.tick();
             GlassesComputerHostChecks.tick();
             GlassesPocketComputerChecks.tick();
+            GlassesTurtleChecks.tick();
         }
     }
 
@@ -89,6 +90,7 @@ public class GameTestMod {
             ComputerChecks.prepare(overworld);
             GlassesComputerChecks.prepare(overworld);
             GlassesComputerHostChecks.prepare(overworld);
+            GlassesTurtleChecks.prepareFixtures(overworld);
         } catch (Throwable t) {
             t.printStackTrace();
             System.out.println(FAIL_MARKER + ": " + t);
@@ -106,6 +108,7 @@ public class GameTestMod {
                     GlassesComputerChecks.await(30_000L);
                     GlassesComputerHostChecks.await(30_000L);
                     GlassesPocketComputerChecks.await(30_000L);
+                    GlassesTurtleChecks.await(30_000L);
                 } catch (Throwable t) {
                     t.printStackTrace();
                     System.out.println(FAIL_MARKER + ": " + t);

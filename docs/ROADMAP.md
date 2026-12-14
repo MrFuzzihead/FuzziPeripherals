@@ -187,7 +187,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 |---|---|---|---|
 | 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0 and W1 validated; W2 drawable/keyboard parity next. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
 | 6.2 | Wireless keyboard + GUI capture | L | ✅ W2 implemented and manually validated |
-| 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host validated; W5b Pocket Computer binding/lifecycle implemented (manual validation queued) |
+| 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host and W5b Pocket Computer binding validated; W5c Turtle binding/lifecycle automated (manual validation queued) |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ✅ W3a passive HUD complete; W3b widgets optional/deferred |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
@@ -199,7 +199,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b 3D deferred |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ⏳ needed for computer-bound host |
 | 6.13 | Future neural host: item-hosted always-on computer bound to glasses | XL | ⏸ deferred with the neural/entity-control track; requires keyboard |
-| 6.14 | Optional Turtle glasses binding (W5c) | M | ⏳ W5b rejects Turtle binding explicitly; W5c remains separate |
+| 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Implemented via shared fixed-Computer host; automated Turtle lifecycle coverage and manual validation queued |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).

@@ -2,7 +2,7 @@
 
 # glasses_debug
 
-Glasses host API shared by the hidden debug host and a fixed Computer. A Computer also exposes the same methods as the per-computer `glasses` global.
+Glasses host API shared by the hidden debug host, a fixed Computer and a Turtle. A Computer or Turtle also exposes the same methods as the per-computer `glasses` global.
 
 **Methods:** 17
 

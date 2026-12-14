@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5b implemented; W5c planned. W5b manual validation is queued.
+Status: W0-W5c implemented; W5c manual validation is queued.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -262,7 +262,7 @@ Recommendation:
 | W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
-| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | 🚧 in progress |
+| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented (automated); manual validation queued |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -640,6 +640,18 @@ Exit criteria:
 - W0-W5b remain green at **1129 unit tests** and **1873/1873 game checks** or better.
 - W5c manual validation covers binding, surface, movement, chunk unload, break/re-place, rebinding,
   copied IDs and no Backhand requirement.
+
+W5c implementation evidence: **1136 unit tests**, **1889/1889 game checks**. `ItemGlasses.onItemUse`
+now binds a `TileTurtle` through the shared `TileComputerBase` path with the fixed-Computer rules
+(unbound bind, same-id no-op, sneak to replace, invalid-id no mutation, terminal preservation,
+debug-terminal replacement and right-click never clearing). Turtles reuse `ComputerGlassesHost` and
+the existing per-computer `GlassesComputerApiFactory`; unit coverage includes Turtle binding/NBT,
+replacement/no-op/invalid/persisted ids, duplicate-host last-registered takeover with client clear,
+copied-glasses authorization and stale-host reclaim denial. Real game coverage uses a real Turtle
+with computer id 32 for right-click binding, surface/messages/HUD/capture, `TurtleBrain.teleportTo`
+host identity, chunk unload/reload, break/drop/re-place, duplicate labeled Turtle takeover, copied
+glasses denial and shutdown cleanup. Manual W5c validation remains queued; no Backhand, W3b/W4b,
+production bridge, OpenModsLib, smart-helmet, kinetic, nano or item-hosted computer work was added.
 
 ## 6. Decisions and remaining questions
 

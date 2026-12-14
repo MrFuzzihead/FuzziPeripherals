@@ -33,7 +33,7 @@ public final class GlassesComputerApi implements ILuaAPI {
 
     /**
      * Build the API with an explicit host family. The factory uses the holder scan so a Pocket Computer gets the
-     * binding calls while a fixed Computer keeps the W5a surface only.
+     * binding calls while a fixed Computer or Turtle keeps the W5a surface only.
      */
     public GlassesComputerApi(IComputerAccess computer, boolean pocketComputer) {
         this.computer = computer;

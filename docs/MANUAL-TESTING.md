@@ -5,7 +5,7 @@
 
 Current validation queue: **W5c Turtle binding and lifecycle**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1129 unit tests**, **1873/1873 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1136 unit tests**, **1889/1889 game checks**
 
 ## W0 glasses
 
@@ -121,6 +121,8 @@ Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b
 W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach, unbind, clear, turtle rejection and the bound-computer tooltip all passed.
 
 ## W5c Turtle binding
+
+Automated result: **1136 unit tests**, **1889/1889 game checks**. The real Turtle game check uses computer ID 32 and covers right-click binding, the per-computer `glasses` API wearer/surface/messages/HUD/capture path, teleport host/session identity, chunk unload/reload clear and reattach, break/drop/re-place with label/id persistence, duplicate labeled Turtle last-registered takeover, copied-glasses denial and shutdown cleanup. Manual checks below remain queued for the client overlay and real-player interaction; no Backhand dependency is required.
 
 Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`.
 

@@ -16,7 +16,7 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import dan200.computercraft.core.lua.lib.LuaEnvironment;
 
-/** Glasses module: item, fixed-Computer host API, debug host, adapter and S2C channel. */
+/** Glasses module: item, fixed-Computer/Turtle host API, debug host, adapter and S2C channel. */
 public final class GlassesModule implements IModule {
 
     @Override

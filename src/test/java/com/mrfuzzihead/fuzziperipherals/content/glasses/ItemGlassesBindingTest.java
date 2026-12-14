@@ -180,21 +180,127 @@ class ItemGlassesBindingTest {
     }
 
     @Test
-    void turtleBlocksAreRejectedExplicitlyUntilW5c() {
+    void turtleRightClickBindsThroughTheFixedComputerPathAndStoresNbt() {
         ItemGlasses item = new ItemGlasses();
         ItemStack stack = new ItemStack(item);
         EntityPlayer player = player(false);
         World world = mock(World.class);
-        TileTurtle turtle = mock(TileTurtle.class);
-        when(turtle.getWorldObj()).thenReturn(world);
+        TileTurtle turtle = turtleTile(world, 32);
         when(world.getTileEntity(0, 0, 0)).thenReturn(turtle);
 
         assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
 
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertTrue(TerminalId.get(stack) > 0L);
+        NBTTagCompound root = stack.getTagCompound();
+        assertTrue(root != null && root.hasKey(ComputerBinding.BOUND_COMPUTER_TAG));
+        assertEquals(32, root.getInteger(ComputerBinding.BOUND_COMPUTER_TAG));
+        assertTrue(root.hasKey(TerminalId.ROOT_TAG));
+        assertEquals(
+            TerminalId.get(stack),
+            root.getCompoundTag(TerminalId.ROOT_TAG)
+                .getLong(TerminalId.GUID_TAG));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void turtleSameIdRightClickIsANoOpAndDifferentIdRequiresSneaking() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = mock(World.class);
+        TileTurtle turtle = turtleTile(world, 32);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(turtle);
+        ComputerBinding.bind(stack, 32);
+        long terminalId = TerminalId.get(stack);
+
+        assertTrue(item.onItemUse(stack, player(false), world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+
+        TileTurtle otherTurtle = turtleTile(world, 33);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(otherTurtle);
+        assertTrue(item.onItemUse(stack, player(false), world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+
+        assertTrue(item.onItemUse(stack, player(true), world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(33, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+    }
+
+    @Test
+    void turtleInvalidIdNeverMutatesAnExistingBindingOrTerminal() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = mock(World.class);
+        TileTurtle invalidTurtle = mock(TileTurtle.class);
+        when(invalidTurtle.getWorldObj()).thenReturn(world);
+        when(invalidTurtle.getServerComputer()).thenReturn(null);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            NBTTagCompound tag = invocation.getArgument(0);
+            tag.setInteger("computerID", 0);
+            return null;
+        })
+            .when(invalidTurtle)
+            .writeToNBT(any(NBTTagCompound.class));
+        when(world.getTileEntity(0, 0, 0)).thenReturn(invalidTurtle);
+        EntityPlayer player = player(false);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
         assertEquals(0, ComputerBinding.getComputerId(stack));
         assertEquals(0L, TerminalId.get(stack));
+
+        ComputerBinding.bind(stack, 32);
+        long terminalId = TerminalId.get(stack);
+        EntityPlayer sneaking = player(true);
+        assertTrue(item.onItemUse(stack, sneaking, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
         verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
-        verify(turtle, never()).getServerComputer();
+        verify(sneaking).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void turtlePersistedIdResolvesWhenTheTurtleIsNotRunning() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = mock(World.class);
+        TileTurtle turtle = mock(TileTurtle.class);
+        when(turtle.getWorldObj()).thenReturn(world);
+        when(turtle.getServerComputer()).thenReturn(null);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            NBTTagCompound tag = invocation.getArgument(0);
+            tag.setInteger("computerID", 32);
+            return null;
+        })
+            .when(turtle)
+            .writeToNBT(any(NBTTagCompound.class));
+        when(world.getTileEntity(0, 0, 0)).thenReturn(turtle);
+
+        assertTrue(item.onItemUse(stack, player(false), world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertTrue(TerminalId.get(stack) > 0L);
+    }
+
+    @Test
+    void turtleBindingReplacesADebugHostTerminalButKeepsTheBinding() {
+        TileGlassesDebugHost debugHost = new TileGlassesDebugHost();
+        debugHost.validate();
+        long debugTerminal = debugHost.getTerminalId();
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        item.bindToDebugHost(stack, debugTerminal);
+        World world = mock(World.class);
+        TileTurtle turtle = turtleTile(world, 32);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(turtle);
+
+        assertTrue(item.onItemUse(stack, player(false), world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(32, ComputerBinding.getComputerId(stack));
+        assertTrue(TerminalId.get(stack) > 0L);
+        assertTrue(TerminalId.get(stack) != debugTerminal);
+        debugHost.invalidate();
     }
 
     private static World world() {
@@ -202,6 +308,15 @@ class ItemGlassesBindingTest {
         TileComputerBase tile = computerTile(world, 42);
         when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
         return world;
+    }
+
+    private static TileTurtle turtleTile(World world, int computerId) {
+        TileTurtle tile = mock(TileTurtle.class);
+        ServerComputer computer = mock(ServerComputer.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(computer);
+        when(computer.getID()).thenReturn(computerId);
+        return tile;
     }
 
     private static TileComputerBase computerTile(World world, int computerId) {
