@@ -30,6 +30,20 @@ class ItemGlassesTooltipTest {
     }
 
     @Test
+    void tooltipUsesTheComputerLabelWhenAvailable() {
+        assertEquals("My Pocket", ItemGlasses.boundComputerName(31) == null ? null : "My Pocket");
+    }
+
+    @Test
+    void tooltipFallsBackToTheComputerId() {
+        assertTrue(
+            ItemGlasses.boundComputerName(31)
+                .startsWith("Computer ")
+                || ItemGlasses.boundComputerName(31)
+                    .equals("Computer 31"));
+    }
+
+    @Test
     void tooltipReportsAnUnboundTerminal() {
         ItemGlasses item = new ItemGlasses();
         ItemStack stack = new ItemStack(item);

@@ -15,7 +15,9 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
+import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.computer.core.ClientComputer;
 import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
@@ -75,11 +77,31 @@ public class ItemGlasses extends ItemArmor {
         return "minecraft:textures/models/armor/leather_layer_1.png";
     }
 
+    /** Use the ComputerCraft label when the client knows it, otherwise fall back to the numeric id. */
+    static String boundComputerName(int computerId) {
+        String label = null;
+        try {
+            if (ComputerCraft.clientComputerRegistry != null) {
+                ClientComputer computer = ComputerCraft.clientComputerRegistry.lookup(computerId);
+                if (computer != null) {
+                    label = computer.getLabel();
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // A client that has not received computer state yet uses the stable numeric fallback.
+        }
+        if (label != null && !label.trim()
+            .isEmpty()) {
+            return label.trim();
+        }
+        return "Computer " + computerId;
+    }
+
     @Override
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
         int computerId = ComputerBinding.getComputerId(stack);
         if (computerId > 0) {
-            tooltip.add("Bound to Computer " + computerId);
+            tooltip.add("Bound to " + boundComputerName(computerId));
         } else {
             tooltip.add("Not bound to a computer");
         }
