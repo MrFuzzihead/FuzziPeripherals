@@ -5,7 +5,7 @@
 
 Current validation queue: **W5a computer-bound host**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **955 unit tests**, **1701/1701 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **969 unit tests**, **1703/1703 game checks**
 
 ## W0 glasses
 
@@ -66,7 +66,7 @@ Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`,
 - [x] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
 
 
-W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **955 unit tests**, **1701/1701 game checks**.
+W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite: **969 unit tests**, **1703/1703 game checks**.
 
 ## W4a groups, frames and relative coordinates
 
@@ -82,7 +82,7 @@ Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, 
 - [x] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
 
 
-W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **955 unit tests**, **1701/1701 game checks**.
+W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite: **969 unit tests**, **1703/1703 game checks**.
 
 ## W5a computer-bound host
 

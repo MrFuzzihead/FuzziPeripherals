@@ -503,7 +503,7 @@ fixture. No production bridge and no item-hosted glasses computer are introduced
   HUD and capture control) through the per-computer API.
 - Keep range disabled by default for fixed Computers; availability follows chunk/computer lifecycle.
 
-**W5a implementation evidence:** **955 unit tests**, **1701/1701 game checks**. The reusable
+**W5a implementation evidence:** **969 unit tests**, **1703/1703 game checks**. The reusable
 `GlassesHostState` now owns the shared surface/private/message/HUD behavior for both
 `TileGlassesDebugHost` and the new `ComputerGlassesHost`; the debug host keeps its existing
 behavior. `GlassesComputerApiFactory` registers a per-computer `glasses` global whose methods are
@@ -551,11 +551,11 @@ debug host block placed. Manual client rendering checks remain queued below.
 - Right-click binding a fixed Computer works and can be replaced/cleared.
 - Computer shutdown/chunk unload/wearer detach clears host state and the overlay.
 - The debug host remains test-only and does not become the release host.
-- W0-W5a remain green at **955 unit tests** and **1701/1701 game checks** or better.
+- W0-W5a remain green at **969 unit tests** and **1703/1703 game checks** or better.
 - W5b Pocket Computer UX and lifecycle are documented and either implemented or explicitly
   deferred with a concrete follow-up.
 
-W5a implementation evidence: **955 unit tests**, **1701/1701 game checks**. The per-computer
+W5a implementation evidence: **969 unit tests**, **1703/1703 game checks**. The per-computer
 `glasses` API, reusable host state, fixed-Computer binding, lifecycle cleanup and debug-host
 separation are implemented. Manual W5a client validation remains.
 
