@@ -112,6 +112,32 @@ class GlassesCaptureEventsDrainTest {
         assertEquals(0, host.events.size());
     }
 
+    @Test
+    void pendingQueueIsBoundedAndNullEntriesAreIgnored() {
+        int oldLimit = Config.glassesInputEventsPerTick;
+        Config.glassesInputEventsPerTick = 1000;
+        try {
+            RecordingHost host = new RecordingHost(99L);
+            GlassesHostRegistry.register(host);
+            EntityPlayerMP player = playerWithTerminal(99L);
+            GlassesCaptureEvents.resetForTest();
+            GlassesCaptureEvents
+                .enqueue(null, new GlassesCaptureMessage(99L, GlassesCaptureMessage.KEY_DOWN, 30, 97, 0, 0, 0, 0));
+            GlassesCaptureEvents.enqueue(player, null);
+            for (int i = 0; i < 300; i++) {
+                GlassesCaptureEvents.enqueue(
+                    player,
+                    new GlassesCaptureMessage(99L, GlassesCaptureMessage.KEY_DOWN, 30, 97, 0, 0, 0, 0));
+            }
+
+            GlassesCaptureEvents.drainForTest();
+
+            assertEquals(256, host.events.size(), "the capture queue must keep at most 256 pending events");
+        } finally {
+            Config.glassesInputEventsPerTick = oldLimit;
+        }
+    }
+
     private static EntityPlayerMP playerWithTerminal(long terminalId) {
         EntityPlayerMP player = mock(EntityPlayerMP.class);
         InventoryPlayer inventory = new InventoryPlayer(player);

@@ -199,4 +199,117 @@ class ItemGlassesBindingTest {
         when(player.isSneaking()).thenReturn(sneaking);
         return player;
     }
+
+    @Test
+    void invalidOffComputerIdsAreRejectedAndNeverReplaceAnExistingBinding() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = mock(World.class);
+        ComputerBinding.bind(stack, 42);
+        long terminalId = TerminalId.get(stack);
+        TileComputerBase tile = mock(TileComputerBase.class);
+        ServerComputer computer = mock(ServerComputer.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(computer);
+        when(computer.getID()).thenReturn(0);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+        EntityPlayer player = player(false);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void negativePersistedComputerIdIsRejected() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = mock(World.class);
+        TileComputerBase tile = mock(TileComputerBase.class);
+        when(tile.getWorldObj()).thenReturn(world);
+        when(tile.getServerComputer()).thenReturn(null);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            NBTTagCompound tag = invocation.getArgument(0);
+            tag.setInteger("computerID", -7);
+            return null;
+        })
+            .when(tile)
+            .writeToNBT(any(NBTTagCompound.class));
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+        EntityPlayer player = player(false);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+        assertEquals(0L, TerminalId.get(stack));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void sneakingRebindPreservesTerminalAndTargetsTheNewComputer() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = world();
+        ComputerBinding.bind(stack, 42);
+        long terminalId = TerminalId.get(stack);
+        TileComputerBase other = computerTile(world, 77);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(other);
+        EntityPlayer sneaking = player(true);
+
+        assertTrue(item.onItemUse(stack, sneaking, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(77, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+        verify(sneaking).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void duplicateBindingOnTheSameComputerIsANoOpEvenWhileSneaking() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        World world = world();
+        ComputerBinding.bind(stack, 42);
+        long terminalId = TerminalId.get(stack);
+        EntityPlayer sneaking = player(true);
+
+        assertTrue(item.onItemUse(stack, sneaking, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+        assertEquals(terminalId, TerminalId.get(stack));
+        verify(sneaking).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+    }
+
+    @Test
+    void bindingToAComputerReplacesADebugHostsTerminal() {
+        TileGlassesDebugHost debugHost = new TileGlassesDebugHost();
+        debugHost.validate();
+        long debugTerminal = debugHost.getTerminalId();
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        item.bindToDebugHost(stack, debugTerminal);
+        World world = world();
+        EntityPlayer player = player(false);
+
+        assertTrue(item.onItemUse(stack, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+
+        assertEquals(42, ComputerBinding.getComputerId(stack));
+        assertTrue(TerminalId.get(stack) > 0L);
+        assertTrue(TerminalId.get(stack) != debugTerminal);
+        debugHost.invalidate();
+    }
+
+    @Test
+    void nullWorldPlayerAndStackAreRejectedSafely() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack stack = new ItemStack(item);
+        EntityPlayer player = player(false);
+        World world = world();
+
+        assertFalse(item.onItemUse(null, player, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertFalse(item.onItemUse(stack, null, world, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertFalse(item.onItemUse(stack, player, null, 0, 0, 0, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(0, ComputerBinding.getComputerId(stack));
+    }
 }
