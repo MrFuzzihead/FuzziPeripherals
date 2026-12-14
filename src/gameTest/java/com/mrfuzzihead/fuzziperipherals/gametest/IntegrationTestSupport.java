@@ -102,6 +102,34 @@ final class IntegrationTestSupport {
         }
     }
 
+    /**
+     * Call a Lua object method that is expected to fail. Returns the Lua error message, or {@code null} when the call
+     * unexpectedly succeeded.
+     */
+    static String callObjectError(ILuaObject object, String method, Object... args) {
+        if (object == null) {
+            return "missing object";
+        }
+        String[] names = object.getMethodNames();
+        int index = Arrays.asList(names)
+            .indexOf(method);
+        if (index < 0) {
+            return "missing method " + method;
+        }
+        try {
+            object.callMethod(null, index, args);
+            return null;
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            return e.getMessage();
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                .interrupt();
+            return "interrupted";
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+    }
+
     static Integer number(Object[] result, int index) {
         if (result == null || result.length <= index || !(result[index] instanceof Number)) {
             return null;
