@@ -111,7 +111,7 @@ Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b
 - [x] Confirm the wireless keyboard continues to capture glasses input only; it does not replace the Pocket Computer terminal.
 - [x] Drop the Pocket Computer, store it in a chest, destroy it, and turn it off; confirm the glasses overlay clears and the host is unavailable.
 - [x] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
-- [x] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
+- [ ] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
 - [x] Run `w5b_unbind`; expect `BEFORE=true`, `UNBIND=true|true`, `AFTER=false`, `DONE=unbind`.
 - [x] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
 - [x] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
