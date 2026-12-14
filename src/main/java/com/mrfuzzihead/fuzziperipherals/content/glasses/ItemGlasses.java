@@ -1,5 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
+import java.util.List;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemArmor;
@@ -71,6 +73,20 @@ public class ItemGlasses extends ItemArmor {
     @Override
     public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type) {
         return "minecraft:textures/models/armor/leather_layer_1.png";
+    }
+
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
+        int computerId = ComputerBinding.getComputerId(stack);
+        if (computerId > 0) {
+            tooltip.add("Bound to Computer " + computerId);
+        } else {
+            tooltip.add("Not bound to a computer");
+        }
+        long terminalId = TerminalId.get(stack);
+        if (terminalId > 0L) {
+            tooltip.add("Terminal: " + TerminalId.format(terminalId));
+        }
     }
 
     @Override

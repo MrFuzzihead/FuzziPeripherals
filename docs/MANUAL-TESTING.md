@@ -5,7 +5,7 @@
 
 Current validation queue: **W5b Pocket Computer binding and lifecycle**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1075 unit tests**, **1808/1808 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1077 unit tests**, **1808/1808 game checks**
 
 ## W0 glasses
 
@@ -100,22 +100,22 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 - [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
 
-W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1075 unit tests**, **1808/1808 game checks**.
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1077 unit tests**, **1808/1808 game checks**.
 
 ## W5b Pocket Computer binding
 
-Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b_clear`. Results are written to `/w5b_*_result` on computer 31.
+Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b_clear`. Results are written to `/w5b_*_result` on computer 31. Glasses tooltip now shows `Bound to Computer <id>` and `Terminal: <guid>`.
 
-- [ ] Hold/open the Pocket Computer (normal Pocket Computer GUI remains the programming path), wear the glasses, and run `w5b_bind`; expect `BEFORE=false`, `BIND=true|<GUID>`, `AFTER=true`, `DONE=bind`.
-- [ ] Run `w5b_surface`; expect `BOX`, `TEXT`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the glasses overlay.
-- [ ] Confirm the wireless keyboard continues to capture glasses input only; it does not replace the Pocket Computer terminal.
-- [ ] Drop the Pocket Computer, store it in a chest, destroy it, and turn it off; confirm the glasses overlay clears and the host is unavailable.
-- [ ] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
-- [ ] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
-- [ ] Run `w5b_unbind`; expect `BEFORE=true`, `UNBIND=true|true`, `AFTER=false`, `DONE=unbind`.
-- [ ] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
-- [ ] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
-- [ ] Turtle binding is W5c and remains rejected in W5b.
+- [x] Hold/open the Pocket Computer (normal Pocket Computer GUI remains the programming path), wear the glasses, and run `w5b_bind`; expect `BEFORE=false`, `BIND=true|<GUID>`, `AFTER=true`, `DONE=bind`.
+- [x] Run `w5b_surface`; expect `BOX`, `TEXT`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the glasses overlay.
+- [x] Confirm the wireless keyboard continues to capture glasses input only; it does not replace the Pocket Computer terminal.
+- [x] Drop the Pocket Computer, store it in a chest, destroy it, and turn it off; confirm the glasses overlay clears and the host is unavailable.
+- [x] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
+- [x] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
+- [x] Run `w5b_unbind`; expect `BEFORE=true`, `UNBIND=true|true`, `AFTER=false`, `DONE=unbind`.
+- [x] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
+- [x] Turtle binding is W5c and remains rejected in W5b.
 
 ## Examples
 ## Examples

@@ -611,7 +611,7 @@ device and does not replace the pocket terminal.
 - Manual: pocket GUI programming, bind/unbind, drop/store/destroy/off, copied item collision,
   keyboard capture only, and no Backhand required.
 
-W5b implementation evidence: **1075 unit tests**, **1808/1808 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup and reattach are implemented. Manual W5b validation remains.
+W5b implementation evidence: **1077 unit tests**, **1808/1808 game checks**. Pocket bind/unbind/isBound, holder resolution, ownership/copy/drop/stored/destroyed/off cleanup and reattach are implemented. Manual W5b validation remains.
 
 **W5c — Optional Turtle binding**
 
@@ -622,7 +622,7 @@ same host cleanup and authorization rules. W5b rejects a Turtle in `ItemGlasses.
 explicit message instead of treating it as a fixed Computer, because `TileTurtle` is a
 `TileComputerBase` subclass.
 
-**W5b implementation evidence:** **1075 unit tests**, **1808/1808 game checks**. The Pocket host is a
+**W5b implementation evidence:** **1077 unit tests**, **1808/1808 game checks**. The Pocket host is a
 `ComputerGlassesHost` subclass behind a `PocketGlassesHost` interface; `GlassesPocketHostAdapter`
 adds `bind`/`unbind`/`isBound` through the main-thread adapter dispatch and the fixed/debug hosts do
 not expose them. Binding resolves the online holder by pocket computer id and rejects copied
