@@ -557,7 +557,7 @@ debug host block placed. Manual client rendering checks remain queued below.
 
 W5a implementation evidence: **970 unit tests**, **1703/1703 game checks**. The per-computer
 `glasses` API, reusable host state, fixed-Computer binding, lifecycle cleanup and debug-host
-separation are implemented. Manual W5a client validation remains.
+separation are implemented. Manual W5a validation is complete: fixed-Computer binding, live API, restart, wearer reattach, dimension change, loaded-chunk computer, break cleanup, rebinding and debug-host absence passed.
 
 ## 6. Decisions and remaining questions
 

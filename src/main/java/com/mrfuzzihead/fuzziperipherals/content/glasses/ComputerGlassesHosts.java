@@ -39,7 +39,24 @@ public final class ComputerGlassesHosts {
     }
 
     public static ComputerGlassesHost get(int computerId) {
-        return computerId <= 0 ? null : HOSTS.get(computerId);
+        if (computerId <= 0) {
+            return null;
+        }
+        purgeStaleRegistrations();
+        return HOSTS.get(computerId);
+    }
+
+    /** Remove registry entries left by an older computer-host API instance. */
+    public static void purgeStaleRegistrations() {
+        for (com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost owner : new java.util.ArrayList<>(
+            com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry.all())) {
+            if (owner instanceof ComputerGlassesHost) {
+                ComputerGlassesHost candidate = (ComputerGlassesHost) owner;
+                if (HOSTS.get(candidate.getComputerId()) != candidate) {
+                    com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry.unregister(candidate);
+                }
+            }
+        }
     }
 
     public static Collection<ComputerGlassesHost> all() {

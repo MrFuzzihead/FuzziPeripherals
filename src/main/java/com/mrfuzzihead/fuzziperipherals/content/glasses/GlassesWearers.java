@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 
 import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
+import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 
 /**
  * Online-player source used to resolve the wearer of a fixed-Computer glasses terminal.
@@ -60,6 +61,20 @@ public final class GlassesWearers {
 
     public static void reset() {
         source = SERVER;
+    }
+
+    static List<EntityPlayerMP> wearingTerminal(long terminalId) {
+        List<EntityPlayerMP> result = new ArrayList<>();
+        if (terminalId <= 0L) {
+            return result;
+        }
+        for (EntityPlayerMP player : online()) {
+            ItemStack worn = GlassesSlots.worn(player);
+            if (worn != null && TerminalId.get(worn) == terminalId) {
+                result.add(player);
+            }
+        }
+        return result;
     }
 
     static List<EntityPlayerMP> wearingComputer(int computerId) {

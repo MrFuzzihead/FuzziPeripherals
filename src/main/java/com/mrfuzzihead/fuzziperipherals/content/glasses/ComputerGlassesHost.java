@@ -46,6 +46,7 @@ public final class ComputerGlassesHost implements DisplayHost {
     private volatile List<EntityPlayerMP> users = Collections.emptyList();
     private volatile long activeTerminalId;
     private volatile boolean registered;
+    private volatile boolean deactivated;
 
     public ComputerGlassesHost(int computerId) {
         this.computerId = computerId;
@@ -96,7 +97,20 @@ public final class ComputerGlassesHost implements DisplayHost {
     }
 
     private synchronized void refreshNow() {
+        if (deactivated) {
+            return;
+        }
         List<EntityPlayerMP> candidates = GlassesWearers.wearingComputer(computerId);
+        if (candidates.isEmpty() && activeTerminalId > 0L) {
+            for (EntityPlayerMP other : GlassesWearers.wearingTerminal(activeTerminalId)) {
+                ItemStack worn = GlassesSlots.worn(other);
+                if (worn != null && ComputerBinding.getComputerId(worn) != computerId) {
+                    // The wearer moved the binding to another computer (or cleared it) without unequipping.
+                    endSession(false);
+                    break;
+                }
+            }
+        }
         long resolvedTerminal = resolveTerminal(candidates);
         if (resolvedTerminal > 0L) {
             DisplayHost owner = GlassesHostRegistry.get(resolvedTerminal);
@@ -162,6 +176,14 @@ public final class ComputerGlassesHost implements DisplayHost {
     }
 
     private void startSession(long terminalId) {
+        ComputerGlassesHost current = ComputerGlassesHosts.get(computerId);
+        if (current != null && current != this) {
+            // A stale API instance must not reclaim the terminal after a replacement host exists.
+            return;
+        }
+        if (current == null) {
+            ComputerGlassesHosts.register(this);
+        }
         activeTerminalId = terminalId;
         state.reset(terminalId, 0);
         GlassesHostRegistry.register(this);
@@ -170,13 +192,19 @@ public final class ComputerGlassesHost implements DisplayHost {
 
     /** Drop every value owned by the current session and stop serving it. */
     public synchronized void endSession() {
+        endSession(true);
+    }
+
+    private synchronized void endSession(boolean notifyClients) {
         if (activeTerminalId > 0L) {
             GlassesResolutionCache.clearTerminal(activeTerminalId);
-            for (EntityPlayerMP player : users) {
-                try {
-                    state.sendClear(player);
-                } catch (RuntimeException ignored) {
-                    // A disconnect must not strand the teardown.
+            if (notifyClients) {
+                for (EntityPlayerMP player : users) {
+                    try {
+                        state.sendClear(player);
+                    } catch (RuntimeException ignored) {
+                        // A disconnect must not strand the teardown.
+                    }
                 }
             }
             GlassesHostRegistry.unregister(this);
@@ -202,6 +230,7 @@ public final class ComputerGlassesHost implements DisplayHost {
     }
 
     synchronized void activateNow() {
+        deactivated = false;
         ComputerGlassesHosts.register(this);
         refreshNow();
     }
@@ -218,6 +247,7 @@ public final class ComputerGlassesHost implements DisplayHost {
     }
 
     synchronized void deactivateNow() {
+        deactivated = true;
         endSession();
         ComputerGlassesHosts.unregister(this);
         computers.clear();
@@ -225,7 +255,7 @@ public final class ComputerGlassesHost implements DisplayHost {
 
     @Override
     public boolean acceptsUser(EntityPlayerMP player) {
-        if (player == null || activeTerminalId <= 0L) {
+        if (deactivated || player == null || activeTerminalId <= 0L) {
             return false;
         }
         UUID uuid = player.getUniqueID();
@@ -347,6 +377,9 @@ public final class ComputerGlassesHost implements DisplayHost {
     @Override
     public void sendSnapshot(EntityPlayerMP player) {
         refresh();
+        if (!acceptsUser(player)) {
+            return;
+        }
         state.sendSnapshot(player);
     }
 
@@ -358,10 +391,9 @@ public final class ComputerGlassesHost implements DisplayHost {
 
     @Override
     public void addComputer(IComputerAccess computer) {
-        if (computer == null) {
+        if (computer == null || !computers.add(computer)) {
             return;
         }
-        computers.add(computer);
         for (EntityPlayerMP player : users) {
             queueEvent("glasses_attach", player);
         }

@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W5a computer-bound host**.
+Current validation queue: **none — W5a complete; W5b not started**.
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **970 unit tests**, **1703/1703 game checks**
 
@@ -88,16 +88,19 @@ W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID
 
 Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_result` and `/w5a_clear_result`.
 
-- [ ] Place a normal Computer, hold the glasses, and right-click the Computer; confirm the chat binding message includes a computer id and terminal GUID.
-- [ ] Run `w5a_api` on that Computer; expect `GUID=<base36>`, `USERS=1`, a `BOX` id, a `TEXT` id, `SYNC=w5a`, `DONE=w5a`. Screenshot the overlay.
-- [ ] Confirm `glasses.getGlobalSurface()`, `glasses.sync()`, `glasses.getMessages()`, `glasses.setHudVisible()` and `glasses.getCaptureControl()` work without the debug host.
-- [ ] Turn the Computer off and on; confirm the host reattaches and the overlay resynchronizes.
-- [ ] Unload the Computer chunk; confirm the host clears and does not serve stale surfaces. Return and confirm reattachment.
-- [ ] Unequip/reequip the glasses and change dimension; confirm detach/attach and resynchronization.
-- [ ] Sneak-right-click a different Computer to replace the binding, then run `w5a_api` there; confirm old state is gone.
-- [ ] Remove the bound Computer and confirm the overlay clears; the debug host must remain disabled unless explicitly configured.
-- [ ] Run `w5a_clear`; expect `GUID=...`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
-- [ ] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
+- [x] Place a normal Computer, hold the glasses, and right-click the Computer; confirm the chat binding message includes a computer id and terminal GUID.
+- [x] Run `w5a_api` on that Computer; expect `GUID=<base36>`, `USERS=1`, a `BOX` id, a `TEXT` id, `SYNC=w5a`, `DONE=w5a`. Screenshot the overlay.
+- [x] Confirm `glasses.getGlobalSurface()`, `glasses.sync()`, `glasses.getMessages()`, `glasses.setHudVisible()` and `glasses.getCaptureControl()` work without the debug host.
+- [x] Turn the Computer off and on; confirm the host reattaches and the overlay resynchronizes.
+- [x] Unload the Computer chunk; confirm the host clears and does not serve stale surfaces. Return and confirm reattachment.
+- [x] Unequip/reequip the glasses and change dimension; confirm detach/attach and resynchronization.
+- [x] Sneak-right-click a different Computer to replace the binding, then run `w5a_api` there; confirm old state is gone.
+- [x] Remove the bound Computer and confirm the overlay clears; the debug host must remain disabled unless explicitly configured.
+- [x] Run `w5a_clear`; expect `GUID=...`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
+
+
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1054 unit tests**, **1793/1793 game checks**.
 
 ## Examples
 ## Examples

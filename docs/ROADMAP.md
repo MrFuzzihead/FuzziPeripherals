@@ -195,7 +195,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
 | 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
 | 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — ephemeral surfaces first; versioned codec now, persistence after W2 |
-| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | 🚧 W5a API/fixed host in progress; W5b Pocket Computer UX planned |
+| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a API/fixed host validated; W5b Pocket Computer UX planned |
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b 3D deferred |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ⏳ needed for computer-bound host |
 | 6.13 | Future neural host: item-hosted always-on computer bound to glasses | XL | ⏸ deferred with the neural/entity-control track; requires keyboard |

@@ -210,9 +210,40 @@ final class GlassesComputerHostChecks {
                 break;
             case 9:
                 if (contains("second=1") && contains("started=1")) {
-                    beforeBindingObserved = ComputerGlassesHosts.get(computerId) != null
-                        && !ComputerGlassesHosts.get(computerId)
-                            .isSessionActive()
+                    ComputerGlassesHost beforeHost = ComputerGlassesHosts.get(computerId);
+                    System.out.println(
+                        GameTestMod.PREFIX + " beforeBinding host="
+                            + beforeHost
+                            + " active="
+                            + (beforeHost != null && beforeHost.isSessionActive())
+                            + " registry="
+                            + GlassesHostRegistry.get(terminalId)
+                            + " bound="
+                            + ComputerBinding.isBound(glassesStack));
+                    System.out.println(
+                        GameTestMod.PREFIX + " beforeBinding host="
+                            + beforeHost
+                            + " active="
+                            + (beforeHost != null && beforeHost.isSessionActive())
+                            + " registry="
+                            + GlassesHostRegistry.get(terminalId)
+                            + " bound="
+                            + ComputerBinding.isBound(glassesStack));
+                    System.out.println(
+                        GameTestMod.PREFIX + " beforeBinding host="
+                            + beforeHost
+                            + " active="
+                            + (beforeHost != null && beforeHost.isSessionActive())
+                            + " registry="
+                            + GlassesHostRegistry.get(terminalId)
+                            + " registryClass="
+                            + (GlassesHostRegistry.get(terminalId) == null ? "null"
+                                : GlassesHostRegistry.get(terminalId)
+                                    .getClass()
+                                    .getName())
+                            + " bound="
+                            + ComputerBinding.isBound(glassesStack));
+                    beforeBindingObserved = beforeHost != null && !beforeHost.isSessionActive()
                         && GlassesHostRegistry.get(terminalId) == null
                         && !ComputerBinding.isBound(glassesStack);
                     ComputerBinding.bind(glassesStack, computerId);
