@@ -569,8 +569,8 @@ public abstract class GlassesWorldObject {
     }
 
     static void validateDimension(int value) throws LuaException {
-        if (value < 0 || value > 2) {
-            throw new LuaException("Dimension must be between 0 and 2");
+        if (value < -128 || value > 127) {
+            throw new LuaException("Dimension must be between -128 and 127");
         }
     }
 

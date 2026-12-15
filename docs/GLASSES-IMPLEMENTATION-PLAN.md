@@ -598,7 +598,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   root; child positions are eye/head-relative local offsets.
 - `surface.addWorldAnchor(x, y, z, dimension[, color])` /
   `addWorldAnchorWithId(id, x, y, z, dimension[, color])`: absolute world position bound to dimension
-  `0..2`; children are anchor-local.
+  `-128..127` (vanilla Overworld 0, Nether -1, End 1); children are anchor-local.
 - World containers (`WorldRoot`, `WorldAnchor`, `WorldGroup`) expose `addGroup`, `addBox`, `addLine`,
   `addFrame` and matching `*WithId` constructors; `getChildren`, `clear`, `delete` work on every world
   object.

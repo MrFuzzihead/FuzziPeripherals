@@ -22,7 +22,8 @@ public final class WorldAnchor extends WorldContainer {
     }
 
     @ScriptCallable(name = "setDimension", description = "Set the world dimension for this anchor.")
-    public void setDimension(@Arg(name = "dimension", description = "Dimension 0..2") int value) throws LuaException {
+    public void setDimension(@Arg(name = "dimension", description = "Dimension -128..127") int value)
+        throws LuaException {
         validateDimension(value);
         synchronized (surface) {
             applyDimension(value);

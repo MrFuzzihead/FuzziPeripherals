@@ -1858,7 +1858,7 @@ public final class GlassesSurface {
         returnTypes = {})
     public WorldAnchor addWorldAnchor(@Arg(name = "x", description = "World X") double x,
         @Arg(name = "y", description = "World Y") double y, @Arg(name = "z", description = "World Z") double z,
-        @Arg(name = "dimension", description = "Dimension 0..2") int dimension,
+        @Arg(name = "dimension", description = "Dimension -128..127") int dimension,
         @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
         requireWorldEnabled();
         validateWorldAnchorArgs(x, y, z, dimension);
@@ -1873,7 +1873,7 @@ public final class GlassesSurface {
     public WorldAnchor addWorldAnchorWithId(@Arg(name = "id", description = "Object id") int id,
         @Arg(name = "x", description = "World X") double x, @Arg(name = "y", description = "World Y") double y,
         @Arg(name = "z", description = "World Z") double z,
-        @Arg(name = "dimension", description = "Dimension 0..2") int dimension,
+        @Arg(name = "dimension", description = "Dimension -128..127") int dimension,
         @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
         requireWorldEnabled();
         validateWorldAnchorArgs(x, y, z, dimension);

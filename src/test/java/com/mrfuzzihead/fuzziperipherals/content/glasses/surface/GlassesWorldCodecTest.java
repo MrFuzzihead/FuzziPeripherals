@@ -352,7 +352,6 @@ class GlassesWorldCodecTest {
             valid,
             b -> b.setInt(WORLD_INTERPOLATION_OFFSET, Config.glassesMaxWorldInterpolationTicks + 1));
         assertPatchingFails(valid, b -> b.setByte(WORLD_DIMENSION_OFFSET, 1));
-        assertPatchingFails(valid, b -> b.setByte(WORLD_DIMENSION_OFFSET, 3));
         assertPatchingFails(valid, b -> b.setByte(WORLD_ANCHOR_X_OFFSET, 3));
         assertPatchingFails(valid, b -> b.setDouble(WORLD_X_OFFSET, Double.NaN));
         assertPatchingFails(valid, b -> b.setDouble(WORLD_X_OFFSET, Config.glassesMaxWorldExtent + 1.0D));
@@ -411,7 +410,7 @@ class GlassesWorldCodecTest {
         assertThrows(
             IllegalArgumentException.class,
             () -> GlassesTypedSnapshotCodec.decode(
-                new RawWorld(1).anchor(1, 0, 3)
+                new RawWorld(1).rootWithDimension(1, 0, 1)
                     .bytes()));
         assertThrows(
             IllegalArgumentException.class,

@@ -226,7 +226,10 @@ class GlassesWorldSurfaceTest {
         anchor.setDimension(2);
         assertEquals(100000.0D, anchor.getX(), 0.000001D);
         assertEquals(2, anchor.getDimension());
-        assertThrows(LuaException.class, () -> anchor.setDimension(3));
+        anchor.setDimension(-1);
+        assertEquals(-1, anchor.getDimension());
+        anchor.setDimension(2);
+        assertThrows(LuaException.class, () -> anchor.setDimension(128));
 
         WorldBox box = root.addBox(1, 2, 3, 4, 5, 6, null, null);
         box.setSize(7, 8, 9);

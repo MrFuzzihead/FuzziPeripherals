@@ -267,8 +267,8 @@ Lifecycle checks:
 - Reconnect/relog with the scene active; confirm world objects clear and resynchronize when the host
   heartbeats/syncs again.
 - Change dimension (for example Overworld to End dimension 1): confirm the client clears world state
-  and only anchors whose `dimension` matches (0..2) render; in the Nether (-1) all anchors are hidden
-  by design. Return to the anchor dimension and confirm resync.
+  and only anchors whose `dimension` matches render; dimension-0 anchors are hidden in the Nether
+  (-1), and an anchor created with `adim=-1` renders there. Return to the anchor dimension and confirm resync.
 - Unequip/reequip the glasses; confirm detach clears the client and reattach resends global/private
   world snapshots.
 - Rebind a fixed Computer/Pocket/Turtle to a different host; confirm old world objects are gone,

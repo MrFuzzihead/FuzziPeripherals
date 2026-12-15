@@ -561,7 +561,7 @@ public final class GlassesTypedSnapshotCodec {
         float opacity = in.readFloat();
         boolean depthTested = readStrictBoolean(in);
         int interpolationTicks = in.readInt();
-        int dimension = in.readUnsignedByte();
+        int dimension = in.readByte();
         int anchorX = in.readUnsignedByte();
         int anchorY = in.readUnsignedByte();
         int anchorZ = in.readUnsignedByte();
@@ -661,7 +661,7 @@ public final class GlassesTypedSnapshotCodec {
         if (anchorX > 2 || anchorY > 2 || anchorZ > 2) {
             throw new IllegalArgumentException("invalid typed world anchor");
         }
-        if (dimension > 2 || (objectType != GlassesWorldEntry.WORLD_ANCHOR && dimension != 0)) {
+        if (dimension < -128 || dimension > 127 || (objectType != GlassesWorldEntry.WORLD_ANCHOR && dimension != 0)) {
             throw new IllegalArgumentException("invalid typed world dimension");
         }
         if (interpolationTicks < 0 || interpolationTicks > Math.max(0, Config.glassesMaxWorldInterpolationTicks)) {
