@@ -113,6 +113,10 @@ final class GlassesPocketComputerChecks {
         }
     }
 
+    static boolean isDone() {
+        return done;
+    }
+
     static void tick() {
         if (done) {
             return;

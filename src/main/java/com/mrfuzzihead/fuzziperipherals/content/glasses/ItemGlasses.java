@@ -18,7 +18,6 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ClientComputer;
-import dan200.computercraft.shared.turtle.blocks.TileTurtle;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
 public class ItemGlasses extends ItemArmor {
@@ -117,12 +116,13 @@ public class ItemGlasses extends ItemArmor {
     }
 
     /**
-     * Right-click a Computer to bind this item to it.
+     * Right-click a Computer or Turtle to bind this item to its computer id.
      *
      * <p>
      * An unbound item binds. An item already bound to a different computer changes its binding only while the
      * player is sneaking, which keeps an accidental right-click from stealing a terminal. Rebinding the same
-     * computer is a no-op. Invalid computer ids are rejected with a message and never stored.
+     * computer is a no-op. Invalid computer ids are rejected with a message and never stored. Right-clicking
+     * never clears an existing binding; use {@link #clearComputerBinding(ItemStack)} for that.
      * </p>
      */
     @Override
@@ -132,18 +132,12 @@ public class ItemGlasses extends ItemArmor {
             return false;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile instanceof TileTurtle) {
-            // Turtle binding is W5c. Turtles are TileComputerBase subclasses, so reject them explicitly instead of
-            // silently treating them as fixed Computers.
-            player.addChatMessage(new ChatComponentText("Glasses cannot be bound to Turtles yet."));
-            return true;
-        }
         if (!(tile instanceof TileComputerBase)) {
             return false;
         }
         int computerId = ComputerIds.resolve((TileComputerBase) tile);
         if (computerId <= 0) {
-            player.addChatMessage(new ChatComponentText("That Computer is not ready to bind yet."));
+            player.addChatMessage(new ChatComponentText("That Computer or Turtle is not ready to bind yet."));
             return true;
         }
         int existing = ComputerBinding.getComputerId(stack);
