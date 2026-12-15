@@ -190,7 +190,21 @@ public final class Config {
     public static boolean glassesDebugHostEnabled = false;
     /** W3b interactive widgets stay opt-in until a pack or test explicitly enables them. */
     public static boolean glassesWidgetsEnabled = false;
+    /** W4b world-space objects stay opt-in until explicitly enabled. */
+    public static boolean glassesWorldEnabled = false;
     public static int glassesMaxObjects = 256;
+    /** Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface. */
+    public static int glassesMaxWorldObjects = 64;
+    /** Maximum world hierarchy depth, counting a root or anchor as one level. */
+    public static int glassesMaxWorldDepth = 4;
+    /** Maximum local world coordinate, endpoint or drawable size in blocks. */
+    public static int glassesMaxWorldExtent = 256;
+    /** Maximum world frame width or height in pixels. */
+    public static int glassesMaxWorldFrameSize = 512;
+    public static int glassesWorldMaxRange = 128;
+    public static int glassesWorldFade = 16;
+    public static int glassesWorldDefaultInterpolationTicks = 2;
+    public static int glassesMaxWorldInterpolationTicks = 20;
     public static int glassesMaxGroupDepth = 8;
     public static int glassesMaxGroups = 64;
     public static int glassesMaxChildrenPerGroup = 64;
@@ -762,6 +776,11 @@ public final class Config {
             CATEGORY_GLASSES,
             glassesWidgetsEnabled,
             "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Disabled by default.");
+        glassesWorldEnabled = config.getBoolean(
+            "worldEnabled",
+            CATEGORY_GLASSES,
+            glassesWorldEnabled,
+            "Enable world-space glasses objects and rendering. Disabled by default.");
         glassesMaxObjects = config.getInt(
             "maxObjects",
             CATEGORY_GLASSES,
@@ -942,6 +961,62 @@ public final class Config {
             16,
             65536,
             "Maximum UTF-8 bytes in one widget input or state text payload.");
+        glassesMaxWorldObjects = config.getInt(
+            "maxWorldObjects",
+            CATEGORY_GLASSES,
+            glassesMaxWorldObjects,
+            0,
+            4096,
+            "Maximum world-space objects per glasses surface.");
+        glassesMaxWorldDepth = config.getInt(
+            "maxWorldDepth",
+            CATEGORY_GLASSES,
+            glassesMaxWorldDepth,
+            1,
+            32,
+            "Maximum world-space object hierarchy depth, counting a root or anchor as one level.");
+        glassesMaxWorldExtent = config.getInt(
+            "maxWorldExtent",
+            CATEGORY_GLASSES,
+            glassesMaxWorldExtent,
+            1,
+            65536,
+            "Maximum local world coordinate, endpoint or drawable size in blocks.");
+        glassesMaxWorldFrameSize = config.getInt(
+            "maxWorldFrameSize",
+            CATEGORY_GLASSES,
+            glassesMaxWorldFrameSize,
+            1,
+            4096,
+            "Maximum world frame width or height in pixels.");
+        glassesWorldMaxRange = config.getInt(
+            "worldMaxRange",
+            CATEGORY_GLASSES,
+            glassesWorldMaxRange,
+            1,
+            65536,
+            "Maximum render range in blocks for world-space glasses objects.");
+        glassesWorldFade = config.getInt(
+            "worldFade",
+            CATEGORY_GLASSES,
+            glassesWorldFade,
+            0,
+            65536,
+            "Distance in blocks over which distant world-space glasses objects fade out.");
+        glassesWorldDefaultInterpolationTicks = config.getInt(
+            "worldDefaultInterpolationTicks",
+            CATEGORY_GLASSES,
+            glassesWorldDefaultInterpolationTicks,
+            0,
+            200,
+            "Default interpolation window in ticks for world-space glasses objects.");
+        glassesMaxWorldInterpolationTicks = config.getInt(
+            "maxWorldInterpolationTicks",
+            CATEGORY_GLASSES,
+            glassesMaxWorldInterpolationTicks,
+            0,
+            200,
+            "Maximum interpolation window in ticks accepted for a world-space glasses object.");
         glassesInputEventsPerTick = config.getInt(
             "inputEventsPerTick",
             CATEGORY_GLASSES,
@@ -988,6 +1063,7 @@ public final class Config {
             debugEnabled = true;
             glassesDebugHostEnabled = true;
             glassesWidgetsEnabled = true;
+            glassesWorldEnabled = true;
         }
 
         if (config.hasChanged()) {

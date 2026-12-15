@@ -21,13 +21,15 @@ public final class GlassesTypedSnapshotCodec {
     public static final int MAGIC = 0x474C5432; // GLT2
     public static final int VERSION_2 = 2;
     public static final int VERSION_3 = 3;
-    public static final int VERSION = VERSION_3;
+    public static final int VERSION_4 = 4;
+    public static final int VERSION = VERSION_4;
     private static final int MAX_ITEM_ID_BYTES = 256;
 
     private GlassesTypedSnapshotCodec() {}
 
     public static void encode(GlassesSurface surface, int revision, ByteBuf out) {
         List<GlassesObjectEntry> objects = surface.snapshotObjects();
+        List<GlassesWorldEntry> worldObjects = surface.snapshotWorldEntries();
         boolean hasWidgets = false;
         for (GlassesObjectEntry object : objects) {
             if (object.type == GlassesObjectEntry.BUTTON || object.type == GlassesObjectEntry.TEXT_FIELD) {
@@ -35,8 +37,10 @@ public final class GlassesTypedSnapshotCodec {
                 break;
             }
         }
+        boolean hasWorld = !worldObjects.isEmpty();
+        int version = hasWorld ? VERSION_4 : (hasWidgets ? VERSION_3 : VERSION_2);
         out.writeInt(MAGIC);
-        out.writeShort(hasWidgets ? VERSION_3 : VERSION_2);
+        out.writeShort(version);
         out.writeLong(surface.getTerminalId());
         out.writeByte(
             surface.getType()
@@ -133,6 +137,55 @@ public final class GlassesTypedSnapshotCodec {
             out.writeFloat(object.rotation);
             out.writeBoolean(object.clickable);
         }
+        if (hasWorld) {
+            out.writeInt(worldObjects.size());
+            for (GlassesWorldEntry object : worldObjects) {
+                encodeWorldEntry(out, object);
+            }
+        }
+    }
+
+    private static void encodeWorldEntry(ByteBuf out, GlassesWorldEntry object) {
+        out.writeByte(object.type);
+        out.writeInt(object.id);
+        out.writeInt(object.parentId);
+        out.writeFloat(object.order);
+        out.writeBoolean(object.visible);
+        out.writeInt(object.color);
+        out.writeInt(object.color2);
+        out.writeFloat(object.opacity);
+        out.writeBoolean(object.depthTested);
+        out.writeInt(object.interpolationTicks);
+        out.writeByte(object.dimension);
+        out.writeByte(object.anchorX);
+        out.writeByte(object.anchorY);
+        out.writeByte(object.anchorZ);
+        out.writeDouble(object.x);
+        out.writeDouble(object.y);
+        out.writeDouble(object.z);
+        out.writeFloat(object.yaw);
+        out.writeFloat(object.pitch);
+        out.writeFloat(object.roll);
+        out.writeFloat(object.scale);
+        if (object.type == GlassesWorldEntry.WORLD_BOX) {
+            out.writeFloat(object.width);
+            out.writeFloat(object.height);
+            out.writeFloat(object.depth);
+        } else if (object.type == GlassesWorldEntry.WORLD_LINE) {
+            out.writeDouble(object.x2);
+            out.writeDouble(object.y2);
+            out.writeDouble(object.z2);
+            out.writeFloat(object.thickness);
+        } else if (object.type == GlassesWorldEntry.WORLD_FRAME) {
+            out.writeFloat(object.width);
+            out.writeFloat(object.height);
+            writeString(out, object.textureId == null ? "" : object.textureId);
+            writeString(out, object.text == null ? "" : object.text);
+            out.writeByte(object.billboardMode);
+        } else if (object.type != GlassesWorldEntry.WORLD_ROOT && object.type != GlassesWorldEntry.WORLD_ANCHOR
+            && object.type != GlassesWorldEntry.WORLD_GROUP) {
+                throw new IllegalArgumentException("unknown world object type " + object.type);
+            }
     }
 
     public static GlassesTypedSnapshot decode(ByteBuf in) {
@@ -146,7 +199,7 @@ public final class GlassesTypedSnapshotCodec {
             throw new IllegalArgumentException("typed snapshot has no version");
         }
         int version = in.readUnsignedShort();
-        if (version != VERSION_2 && version != VERSION_3) {
+        if (version != VERSION_2 && version != VERSION_3 && version != VERSION_4) {
             throw new IllegalArgumentException("unsupported typed snapshot version " + version);
         }
         if (in.readableBytes() < 25) {
@@ -325,7 +378,7 @@ public final class GlassesTypedSnapshotCodec {
                     throw new IllegalArgumentException("typed texture cap exceeded");
                 }
             } else if (objectType == GlassesObjectEntry.BUTTON) {
-                if (version != VERSION_3) {
+                if (version < VERSION_3) {
                     throw new IllegalArgumentException("widget objects require typed snapshot version 3");
                 }
                 require(in, 21);
@@ -342,7 +395,7 @@ public final class GlassesTypedSnapshotCodec {
                     throw new IllegalArgumentException("typed widget cap exceeded");
                 }
             } else if (objectType == GlassesObjectEntry.TEXT_FIELD) {
-                if (version != VERSION_3) {
+                if (version < VERSION_3) {
                     throw new IllegalArgumentException("widget objects require typed snapshot version 3");
                 }
                 require(in, 25);
@@ -465,10 +518,229 @@ public final class GlassesTypedSnapshotCodec {
                     disabled,
                     maxLength));
         }
+        List<GlassesWorldEntry> worldObjects = new ArrayList<>();
+        if (version == VERSION_4) {
+            require(in, 4);
+            int worldCount = in.readInt();
+            if (worldCount < 0 || worldCount > Config.glassesMaxWorldObjects) {
+                throw new IllegalArgumentException("bad world object count " + worldCount);
+            }
+            if (objects.size() + worldCount > Config.glassesMaxObjects) {
+                throw new IllegalArgumentException("typed object count exceeds surface cap");
+            }
+            Set<Integer> worldContainers = new HashSet<>();
+            Map<Integer, Integer> worldDepths = new HashMap<>();
+            Map<Integer, Integer> worldChildCounts = new HashMap<>();
+            for (int i = 0; i < worldCount; i++) {
+                worldObjects.add(decodeWorldEntry(in, seenIds, worldContainers, worldDepths, worldChildCounts));
+            }
+        }
         if (in.isReadable()) {
             throw new IllegalArgumentException("trailing typed snapshot bytes");
         }
-        return new GlassesTypedSnapshot(terminalId, type, revision, relativeWidth, relativeHeight, objects);
+        return new GlassesTypedSnapshot(
+            terminalId,
+            type,
+            revision,
+            relativeWidth,
+            relativeHeight,
+            objects,
+            worldObjects);
+    }
+
+    private static GlassesWorldEntry decodeWorldEntry(ByteBuf in, Set<Integer> seenIds, Set<Integer> worldContainers,
+        Map<Integer, Integer> worldDepths, Map<Integer, Integer> worldChildCounts) {
+        require(in, 75);
+        int objectType = in.readUnsignedByte();
+        int id = in.readInt();
+        int parentId = in.readInt();
+        float order = in.readFloat();
+        boolean visible = readStrictBoolean(in);
+        int color = in.readInt();
+        int color2 = in.readInt();
+        float opacity = in.readFloat();
+        boolean depthTested = readStrictBoolean(in);
+        int interpolationTicks = in.readInt();
+        int dimension = in.readUnsignedByte();
+        int anchorX = in.readUnsignedByte();
+        int anchorY = in.readUnsignedByte();
+        int anchorZ = in.readUnsignedByte();
+        double x = in.readDouble();
+        double y = in.readDouble();
+        double z = in.readDouble();
+        float yaw = in.readFloat();
+        float pitch = in.readFloat();
+        float roll = in.readFloat();
+        float scale = in.readFloat();
+        double x2 = 0.0D;
+        double y2 = 0.0D;
+        double z2 = 0.0D;
+        float width = 0.0F;
+        float height = 0.0F;
+        float depth = 0.0F;
+        float thickness = 0.0F;
+        String textureId = null;
+        String text = null;
+        int billboardMode = 0;
+        if (objectType == GlassesWorldEntry.WORLD_ROOT || objectType == GlassesWorldEntry.WORLD_ANCHOR
+            || objectType == GlassesWorldEntry.WORLD_GROUP) {
+            // Common fields are the entire body.
+        } else if (objectType == GlassesWorldEntry.WORLD_BOX) {
+            require(in, 12);
+            width = in.readFloat();
+            height = in.readFloat();
+            depth = in.readFloat();
+            if (!finite(width) || !finite(height)
+                || !finite(depth)
+                || width < 0.0F
+                || height < 0.0F
+                || depth < 0.0F
+                || width > Config.glassesMaxWorldExtent
+                || height > Config.glassesMaxWorldExtent
+                || depth > Config.glassesMaxWorldExtent) {
+                throw new IllegalArgumentException("invalid typed world box size");
+            }
+        } else if (objectType == GlassesWorldEntry.WORLD_LINE) {
+            require(in, 28);
+            x2 = in.readDouble();
+            y2 = in.readDouble();
+            z2 = in.readDouble();
+            thickness = in.readFloat();
+            if (!finite(x2) || !finite(y2)
+                || !finite(z2)
+                || Math.abs(x2) > Config.glassesMaxWorldExtent
+                || Math.abs(y2) > Config.glassesMaxWorldExtent
+                || Math.abs(z2) > Config.glassesMaxWorldExtent) {
+                throw new IllegalArgumentException("invalid typed world line endpoint");
+            }
+            if (!finite(thickness) || thickness <= 0.0F || thickness > Config.glassesMaxWorldExtent) {
+                throw new IllegalArgumentException("invalid typed world line thickness");
+            }
+        } else if (objectType == GlassesWorldEntry.WORLD_FRAME) {
+            require(in, 8);
+            width = in.readFloat();
+            height = in.readFloat();
+            if (!finite(width) || !finite(height)
+                || width < 0.0F
+                || height < 0.0F
+                || width > Config.glassesMaxWorldFrameSize
+                || height > Config.glassesMaxWorldFrameSize) {
+                throw new IllegalArgumentException("invalid typed world frame size");
+            }
+            textureId = readString(in, Config.glassesMaxTexturePathLength);
+            if (!textureId.isEmpty()) {
+                try {
+                    textureId = TextureObject.validateTextureId(textureId);
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    throw new IllegalArgumentException("invalid typed world frame texture id", e);
+                }
+            } else {
+                textureId = null;
+            }
+            text = readString(in, Config.glassesMaxTextLength);
+            require(in, 1);
+            billboardMode = in.readUnsignedByte();
+            if (billboardMode != 0 && billboardMode != 1) {
+                throw new IllegalArgumentException("invalid typed world frame billboard mode");
+            }
+        } else {
+            throw new IllegalArgumentException("unknown typed world object " + objectType);
+        }
+        if (!finite(order) || !finite(yaw) || !finite(pitch) || !finite(roll) || !finite(scale)) {
+            throw new IllegalArgumentException("non-finite typed world field");
+        }
+        if (scale <= 0.0F || scale > Config.glassesMaxWorldExtent) {
+            throw new IllegalArgumentException("invalid typed world scale");
+        }
+        if (color < 0 || color > 0xFFFFFF || color2 < 0 || color2 > 0xFFFFFF) {
+            throw new IllegalArgumentException("invalid typed world colour");
+        }
+        if (!finite(opacity) || opacity < 0.0F || opacity > 1.0F) {
+            throw new IllegalArgumentException("invalid typed world opacity");
+        }
+        if (anchorX > 2 || anchorY > 2 || anchorZ > 2) {
+            throw new IllegalArgumentException("invalid typed world anchor");
+        }
+        if (dimension > 2 || (objectType != GlassesWorldEntry.WORLD_ANCHOR && dimension != 0)) {
+            throw new IllegalArgumentException("invalid typed world dimension");
+        }
+        if (interpolationTicks < 0 || interpolationTicks > Math.max(0, Config.glassesMaxWorldInterpolationTicks)) {
+            throw new IllegalArgumentException("invalid typed world interpolation ticks");
+        }
+        if (objectType == GlassesWorldEntry.WORLD_ANCHOR) {
+            if (!finite(x) || !finite(y) || !finite(z)) {
+                throw new IllegalArgumentException("non-finite typed world anchor position");
+            }
+        } else if (!finite(x) || !finite(y)
+            || !finite(z)
+            || Math.abs(x) > Config.glassesMaxWorldExtent
+            || Math.abs(y) > Config.glassesMaxWorldExtent
+            || Math.abs(z) > Config.glassesMaxWorldExtent) {
+                throw new IllegalArgumentException("invalid typed world local position");
+            }
+        if (id <= 0 || id > Config.glassesMaxId || !seenIds.add(id)) {
+            throw new IllegalArgumentException("invalid or duplicate typed world object id " + id);
+        }
+        if (parentId < 0 || parentId > Config.glassesMaxId) {
+            throw new IllegalArgumentException("bad typed world parent id " + parentId);
+        }
+        int depthLevel;
+        if (objectType == GlassesWorldEntry.WORLD_ROOT || objectType == GlassesWorldEntry.WORLD_ANCHOR) {
+            if (parentId != 0) {
+                throw new IllegalArgumentException("typed world root or anchor must not have a parent");
+            }
+            depthLevel = 1;
+        } else {
+            if (parentId == 0 || !worldContainers.contains(parentId)) {
+                throw new IllegalArgumentException("typed world parent is not an earlier world container");
+            }
+            int children = worldChildCounts.getOrDefault(parentId, 0) + 1;
+            if (children > Config.glassesMaxChildrenPerGroup) {
+                throw new IllegalArgumentException("typed world parent child cap exceeded");
+            }
+            worldChildCounts.put(parentId, children);
+            depthLevel = worldDepths.get(parentId) + 1;
+        }
+        if (depthLevel > Config.glassesMaxWorldDepth) {
+            throw new IllegalArgumentException("typed world depth cap exceeded");
+        }
+        worldDepths.put(id, depthLevel);
+        if (objectType == GlassesWorldEntry.WORLD_ROOT || objectType == GlassesWorldEntry.WORLD_ANCHOR
+            || objectType == GlassesWorldEntry.WORLD_GROUP) {
+            worldContainers.add(id);
+        }
+        return new GlassesWorldEntry(
+            objectType,
+            id,
+            parentId,
+            order,
+            visible,
+            color,
+            color2,
+            opacity,
+            depthTested,
+            interpolationTicks,
+            dimension,
+            anchorX,
+            anchorY,
+            anchorZ,
+            x,
+            y,
+            z,
+            x2,
+            y2,
+            z2,
+            yaw,
+            pitch,
+            roll,
+            scale,
+            width,
+            height,
+            depth,
+            thickness,
+            textureId,
+            text,
+            billboardMode);
     }
 
     private static boolean isShape(int type) {
@@ -499,6 +771,10 @@ public final class GlassesTypedSnapshotCodec {
 
     private static boolean finite(float value) {
         return !Float.isNaN(value) && !Float.isInfinite(value);
+    }
+
+    private static boolean finite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
     private static void require(ByteBuf in, int bytes) {

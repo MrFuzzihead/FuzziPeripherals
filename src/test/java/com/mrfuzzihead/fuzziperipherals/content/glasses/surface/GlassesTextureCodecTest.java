@@ -315,7 +315,7 @@ class GlassesTextureCodecTest {
         byte[] idBytes = textureId.getBytes(StandardCharsets.UTF_8);
         ByteBuf buffer = Unpooled.buffer();
         buffer.writeInt(GlassesTypedSnapshotCodec.MAGIC);
-        buffer.writeShort(GlassesTypedSnapshotCodec.VERSION);
+        buffer.writeShort(GlassesTypedSnapshotCodec.VERSION_2);
         buffer.writeLong(1L);
         buffer.writeByte(GlassesSurfaceType.GLOBAL.ordinal());
         buffer.writeInt(1);
