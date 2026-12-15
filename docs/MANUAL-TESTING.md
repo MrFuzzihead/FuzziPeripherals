@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W5c Turtle binding and lifecycle**.
+Current validation queue: **none — W5c complete; W3b/W4b optional**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1136 unit tests**, **1889/1889 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1156 unit tests**, **1950/1950 game checks**
 
 ## W0 glasses
 
@@ -100,7 +100,7 @@ Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_re
 - [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
 
 
-W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1136 unit tests**, **1889/1889 game checks**.
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
 
 ## W5b Pocket Computer binding
 
@@ -124,19 +124,19 @@ W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach
 
 Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`. Results are written to `/w5c_*_result`.
 
-- [ ] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message.
-- [ ] Run `w5c_status`; expect `GUID`, `USERS=1`, `OBJECTS`, `DONE=status`.
-- [ ] Run `w5c_surface`; expect `BOX`, `TEXT`, `GROUP`, `NESTED`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the overlay.
-- [ ] Move/turn the Turtle and use any teleport/transport available; confirm the host/terminal remains and the surface is stable.
-- [ ] Unload the Turtle chunk and return; confirm the overlay clears, then reattaches and resynchronizes.
-- [ ] Break the labeled Turtle, pick it up, re-place it, turn it on, and run `w5c_status` then `w5c_surface`; confirm the same GUID/users reattach and the surface is recreated. The surface is ephemeral, so the old graphics do not return until the Turtle computer is running and the script rebuilds them. Then rebind to another Turtle/Computer and confirm the old host clears.
-- [ ] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot duplicate access or leave stale hosts.
-- [ ] Run `w5c_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
-- [ ] Confirm Backhand is not required and Turtle binding works without it.
+- [x] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message.
+- [x] Run `w5c_status`; expect `GUID`, `USERS=1`, `OBJECTS`, `DONE=status`.
+- [x] Run `w5c_surface`; expect `BOX`, `TEXT`, `GROUP`, `NESTED`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the overlay.
+- [x] Move/turn the Turtle and use any teleport/transport available; confirm the host/terminal remains and the surface is stable.
+- [x] Unload the Turtle chunk and return; confirm the overlay clears, then reattaches and resynchronizes.
+- [x] Break the labeled Turtle, pick it up, re-place it, turn it on, and run `w5c_status` then `w5c_surface`; confirm the same GUID/users reattach and the surface is recreated. The surface is ephemeral, so the old graphics do not return until the Turtle computer is running and the script rebuilds them. Then rebind to another Turtle/Computer and confirm the old host clears.
+- [x] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot duplicate access or leave stale hosts.
+- [x] Run `w5c_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm Backhand is not required and Turtle binding works without it.
 
-## Examples
-## Examples
-## Examples
+
+W5c manual result: Turtle right-click binding, surface/API, movement, chunk unload/reload, labeled break/re-place, rebinding and Backhand independence passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
+
 ## Examples
 ## Examples
 

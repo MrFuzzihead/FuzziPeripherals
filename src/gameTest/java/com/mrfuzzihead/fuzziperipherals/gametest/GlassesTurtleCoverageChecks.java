@@ -835,7 +835,8 @@ final class GlassesTurtleCoverageChecks {
                 .setChunkModified();
             // Target only this fixture chunk so the later chunk-lifecycle checks keep their own queue empty.
             world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
-            for (int attempt = 0; attempt < 3; attempt++) {
+            for (int attempt = 0; attempt < 200
+                && world.theChunkProviderServer.chunkExists(chunkX, chunkZ); attempt++) {
                 world.theChunkProviderServer.unloadQueuedChunks();
             }
             unloaded = !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
