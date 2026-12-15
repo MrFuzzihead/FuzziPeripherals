@@ -148,7 +148,9 @@ public final class GlassesOverlayRenderer {
                 1.0F,
                 origin,
                 null,
-                viewport);
+                viewport,
+                snapshot.terminalId,
+                snapshot.surfaceType);
         }
         if (scaled) {
             GL11.glPopMatrix();
@@ -157,7 +159,7 @@ public final class GlassesOverlayRenderer {
 
     private static void renderNode(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         Map<Integer, List<GlassesObjectEntry>> children, float inheritedOpacity, Transform transform,
-        Rect inheritedClip, Viewport viewport) {
+        Rect inheritedClip, Viewport viewport, long terminalId, GlassesSurfaceType surfaceType) {
         if (!object.visible) {
             return;
         }
@@ -185,7 +187,17 @@ public final class GlassesOverlayRenderer {
             List<GlassesObjectEntry> list = children.get(object.id);
             if (list != null) {
                 for (GlassesObjectEntry child : list) {
-                    renderNode(minecraft, font, child, children, opacity, childTransform, clip, viewport);
+                    renderNode(
+                        minecraft,
+                        font,
+                        child,
+                        children,
+                        opacity,
+                        childTransform,
+                        clip,
+                        viewport,
+                        terminalId,
+                        surfaceType);
                 }
             }
             if (scissor) {
@@ -194,7 +206,7 @@ public final class GlassesOverlayRenderer {
             GL11.glPopMatrix();
             return;
         }
-        renderObject(minecraft, font, object, inheritedOpacity);
+        renderObject(minecraft, font, object, inheritedOpacity, terminalId, surfaceType);
     }
 
     /**
@@ -355,7 +367,7 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
-        float inheritedOpacity) {
+        float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType) {
         if (object.type == GlassesObjectEntry.GROUP) {
             return;
         }
@@ -400,6 +412,10 @@ public final class GlassesOverlayRenderer {
             Gui.drawRect(x, y, x + (int) object.width, y + (int) object.height, argb(color, inheritedOpacity));
         } else if (object.type == GlassesObjectEntry.TEXTURE) {
             drawTexture(minecraft, object, inheritedOpacity);
+        } else if (object.type == GlassesObjectEntry.BUTTON) {
+            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, false);
+        } else if (object.type == GlassesObjectEntry.TEXT_FIELD) {
+            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, true);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
             || object.type == GlassesObjectEntry.QUAD
             || object.type == GlassesObjectEntry.GRADIENT_QUAD
@@ -418,6 +434,63 @@ public final class GlassesOverlayRenderer {
         GL11.glPopMatrix();
         GL11.glShadeModel(shadeModel);
         GL11.glPopAttrib();
+    }
+
+    private static void drawWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
+        float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, boolean textField) {
+        float left = object.x + anchorX(object, object.width);
+        float top = object.y + anchorY(object, object.height);
+        int x = Math.round(left);
+        int y = Math.round(top);
+        int width = Math.round(object.width);
+        int height = Math.round(object.height);
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        Gui.drawRect(x, y, x + width, y + height, GlassesWidgetAppearance.backgroundColor(object, inheritedOpacity));
+        int disabledOverlay = GlassesWidgetAppearance.disabledOverlayColor(object, inheritedOpacity);
+        if ((disabledOverlay >>> 24) != 0) {
+            Gui.drawRect(x, y, x + width, y + height, disabledOverlay);
+        }
+        int activeOverlay = GlassesWidgetAppearance
+            .activeOverlayColor(terminalId, surfaceType, object, inheritedOpacity);
+        if ((activeOverlay >>> 24) != 0) {
+            Gui.drawRect(x, y, x + width, y + height, activeOverlay);
+        }
+        String text = GlassesWidgetAppearance.displayText(terminalId, surfaceType, object);
+        int padding = 2;
+        int maxTextWidth = Math.max(0, width - padding * 2);
+        String clipped = font.trimStringToWidth(text, maxTextWidth);
+        int labelColor = GlassesWidgetAppearance.labelColor(object, inheritedOpacity);
+        int textY = y + Math.max(0, (height - font.FONT_HEIGHT) / 2);
+        font.drawString(clipped, x + padding, textY, labelColor);
+        boolean focused = textField && GlassesWidgetAppearance.isFocused(terminalId, surfaceType, object);
+        if (focused) {
+            int cursorX = x + padding + font.getStringWidth(clipped) + 1;
+            cursorX = Math.min(x + width - padding, cursorX);
+            Gui.drawRect(cursorX, y + 2, cursorX + 1, y + height - 2, labelColor);
+        }
+        int border = GlassesWidgetAppearance.borderColor(terminalId, surfaceType, object, inheritedOpacity);
+        if ((border >>> 24) != 0) {
+            drawWidgetBorder(x, y, width, height, border);
+        } else if (textField) {
+            drawWidgetBorder(
+                x,
+                y,
+                width,
+                height,
+                com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesPaint.argb(
+                    0x000000,
+                    com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesPaint
+                        .opacity(object, inheritedOpacity) * 0.6F));
+        }
+    }
+
+    private static void drawWidgetBorder(int x, int y, int width, int height, int color) {
+        Gui.drawRect(x, y, x + width, y + 1, color);
+        Gui.drawRect(x, y + height - 1, x + width, y + height, color);
+        Gui.drawRect(x, y, x + 1, y + height, color);
+        Gui.drawRect(x + width - 1, y, x + width, y + height, color);
     }
 
     private static float[] bounds(FontRenderer font, GlassesObjectEntry object) {

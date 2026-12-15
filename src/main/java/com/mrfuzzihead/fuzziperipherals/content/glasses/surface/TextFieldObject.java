@@ -76,7 +76,7 @@ public final class TextFieldObject extends WidgetObject {
         synchronized (surface) {
             text = newText;
             maxLength = newMaxLength;
-            applyGeometry(newX, newY, newWidth, newHeight, newBackground, false);
+            applyGeometry(newX, newY, newWidth, newHeight, newBackground, isDisabled());
         }
     }
 }

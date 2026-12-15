@@ -122,7 +122,28 @@ public final class GlassesWidgetInputMessage implements IMessage {
         byte[] bytes = new byte[length];
         buffer.readBytes(bytes);
         text = decodeUtf8(bytes);
-        if (text.codePointCount(0, text.length()) > maxChars) {
+        int codePoints = 0;
+        for (int i = 0; i < text.length();) {
+            char current = text.charAt(i);
+            int codePoint;
+            if (Character.isHighSurrogate(current)) {
+                if (i + 1 >= text.length() || !Character.isLowSurrogate(text.charAt(i + 1))) {
+                    throw new IllegalArgumentException("glasses widget text contains an unpaired surrogate");
+                }
+                codePoint = Character.toCodePoint(current, text.charAt(i + 1));
+                i += 2;
+            } else if (Character.isLowSurrogate(current)) {
+                throw new IllegalArgumentException("glasses widget text contains an unpaired surrogate");
+            } else {
+                codePoint = current;
+                i++;
+            }
+            if (Character.isISOControl(codePoint) || Character.getType(codePoint) == Character.CONTROL) {
+                throw new IllegalArgumentException("glasses widget text contains a control character");
+            }
+            codePoints++;
+        }
+        if (codePoints > maxChars) {
             throw new IllegalArgumentException("glasses widget text exceeds the length cap");
         }
     }

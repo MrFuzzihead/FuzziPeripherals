@@ -110,6 +110,10 @@ final class GlassesTurtleChecks {
         }
     }
 
+    static boolean isDone() {
+        return done;
+    }
+
     static void prepare(WorldServer serverWorld) {
         if (!Config.glassesEnabled || ContentRegistry.glasses == null || ComputerCraft.Blocks.turtle == null) {
             skipped = true;

@@ -6,13 +6,19 @@ import net.minecraftforge.client.GuiIngameForge;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
+import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesTypedSnapshot;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesWidgetInputMessage;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Minimal W2 capture screen. */
+/** Minimal W2 capture screen with W3b widget input routing. */
 @SideOnly(Side.CLIENT)
 public final class GuiGlassesCapture extends GuiScreen {
 
@@ -24,6 +30,11 @@ public final class GuiGlassesCapture extends GuiScreen {
     private boolean dragPending;
     private int dragCooldown;
     private boolean previousRenderHealth;
+    private GlassesWidgetFocus pressedWidget;
+    private GlassesWidgetFocus editFocus;
+    private String editText = "";
+    private String editSent = "";
+    private String editAuthoritative = "";
 
     public GuiGlassesCapture(long terminalId) {
         this.terminalId = terminalId;
@@ -32,6 +43,12 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void initGui() {
         ClientGlassesCaptureState.stopped = false;
+        ClientGlassesWidgetState.clear(terminalId);
+        pressedWidget = null;
+        editFocus = null;
+        editText = "";
+        editSent = "";
+        editAuthoritative = "";
         previousRenderHealth = GuiIngameForge.renderHealth;
         Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
         applyHudVisibility();
@@ -43,6 +60,9 @@ public final class GuiGlassesCapture extends GuiScreen {
         Keyboard.enableRepeatEvents(false);
         GuiIngameForge.renderHealth = previousRenderHealth;
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
+        pressedWidget = null;
+        editFocus = null;
+        ClientGlassesWidgetState.clear(terminalId);
     }
 
     @Override
@@ -57,6 +77,68 @@ public final class GuiGlassesCapture extends GuiScreen {
             return;
         }
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.KEY_DOWN, keyCode, typedChar, 0, 0, 0, 0);
+        routeWidgetKey(typedChar, keyCode);
+    }
+
+    private void routeWidgetKey(char typedChar, int keyCode) {
+        if (!Config.glassesWidgetsEnabled) {
+            return;
+        }
+        GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
+        if (focus == null || focus.getTerminalId() != terminalId) {
+            return;
+        }
+        GlassesTypedSnapshot snapshot = ClientGlassesState.getTyped(terminalId, focus.getSurfaceType());
+        GlassesObjectEntry entry = ClientGlassesWidgetRouter.findById(snapshot, focus.getWidgetId());
+        if (entry == null || entry.type != GlassesObjectEntry.TEXT_FIELD || entry.disabled) {
+            return;
+        }
+        String authoritative = GlassesWidgetAppearance.displayText(terminalId, focus.getSurfaceType(), entry);
+        if (editFocus == null || !editFocus.equals(focus)) {
+            editFocus = focus;
+            editText = authoritative;
+            editSent = authoritative;
+            editAuthoritative = authoritative;
+        } else if (!editAuthoritative.equals(authoritative)) {
+            editText = authoritative;
+            editSent = authoritative;
+            editAuthoritative = authoritative;
+        }
+        ClientGlassesWidgetRouter.KeyEdit edit = ClientGlassesWidgetRouter
+            .applyKey(entry, editText, typedChar, keyCode);
+        if (edit.isSubmit()) {
+            if (!editText.equals(editSent)) {
+                sendWidgetText(focus, editText);
+                editSent = editText;
+            }
+            GlassesNetwork.sendWidgetInput(
+                terminalId,
+                GlassesWidgetInputMessage.SUBMIT,
+                focus.getSurfaceType(),
+                focus.getWidgetId(),
+                0,
+                0,
+                0,
+                "");
+            return;
+        }
+        if (edit.isChanged()) {
+            editText = edit.getText();
+            sendWidgetText(focus, editText);
+            editSent = editText;
+        }
+    }
+
+    private void sendWidgetText(GlassesWidgetFocus focus, String text) {
+        GlassesNetwork.sendWidgetInput(
+            terminalId,
+            GlassesWidgetInputMessage.TEXT,
+            focus.getSurfaceType(),
+            focus.getWidgetId(),
+            0,
+            0,
+            0,
+            text);
     }
 
     @Override
@@ -85,6 +167,11 @@ public final class GuiGlassesCapture extends GuiScreen {
                 y,
                 0,
                 0);
+            if (Mouse.getEventButtonState()) {
+                routeWidgetMouseDown(button, x, y);
+            } else {
+                routeWidgetMouseUp(button, x, y);
+            }
         }
         if (wheel != 0) {
             GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_SCROLL, 0, 0, x, y, wheel, 0);
@@ -101,6 +188,77 @@ public final class GuiGlassesCapture extends GuiScreen {
         }
         lastMouseX = x;
         lastMouseY = y;
+    }
+
+    private void routeWidgetMouseDown(int button, int x, int y) {
+        if (button != 0) {
+            return;
+        }
+        if (!Config.glassesWidgetsEnabled) {
+            pressedWidget = null;
+            return;
+        }
+        GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
+        GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
+        ClientGlassesWidgetRouter.Hit hit = ClientGlassesWidgetRouter
+            .findWidget(terminalId, global, privateSurface, width, height, x, y);
+        if (hit == null) {
+            GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
+            if (focus != null) {
+                GlassesNetwork.sendWidgetInput(
+                    terminalId,
+                    GlassesWidgetInputMessage.BLUR,
+                    focus.getSurfaceType(),
+                    focus.getWidgetId(),
+                    x,
+                    y,
+                    button,
+                    "");
+            }
+            pressedWidget = null;
+            return;
+        }
+        pressedWidget = new GlassesWidgetFocus(terminalId, hit.getSurfaceType(), hit.getWidgetId());
+        GlassesNetwork.sendWidgetInput(
+            terminalId,
+            GlassesWidgetInputMessage.CLICK,
+            hit.getSurfaceType(),
+            hit.getWidgetId(),
+            x,
+            y,
+            button,
+            "");
+        if (hit.isTextField()) {
+            GlassesNetwork.sendWidgetInput(
+                terminalId,
+                GlassesWidgetInputMessage.FOCUS,
+                hit.getSurfaceType(),
+                hit.getWidgetId(),
+                x,
+                y,
+                button,
+                "");
+        }
+    }
+
+    private void routeWidgetMouseUp(int button, int x, int y) {
+        if (button != 0) {
+            return;
+        }
+        if (pressedWidget != null) {
+            if (Config.glassesWidgetsEnabled) {
+                GlassesNetwork.sendWidgetInput(
+                    terminalId,
+                    GlassesWidgetInputMessage.RELEASE,
+                    pressedWidget.getSurfaceType(),
+                    pressedWidget.getWidgetId(),
+                    x,
+                    y,
+                    button,
+                    "");
+            }
+            pressedWidget = null;
+        }
     }
 
     @Override

@@ -42,6 +42,9 @@ class ClientGlassesWidgetStateTest {
         assertEquals(GlassesSurfaceType.GLOBAL, focus.getSurfaceType());
         assertEquals(4, ClientGlassesWidgetState.getFocusedWidgetId(7L));
         assertEquals(0, ClientGlassesWidgetState.getFocusedWidgetId(8L));
+        assertTrue(ClientGlassesWidgetState.isFocused(7L, GlassesSurfaceType.GLOBAL, 4));
+        assertFalse(ClientGlassesWidgetState.isFocused(7L, GlassesSurfaceType.PRIVATE, 4));
+        assertFalse(ClientGlassesWidgetState.isFocused(8L, GlassesSurfaceType.GLOBAL, 4));
 
         ClientGlassesWidgetState.apply(
             new GlassesWidgetStateMessage(
@@ -111,6 +114,32 @@ class ClientGlassesWidgetStateTest {
 
         ClientGlassesWidgetState.clearAll();
         assertFalse(ClientGlassesWidgetState.isActive(8L, GlassesSurfaceType.GLOBAL, 4));
+    }
+
+    @Test
+    void clientStateClearAndClearAllAlsoClearWidgetState() {
+        ClientGlassesWidgetState.apply(
+            new GlassesWidgetStateMessage(
+                9L,
+                GlassesWidgetStateMessage.FOCUS,
+                GlassesSurfaceType.GLOBAL,
+                2,
+                false,
+                ""));
+        ClientGlassesWidgetState.apply(
+            new GlassesWidgetStateMessage(
+                10L,
+                GlassesWidgetStateMessage.TEXT,
+                GlassesSurfaceType.GLOBAL,
+                3,
+                false,
+                "other"));
+        ClientGlassesState.clear(9L);
+        assertNull(ClientGlassesWidgetState.getFocus(9L));
+        assertEquals("other", ClientGlassesWidgetState.getText(10L, GlassesSurfaceType.GLOBAL, 3));
+
+        ClientGlassesState.clearAll();
+        assertNull(ClientGlassesWidgetState.getText(10L, GlassesSurfaceType.GLOBAL, 3));
     }
 
     @Test

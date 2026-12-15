@@ -59,6 +59,12 @@ public final class ClientGlassesWidgetState {
         return focus == null ? 0 : focus.getWidgetId();
     }
 
+    /** Whether the focus for this terminal belongs to the given surface and widget. */
+    public static synchronized boolean isFocused(long terminalId, GlassesSurfaceType surfaceType, int widgetId) {
+        GlassesWidgetFocus focus = FOCUS.get(terminalId);
+        return focus != null && focus.matches(terminalId, normalize(surfaceType), widgetId);
+    }
+
     public static synchronized String getText(long terminalId, GlassesSurfaceType surfaceType, int widgetId) {
         return TEXTS.get(new WidgetKey(terminalId, normalize(surfaceType), widgetId));
     }

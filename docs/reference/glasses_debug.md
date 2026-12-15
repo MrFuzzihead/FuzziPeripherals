@@ -4,11 +4,26 @@
 
 Glasses host API shared by the hidden debug host, a fixed Computer and a Turtle. A Computer or Turtle also exposes the same methods as the per-computer `glasses` global.
 
-**Methods:** 17
+**Methods:** 22
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_glasses_host` · feature group `fuzziperipherals-glasses`
+
+### `addButton(x, y, width, height, label, background?)`
+
+Add an interactive button widget to the host surface.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | Screen X |
+| `y` | `number` | no | Screen Y |
+| `width` | `number` | no | Width |
+| `height` | `number` | no | Height |
+| `label` | `string` | no | Button label |
+| `background` | `number` | yes | Background color as 0xRRGGBB |
+
+Returns: `object`
 
 ### `addMessage(text, color?, alpha?)`
 
@@ -35,6 +50,22 @@ Add a text object to the host surface.
 
 Returns: `object`
 
+### `addTextField(x, y, width, height, text, maxLength?, background?)`
+
+Add an interactive text field widget to the host surface.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | Screen X |
+| `y` | `number` | no | Screen Y |
+| `width` | `number` | no | Width |
+| `height` | `number` | no | Height |
+| `text` | `string` | no | Initial text |
+| `maxLength` | `number` | yes | Maximum code points |
+| `background` | `number` | yes | Background color as 0xRRGGBB |
+
+Returns: `object`
+
 ### `clear()`
 
 Clear the host surface.
@@ -44,6 +75,16 @@ Returns: nothing
 ### `clearMessages()`
 
 Clear the queued passive HUD messages.
+
+Returns: nothing
+
+### `clearWidgetFocus(player)`
+
+Clear the focused widget for a linked player.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
 
 Returns: nothing
 
@@ -117,6 +158,16 @@ Get the GameProfiles of players currently wearing this terminal.
 
 Returns: `table`
 
+### `getWidgetFocus(player)`
+
+Get the focused widget for a linked player, or nil when none is focused.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+
+Returns: `table`
+
 ### `setHudBackground(color, alpha?)`
 
 Set the passive HUD background color.
@@ -135,6 +186,18 @@ Show or hide the passive HUD background.
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `visible` | `boolean` | no | Whether the passive HUD background is visible |
+
+Returns: nothing
+
+### `setWidgetFocus(player, widgetId, surface?)`
+
+Set the focused widget for a linked player.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `player` | `string` | no | Online player name |
+| `widgetId` | `number` | no | Widget object id |
+| `surface` | `string` | yes | global or private |
 
 Returns: nothing
 

@@ -61,7 +61,7 @@ public final class ButtonObject extends WidgetObject {
     void applyState(float newX, float newY, float newWidth, float newHeight, String newLabel, int newBackground) {
         synchronized (surface) {
             label = newLabel;
-            applyGeometry(newX, newY, newWidth, newHeight, newBackground, false);
+            applyGeometry(newX, newY, newWidth, newHeight, newBackground, isDisabled());
         }
     }
 }

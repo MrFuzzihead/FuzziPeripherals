@@ -223,13 +223,15 @@ class GlassesWidgetSurfaceTest {
         assertEquals("two", updated.getLabel());
         assertEquals(2.0F, updated.getX(), 0.0001F);
         assertEquals(30.0F, updated.getHeight(), 0.0001F);
-        assertFalse(updated.getDisabled());
+        assertTrue(updated.getDisabled(), "same-id update preserves the disabled state");
 
         TextFieldObject field = surface.addTextFieldWithId(6, 0, 0, 40, 12, "abc", 5, 0x333333);
+        field.setDisabled(true);
         assertSame(field, surface.addTextFieldWithId(6, 1, 1, 50, 14, "def", 8, 0x444444));
         assertEquals("def", field.getText());
         assertEquals(8, field.getMaxLength());
         assertEquals(0x444444, field.getBackground());
+        assertTrue(field.getDisabled(), "text-field same-id update preserves the disabled state");
 
         assertThrows(LuaException.class, () -> surface.addTextFieldWithId(5, 0, 0, 10, 10, "", null, null));
         assertEquals(
