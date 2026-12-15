@@ -98,7 +98,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | 🚧 W0-W5c validated; W3b validated; W4b next | wearables | P3 | W2-W4a, W5a-W5c and W3b interactive widgets are implemented and manually validated. W4b 3D/world-space is the remaining required glasses slice. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
+| Terminal Glasses | OpenPeripheral-Addons | ✅ W0-W5c, W3b and W4a validated; W4b implemented, manual validation queued | wearables | P3 | W0-W5c, W3b, W4a and W4b world-space objects/interpolation/renderer are implemented; no separate AR item, FBO or world input. W4b manual validation is queued in `MANUAL-TESTING.md`. See `GLASSES-IMPLEMENTATION-PLAN.md`. |
 | Wireless Keyboard | OpenPeripheral-Addons | ✅ W2 validated; W3b input validated | wearables | P3 | OPA bridge capture implemented and manually validated; W3b widget click/focus/text/submit/blur input is implemented and manually validated. Optional Plethora-style direct-computer mode remains deferred. Preserve OPI capture events. |
 | Glasses Bridge | OpenPeripheral-Addons | ✅ W5a/W5b/W5c validated | computer-bound glasses host | P3 | W5a fixed-Computer host, W5b Pocket binding/lifecycle, W5c Turtle binding/lifecycle replace the bridge block. The old `openperipheral_bridge` block is dropped/superseded. Backhand remains stretch; debug bridge test-only. See implementation plan. |
 | Smart Helmet | PPP | ♻️ Merge | glasses HUD features | P3 | Feature-only merge: W3a resolution/messages/passive background and W3b interactive widgets are implemented and manually validated. No separate smart-helmet item or peripheral. |
@@ -176,7 +176,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | 🚧 W0-W5c + W3b validated; W4b next | P3 | OPA-first hybrid; W0-W5c and W3b widgets validated. W4b 3D/world-space is next. |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ✅ W0-W5c, W3b, W4a validated; W4b implemented, manual validation queued | P3 | OPA-first hybrid; W0-W5c, W3b and W4a validated; W4b world-space model, codec v4, interpolation, planner and renderer implemented behind `B:worldEnabled=false`; no FBO or world input. Manual W4b validation queued. |
 | Wireless keyboard | OpenPeripheral-Addons | ✅ W2/W3b validated | P3 | OPA bridge capture validated; W3b widget input validated. Optional direct-computer mode later. Preserve OPI capture events. |
 | Glasses bridge | OpenPeripheral-Addons | ❌ Dropped/superseded | P3 | Per-computer `glasses` host replaces the old `openperipheral_bridge` block. |
 | OPA terminal API | OpenPeripheral-Addons | ⏸ Deferred indefinitely | P3 | Third-party `ITerminalIdAccess`/`ITerminalRegisterEvent` compatibility; not needed by shipped content. |
@@ -216,7 +216,7 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Integration | MFR module | ✅ implemented | No gap |
 | OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
 | OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
-| OpenPeripheral-Addons | W3b/W4b glasses completion | 🚧 W3b validated; W4b next | Wearable/UI packs need the final glasses slices; W4b 3D/world-space remains |
+| OpenPeripheral-Addons | W3b/W4b glasses completion | ✅ W3b validated; W4b implemented, manual validation queued | W4b world-space objects/interpolation/renderer landed; only manual client validation remains |
 | OpenPeripheral-Addons | Glasses bridge block | ❌ dropped/superseded | Per-computer host replaces it |
 | OpenPeripheral-Addons | OPA terminal API | ⏸ deferred indefinitely | Third-party OPA API shims are not provided |
 | Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and future kinetic augment cover the tracks |

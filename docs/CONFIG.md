@@ -55,6 +55,33 @@ which CC version.
     # Enable W3b interactive widgets (buttons, text fields, focus and widget events)
     widgetsEnabled = false
 
+    # Enable W4b world-space objects and rendering (config key: B:worldEnabled; default false)
+    worldEnabled = false
+
+    # Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface
+    maxWorldObjects = 64
+
+    # Maximum world-space hierarchy depth (a root or anchor counts as one level)
+    maxWorldDepth = 4
+
+    # Maximum local world coordinate, line endpoint, drawable size or scale in blocks
+    maxWorldExtent = 256
+
+    # Maximum world frame width or height in pixels
+    maxWorldFrameSize = 512
+
+    # Maximum render range in blocks for world-space glasses objects (<=0 disables range limiting)
+    worldMaxRange = 128
+
+    # Distance in blocks over which distant world-space glasses objects fade out
+    worldFade = 16
+
+    # Default interpolation window in ticks for world-space glasses objects
+    worldDefaultInterpolationTicks = 2
+
+    # Maximum interpolation window in ticks accepted for a world-space glasses object
+    maxWorldInterpolationTicks = 20
+
     # Maximum interactive widget objects (buttons and text fields) per surface
     maxWidgets = 32
 
@@ -131,7 +158,10 @@ which CC version.
 
 The debug host is enabled automatically by the game-test system property
 `-Dfuzziperipherals.debug=true`; it is not a release host. The release host is a computer-bound
-glasses host (Pocket Computer first, fixed Computer fallback).
+glasses host (Pocket Computer first, fixed Computer fallback). The debug property also forces
+`glasses.worldEnabled` and `glasses.widgetsEnabled` on for test worlds. In a normal run enable W4b
+manually with `B:worldEnabled=true` under `[glasses]` in `config/fuzziperipherals.cfg`; it defaults to
+`false`.
 
 ---
 

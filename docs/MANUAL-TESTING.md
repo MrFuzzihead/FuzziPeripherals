@@ -3,9 +3,285 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W3b complete; W4b next**.
+Current validation queue: **W4b world-space client validation — queued (not yet run)**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1246 unit tests**, **2001/2001 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1293 unit tests**, **2032/2032 game checks**
+
+## W4b world-space objects, interpolation and rendering
+
+W4b is implemented behind `glasses.worldEnabled`, which defaults to **false** in production. Enable it
+for normal testing in `config/fuzziperipherals.cfg` under the `glasses` category with
+`B:worldEnabled=true` (the exact generated key is `worldEnabled`; in the cfg file it appears as
+`B:worldEnabled=true`). For a development run, `-Dfuzziperipherals.debug=true` forces the debug host,
+widgets and world rendering on; **do not use the debug property while testing the config-off state**.
+World objects are available only on surfaces (`surface.addWorldRoot`, `surface.addWorldAnchor`,
+container `addGroup`/`addBox`/`addLine`/`addFrame` and `*WithId` variants). There is no separate AR
+item, no FBO and no world input: world objects never participate in 2D hit-testing, component events
+or `glasses_widget_*` events.
+
+Scripts below work on a linked fixed Computer/Pocket/Turtle through the `glasses` global or on the
+hidden `glasses_debug` host; they use `peripheral.find("glasses_debug") or glasses` so either host
+works. Each script opens its result file with `"w"` and flushes every line.
+
+### 1. Draw the W4b scene and inspect all object types
+
+Before running the script, stand at the overworld anchor test area so the absolute anchor is in view:
+`/tp @s 100 65 94 0 0` (feet at y=65, facing +Z). If you use different coordinates, edit `ax, ay,
+az, adim` in the script. Save as `/w4b_show.lua` and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+if #users == 0 then error("no linked wearer") end
+local player = users[1].name
+local out = fs.open("/w4b_show_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+
+local global = host.getGlobalSurface()
+local private = host.getPrivateSurface(player)
+global.clear()
+private.clear()
+global.setRelativeMode()
+
+-- Wearer-relative root: local coordinates are eye/head-relative offsets in blocks.
+local root = global.addWorldRootWithId(100, 0.0, -0.2, 3.0, 0x224466)
+root.setDepthTest(true)
+root.setInterpolation(10)
+
+local group = root.addGroupWithId(101, -0.6, 0.0, 0.0)
+group.setRotation(10, 0, 0)
+group.setScale(1.0)
+
+local box = group.addBoxWithId(102, 0.0, 0.0, 0.0, 0.45, 0.45, 0.45, 0x4488CC, 0.85)
+box.setAnchor(1, 1, 1)
+box.setRotation(15, 20, 10)
+box.setScale(1.0)
+box.setOpacity(0.85)
+box.setDepthTest(true)
+
+local line = root.addLineWithId(103, 0.6, 0.0, 0.0, 1.4, 0.4, 0.0, 0xFFCC44, 0.05)
+line.setThickness(0.05)
+
+local frame = root.addFrameWithId(104, -0.1, 0.35, 0.0, 160, 90, 0.004, 0x223344, 0.8)
+frame.setTexture("fuzziperipherals:textures/gui/w3a_test.png")
+frame.setText("W4b root frame")
+frame.setTextColor(0xFFFFFF)
+frame.setAnchor(1, 1, 0)
+frame.setBillboardMode(1)
+frame.setRotation(0, 0, 8)
+frame.setScale(0.004)
+frame.setOpacity(0.8)
+frame.setDepthTest(true)
+
+-- Absolute world anchor bound to dimension 0 (overworld).
+local ax, ay, az, adim = 100.5, 66.0, 100.5, 0
+local anchor = global.addWorldAnchorWithId(110, ax, ay, az, adim, 0x884422)
+anchor.setDimension(adim)
+anchor.setInterpolation(10)
+
+local abox = anchor.addBoxWithId(111, 0.0, 0.0, 0.0, 0.6, 0.6, 0.6, 0x8844CC, 1.0)
+abox.setAnchor(1, 1, 1)
+abox.setDepthTest(true)
+
+local aline = anchor.addLineWithId(112, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0x44CC88, 0.04)
+aline.setThickness(0.04)
+
+local aframe = anchor.addFrameWithId(113, 0.0, 0.9, 0.0, 160, 60, 0.005, 0x332211, 0.85)
+aframe.setText("Anchor dim " .. tostring(adim))
+aframe.setAnchor(1, 1, 0)
+aframe.setBillboardMode(1)
+
+-- Private world object visible only to the linked wearer.
+local panchor = private.addWorldAnchorWithId(120, ax, ay + 1.5, az, adim, 0x225522)
+local pbox = panchor.addBox(0.0, 0.0, 0.0, 0.35, 0.35, 0.35, 0x55CC55, 1.0)
+pbox.setAnchor(1, 1, 1)
+
+host.sync()
+emit("ROOT=" .. tostring(root.getId()))
+emit("ANCHOR=" .. tostring(anchor.getId()))
+emit("GROUP=" .. tostring(group.getId()))
+emit("BOX=" .. tostring(box.getId()))
+emit("LINE=" .. tostring(line.getId()))
+emit("FRAME=" .. tostring(frame.getId()))
+emit("PRIVATE=" .. tostring(panchor.getId()))
+emit("SYNC=show")
+emit("DONE=show")
+out.close()
+```
+
+Expected `/w4b_show_result`: `ROOT=100`, `ANCHOR=110`, `GROUP=101`, `BOX=102`, `LINE=103`,
+`FRAME=104`, `PRIVATE=120`, `SYNC=show`, `DONE=show`. With `B:worldEnabled=true`:
+- In front of you is the wearer-relative root: a semi-transparent blue box with a rotated group, an
+  orange line, and a camera-facing textured frame showing `W4b root frame` (fallback magenta only if
+  the texture path is unavailable). It stays anchored to your eye/head as you look and move.
+- Near `(100.5, 66, 100.5)` is the absolute anchor: a purple box, green line, and camera-facing frame
+  showing `Anchor dim 0`. It stays fixed in the world while you move/fly/look around.
+- The private green box/anchor is visible to you and not to another linked player.
+- Confirm anchors (`setAnchor` centers/lower-left/right framing), rotation, scale, opacity, depth
+  testing against terrain (box hidden when behind a wall; `setDepthTest(false)` draws through terrain
+  when toggled in a test edit) and texture/text rendering. Record screenshots.
+
+### 2. Exercise interpolation, range and fade
+
+With the scene from step 1 active, save as `/w4b_anim.lua` and run it to verify smooth shortest-arc
+rotation, position, opacity and scale interpolation (`setInterpolation(10)` = 500 ms window):
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_anim_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local box = global.getWorldById(102)
+local frame = global.getWorldById(104)
+local anchor = global.getWorldById(110)
+local abox = global.getWorldById(111)
+if not (box and frame and anchor and abox) then error("run w4b_show first") end
+box.setInterpolation(10)
+frame.setInterpolation(10)
+anchor.setInterpolation(10)
+abox.setInterpolation(10)
+for i = 1, 12 do
+  local t = i / 12
+  box.setPosition(-0.25 + t * 0.5, 0.0, 0.0)
+  box.setRotation(i * 15, i * 10, i * 5)
+  frame.setOpacity(1.0 - t * 0.5)
+  anchor.setPosition(100.5 + t * 2.0, 66.0, 100.5)
+  abox.setPosition(0.0, t * 0.5, 0.0)
+  host.sync()
+  emit("STEP=" .. tostring(i))
+  sleep(0.2)
+end
+emit("DONE=anim")
+out.close()
+```
+
+Expected `/w4b_anim_result`: `STEP=1` through `STEP=12`, `DONE=anim`. Observe the box moving and
+rotating smoothly between syncs, the frame opacity easing down, and the anchor/child gliding smoothly
+(no jump/teleport snap or wild long-way rotation). Then save as `/w4b_range.lua` and run it with you
+still near `(100, 65, 94)`:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_range_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local anchor = global.getWorldById(110)
+if not anchor then error("run w4b_show first") end
+local baseX, baseY, baseZ = 100.5, 66.0, 100.5
+for _, d in ipairs({ 0, 96, 112, 120, 127, 129 }) do
+  anchor.setPosition(baseX, baseY, baseZ + d)
+  host.sync()
+  emit("DIST=" .. tostring(d))
+  sleep(0.4)
+end
+anchor.setPosition(baseX, baseY, baseZ)
+host.sync()
+emit("RESTORED=true")
+emit("DONE=range")
+out.close()
+```
+
+Expected `/w4b_range_result`: `DIST=0`, `DIST=96`, `DIST=112`, `DIST=120`, `DIST=127`, `DIST=129`,
+`RESTORED=true`, `DONE=range`. The anchor box/frame/line stay fully visible through `DIST=96`, fade
+progressively around `DIST=112`–`120`, nearly vanish at `DIST=127`, and are gone at `DIST=129`
+(default range 128, fade 16 blocks). Confirm `RESTORED=true` brings the anchor back.
+
+### 3. Third-person, water/fog/rain, GUI scale and W3b/capture isolation
+
+Using the scene from step 1:
+
+- Press **F5** repeatedly to cycle first-person, third-person back and third-person front. Confirm the
+  absolute anchor remains world-fixed, the wearer root follows the player's head/eye orientation (not
+  the camera orbit), and nothing clips or leaves stale GL state (no missing HUD/textures after
+  returning to first person). Record a third-person screenshot.
+- Stand in water so water fog/overlay covers the screen; go underwater and surface. Then run
+  `/weather rain` and wait through rain; also test normal distance fog at render distance and
+  `/effect @s blindness 10 0` if available. Confirm world boxes/lines/frames still render with their
+  own opacity/fog-independent color, 2D HUD text/widgets remain correct, and no fog/depth/color state
+  leaks into the vanilla HUD after the world pass.
+- Change GUI scale through Auto, 1, 2 and 3 and rerun `w4b_show`. World objects are in world blocks and
+  must not scale or shift with GUI scale; the 2D surface still uses the GUI scale. Run `w3b_show` while
+  the W4b scene is active: confirm 2D widgets and world objects coexist. With capture open
+  (`w3b_listen`), click the 2D button/widget and confirm `glasses_widget_click` still fires; click a
+  screen area covered only by a world object and confirm a raw `glasses_mouse_down` (not
+  `glasses_component_mouse_down` and not a widget event) — world objects are excluded from 2D
+  hit-testing, component and widget dispatch.
+- Record screenshots at GUI scale auto and 2 showing world scene plus 2D overlay.
+
+### 4. Config gate, cleanup and lifecycle
+
+Set `B:worldEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` (ordinary launch, **not**
+`-Dfuzziperipherals.debug=true`) and restart. Save as `/w4b_config_off.lua` and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_config_off_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+global.clear()
+local function attempt(name, fn)
+  local ok, err = pcall(fn)
+  emit(name .. "_OK=" .. tostring(ok))
+  emit(name .. "_ERR=" .. tostring(err))
+end
+attempt("ROOT", function() return global.addWorldRoot(0, 0, 0) end)
+attempt("ROOT_ID", function() return global.addWorldRootWithId(100, 0, 0, 0) end)
+attempt("ANCHOR", function() return global.addWorldAnchor(100, 66, 100, 0) end)
+attempt("ANCHOR_ID", function() return global.addWorldAnchorWithId(110, 100, 66, 100, 0) end)
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("DONE=config_off")
+out.close()
+```
+
+Expected `/w4b_config_off_result`: `ROOT_OK=false`, `ROOT_ERR=Glasses world objects are disabled`,
+`ROOT_ID_OK=false`, `ROOT_ID_ERR=Glasses world objects are disabled`, `ANCHOR_OK=false`,
+`ANCHOR_ERR=Glasses world objects are disabled`, `ANCHOR_ID_OK=false`,
+`ANCHOR_ID_ERR=Glasses world objects are disabled`, `OBJECTS=0`, `DONE=config_off`. Confirm existing
+2D/W2/W3a/W3b/W4a surfaces still render and capture normally, then re-enable `B:worldEnabled=true`.
+
+Save as `/w4b_cleanup.lua` and run it with the scene active:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+local out = fs.open("/w4b_clear_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+global.clear()
+if #users > 0 then
+  local private = host.getPrivateSurface(users[1].name)
+  if private then private.clear() end
+end
+global.setRelativeMode()
+host.sync()
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("SYNC=clear")
+emit("DONE=clear")
+out.close()
+```
+
+Expected `/w4b_clear_result`: `OBJECTS=0`, `SYNC=clear`, `DONE=clear`. Confirm all world boxes, lines,
+frames and anchors disappear and the 2D canvas returns to flat mode.
+
+Lifecycle checks:
+- Reconnect/relog with the scene active; confirm world objects clear and resynchronize when the host
+  heartbeats/syncs again.
+- Change dimension (for example Overworld to End dimension 1): confirm the client clears world state
+  and only anchors whose `dimension` matches (0..2) render; in the Nether (-1) all anchors are hidden
+  by design. Return to the anchor dimension and confirm resync.
+- Unequip/reequip the glasses; confirm detach clears the client and reattach resends global/private
+  world snapshots.
+- Rebind a fixed Computer/Pocket/Turtle to a different host; confirm old world objects are gone,
+  new host starts empty, and `w4b_show` rebuilds them. Turn the host computer off/on or break/replace
+  it; confirm world state clears and reattaches with no stale objects.
+- Run W0-W3b/W4a regression scripts and procedures unchanged: `w2_drawables`, `w2_capture`,
+  `w2_control`, `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`,
+  `w3a_clear`, `w3b_show`, `w3b_listen`, `w3b_relative`, `w3b_config_off`, `w3b_cleanup`,
+  `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
+  and events are unchanged and widgets/capture remain isolated from world objects.
+
+W4b manual result: **queued (manual client validation pending)**. Automated suite at this milestone:
+**1293 unit tests**, **2032/2032 game checks**.
 
 ## W3b interactive widgets
 

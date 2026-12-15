@@ -98,6 +98,7 @@ final class GameTestChecks {
         GlassesHierarchyChecks.run(world);
         GlassesWidgetChecks.run(world);
         GlassesWidgetCoverageChecks.run(world);
+        GlassesWorldChecks.run(world);
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);
