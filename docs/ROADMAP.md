@@ -185,7 +185,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0 and W1 validated; W2 drawable/keyboard parity next. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0-W4a validated; W3b widgets and W4b 3D remain optional/deferred. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
 | 6.2 | Wireless keyboard + GUI capture | L | ✅ W2 implemented and manually validated |
 | 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host and W5b Pocket Computer binding validated; W5c Turtle binding/lifecycle validated |
 | 6.4 | Glasses HUD features (P++ lessons) | L | ✅ W3a passive HUD complete; W3b widgets optional/deferred |
@@ -194,10 +194,10 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
 | 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
-| 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — ephemeral surfaces first; versioned codec now, persistence after W2 |
-| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | 🚧 W5a validated; W5b Pocket binding/lifecycle automated (1075 unit, 1808 game); manual validation queued |
+| 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — surfaces remain ephemeral by default; versioned codec is ready for opt-in sticky objects |
+| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a/W5b/W5c validated; Pocket, fixed Computer and Turtle hosts reuse the shared per-computer API |
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b 3D deferred |
-| 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ⏳ needed for computer-bound host |
+| 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ✅ Per-computer `glasses` API factory landed and is used by the host |
 | 6.13 | Future neural host: item-hosted always-on computer bound to glasses | XL | ⏸ deferred with the neural/entity-control track; requires keyboard |
 | 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Manually validated via shared fixed-Computer host and Turtle lifecycle coverage |
 
