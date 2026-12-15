@@ -306,6 +306,9 @@ public final class GlassesWorldRenderer {
             GL11.glMultMatrix(matrixBuffer);
             float scale = (float) item.scale;
             GL11.glScalef(scale, -scale, 1.0F);
+            // FontRenderer binds its font texture per glyph but does not enable texturing itself; the world pass
+            // leaves GL_TEXTURE_2D disabled after drawing untextured geometry.
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
             font.drawString(entry.text, -textWidth / 2, -font.FONT_HEIGHT / 2, color);
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         } finally {

@@ -105,13 +105,16 @@ public final class GlassesServerEvents {
                     : player.worldObj.provider.dimensionId;
                 Tracked previous = TRACKED.get(uuid);
                 DisplayHost host = GlassesHostRegistry.get(terminalId);
-                if (host == null && binding > 0 && terminalId > 0L) {
+                if ((host == null || !host.acceptsUser(player)) && terminalId > 0L) {
                     // A host whose wearer detached is unregistered so it cannot serve the terminal, but it remains
                     // attached to its computer id. Re-resolve it when the same bound glasses are worn again.
-                    ComputerGlassesHost candidate = ComputerGlassesHosts.get(binding);
+                    ComputerGlassesHost candidate = findComputerHost(binding, terminalId);
                     if (candidate != null) {
                         candidate.refresh();
                         host = GlassesHostRegistry.get(terminalId);
+                        if (host == null) {
+                            host = candidate;
+                        }
                     }
                 }
                 if (host != null && !host.acceptsUser(player)) {
@@ -183,6 +186,20 @@ public final class GlassesServerEvents {
             }
             GlassesResolutionCache.clear(player, previous.terminalId);
         }
+    }
+
+    private static ComputerGlassesHost findComputerHost(int binding, long terminalId) {
+        ComputerGlassesHost candidate = binding > 0 ? ComputerGlassesHosts.get(binding) : null;
+        if (candidate != null
+            && (terminalId <= 0L || candidate.getTerminalId() == terminalId || candidate.isSessionActive())) {
+            return candidate;
+        }
+        for (ComputerGlassesHost host : ComputerGlassesHosts.all()) {
+            if (host != null && host.getTerminalId() == terminalId) {
+                return host;
+            }
+        }
+        return candidate;
     }
 
     private static void sendClear(EntityPlayerMP player, long terminalId) {

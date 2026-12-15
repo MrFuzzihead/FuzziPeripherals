@@ -47,11 +47,12 @@ public final class GlassesClientEvents {
         }
         int dimension = player.worldObj == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
         long terminalId = Config.glassesEnabled ? GlassesSlots.terminalId(player) : 0L;
-        if (dimension != lastDimension || terminalId != lastTerminalId) {
+        boolean becameActive = lastTerminalId == 0L && terminalId > 0L;
+        if (dimension != lastDimension || (terminalId != lastTerminalId && !becameActive)) {
             clearClientGlassesState();
-            lastDimension = dimension;
-            lastTerminalId = terminalId;
         }
+        lastDimension = dimension;
+        lastTerminalId = terminalId;
         ClientGlassesResolutionState.tick(terminalId);
         ClientGlassesHudState.setActiveTerminal(terminalId);
     }
