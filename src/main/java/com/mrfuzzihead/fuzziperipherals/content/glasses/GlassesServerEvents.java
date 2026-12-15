@@ -167,6 +167,7 @@ public final class GlassesServerEvents {
                 // A bad host must not strand the remaining detach work.
             }
         }
+        GlassesWidgetEvents.clearPlayerState(previous.host, player, previous.terminalId);
         if (previous.terminalId > 0L) {
             if (sendClear) {
                 sendClear(player, previous.terminalId);

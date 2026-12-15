@@ -243,6 +243,40 @@ public abstract class GlassesObject {
             false);
     }
 
+    protected GlassesObjectEntry widgetEntry(float x, float y, float width, float height, String text, boolean disabled,
+        int maxLength) {
+        return new GlassesObjectEntry(
+            getType(),
+            id,
+            z,
+            visible,
+            getColor(),
+            opacity,
+            anchorX,
+            anchorY,
+            x,
+            y,
+            width,
+            height,
+            0,
+            0,
+            text,
+            null,
+            0,
+            rotation,
+            clickable,
+            getColor(),
+            opacity,
+            0,
+            null,
+            null,
+            null,
+            parentId,
+            false,
+            disabled,
+            maxLength);
+    }
+
     protected GlassesObjectEntry groupEntry(float x, float y, float width, float height, boolean clip) {
         return new GlassesObjectEntry(
             getType(),

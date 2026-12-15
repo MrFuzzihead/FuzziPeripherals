@@ -269,6 +269,11 @@ class GlassesPocketHostAdapterTest {
                     "clearMessages",
                     "setHudBackground",
                     "setHudVisible",
+                    "addButton",
+                    "addTextField",
+                    "getWidgetFocus",
+                    "setWidgetFocus",
+                    "clearWidgetFocus",
                     "bind",
                     "unbind",
                     "isBound"));

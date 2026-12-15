@@ -1,5 +1,8 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses.surface;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,15 +19,24 @@ import io.netty.buffer.ByteBuf;
 public final class GlassesTypedSnapshotCodec {
 
     public static final int MAGIC = 0x474C5432; // GLT2
-    public static final int VERSION = 2;
+    public static final int VERSION_2 = 2;
+    public static final int VERSION_3 = 3;
+    public static final int VERSION = VERSION_3;
     private static final int MAX_ITEM_ID_BYTES = 256;
 
     private GlassesTypedSnapshotCodec() {}
 
     public static void encode(GlassesSurface surface, int revision, ByteBuf out) {
         List<GlassesObjectEntry> objects = surface.snapshotObjects();
+        boolean hasWidgets = false;
+        for (GlassesObjectEntry object : objects) {
+            if (object.type == GlassesObjectEntry.BUTTON || object.type == GlassesObjectEntry.TEXT_FIELD) {
+                hasWidgets = true;
+                break;
+            }
+        }
         out.writeInt(MAGIC);
-        out.writeShort(VERSION);
+        out.writeShort(hasWidgets ? VERSION_3 : VERSION_2);
         out.writeLong(surface.getTerminalId());
         out.writeByte(
             surface.getType()
@@ -100,6 +112,21 @@ public final class GlassesTypedSnapshotCodec {
                 out.writeFloat(object.width);
                 out.writeFloat(object.height);
                 out.writeBoolean(object.clip);
+            } else if (object.type == GlassesObjectEntry.BUTTON) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                out.writeBoolean(object.disabled);
+                writeString(out, object.text == null ? "" : object.text);
+            } else if (object.type == GlassesObjectEntry.TEXT_FIELD) {
+                out.writeFloat(object.x);
+                out.writeFloat(object.y);
+                out.writeFloat(object.width);
+                out.writeFloat(object.height);
+                out.writeBoolean(object.disabled);
+                out.writeInt(object.maxLength);
+                writeString(out, object.text == null ? "" : object.text);
             } else {
                 throw new IllegalArgumentException("unknown glasses object type " + object.type);
             }
@@ -119,7 +146,7 @@ public final class GlassesTypedSnapshotCodec {
             throw new IllegalArgumentException("typed snapshot has no version");
         }
         int version = in.readUnsignedShort();
-        if (version != VERSION) {
+        if (version != VERSION_2 && version != VERSION_3) {
             throw new IllegalArgumentException("unsupported typed snapshot version " + version);
         }
         if (in.readableBytes() < 25) {
@@ -156,6 +183,7 @@ public final class GlassesTypedSnapshotCodec {
         int itemIcons = 0;
         int fluidIcons = 0;
         int textures = 0;
+        int widgets = 0;
         for (int i = 0; i < count; i++) {
             if (in.readableBytes() < 20) {
                 throw new IllegalArgumentException("truncated typed object");
@@ -191,6 +219,8 @@ public final class GlassesTypedSnapshotCodec {
             String fluidId = null;
             String textureId = null;
             boolean clip = false;
+            boolean disabled = false;
+            int maxLength = 0;
             if (objectType == GlassesObjectEntry.TEXT) {
                 require(in, 8);
                 x = in.readFloat();
@@ -294,6 +324,44 @@ public final class GlassesTypedSnapshotCodec {
                 if (++textures > Config.glassesMaxTextureObjects) {
                     throw new IllegalArgumentException("typed texture cap exceeded");
                 }
+            } else if (objectType == GlassesObjectEntry.BUTTON) {
+                if (version != VERSION_3) {
+                    throw new IllegalArgumentException("widget objects require typed snapshot version 3");
+                }
+                require(in, 21);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                disabled = readStrictBoolean(in);
+                text = readWidgetString(in, Config.glassesMaxWidgetLabelLength, "Button label");
+                if (width < 0.0F || height < 0.0F) {
+                    throw new IllegalArgumentException("negative typed button size");
+                }
+                if (++widgets > Config.glassesMaxWidgets) {
+                    throw new IllegalArgumentException("typed widget cap exceeded");
+                }
+            } else if (objectType == GlassesObjectEntry.TEXT_FIELD) {
+                if (version != VERSION_3) {
+                    throw new IllegalArgumentException("widget objects require typed snapshot version 3");
+                }
+                require(in, 25);
+                x = in.readFloat();
+                y = in.readFloat();
+                width = in.readFloat();
+                height = in.readFloat();
+                disabled = readStrictBoolean(in);
+                maxLength = in.readInt();
+                if (maxLength < 1 || maxLength > Math.max(1, Config.glassesMaxWidgetTextLength)) {
+                    throw new IllegalArgumentException("invalid typed text field maxLength");
+                }
+                text = readWidgetString(in, maxLength, "Text field text");
+                if (width < 0.0F || height < 0.0F) {
+                    throw new IllegalArgumentException("negative typed text field size");
+                }
+                if (++widgets > Config.glassesMaxWidgets) {
+                    throw new IllegalArgumentException("typed widget cap exceeded");
+                }
             } else {
                 throw new IllegalArgumentException("unknown typed object " + objectType);
             }
@@ -393,7 +461,9 @@ public final class GlassesTypedSnapshotCodec {
                     fluidId,
                     textureId,
                     parentId,
-                    clip));
+                    clip,
+                    disabled,
+                    maxLength));
         }
         if (in.isReadable()) {
             throw new IllegalArgumentException("trailing typed snapshot bytes");
@@ -452,10 +522,68 @@ public final class GlassesTypedSnapshotCodec {
         require(in, length);
         byte[] bytes = new byte[length];
         in.readBytes(bytes);
-        String value = new String(bytes, StandardCharsets.UTF_8);
+        String value = decodeUtf8(bytes);
         if (value.length() > maxChars) {
             throw new IllegalArgumentException("typed string is too long");
         }
         return value;
+    }
+
+    private static boolean readStrictBoolean(ByteBuf in) {
+        require(in, 1);
+        int value = in.readUnsignedByte();
+        if (value != 0 && value != 1) {
+            throw new IllegalArgumentException("bad typed boolean " + value);
+        }
+        return value == 1;
+    }
+
+    private static String readWidgetString(ByteBuf in, int maxCodePoints, String fieldName) {
+        require(in, 4);
+        int length = in.readInt();
+        int maxBytes = Math.max(1, Config.glassesMaxWidgetInputBytes);
+        if (length < 0 || length > maxBytes || length > maxCodePoints * 4) {
+            throw new IllegalArgumentException("bad typed widget string length " + length);
+        }
+        require(in, length);
+        byte[] bytes = new byte[length];
+        in.readBytes(bytes);
+        String value = decodeUtf8(bytes);
+        int codePoints = 0;
+        for (int i = 0; i < value.length();) {
+            char high = value.charAt(i);
+            int codePoint;
+            if (Character.isHighSurrogate(high)) {
+                if (i + 1 >= value.length() || !Character.isLowSurrogate(value.charAt(i + 1))) {
+                    throw new IllegalArgumentException(fieldName + " contains an unpaired surrogate");
+                }
+                codePoint = Character.toCodePoint(high, value.charAt(i + 1));
+                i += 2;
+            } else if (Character.isLowSurrogate(high)) {
+                throw new IllegalArgumentException(fieldName + " contains an unpaired surrogate");
+            } else {
+                codePoint = high;
+                i++;
+            }
+            if (Character.isISOControl(codePoint) || Character.getType(codePoint) == Character.CONTROL) {
+                throw new IllegalArgumentException(fieldName + " contains a control character");
+            }
+            if (++codePoints > maxCodePoints) {
+                throw new IllegalArgumentException("typed widget string is too long");
+            }
+        }
+        return value;
+    }
+
+    private static String decodeUtf8(byte[] bytes) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes))
+                .toString();
+        } catch (CharacterCodingException e) {
+            throw new IllegalArgumentException("malformed UTF-8 typed string", e);
+        }
     }
 }

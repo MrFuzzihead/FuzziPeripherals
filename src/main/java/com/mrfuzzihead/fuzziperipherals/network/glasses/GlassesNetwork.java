@@ -8,6 +8,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotChunker;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSnapshotCodec;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
@@ -45,6 +46,9 @@ public final class GlassesNetwork {
             channel.registerMessage(ResolutionReplyHandler.class, GlassesResolutionReplyMessage.class, 6, Side.SERVER);
             channel.registerMessage(MessageSnapshotHandler.class, GlassesMessageSnapshotMessage.class, 7, Side.CLIENT);
             channel.registerMessage(HudConfigHandler.class, GlassesHudConfigMessage.class, 8, Side.CLIENT);
+            // 9/10: W3b interactive widget input and state.
+            channel.registerMessage(WidgetInputHandler.class, GlassesWidgetInputMessage.class, 9, Side.SERVER);
+            channel.registerMessage(WidgetStateHandler.class, GlassesWidgetStateMessage.class, 10, Side.CLIENT);
         }
     }
 
@@ -141,6 +145,22 @@ public final class GlassesNetwork {
     public static void sendClear(EntityPlayerMP player, long terminalId) {
         if (player != null && terminalId > 0L) {
             channel().sendTo(new GlassesClearMessage(terminalId), player);
+        }
+    }
+
+    public static void sendWidgetInput(long terminalId, int action,
+        com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType surfaceType, int widgetId,
+        int mouseX, int mouseY, int button, String text) {
+        channel().sendToServer(
+            new GlassesWidgetInputMessage(terminalId, action, surfaceType, widgetId, mouseX, mouseY, button, text));
+    }
+
+    public static void sendWidgetState(EntityPlayerMP player, long terminalId, int action,
+        com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType surfaceType, int widgetId,
+        boolean active, String text) {
+        if (player != null && terminalId > 0L) {
+            channel()
+                .sendTo(new GlassesWidgetStateMessage(terminalId, action, surfaceType, widgetId, active, text), player);
         }
     }
 
@@ -265,6 +285,29 @@ public final class GlassesNetwork {
             GlassesClientSink sink = clientSink;
             if (context.side == Side.CLIENT && sink != null) {
                 sink.hudConfig(message);
+            }
+            return null;
+        }
+    }
+
+    public static final class WidgetInputHandler implements IMessageHandler<GlassesWidgetInputMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesWidgetInputMessage message, MessageContext context) {
+            if (context.side == Side.SERVER) {
+                GlassesWidgetEvents.enqueue(context.getServerHandler().playerEntity, message);
+            }
+            return null;
+        }
+    }
+
+    public static final class WidgetStateHandler implements IMessageHandler<GlassesWidgetStateMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(GlassesWidgetStateMessage message, MessageContext context) {
+            GlassesClientSink sink = clientSink;
+            if (context.side == Side.CLIENT && sink != null) {
+                sink.widgetState(message);
             }
             return null;
         }

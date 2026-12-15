@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
 
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -95,6 +96,35 @@ public interface DisplayHost {
     default void setHudVisible(boolean visible) {}
 
     default void onUserDimensionChanged(EntityPlayerMP player) {}
+
+    /** Currently focused widget for a player, or null when no widget is focused. */
+    default GlassesWidgetFocus getWidgetFocus(EntityPlayerMP player) {
+        return null;
+    }
+
+    default void setWidgetFocus(EntityPlayerMP player, GlassesWidgetFocus focus) {}
+
+    default void clearWidgetFocus(EntityPlayerMP player) {}
+
+    /** Widget currently held active/pressed for a player, or null. */
+    default GlassesWidgetFocus getActiveWidget(EntityPlayerMP player) {
+        return null;
+    }
+
+    default void setActiveWidget(EntityPlayerMP player, GlassesWidgetFocus active) {}
+
+    default void clearActiveWidget(EntityPlayerMP player) {}
+
+    /** Whether the capture screen currently authorizes widget input for this player. */
+    default boolean isWidgetCaptureActive(EntityPlayerMP player) {
+        return false;
+    }
+
+    default void setWidgetCaptureActive(EntityPlayerMP player, boolean active) {}
+
+    default void clearPlayerWidgetState(EntityPlayerMP player) {}
+
+    default void clearWidgetState() {}
 
     List<EntityPlayerMP> getUsers();
 
