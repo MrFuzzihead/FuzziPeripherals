@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W5c complete; W3b/W4b optional**.
+Current validation queue: **W3b interactive widgets** (implementation pending).
 
 Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1156 unit tests**, **1950/1950 game checks**
 

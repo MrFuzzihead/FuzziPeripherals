@@ -185,10 +185,10 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0-W4a validated; W3b widgets and W4b 3D remain optional/deferred. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | 🚧 W0-W5c validated; W3b widgets and W4b 3D are next for glasses completion. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
 | 6.2 | Wireless keyboard + GUI capture | L | ✅ W2 implemented and manually validated |
 | 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host and W5b Pocket Computer binding validated; W5c Turtle binding/lifecycle validated |
-| 6.4 | Glasses HUD features (P++ lessons) | L | ✅ W3a passive HUD complete; W3b widgets optional/deferred |
+| 6.4 | Glasses HUD features (P++ lessons) | L | 🚧 W3a passive HUD complete; W3b widgets next, completing the smart-helmet HUD merge |
 | 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
 | 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |

@@ -257,9 +257,9 @@ Recommendation:
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
-| W3b | Optional interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Planned |
+| W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Next target (required for glasses completion) |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
-| W4b | Optional glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned |
+| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned (required for glasses completion) |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented and manually validated |
@@ -343,9 +343,10 @@ messages, validated textures and passive HUD background/visibility are implement
 ComputerCraft computer receives `glasses_resolution`, uses the message API and creates a texture
 drawable. Manual W3a client validation is complete: resolution at Large/Small, messages, texture, passive HUD and capture-over-HUD all passed.
 
-W3b is intentionally deferred: buttons, text fields, focus, widget IDs and widget events introduce a
-new screen lifecycle and C2S surface. Build it only when a concrete script needs it, behind its own
-flag.
+W3b adds interactive widgets behind its own flag: buttons, text fields, focus, widget IDs and
+widget events share the capture authorization and input limits. It is required for glasses
+completion. The old `openperipheral_bridge` block is dropped/superseded by the computer-bound host;
+OPA's external terminal-id API is deferred indefinitely and is not a glasses PR dependency.
 
 ### W4a — Structural 2D hierarchy
 
