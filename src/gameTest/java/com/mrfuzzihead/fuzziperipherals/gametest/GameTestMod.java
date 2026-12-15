@@ -87,6 +87,7 @@ public class GameTestMod {
             GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
             GlassesComputerHostCoverageChecks.run(overworld);
             GlassesPocketCoverageChecks.run(overworld);
+            GlassesTurtleCoverageChecks.run(overworld);
             ComputerChecks.prepare(overworld);
             GlassesComputerChecks.prepare(overworld);
             GlassesComputerHostChecks.prepare(overworld);
