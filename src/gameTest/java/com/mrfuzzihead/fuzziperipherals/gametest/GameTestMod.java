@@ -55,6 +55,7 @@ public class GameTestMod {
             GlassesComputerChecks.tick();
             GlassesComputerHostChecks.tick();
             GlassesWidgetChecks.tick();
+            GlassesWidgetCoverageChecks.tick();
             GlassesPocketComputerChecks.tick();
             GlassesTurtleChecks.tick();
         }
@@ -112,6 +113,7 @@ public class GameTestMod {
                     GlassesPocketComputerChecks.await(30_000L);
                     GlassesTurtleChecks.await(30_000L);
                     GlassesWidgetChecks.await(30_000L);
+                    GlassesWidgetCoverageChecks.await(45_000L);
                 } catch (Throwable t) {
                     t.printStackTrace();
                     System.out.println(FAIL_MARKER + ": " + t);
