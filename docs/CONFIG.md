@@ -52,6 +52,24 @@ which CC version.
     # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
     debugHost = false
 
+    # Enable W3b interactive widgets (buttons, text fields, focus and widget events)
+    widgetsEnabled = false
+
+    # Maximum interactive widget objects (buttons and text fields) per surface
+    maxWidgets = 32
+
+    # Maximum Unicode code points in a button label
+    maxWidgetLabelLength = 128
+
+    # Maximum Unicode code points in a text field or widget input payload
+    maxWidgetTextLength = 128
+
+    # Maximum widget input actions accepted per player per second
+    maxWidgetInputsPerSecond = 32
+
+    # Maximum UTF-8 bytes in one widget input or state text payload
+    maxWidgetInputBytes = 1024
+
     # Maximum drawable objects per surface
     maxObjects = 256
 

@@ -24,6 +24,7 @@ public final class GlassesSurface {
     private final GlassesSurfaceType type;
     private final UUID owner;
     private final Map<Integer, GlassesObject> objects = new LinkedHashMap<>();
+    private java.util.function.IntConsumer removalListener;
     private int nextId = 1;
     private int relativeWidth;
     private int relativeHeight;
@@ -54,6 +55,11 @@ public final class GlassesSurface {
 
     public int getRevision() {
         return revision;
+    }
+
+    /** Register a callback notified after a widget object is removed from this surface. */
+    public synchronized void setRemovalListener(java.util.function.IntConsumer listener) {
+        removalListener = listener;
     }
 
     /** Virtual canvas width from the codec header; 0 when relative mode is off. */
@@ -501,11 +507,201 @@ public final class GlassesSurface {
         return createGroup(id, 0, x, y, width, height, true);
     }
 
+    @ScriptCallable(name = "addButton", description = "Add an interactive button to this surface.", returnTypes = {})
+    public ButtonObject addButton(@Arg(name = "x", description = "Screen X") double x,
+        @Arg(name = "y", description = "Screen Y") double y, @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "label", description = "Button label") String label,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        return addButtonInGroup(0, x, y, width, height, label, background);
+    }
+
+    ButtonObject addButtonInGroup(int parentId, double x, double y, double width, double height, String label,
+        Integer background) throws LuaException {
+        return createButton(0, parentId, x, y, width, height, label, background);
+    }
+
+    @ScriptCallable(
+        name = "addButtonWithId",
+        description = "Add or update a button by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public ButtonObject addButtonWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "label", description = "Button label") String label,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        requireWidgetsEnabled();
+        WidgetObject.validatePosition(x, y);
+        WidgetObject.validateSize(width, height);
+        String normalized = validateButtonLabel(label);
+        int color = background == null ? ButtonObject.DEFAULT_BACKGROUND : background;
+        synchronized (this) {
+            ButtonObject existing = existingAs(id, GlassesObjectEntry.BUTTON, ButtonObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    normalized,
+                    color);
+                return existing;
+            }
+        }
+        return createButton(id, 0, x, y, width, height, normalized, color);
+    }
+
+    private ButtonObject createButton(int id, int parentId, double x, double y, double width, double height,
+        String label, Integer background) throws LuaException {
+        requireWidgetsEnabled();
+        WidgetObject.validatePosition(x, y);
+        WidgetObject.validateSize(width, height);
+        String normalized = validateButtonLabel(label);
+        int color = background == null ? ButtonObject.DEFAULT_BACKGROUND : background;
+        synchronized (this) {
+            validateChildParent(parentId);
+            checkObjectCap(GlassesObjectEntry.BUTTON);
+            checkWidgetCap();
+            ButtonObject object = new ButtonObject(
+                this,
+                allocateId(id),
+                parentId,
+                clampCoordinate(x),
+                clampCoordinate(y),
+                clampCoordinate(width),
+                clampCoordinate(height),
+                normalized,
+                color,
+                false);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    @ScriptCallable(
+        name = "addTextField",
+        description = "Add an interactive text field to this surface.",
+        returnTypes = {})
+    public TextFieldObject addTextField(@Arg(name = "x", description = "Screen X") double x,
+        @Arg(name = "y", description = "Screen Y") double y, @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "text", description = "Initial text") String text,
+        @Optionals @Arg(name = "maxLength", description = "Maximum code points") Integer maxLength,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        return addTextFieldInGroup(0, x, y, width, height, text, maxLength, background);
+    }
+
+    TextFieldObject addTextFieldInGroup(int parentId, double x, double y, double width, double height, String text,
+        Integer maxLength, Integer background) throws LuaException {
+        return createTextField(0, parentId, x, y, width, height, text, maxLength, background);
+    }
+
+    @ScriptCallable(
+        name = "addTextFieldWithId",
+        description = "Add or update a text field by id, keeping its identity, userdata and children.",
+        returnTypes = {})
+    public TextFieldObject addTextFieldWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Screen X") double x, @Arg(name = "y", description = "Screen Y") double y,
+        @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "text", description = "Initial text") String text,
+        @Optionals @Arg(name = "maxLength", description = "Maximum code points") Integer maxLength,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        requireWidgetsEnabled();
+        WidgetObject.validatePosition(x, y);
+        WidgetObject.validateSize(width, height);
+        int limit = WidgetObject.validateMaxLength(maxLength, "Text field");
+        String normalized = WidgetObject.validateWidgetText(text, limit, "Text field text");
+        int color = background == null ? TextFieldObject.DEFAULT_BACKGROUND : background;
+        synchronized (this) {
+            TextFieldObject existing = existingAs(id, GlassesObjectEntry.TEXT_FIELD, TextFieldObject.class);
+            if (existing != null) {
+                existing.applyState(
+                    clampCoordinate(x),
+                    clampCoordinate(y),
+                    clampCoordinate(width),
+                    clampCoordinate(height),
+                    normalized,
+                    limit,
+                    color);
+                return existing;
+            }
+        }
+        return createTextField(id, 0, x, y, width, height, normalized, limit, color);
+    }
+
+    private TextFieldObject createTextField(int id, int parentId, double x, double y, double width, double height,
+        String text, Integer maxLength, Integer background) throws LuaException {
+        requireWidgetsEnabled();
+        WidgetObject.validatePosition(x, y);
+        WidgetObject.validateSize(width, height);
+        int limit = WidgetObject.validateMaxLength(maxLength, "Text field");
+        String normalized = WidgetObject.validateWidgetText(text, limit, "Text field text");
+        int color = background == null ? TextFieldObject.DEFAULT_BACKGROUND : background;
+        synchronized (this) {
+            validateChildParent(parentId);
+            checkObjectCap(GlassesObjectEntry.TEXT_FIELD);
+            checkWidgetCap();
+            TextFieldObject object = new TextFieldObject(
+                this,
+                allocateId(id),
+                parentId,
+                clampCoordinate(x),
+                clampCoordinate(y),
+                clampCoordinate(width),
+                clampCoordinate(height),
+                normalized,
+                limit,
+                color,
+                false);
+            objects.put(object.getId(), object);
+            return object;
+        }
+    }
+
+    private static void requireWidgetsEnabled() throws LuaException {
+        if (!Config.glassesWidgetsEnabled) {
+            throw new LuaException("Glasses widgets are disabled");
+        }
+    }
+
+    private static String validateButtonLabel(String label) throws LuaException {
+        return WidgetObject.validateWidgetText(label, Math.max(1, Config.glassesMaxWidgetLabelLength), "Button label");
+    }
+
+    private void checkWidgetCap() throws LuaException {
+        int widgets = 0;
+        for (GlassesObject object : objects.values()) {
+            if (object instanceof WidgetObject) {
+                widgets++;
+            }
+        }
+        if (widgets >= Config.glassesMaxWidgets) {
+            throw new LuaException("Surface has reached its widget limit");
+        }
+    }
+
     @ScriptCallable(name = "clear", description = "Remove every object from this surface.")
     public void clear() {
         synchronized (this) {
+            List<Integer> widgets = new ArrayList<>();
+            for (GlassesObject object : objects.values()) {
+                if (object instanceof WidgetObject) {
+                    widgets.add(object.getId());
+                }
+            }
             objects.clear();
             dirty = true;
+            if (removalListener != null) {
+                for (Integer widgetId : widgets) {
+                    removalListener.accept(widgetId);
+                }
+            }
         }
     }
 
@@ -521,10 +717,19 @@ public final class GlassesSurface {
             }
             List<Integer> removed = new ArrayList<>();
             collectSubtree(id, removed);
+            List<Integer> removedWidgets = new ArrayList<>();
             for (Integer removedId : removed) {
-                objects.remove(removedId);
+                GlassesObject removedObject = objects.remove(removedId);
+                if (removedObject instanceof WidgetObject) {
+                    removedWidgets.add(removedId);
+                }
             }
             dirty = true;
+            if (removalListener != null) {
+                for (Integer widgetId : removedWidgets) {
+                    removalListener.accept(widgetId);
+                }
+            }
             return true;
         }
     }
@@ -635,6 +840,10 @@ public final class GlassesSurface {
             return;
         }
         if (!entry.clickable) {
+            return;
+        }
+        if (entry.disabled
+            && (entry.type == GlassesObjectEntry.BUTTON || entry.type == GlassesObjectEntry.TEXT_FIELD)) {
             return;
         }
         float width = entry.width;

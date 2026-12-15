@@ -110,6 +110,8 @@ public final class GlassesCoordinates {
             entry.fluidId,
             entry.textureId,
             entry.parentId,
-            entry.clip);
+            entry.clip,
+            entry.disabled,
+            entry.maxLength);
     }
 }

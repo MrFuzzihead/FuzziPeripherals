@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5c implemented and manually validated.
+Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is next.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -257,9 +257,9 @@ Recommendation:
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
-| W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | Next target (required for glasses completion) |
+| W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | ✅ implemented and manually validated |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
-| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Planned (required for glasses completion) |
+| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Next target (required for glasses completion) |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented and manually validated |
@@ -347,6 +347,97 @@ W3b adds interactive widgets behind its own flag: buttons, text fields, focus, w
 widget events share the capture authorization and input limits. It is required for glasses
 completion. The old `openperipheral_bridge` block is dropped/superseded by the computer-bound host;
 OPA's external terminal-id API is deferred indefinitely and is not a glasses PR dependency.
+
+### W3b — Interactive widgets
+
+W3b adds interactive buttons and single-line text fields on top of the W4a hierarchy, W3a
+resolution/capture plumbing and the shared surface lifecycle. It is gated by its own config flag,
+which defaults to **false** in production. `-Dfuzziperipherals.debug=true` (the game-test harness)
+forces it on for test worlds. W3b is screen-space only; no W4b/3D work, production bridge, Backhand
+dependency, OPA terminal API, item selector or item-hosted computer was added.
+
+**Config and caps**
+
+| Config | Default | Purpose |
+|---|---:|---|
+| `glasses.widgetsEnabled` | `false` | Master flag for widget creation, focus control and input dispatch |
+| `glassesMaxWidgets` | 32 | Maximum buttons + text fields per surface |
+| `glassesMaxWidgetLabelLength` | 128 | Maximum button label code points |
+| `glassesMaxWidgetTextLength` | 128 | Maximum text-field code points and input/state text payload |
+| `glassesMaxWidgetInputsPerSecond` | 32 | Per-player per-second widget input rate limit |
+| `glassesMaxWidgetInputBytes` | 1024 | Maximum UTF-8 bytes in one widget input/state payload |
+
+Widgets also count against `glassesMaxObjects`, obey `glassesMaxId`/`glassesMaxComposedCoordinate`,
+use the shared per-tick input limiter, and inherit group/frame/relative/rotation/anchor/opacity
+behavior from the existing surface hierarchy.
+
+**Surface and host API**
+
+- Surface creation: `addButton(x, y, width, height, label[, background])`,
+  `addButtonWithId(id, ...)`, `addTextField(x, y, width, height, text[, maxLength[, background]])`,
+  `addTextFieldWithId(id, ...)`, plus group-scoped `group:addButton(...)` and
+  `group:addTextField(...)`.
+- Upserts preserve identity, userdata, children and the existing `disabled` state; a different
+  object type on the same id raises a Lua error without mutating the surface. Auto ids share the
+  explicit-id namespace. Removing/clearing a widget clears transient focus/active state through
+  the surface removal listener.
+- Button object: `setLabel`/`setText` (label), inherited `setColor` as background alias, plus
+  `setPosition`, `setSize`, `setBackground`, `setDisabled`, and all common drawable setters
+  (`setZ`, `setVisible`, `setOpacity`, `setAnchor`, `setRotation`, `setClickable`, `setUserdata`,
+  `delete`). Its background is the entry color/opacity; labels are white and dimmed when disabled.
+- Text-field object: `setText`, `setMaxLength`, plus the same shared widget/drawable methods.
+  Text is validated for code points, UTF-8 byte cap, control characters and surrogate pairing.
+- Host adapter helpers: `addButton(...)`, `addTextField(...)` on the global surface,
+  `getWidgetFocus(player)` returning `{terminalId, surface, widgetId}` or nil,
+  `setWidgetFocus(player, widgetId[, surface])`, and `clearWidgetFocus(player)`.
+- Disabled widgets are skipped by both surface hit-testing and widget dispatch. Clicking an
+  enabled text field emits click and focus transitions; `setWidgetFocus` validates user, surface,
+  id, widget type and disabled state.
+
+**Input and event contract**
+
+Client capture (`GuiGlassesCapture`) keeps all W2 raw capture events and `doesGuiPauseGame() ==
+false`. When widgets are enabled, left mouse down/up on the client snapshot viewport also sends
+bounded C2S widget actions (`CLICK`, `RELEASE`, `FOCUS`, `TEXT`, `SUBMIT`, `BLUR`). Clicking a
+text field sends `CLICK` plus `FOCUS`; clicking empty backdrop or a disabled/non-widget target
+blurs the current focus. `keyTyped` appends printable non-control chars, backspaces one Unicode
+code point, enters submit, respects field `maxLength` and the UTF-8 input byte cap, sends the
+entire text string, and leaves Escape as close. No global key or mouse hooks exist. Focus/text/
+active state is cleared on close, capture stop, terminal clear, detach, dimension change, logout
+and disconnect.
+
+Server dispatch requires an authorized wearer/terminal, host acceptance, active capture, the
+config flag, rate limits and a valid focused target. Server-side authoritative field state is
+updated with `TextFieldObject.setText` and broadcast as S2C `GlassesWidgetStateMessage`
+(`FOCUS`, `BLUR`, `TEXT`, `ACTIVE`), which the client caches per terminal/surface/widget for
+rendering. Exact script events (event argument `1` is the event name):
+
+| Event | Arguments after event name |
+| --- | --- |
+| `glasses_widget_click` | `terminalGuid, playerName, playerUuid, widgetId, surface, widgetType, mouseX, mouseY, button` |
+| `glasses_widget_focus` | `terminalGuid, playerName, playerUuid, widgetId, surface, widgetType` |
+| `glasses_widget_blur` | `terminalGuid, playerName, playerUuid, widgetId, surface, widgetType` |
+| `glasses_widget_text` | `terminalGuid, playerName, playerUuid, widgetId, surface, text` |
+| `glasses_widget_submit` | `terminalGuid, playerName, playerUuid, widgetId, surface, text` |
+
+`surface` is `"global"` or `"private"`; `widgetType` is `"button"` or `"text_field"`. `RELEASE`
+clears active state without a script event. W2 capture events remain unchanged.
+
+**Snapshot and client rendering**
+
+The typed snapshot codec stays v2 for widget-free surfaces and uses v3 only when a surface
+contains widgets; decode accepts v2/v3 and rejects widget objects in v2. Widget entries carry
+geometry, disabled and text/maxLength fields while sharing z/visibility/color/opacity/anchors/
+rotation/parentId. Client rendering draws each widget through its entry geometry/anchor/
+rotation/group/frame transform and inherited opacity: background is the entry color/opacity,
+labels/text are white (dimmed when disabled), active widgets get a highlight, and focused text
+fields get a border plus cursor. Text-field state overrides come from `ClientGlassesWidgetState`.
+
+**Implementation evidence:** **1246 unit tests**, **2001/2001 game checks**. The dedicated-server
+suite includes a real ComputerCraft computer using the fixed-computer `glasses` API with global,
+group, frame and private surfaces, `WithId` updates/delete, `sync()`, authenticated capture start
+and CLICK/FOCUS/TEXT/SUBMIT/BLUR input, exact event argument assertions, disabled/unauthorized/
+wrong-terminal/config-off isolation, and shutdown cleanup. Manual W3b client validation is complete: widget rendering, focus/cursor, click/focus/text/submit/blur, disabled input, private/global/framed/rotated widgets, relative GUI scales, cleanup and config gate passed.
 
 ### W4a — Structural 2D hierarchy
 

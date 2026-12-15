@@ -142,6 +142,56 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     }
 
     @Override
+    public GlassesWidgetFocus getWidgetFocus(EntityPlayerMP player) {
+        return state.getWidgetFocus(player);
+    }
+
+    @Override
+    public void setWidgetFocus(EntityPlayerMP player, GlassesWidgetFocus focus) {
+        state.setWidgetFocus(player, focus);
+    }
+
+    @Override
+    public void clearWidgetFocus(EntityPlayerMP player) {
+        state.clearWidgetFocus(player);
+    }
+
+    @Override
+    public GlassesWidgetFocus getActiveWidget(EntityPlayerMP player) {
+        return state.getActiveWidget(player);
+    }
+
+    @Override
+    public void setActiveWidget(EntityPlayerMP player, GlassesWidgetFocus active) {
+        state.setActiveWidget(player, active);
+    }
+
+    @Override
+    public void clearActiveWidget(EntityPlayerMP player) {
+        state.clearActiveWidget(player);
+    }
+
+    @Override
+    public boolean isWidgetCaptureActive(EntityPlayerMP player) {
+        return state.isWidgetCaptureActive(player);
+    }
+
+    @Override
+    public void setWidgetCaptureActive(EntityPlayerMP player, boolean active) {
+        state.setWidgetCaptureActive(player, active);
+    }
+
+    @Override
+    public void clearPlayerWidgetState(EntityPlayerMP player) {
+        state.clearPlayerWidgetState(player);
+    }
+
+    @Override
+    public void clearWidgetState() {
+        state.clearWidgetState();
+    }
+
+    @Override
     public void sendSnapshot(EntityPlayerMP player) {
         state.sendSnapshot(player);
     }
@@ -179,6 +229,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
     @Override
     public void onUserDetached(EntityPlayerMP player) {
         queueEvent("glasses_detach", player);
+        GlassesWidgetEvents.clearPlayerState(this, player, getTerminalId());
         state.resetPassiveHud();
     }
 
@@ -233,6 +284,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
+        GlassesWidgetEvents.clearTerminal(getTerminalId(), this);
         state.resetPassiveHud();
         super.invalidate();
     }
@@ -249,6 +301,7 @@ public class TileGlassesDebugHost extends TileEntity implements DisplayHost {
             }
         }
         computers.clear();
+        GlassesWidgetEvents.clearTerminal(getTerminalId(), this);
         state.resetPassiveHud();
         super.onChunkUnload();
     }

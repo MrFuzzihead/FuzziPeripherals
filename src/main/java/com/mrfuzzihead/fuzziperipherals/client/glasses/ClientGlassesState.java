@@ -162,6 +162,7 @@ public final class ClientGlassesState {
     }
 
     public static synchronized void clear(long terminalId) {
+        ClientGlassesWidgetState.clear(terminalId);
         PENDING.remove(terminalId);
         SNAPSHOTS.remove(terminalId);
         LATEST_REVISIONS.remove(terminalId);
@@ -174,6 +175,7 @@ public final class ClientGlassesState {
     }
 
     public static synchronized void clearAll() {
+        ClientGlassesWidgetState.clearAll();
         PENDING.clear();
         SNAPSHOTS.clear();
         LATEST_REVISIONS.clear();

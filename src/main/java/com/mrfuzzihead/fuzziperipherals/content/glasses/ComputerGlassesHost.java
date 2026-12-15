@@ -213,6 +213,7 @@ public class ComputerGlassesHost implements DisplayHost {
 
     protected synchronized void endSession(boolean notifyClients) {
         if (activeTerminalId > 0L) {
+            GlassesWidgetEvents.clearTerminal(activeTerminalId, this);
             GlassesResolutionCache.clearTerminal(activeTerminalId);
             if (notifyClients) {
                 for (EntityPlayerMP player : users) {
@@ -391,6 +392,67 @@ public class ComputerGlassesHost implements DisplayHost {
     }
 
     @Override
+    public GlassesWidgetFocus getWidgetFocus(EntityPlayerMP player) {
+        refresh();
+        return state.getWidgetFocus(player);
+    }
+
+    @Override
+    public void setWidgetFocus(EntityPlayerMP player, GlassesWidgetFocus focus) {
+        refresh();
+        state.setWidgetFocus(player, focus);
+    }
+
+    @Override
+    public void clearWidgetFocus(EntityPlayerMP player) {
+        refresh();
+        state.clearWidgetFocus(player);
+    }
+
+    @Override
+    public GlassesWidgetFocus getActiveWidget(EntityPlayerMP player) {
+        refresh();
+        return state.getActiveWidget(player);
+    }
+
+    @Override
+    public void setActiveWidget(EntityPlayerMP player, GlassesWidgetFocus active) {
+        refresh();
+        state.setActiveWidget(player, active);
+    }
+
+    @Override
+    public void clearActiveWidget(EntityPlayerMP player) {
+        refresh();
+        state.clearActiveWidget(player);
+    }
+
+    @Override
+    public boolean isWidgetCaptureActive(EntityPlayerMP player) {
+        refresh();
+        return state.isWidgetCaptureActive(player);
+    }
+
+    @Override
+    public void setWidgetCaptureActive(EntityPlayerMP player, boolean active) {
+        refresh();
+        state.setWidgetCaptureActive(player, active);
+    }
+
+    @Override
+    public void clearPlayerWidgetState(EntityPlayerMP player) {
+        refresh();
+        state.clearPlayerWidgetState(player);
+    }
+
+    @Override
+    public void clearWidgetState() {
+        // Widget transient state is host-local and synchronized; clearing it must not trigger a session refresh
+        // from teardown paths such as endSession().
+        state.clearWidgetState();
+    }
+
+    @Override
     public void sendSnapshot(EntityPlayerMP player) {
         refresh();
         if (!acceptsUser(player)) {
@@ -431,6 +493,7 @@ public class ComputerGlassesHost implements DisplayHost {
     @Override
     public void onUserDetached(EntityPlayerMP player) {
         queueEvent("glasses_detach", player);
+        GlassesWidgetEvents.clearPlayerState(this, player, getTerminalId());
         state.resetPassiveHud();
     }
 

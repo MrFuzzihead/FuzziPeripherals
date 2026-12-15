@@ -3,9 +3,206 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W3b interactive widgets** (implementation pending).
+Current validation queue: **none — W3b complete; W4b next**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1156 unit tests**, **1950/1950 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1246 unit tests**, **2001/2001 game checks**
+
+## W3b interactive widgets
+
+W3b rendering/input is implemented behind `glasses.widgetsEnabled`, which defaults to **false** in
+production. Enable it for normal testing in `config/fuzziperipherals.cfg` under the `glasses`
+category with `B:widgetsEnabled=true` (or add `-Dfuzziperipherals.debug=true` for a development
+run; the debug property forces the flag on, so do not use it while testing the off state). Scripts
+below work on a linked fixed Computer/Pocket/Turtle through the `glasses` global or on the hidden
+`glasses_debug` host; they use `peripheral.find("glasses_debug") or glasses` so either host works.
+Each script opens its result file with `"w"` and flushes every line.
+
+### 1. Draw widgets and inspect the overlay
+
+Save as `/w3b_show.lua` on the host computer and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+if #users == 0 then error("no linked wearer") end
+local player = users[1].name
+local out = fs.open("/w3b_show_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+local private = host.getPrivateSurface(player)
+global.clear()
+private.clear()
+global.setRelativeMode()
+local root = global.addButtonWithId(50, 20, 20, 120, 26, "Click me", 0x336699)
+local field = global.addTextFieldWithId(51, 20, 58, 180, 24, "abc", 8, 0x224455)
+local disabledButton = global.addButtonWithId(52, 20, 96, 140, 24, "Disabled", 0x554433)
+disabledButton.setDisabled(true)
+local disabledField = global.addTextFieldWithId(53, 180, 96, 160, 24, "locked", 8, 0x443322)
+disabledField.setDisabled(true)
+local group = global.addGroup(250, 20)
+local frame = group.addFrame(10, 10, 220, 110)
+local framedButton = frame.addButton(10, 10, 150, 24, "Framed", 0x225588)
+local framedField = frame.addTextField(10, 50, 180, 22, "nested", 10, 0x225544)
+local rotated = global.addGroup(250, 170)
+rotated.setRotation(12)
+local rotatedButton = rotated.addButton(0, 0, 150, 24, "Rotated", 0x663399)
+local privateButton = private.addButtonWithId(1, 200, 20, 130, 26, "Private", 0x884466)
+local privateField = private.addTextFieldWithId(2, 200, 58, 170, 24, "private", 8, 0x664488)
+host.sync()
+emit("ROOT_BUTTON=" .. tostring(root.getId()))
+emit("ROOT_FIELD=" .. tostring(field.getId()))
+emit("DISABLED_BUTTON=" .. tostring(disabledButton.getId()))
+emit("DISABLED_FIELD=" .. tostring(disabledField.getId()))
+emit("GROUP=" .. tostring(group.getId()))
+emit("FRAME=" .. tostring(frame.getId()))
+emit("FRAMED_BUTTON=" .. tostring(framedButton.getId()))
+emit("FRAMED_FIELD=" .. tostring(framedField.getId()))
+emit("ROTATED_GROUP=" .. tostring(rotated.getId()))
+emit("ROTATED_BUTTON=" .. tostring(rotatedButton.getId()))
+emit("PRIVATE_BUTTON=" .. tostring(privateButton.getId()))
+emit("PRIVATE_FIELD=" .. tostring(privateField.getId()))
+emit("SYNC=show")
+emit("DONE=show")
+out.close()
+```
+
+Expected `/w3b_show_result`: `ROOT_BUTTON=50`, `ROOT_FIELD=51`, `DISABLED_BUTTON=52`,
+`DISABLED_FIELD=53`, positive ids for `GROUP`, `FRAME`, `FRAMED_BUTTON`, `FRAMED_FIELD`,
+`ROTATED_GROUP`, `ROTATED_BUTTON`, `PRIVATE_BUTTON=1`, `PRIVATE_FIELD=2`, `SYNC=show`, `DONE=show`.
+The keyboard-closed overlay shows the dark/blue buttons and text fields with white labels and
+text, disabled widgets dimmed, the clipped frame containing its button/field, the rotated group
+and rotated button, and the private widgets only for the linked wearer. Record a screenshot.
+
+### 2. Listen for exact widget events and exercise capture input
+
+Save as `/w3b_listen.lua` and run it on the host computer, then open the wireless keyboard
+capture screen (right-click while holding the keyboard with the glasses equipped):
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local out = fs.open("/w3b_events_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+emit("GUID=" .. host.getGuid())
+emit("LISTEN=1")
+local timer = os.startTimer(120)
+while true do
+  local args = { os.pullEvent() }
+  local event = args[1]
+  if event == "timer" and args[2] == timer then break end
+  if type(event) == "string" and event:sub(1, 15) == "glasses_widget_" then
+    local parts = {}
+    for i = 2, #args do parts[#parts + 1] = tostring(args[i]) end
+    emit("EVENT=" .. event)
+    emit("ARGS=" .. table.concat(parts, ","))
+  end
+end
+emit("DONE=listen")
+out.close()
+```
+
+Perform these actions while capture is open (expected event lines appear in `/w3b_events_result`
+as `EVENT=glasses_widget_*` plus `ARGS=<guid>,<player>,<uuid>,<id>,<surface>,...`):
+
+- Click the root button `(30,30)`: `EVENT=glasses_widget_click`,
+  `ARGS=<guid>,<player>,<uuid>,50,global,button,<x>,<y>,0`; confirm the button highlights while
+  the mouse is held and returns to normal on release. Click the framed button `(270,40)` and the
+  rotated button `(270,180)`: click events report `global` and the matching framed/rotated ids,
+  confirming nested/frame/rotation hit-testing.
+- Click the private button `(210,30)`: `EVENT=glasses_widget_click` with `private` and id `1`.
+- Click the disabled button `(30,105)` and disabled field `(190,105)`: no widget event and no
+  focus/cursor appears (disabled widgets ignore input).
+- Click the root text field `(30,68)`: expect `EVENT=glasses_widget_click` with type `text_field`
+  followed by `EVENT=glasses_widget_focus`; the field shows a focused border and cursor. Type `d`;
+  expect `EVENT=glasses_widget_text` with text `abcd` (full text is sent, not just the delta).
+  Press Backspace; expect `EVENT=glasses_widget_text` with `abc`. Type up to 9 characters to
+  confirm updates stop at the field `maxLength=8` (extra characters are ignored). Press Enter;
+  expect `EVENT=glasses_widget_submit` with the current text. Click empty background outside all
+  widgets; expect `EVENT=glasses_widget_blur` with the field id/surface/type and the cursor/border
+  clears. Press Esc to close capture; confirm capture closes, focus/cursor state clears and no
+  widget event is emitted for Esc.
+- Confirm W2 raw capture (key down/up, mouse down/up, scroll, drag, component events) still works
+  by running the W2 capture procedure/scripts below; assigning/disconnecting/unequipping the
+  glasses or changing dimension clears widget/focus state through the existing client clear path.
+
+### 3. Relative coordinates, config gate and cleanup
+
+Save and run as needed:
+
+```lua
+-- /w3b_relative.lua
+local host = peripheral.find("glasses_debug") or glasses
+local surface = host.getGlobalSurface()
+local out = fs.open("/w3b_relative_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+surface.clear()
+surface.setRelativeMode(320, 180)
+local rightButton = surface.addButtonWithId(70, -130, 12, 120, 24, "Right edge", 0x336699)
+local bottomField = surface.addTextFieldWithId(71, -180, -40, 170, 24, "bottom", 8, 0x224455)
+host.sync()
+emit("ENABLED=true")
+emit("CANVAS=320x180")
+emit("RIGHT_BUTTON=" .. tostring(rightButton.getId()))
+emit("BOTTOM_FIELD=" .. tostring(bottomField.getId()))
+emit("SYNC=relative")
+emit("DONE=relative")
+out.close()
+```
+
+```lua
+-- /w3b_config_off.lua (run with B:widgetsEnabled=false)
+local host = peripheral.find("glasses_debug") or glasses
+local surface = host.getGlobalSurface()
+local out = fs.open("/w3b_config_off_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local okButton, errButton = pcall(function() return surface.addButton(0, 0, 80, 20, "off", nil) end)
+local okField, errField = pcall(function() return surface.addTextField(0, 0, 80, 20, "off", 8, nil) end)
+emit("BUTTON_OK=" .. tostring(okButton))
+emit("BUTTON_ERR=" .. tostring(errButton))
+emit("FIELD_OK=" .. tostring(okField))
+emit("FIELD_ERR=" .. tostring(errField))
+emit("DONE=config_off")
+out.close()
+```
+
+```lua
+-- /w3b_cleanup.lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+local out = fs.open("/w3b_clear_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+global.clear()
+if #users > 0 then
+  local private = host.getPrivateSurface(users[1].name)
+  if private then private.clear() end
+  pcall(function() host.clearWidgetFocus(users[1].name) end)
+end
+global.setRelativeMode()
+host.sync()
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("SYNC=clear")
+emit("DONE=clear")
+out.close()
+```
+
+- Run `w3b_relative`; expect `ENABLED=true`, `CANVAS=320x180`, button id `70`, field id `71`,
+  `SYNC=relative`, `DONE=relative`. Screenshot at GUI scale auto, 2 and 3; confirm the button
+  anchors to the right edge and the field to the bottom edge, and click/focus hit-testing matches
+  at each scale. Then run `w3b_show` again to restore the main widget layout.
+- Set `B:widgetsEnabled=false` in the config (ordinary launch, **not** the debug property) and
+  restart/reload. Run `w3b_config_off`; expect `BUTTON_OK=false`, `BUTTON_ERR=Glasses widgets are
+  disabled`, `FIELD_OK=false`, `FIELD_ERR=Glasses widgets are disabled`, `DONE=config_off`. Confirm
+  existing non-widget W2/W3a surfaces and capture still work, then re-enable the flag.
+- Run `w3b_cleanup`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`. Confirm global/private widgets
+  disappear, focus/cursor clears, and `setRelativeMode()` returns to the flat canvas. Then repeat
+  the existing disconnect, dimension-change, unequip/reequip and host break/unload checks and
+  confirm widget/focus/text state clears and resynchronizes with no stale cursor or highlight.
+- Regression: run `w2_drawables`, `w2_capture`, `w2_control` and the W3a `w3a_resolution`,
+  `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`, `w3a_clear` procedures. Expected result
+  files and events are unchanged; capture-over-HUD still shows passive HUD plus widgets, and W2
+  raw capture events remain intact alongside `glasses_widget_*` events.
+
+W3b manual result: widgets rendered at normal/relative GUI scales; clicks, focus, text, backspace, maxLength, submit, blur, private/framed/rotated/disabled widgets, config gate and cleanup passed. Automated suite at this milestone: **1246 unit tests**, **2001/2001 game checks**.
 
 ## W0 glasses
 

@@ -7,6 +7,7 @@ import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesMessageSnapshotMe
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesResolutionRequestMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesSnapshotMessage;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesTypedSnapshotMessage;
+import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesWidgetStateMessage;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -46,9 +47,15 @@ public final class ClientGlassesSink implements GlassesClientSink {
     }
 
     @Override
+    public void widgetState(GlassesWidgetStateMessage message) {
+        ClientGlassesWidgetState.apply(message);
+    }
+
+    @Override
     public void clear(long terminalId) {
         ClientGlassesState.clear(terminalId);
         ClientGlassesMessageState.clear(terminalId);
         ClientGlassesHudState.clear(terminalId);
+        ClientGlassesWidgetState.clear(terminalId);
     }
 }

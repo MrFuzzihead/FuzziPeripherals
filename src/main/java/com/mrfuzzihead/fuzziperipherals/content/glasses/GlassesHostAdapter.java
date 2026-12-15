@@ -20,8 +20,13 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.DisplayHost;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.ButtonObject;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObject;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.TextFieldObject;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.TextObject;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.WidgetObject;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.MethodResult;
@@ -203,6 +208,113 @@ public final class GlassesHostAdapter implements IPeripheralAdapter {
         throws dan200.computercraft.api.lua.LuaException {
         return host.getSurface()
             .addText(x, y, text, color);
+    }
+
+    @ScriptCallable(
+        name = "addButton",
+        description = "Add an interactive button widget to the host surface.",
+        returnTypes = { ReturnType.OBJECT })
+    public ButtonObject addButton(DisplayHost host, @Arg(name = "x", description = "Screen X") double x,
+        @Arg(name = "y", description = "Screen Y") double y, @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "label", description = "Button label") String label,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        return host.getSurface()
+            .addButton(x, y, width, height, label, background);
+    }
+
+    @ScriptCallable(
+        name = "addTextField",
+        description = "Add an interactive text field widget to the host surface.",
+        returnTypes = { ReturnType.OBJECT })
+    public TextFieldObject addTextField(DisplayHost host, @Arg(name = "x", description = "Screen X") double x,
+        @Arg(name = "y", description = "Screen Y") double y, @Arg(name = "width", description = "Width") double width,
+        @Arg(name = "height", description = "Height") double height,
+        @Arg(name = "text", description = "Initial text") String text,
+        @Optionals @Arg(name = "maxLength", description = "Maximum code points") Integer maxLength,
+        @Optionals @Arg(name = "background", description = "Background color as 0xRRGGBB") Integer background)
+        throws LuaException {
+        return host.getSurface()
+            .addTextField(x, y, width, height, text, maxLength, background);
+    }
+
+    @ScriptCallable(
+        name = "getWidgetFocus",
+        description = "Get the focused widget for a linked player, or nil when none is focused.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<Object, Object> getWidgetFocus(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        GlassesWidgetFocus focus = host.getWidgetFocus(player);
+        if (focus == null) {
+            return null;
+        }
+        Map<Object, Object> table = new LinkedHashMap<>();
+        table.put("terminalId", TerminalId.format(focus.getTerminalId()));
+        table.put(
+            "surface",
+            focus.getSurfaceType()
+                .name()
+                .toLowerCase(java.util.Locale.ROOT));
+        table.put("widgetId", focus.getWidgetId());
+        return table;
+    }
+
+    @ScriptCallable(
+        name = "setWidgetFocus",
+        description = "Set the focused widget for a linked player.",
+        returnTypes = {})
+    public void setWidgetFocus(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName,
+        @Arg(name = "widgetId", description = "Widget object id") int widgetId,
+        @Optionals @Arg(name = "surface", description = "global or private") String surfaceName) throws LuaException {
+        if (!Config.glassesWidgetsEnabled) {
+            throw new LuaException("Glasses widgets are disabled");
+        }
+        EntityPlayerMP player = findUser(host, playerName);
+        if (widgetId <= 0 || widgetId > Config.glassesMaxId) {
+            throw new LuaException("Widget id must be between 1 and " + Config.glassesMaxId);
+        }
+        GlassesSurfaceType surfaceType = parseSurface(surfaceName);
+        GlassesSurface surface = surfaceType == GlassesSurfaceType.PRIVATE ? host.getPrivateSurface(player)
+            : host.getGlobalSurface();
+        if (surface == null) {
+            throw new LuaException("Surface is not available for " + playerName);
+        }
+        GlassesObject object = surface.getById(widgetId);
+        if (!(object instanceof WidgetObject)) {
+            throw new LuaException("Object " + widgetId + " is not a widget");
+        }
+        if (((WidgetObject) object).isDisabled()) {
+            throw new LuaException("Widget " + widgetId + " is disabled");
+        }
+        long terminalId = host.getTerminalId();
+        if (terminalId <= 0L) {
+            throw new LuaException("Terminal is not available");
+        }
+        GlassesWidgetEvents.applyScriptFocus(host, player, new GlassesWidgetFocus(terminalId, surfaceType, widgetId));
+    }
+
+    @ScriptCallable(
+        name = "clearWidgetFocus",
+        description = "Clear the focused widget for a linked player.",
+        returnTypes = {})
+    public void clearWidgetFocus(DisplayHost host,
+        @Arg(name = "player", description = "Online player name") String playerName) throws LuaException {
+        EntityPlayerMP player = findUser(host, playerName);
+        GlassesWidgetEvents.applyScriptBlur(host, player);
+    }
+
+    private static GlassesSurfaceType parseSurface(String surfaceName) throws LuaException {
+        if (surfaceName == null || surfaceName.trim()
+            .isEmpty() || "global".equalsIgnoreCase(surfaceName.trim())) {
+            return GlassesSurfaceType.GLOBAL;
+        }
+        if ("private".equalsIgnoreCase(surfaceName.trim())) {
+            return GlassesSurfaceType.PRIVATE;
+        }
+        throw new LuaException("Surface must be 'global' or 'private'");
     }
 
     @ScriptCallable(

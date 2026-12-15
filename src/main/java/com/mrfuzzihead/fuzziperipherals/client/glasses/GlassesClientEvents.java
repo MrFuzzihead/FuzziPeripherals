@@ -57,6 +57,7 @@ public final class GlassesClientEvents {
 
     private static void clearClientGlassesState() {
         ClientGlassesState.clearAll();
+        ClientGlassesWidgetState.clearAll();
         ClientGlassesMessageState.clearAll();
         ClientGlassesHudState.clearAll();
         ClientGlassesResolutionState.resetForTest();

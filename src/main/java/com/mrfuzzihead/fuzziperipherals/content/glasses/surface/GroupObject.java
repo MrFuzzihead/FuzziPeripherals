@@ -237,6 +237,23 @@ public final class GroupObject extends GlassesObject {
         return surface.addTextureInGroup(getId(), childX, childY, childWidth, childHeight, texture);
     }
 
+    @ScriptCallable(name = "addButton", description = "Add a child button widget.", returnTypes = {})
+    public ButtonObject addButton(@Arg(name = "x") double childX, @Arg(name = "y") double childY,
+        @Arg(name = "width") double childWidth, @Arg(name = "height") double childHeight,
+        @Arg(name = "label") String label, @Optionals @Arg(name = "background") Integer background)
+        throws LuaException {
+        return surface.addButtonInGroup(getId(), childX, childY, childWidth, childHeight, label, background);
+    }
+
+    @ScriptCallable(name = "addTextField", description = "Add a child text field widget.", returnTypes = {})
+    public TextFieldObject addTextField(@Arg(name = "x") double childX, @Arg(name = "y") double childY,
+        @Arg(name = "width") double childWidth, @Arg(name = "height") double childHeight,
+        @Arg(name = "text") String text, @Optionals @Arg(name = "maxLength") Integer maxLength,
+        @Optionals @Arg(name = "background") Integer background) throws LuaException {
+        return surface
+            .addTextFieldInGroup(getId(), childX, childY, childWidth, childHeight, text, maxLength, background);
+    }
+
     @Override
     public GlassesObjectEntry toEntry() {
         return groupEntry(x, y, width, height, clip);

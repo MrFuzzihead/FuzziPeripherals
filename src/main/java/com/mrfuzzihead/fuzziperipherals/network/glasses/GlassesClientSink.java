@@ -15,5 +15,7 @@ public interface GlassesClientSink {
 
     default void resolutionRequest(GlassesResolutionRequestMessage message) {}
 
+    default void widgetState(GlassesWidgetStateMessage message) {}
+
     void clear(long terminalId);
 }

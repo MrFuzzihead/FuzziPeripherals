@@ -188,6 +188,8 @@ public final class Config {
     public static boolean debugEnabled = false;
     public static boolean glassesEnabled = true;
     public static boolean glassesDebugHostEnabled = false;
+    /** W3b interactive widgets stay opt-in until a pack or test explicitly enables them. */
+    public static boolean glassesWidgetsEnabled = false;
     public static int glassesMaxObjects = 256;
     public static int glassesMaxGroupDepth = 8;
     public static int glassesMaxGroups = 64;
@@ -209,6 +211,16 @@ public final class Config {
     public static int glassesMaxMessages = 16;
     public static int glassesMaxMessageLength = 128;
     public static int glassesMaxMessageBytes = 8192;
+    /** Maximum interactive widget objects (buttons and text fields) per glasses surface. */
+    public static int glassesMaxWidgets = 32;
+    /** Maximum Unicode code points in a button label. */
+    public static int glassesMaxWidgetLabelLength = 128;
+    /** Maximum Unicode code points in a text field or widget input payload. */
+    public static int glassesMaxWidgetTextLength = 128;
+    /** Maximum widget input actions accepted per player per second. */
+    public static int glassesMaxWidgetInputsPerSecond = 32;
+    /** Maximum UTF-8 bytes in one widget input or state text payload. */
+    public static int glassesMaxWidgetInputBytes = 1024;
     public static int glassesInputEventsPerTick = 64;
     public static int glassesDragEventsPerSecond = 20;
     public static int glassesMaxResolutionRepliesPerSecond = 4;
@@ -745,6 +757,11 @@ public final class Config {
             CATEGORY_GLASSES,
             glassesDebugHostEnabled,
             "Enable the hidden glasses debug host block. Development only; it has no recipe or creative-tab entry.");
+        glassesWidgetsEnabled = config.getBoolean(
+            "widgetsEnabled",
+            CATEGORY_GLASSES,
+            glassesWidgetsEnabled,
+            "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Disabled by default.");
         glassesMaxObjects = config.getInt(
             "maxObjects",
             CATEGORY_GLASSES,
@@ -890,6 +907,41 @@ public final class Config {
             256,
             65536,
             "Maximum UTF-8 payload bytes in one passive HUD message snapshot.");
+        glassesMaxWidgets = config.getInt(
+            "maxWidgets",
+            CATEGORY_GLASSES,
+            glassesMaxWidgets,
+            0,
+            4096,
+            "Maximum interactive widget objects (buttons and text fields) per glasses surface.");
+        glassesMaxWidgetLabelLength = config.getInt(
+            "maxWidgetLabelLength",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetLabelLength,
+            1,
+            4096,
+            "Maximum Unicode code points in a button label.");
+        glassesMaxWidgetTextLength = config.getInt(
+            "maxWidgetTextLength",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetTextLength,
+            1,
+            4096,
+            "Maximum Unicode code points in a text field or widget input payload.");
+        glassesMaxWidgetInputsPerSecond = config.getInt(
+            "maxWidgetInputsPerSecond",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetInputsPerSecond,
+            1,
+            1024,
+            "Maximum widget input actions accepted per player per second.");
+        glassesMaxWidgetInputBytes = config.getInt(
+            "maxWidgetInputBytes",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetInputBytes,
+            16,
+            65536,
+            "Maximum UTF-8 bytes in one widget input or state text payload.");
         glassesInputEventsPerTick = config.getInt(
             "inputEventsPerTick",
             CATEGORY_GLASSES,
@@ -935,6 +987,7 @@ public final class Config {
         if (Boolean.getBoolean("fuzziperipherals.debug")) {
             debugEnabled = true;
             glassesDebugHostEnabled = true;
+            glassesWidgetsEnabled = true;
         }
 
         if (config.hasChanged()) {

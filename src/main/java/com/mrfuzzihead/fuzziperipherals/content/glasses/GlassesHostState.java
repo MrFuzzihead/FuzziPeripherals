@@ -27,6 +27,7 @@ public final class GlassesHostState {
 
     private final Map<UUID, GlassesSurface> privateSurfaces = new ConcurrentHashMap<>();
     private final GlassesMessageQueue messageQueue = new GlassesMessageQueue();
+    private final GlassesWidgetState widgetState = new GlassesWidgetState();
     private long terminalId;
     private int revision;
     private GlassesSurface globalSurface;
@@ -68,9 +69,15 @@ public final class GlassesHostState {
 
     public synchronized GlassesSurface getGlobalSurface() {
         if (globalSurface == null) {
-            globalSurface = new GlassesSurface(terminalId, GlassesSurfaceType.GLOBAL, null);
+            globalSurface = newSurface(GlassesSurfaceType.GLOBAL, null);
         }
         return globalSurface;
+    }
+
+    private GlassesSurface newSurface(GlassesSurfaceType type, UUID owner) {
+        GlassesSurface surface = new GlassesSurface(terminalId, type, owner);
+        surface.setRemovalListener(widgetId -> widgetState.clearWidget(type, widgetId));
+        return surface;
     }
 
     public GlassesSurface getPrivateSurface(EntityPlayerMP player) {
@@ -81,8 +88,7 @@ public final class GlassesHostState {
         if (uuid == null) {
             return null;
         }
-        return privateSurfaces
-            .computeIfAbsent(uuid, key -> new GlassesSurface(terminalId, GlassesSurfaceType.PRIVATE, key));
+        return privateSurfaces.computeIfAbsent(uuid, key -> newSurface(GlassesSurfaceType.PRIVATE, key));
     }
 
     public List<GlassesSurface> getSurfaces(EntityPlayerMP player) {
@@ -132,20 +138,65 @@ public final class GlassesHostState {
         hudVisible = visible;
     }
 
-    /** Clears queued messages and passive-HUD values; surfaces survive. */
+    /** Clears queued messages, passive-HUD values and transient widget state; surfaces survive. */
     public synchronized void resetPassiveHud() {
         messageQueue.clear();
         hudBackground = 0;
         hudBackgroundAlpha = 0.0F;
         hudVisible = false;
+        widgetState.clearAll();
     }
 
-    /** Clears surfaces, messages and the passive HUD. Call when a session ends. */
+    /** Clears surfaces, messages, passive HUD and transient widget state. Call when a session ends. */
     public synchronized void clearState() {
         globalSurface = null;
         privateSurfaces.clear();
         revision = 0;
         resetPassiveHud();
+    }
+
+    public synchronized GlassesWidgetFocus getWidgetFocus(EntityPlayerMP player) {
+        return widgetState.getFocus(player);
+    }
+
+    public synchronized void setWidgetFocus(EntityPlayerMP player, GlassesWidgetFocus focus) {
+        widgetState.setFocus(player, focus);
+    }
+
+    public synchronized void clearWidgetFocus(EntityPlayerMP player) {
+        widgetState.clearFocus(player);
+    }
+
+    public synchronized GlassesWidgetFocus getActiveWidget(EntityPlayerMP player) {
+        return widgetState.getActive(player);
+    }
+
+    public synchronized void setActiveWidget(EntityPlayerMP player, GlassesWidgetFocus active) {
+        widgetState.setActive(player, active);
+    }
+
+    public synchronized void clearActiveWidget(EntityPlayerMP player) {
+        widgetState.clearActive(player);
+    }
+
+    public synchronized boolean isWidgetCaptureActive(EntityPlayerMP player) {
+        return widgetState.isCaptureActive(player);
+    }
+
+    public synchronized void setWidgetCaptureActive(EntityPlayerMP player, boolean active) {
+        widgetState.setCaptureActive(player, active);
+    }
+
+    public synchronized void clearPlayerWidgetState(EntityPlayerMP player) {
+        widgetState.clearPlayer(player);
+    }
+
+    public synchronized void clearWidgetState() {
+        widgetState.clearAll();
+    }
+
+    public synchronized void clearWidget(GlassesSurfaceType type, int widgetId) {
+        widgetState.clearWidget(type, widgetId);
     }
 
     public void sendSnapshot(EntityPlayerMP player) {
