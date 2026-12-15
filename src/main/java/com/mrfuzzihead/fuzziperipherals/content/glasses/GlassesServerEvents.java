@@ -105,6 +105,15 @@ public final class GlassesServerEvents {
                     : player.worldObj.provider.dimensionId;
                 Tracked previous = TRACKED.get(uuid);
                 DisplayHost host = GlassesHostRegistry.get(terminalId);
+                if (host == null && binding > 0 && terminalId > 0L) {
+                    // A host whose wearer detached is unregistered so it cannot serve the terminal, but it remains
+                    // attached to its computer id. Re-resolve it when the same bound glasses are worn again.
+                    ComputerGlassesHost candidate = ComputerGlassesHosts.get(binding);
+                    if (candidate != null) {
+                        candidate.refresh();
+                        host = GlassesHostRegistry.get(terminalId);
+                    }
+                }
                 if (host != null && !host.acceptsUser(player)) {
                     host = null;
                 }

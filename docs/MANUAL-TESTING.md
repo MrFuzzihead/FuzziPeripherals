@@ -44,7 +44,7 @@ private.clear()
 global.setRelativeMode()
 
 -- Wearer-relative root: local coordinates are eye/head-relative offsets in blocks.
-local root = global.addWorldRootWithId(100, 0.0, -0.2, 3.0, 0x224466)
+local root = global.addWorldRootWithId(100, 0.0, -0.2, 4.0, 0x224466)
 root.setDepthTest(true)
 root.setInterpolation(10)
 
@@ -62,14 +62,14 @@ box.setDepthTest(true)
 local line = root.addLineWithId(103, 0.6, 0.0, 0.0, 1.4, 0.4, 0.0, 0xFFCC44, 0.05)
 line.setThickness(0.05)
 
-local frame = root.addFrameWithId(104, -0.1, 0.35, 0.0, 160, 90, 0.004, 0x223344, 0.8)
+local frame = root.addFrameWithId(104, -0.1, 0.35, 0.0, 160, 90, 0.012, 0x223344, 0.8)
 frame.setTexture("fuzziperipherals:textures/gui/w3a_test.png")
 frame.setText("W4b root frame")
 frame.setTextColor(0xFFFFFF)
 frame.setAnchor(1, 1, 0)
 frame.setBillboardMode(1)
 frame.setRotation(0, 0, 8)
-frame.setScale(0.004)
+frame.setScale(0.012)
 frame.setOpacity(0.8)
 frame.setDepthTest(true)
 
@@ -86,7 +86,7 @@ abox.setDepthTest(true)
 local aline = anchor.addLineWithId(112, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0x44CC88, 0.04)
 aline.setThickness(0.04)
 
-local aframe = anchor.addFrameWithId(113, 0.0, 0.9, 0.0, 160, 60, 0.005, 0x332211, 0.85)
+local aframe = anchor.addFrameWithId(113, 0.0, 0.9, 0.0, 160, 60, 0.014, 0x332211, 0.85)
 aframe.setText("Anchor dim " .. tostring(adim))
 aframe.setAnchor(1, 1, 0)
 aframe.setBillboardMode(1)
@@ -117,6 +117,9 @@ Expected `/w4b_show_result`: `ROOT=100`, `ANCHOR=110`, `GROUP=101`, `BOX=102`, `
 - Near `(100.5, 66, 100.5)` is the absolute anchor: a purple box, green line, and camera-facing frame
   showing `Anchor dim 0`. It stays fixed in the world while you move/fly/look around.
 - The private green box/anchor is visible to you and not to another linked player.
+- Note: both `w4b_show` and `w3b_show` call `global.clear()`/`private.clear()` at the start, so running one
+  replaces the other's test surface; this is script setup, not an engine limitation. To test coexistence,
+  add W4b objects after `w3b_show` or remove the `clear()` calls from a combined script.
 - Confirm anchors (`setAnchor` centers/lower-left/right framing), rotation, scale, opacity, depth
   testing against terrain (box hidden when behind a wall; `setDepthTest(false)` draws through terrain
   when toggled in a test edit) and texture/text rendering. Record screenshots.

@@ -164,15 +164,15 @@ class GlassesServerEventsHostLifecycleTest {
                 .get(0),
             "surface content survives the detach for the next attach");
 
-        alice.inventory.armorInventory[3] = glasses;
-        GlassesWearers.setSource(() -> Collections.singletonList(alice));
-        host.refresh();
-        GlassesServerEvents.drainTasksForTest();
-        assertSame(host, GlassesHostRegistry.get(99L));
         clearInvocations(computer);
         channel.clear();
-
+        alice.inventory.armorInventory[3] = glasses;
+        GlassesWearers.setSource(() -> Collections.singletonList(alice));
+        // The JUnit thread is not the server thread, so the binding lookup queues the host refresh; the second
+        // server tick observes the reattached user and sends the attach/snapshot.
         GlassesServerEvents.tick();
+        GlassesServerEvents.tick();
+        assertSame(host, GlassesHostRegistry.get(99L));
 
         verify(computer).queueEvent(eq("glasses_attach"), aryEq(new Object[] { terminal, "Alice", uuid }));
         assertTrue(
