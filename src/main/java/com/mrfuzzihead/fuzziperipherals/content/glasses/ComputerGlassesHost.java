@@ -447,7 +447,8 @@ public class ComputerGlassesHost implements DisplayHost {
 
     @Override
     public void clearWidgetState() {
-        refresh();
+        // Widget transient state is host-local and synchronized; clearing it must not trigger a session refresh
+        // from teardown paths such as endSession().
         state.clearWidgetState();
     }
 

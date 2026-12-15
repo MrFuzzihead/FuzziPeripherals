@@ -3,10 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W3b interactive widgets** (implemented; automated validation complete, manual
-client validation pending).
+Current validation queue: **none — W3b complete; W4b next**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1210 unit tests**, **1968/1968 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1246 unit tests**, **2001/2001 game checks**
 
 ## W3b interactive widgets
 
@@ -203,8 +202,7 @@ out.close()
   files and events are unchanged; capture-over-HUD still shows passive HUD plus widgets, and W2
   raw capture events remain intact alongside `glasses_widget_*` events.
 
-W3b manual result: queued. Automated suite at this milestone: **1210 unit tests**,
-**1968/1968 game checks**.
+W3b manual result: widgets rendered at normal/relative GUI scales; clicks, focus, text, backspace, maxLength, submit, blur, private/framed/rotated/disabled widgets, config gate and cleanup passed. Automated suite at this milestone: **1246 unit tests**, **2001/2001 game checks**.
 
 ## W0 glasses
 

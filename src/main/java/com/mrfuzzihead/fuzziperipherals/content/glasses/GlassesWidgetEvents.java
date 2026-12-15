@@ -106,6 +106,9 @@ public final class GlassesWidgetEvents {
                 }
             }
         }
+        if (host != null) {
+            host.clearWidgetState();
+        }
     }
 
     public static void clearPlayerState(EntityPlayerMP player) {

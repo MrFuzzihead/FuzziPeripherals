@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5c implemented and manually validated; W3b implemented with automated validation complete (manual validation queued). W4b is next.
+Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is next.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -257,7 +257,7 @@ Recommendation:
 | W1 | OPA-shaped vertical slice: global/private surfaces, text/box/line/item icon, object IDs/visibility/z/opacity/anchors, surface lookup, attach/detach, caps/auth; no keyboard | ✅ implemented and manually validated |
 | W2 | OPA drawable parity plus keyboard/capture: gradients, triangles/quads/polygons, fluid, anchors/rotation/userdata, capture controls, keyboard capture | ✅ implemented and manually validated |
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
-| W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | ✅ implemented; automated validation complete, manual validation queued |
+| W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | ✅ implemented and manually validated |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Next target (required for glasses completion) |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
@@ -433,12 +433,11 @@ rotation/group/frame transform and inherited opacity: background is the entry co
 labels/text are white (dimmed when disabled), active widgets get a highlight, and focused text
 fields get a border plus cursor. Text-field state overrides come from `ClientGlassesWidgetState`.
 
-**Implementation evidence:** **1210 unit tests**, **1968/1968 game checks**. The dedicated-server
+**Implementation evidence:** **1246 unit tests**, **2001/2001 game checks**. The dedicated-server
 suite includes a real ComputerCraft computer using the fixed-computer `glasses` API with global,
 group, frame and private surfaces, `WithId` updates/delete, `sync()`, authenticated capture start
 and CLICK/FOCUS/TEXT/SUBMIT/BLUR input, exact event argument assertions, disabled/unauthorized/
-wrong-terminal/config-off isolation, and shutdown cleanup. Manual W3b client validation is queued
-below and in `MANUAL-TESTING.md`.
+wrong-terminal/config-off isolation, and shutdown cleanup. Manual W3b client validation is complete: widget rendering, focus/cursor, click/focus/text/submit/blur, disabled input, private/global/framed/rotated widgets, relative GUI scales, cleanup and config gate passed.
 
 ### W4a — Structural 2D hierarchy
 

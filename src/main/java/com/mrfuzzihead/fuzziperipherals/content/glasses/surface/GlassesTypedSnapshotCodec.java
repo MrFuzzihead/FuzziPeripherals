@@ -185,7 +185,7 @@ public final class GlassesTypedSnapshotCodec {
         int textures = 0;
         int widgets = 0;
         for (int i = 0; i < count; i++) {
-            if (in.readableBytes() < 20) {
+            if (in.readableBytes() < 24) {
                 throw new IllegalArgumentException("truncated typed object");
             }
             int objectType = in.readUnsignedByte();

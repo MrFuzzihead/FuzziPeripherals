@@ -142,10 +142,8 @@ class GlassesWidgetCodecGapTest {
             assertTrue(full.length > 20);
             for (int cut = 0; cut < full.length; cut++) {
                 byte[] prefix = Arrays.copyOf(full, cut);
-                // Current decoder guards 20-byte object headers instead of the 24 bytes it reads, so a cut inside
-                // the header can surface as IndexOutOfBoundsException. Both are rejected malformed frames.
                 assertThrows(
-                    RuntimeException.class,
+                    IllegalArgumentException.class,
                     () -> GlassesTypedSnapshotCodec.decode(Unpooled.wrappedBuffer(prefix)),
                     "truncation at byte " + cut + " must be rejected");
             }
