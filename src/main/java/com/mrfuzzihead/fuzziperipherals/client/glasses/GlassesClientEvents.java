@@ -33,6 +33,7 @@ public final class GlassesClientEvents {
             .bus()
             .register(new Listener());
         MinecraftForge.EVENT_BUS.register(new GlassesOverlayRenderer());
+        MinecraftForge.EVENT_BUS.register(new GlassesWorldRenderer());
     }
 
     private static void checkState() {
