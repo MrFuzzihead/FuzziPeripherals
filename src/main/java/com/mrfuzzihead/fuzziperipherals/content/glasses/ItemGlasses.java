@@ -108,16 +108,15 @@ public class ItemGlasses extends ItemArmor {
     @Override
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
         tooltip.add(StatCollector.translateToLocal("item.fuzziperipherals.glasses.tooltip"));
-        String bindingColor = EnumChatFormatting.AQUA.toString();
         int computerId = ComputerBinding.getComputerId(stack);
         if (computerId > 0) {
-            tooltip.add(bindingColor + "Bound to " + boundComputerName(computerId));
+            tooltip.add(EnumChatFormatting.GREEN.toString() + "Bound to " + boundComputerName(computerId));
         } else {
-            tooltip.add(bindingColor + "Not bound to a computer");
+            tooltip.add(EnumChatFormatting.RED.toString() + "Not bound to a computer");
         }
         long terminalId = TerminalId.get(stack);
         if (terminalId > 0L) {
-            tooltip.add(bindingColor + "Terminal: " + TerminalId.format(terminalId));
+            tooltip.add(EnumChatFormatting.AQUA.toString() + "Terminal: " + TerminalId.format(terminalId));
         }
     }
 

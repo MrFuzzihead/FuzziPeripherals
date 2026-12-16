@@ -50,7 +50,7 @@ class ItemGlassesTooltipTest {
         item.addInformation(stack, null, tooltip, false);
 
         assertEquals(StatCollector.translateToLocal("item.fuzziperipherals.glasses.tooltip"), tooltip.get(0));
-        assertEquals("\u00a7bBound to Computer 31", tooltip.get(1));
+        assertEquals("\u00a7aBound to Computer 31", tooltip.get(1));
         assertEquals("\u00a7bTerminal: " + TerminalId.format(0x12345678L), tooltip.get(2));
         assertEquals("39U", TerminalId.format(4242L));
         assertEquals("Z", TerminalId.format(35L));
@@ -77,7 +77,7 @@ class ItemGlassesTooltipTest {
             List<String> tooltip = new ArrayList<>();
             item.addInformation(stack, null, tooltip, false);
 
-            assertEquals("\u00a7bBound to My Pocket", tooltip.get(1));
+            assertEquals("\u00a7aBound to My Pocket", tooltip.get(1));
             assertEquals("\u00a7bTerminal: 39U", tooltip.get(2));
         } finally {
             ComputerCraft.clientComputerRegistry = original;
@@ -116,7 +116,7 @@ class ItemGlassesTooltipTest {
         List<String> tooltip = new ArrayList<>();
         item.addInformation(stack, null, tooltip, false);
 
-        assertEquals("\u00a7bNot bound to a computer", tooltip.get(1));
+        assertEquals("\u00a7cNot bound to a computer", tooltip.get(1));
         assertTrue(tooltip.contains("\u00a7bTerminal: " + TerminalId.format(0x12345678L)));
     }
 
@@ -135,7 +135,7 @@ class ItemGlassesTooltipTest {
         List<String> tooltip = new ArrayList<>();
         item.addInformation(stack, null, tooltip, false);
 
-        assertEquals("\u00a7bBound to Navigation Rig", tooltip.get(1));
+        assertEquals("\u00a7aBound to Navigation Rig", tooltip.get(1));
         assertEquals("\u00a7bTerminal: " + TerminalId.format(0x12345678L), tooltip.get(2));
         assertEquals("Navigation Rig", ItemGlasses.boundComputerName(31));
         verify(registry, times(2)).lookup(31);
@@ -156,7 +156,7 @@ class ItemGlassesTooltipTest {
             List<String> tooltip = new ArrayList<>();
             item.addInformation(stack, null, tooltip, false);
             assertEquals("Computer 31", ItemGlasses.boundComputerName(31));
-            assertEquals("\u00a7bBound to Computer 31", tooltip.get(1));
+            assertEquals("\u00a7aBound to Computer 31", tooltip.get(1));
         }
     }
 
@@ -190,13 +190,13 @@ class ItemGlassesTooltipTest {
         item.addInformation(malformed, null, malformedTooltip, false);
 
         assertEquals(2, malformedTooltip.size());
-        assertEquals("\u00a7bNot bound to a computer", malformedTooltip.get(1));
+        assertEquals("\u00a7cNot bound to a computer", malformedTooltip.get(1));
 
         ItemStack unbound = new ItemStack(item);
         List<String> unboundTooltip = new ArrayList<>();
         item.addInformation(unbound, null, unboundTooltip, false);
 
         assertEquals(2, unboundTooltip.size());
-        assertEquals("\u00a7bNot bound to a computer", unboundTooltip.get(1));
+        assertEquals("\u00a7cNot bound to a computer", unboundTooltip.get(1));
     }
 }
