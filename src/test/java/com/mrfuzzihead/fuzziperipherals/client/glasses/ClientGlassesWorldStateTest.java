@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.client.glasses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -217,6 +218,139 @@ class ClientGlassesWorldStateTest {
         assertTrue(
             ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
                 .isEmpty());
+    }
+
+    @Test
+    void nullSnapshotsDisabledConfigAndDirectClearKeepStoreConsistent() {
+        ClientGlassesWorldState.acceptSnapshot(null);
+        assertTrue(
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .isEmpty());
+
+        accept(snapshot(1L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 1.0D), null));
+        assertEquals(
+            1,
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .size());
+        ClientGlassesWorldState.acceptSnapshot(null);
+        assertEquals(
+            1,
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .size());
+
+        accept(snapshot(1L, GlassesSurfaceType.PRIVATE, 1, boxEntry(1, 2.0D)));
+        accept(snapshot(2L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 3.0D)));
+        ClientGlassesWorldState.clear(1L);
+        assertTrue(
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .isEmpty());
+        assertTrue(
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.PRIVATE)
+                .isEmpty());
+        assertEquals(
+            1,
+            ClientGlassesWorldState.getCurrent(2L, GlassesSurfaceType.GLOBAL)
+                .size());
+
+        Config.glassesWorldEnabled = false;
+        ClientGlassesWorldState.acceptSnapshot(snapshot(2L, GlassesSurfaceType.GLOBAL, 2, boxEntry(1, 9.0D)));
+        assertTrue(
+            ClientGlassesWorldState.getCurrent(2L, GlassesSurfaceType.GLOBAL)
+                .isEmpty());
+        Config.glassesWorldEnabled = true;
+        accept(snapshot(3L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 4.0D)));
+        ClientGlassesWorldState.clearAll();
+        assertTrue(
+            ClientGlassesWorldState.getCurrent(3L, GlassesSurfaceType.GLOBAL)
+                .isEmpty());
+    }
+
+    @Test
+    void explicitClockQueriesBackwardClockAndImmutableMapsAreStable() {
+        accept(snapshot(1L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 0.0D)));
+        accept(snapshot(1L, GlassesSurfaceType.GLOBAL, 2, boxEntry(1, 10.0D)));
+        now[0] = 1000L;
+        assertEquals(
+            0.0D,
+            ClientGlassesWorldState.getInterpolatedAt(1L, GlassesSurfaceType.GLOBAL, 900L)
+                .get(0).x,
+            0.0D);
+        assertEquals(
+            2.5D,
+            ClientGlassesWorldState.getInterpolatedAt(1L, GlassesSurfaceType.GLOBAL, 1050L)
+                .get(0).x,
+            1.0E-9D);
+        assertEquals(
+            10.0D,
+            ClientGlassesWorldState.getInterpolatedAt(1L, GlassesSurfaceType.GLOBAL, 1200L)
+                .get(0).x,
+            0.0D);
+        assertEquals(
+            10.0D,
+            ClientGlassesWorldState.getInterpolatedAt(1L, GlassesSurfaceType.GLOBAL, 1500L)
+                .get(0).x,
+            0.0D);
+        assertEquals(0.0D, sample(1L, 1).x, 0.0D);
+        now[0] = 1100L;
+        assertEquals(5.0D, ClientGlassesWorldState.getInterpolatedEntry(1L, GlassesSurfaceType.GLOBAL, 1).x, 1.0E-9D);
+        assertNull(ClientGlassesWorldState.getInterpolatedEntry(1L, GlassesSurfaceType.GLOBAL, 99));
+
+        assertEquals(
+            0.0D,
+            ClientGlassesWorldState.getPrevious(1L, GlassesSurfaceType.GLOBAL)
+                .get(1).x,
+            0.0D);
+        assertEquals(
+            10.0D,
+            ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .get(1).x,
+            0.0D);
+        assertEquals(
+            1,
+            ClientGlassesWorldState.getPreviousEntries(1L, GlassesSurfaceType.GLOBAL)
+                .size());
+        assertEquals(
+            1,
+            ClientGlassesWorldState.getCurrentEntries(1L, GlassesSurfaceType.GLOBAL)
+                .size());
+        assertThrows(
+            UnsupportedOperationException.class,
+            () -> ClientGlassesWorldState.getCurrent(1L, GlassesSurfaceType.GLOBAL)
+                .put(2, boxEntry(2, 0.0D)));
+        assertThrows(
+            UnsupportedOperationException.class,
+            () -> ClientGlassesWorldState.getPrevious(1L, GlassesSurfaceType.GLOBAL)
+                .clear());
+        ClientGlassesWorldState.setClock(null);
+        assertTrue(ClientGlassesWorldState.nowMillis() > 0L);
+        ClientGlassesWorldState.resetClock();
+    }
+
+    @Test
+    void negativeTicksSnapAndSingleTickInterpolatesThroughoutTheWindow() {
+        accept(snapshot(1L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 0.0D, 4)));
+        accept(snapshot(1L, GlassesSurfaceType.GLOBAL, 2, boxEntry(1, 10.0D, -1)));
+        assertEquals(10.0D, sample(1L, 1).x, 0.0D);
+
+        accept(snapshot(2L, GlassesSurfaceType.GLOBAL, 1, boxEntry(1, 0.0D, 1)));
+        accept(snapshot(2L, GlassesSurfaceType.GLOBAL, 2, boxEntry(1, 10.0D, 1)));
+        now[0] += 25L;
+        assertEquals(5.0D, sample(2L, 1).x, 1.0E-9D);
+        now[0] += 25L;
+        assertEquals(10.0D, sample(2L, 1).x, 0.0D);
+
+        GlassesTypedSnapshot nullType = new GlassesTypedSnapshot(
+            3L,
+            null,
+            1,
+            Collections.emptyList(),
+            Arrays.asList(boxEntry(5, 1.0D)));
+        accept(nullType);
+        assertEquals(
+            1.0D,
+            ClientGlassesWorldState.getCurrent(3L, GlassesSurfaceType.GLOBAL)
+                .get(5).x,
+            0.0D);
     }
 
     private static void acceptTyped(GlassesSurface surface, int revision) {

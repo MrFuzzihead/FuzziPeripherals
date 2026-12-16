@@ -228,6 +228,98 @@ class PocketComputerGlassesServerEventsTest {
                 .isEmpty());
     }
 
+    @Test
+    void cursorAbsencePreservesSurfaceAndServerTickReattachesWithoutApiRefresh() throws Exception {
+        EntityPlayerMP alice = player("Alice");
+        GlassesWearers.setSource(() -> Collections.singletonList(alice));
+        PocketComputerGlassesHost host = new PocketComputerGlassesHost(7);
+        host.activate();
+        GlassesServerEvents.drainTasksForTest();
+        IComputerAccess computer = mock(IComputerAccess.class);
+        host.addComputer(computer);
+        int textId = host.getGlobalSurface()
+            .addText(1, 1, "keep", null)
+            .getId();
+        host.addMessage("notice", 0xFFFFFF, 1.0F);
+        host.setHudVisible(true);
+        assertEquals(
+            GlassesResolutionCache.Result.ACCEPTED,
+            GlassesResolutionCache.accept(alice, new GlassesResolutionReplyMessage(TERMINAL_ID, 0, 427, 240)));
+        installServer(alice);
+        RecordingChannel channel = installChannel();
+        clearInvocations(computer);
+
+        GlassesServerEvents.tick();
+        verify(computer).queueEvent(eq("glasses_attach"), any(Object[].class));
+        assertFalse(
+            channel.sentTo(alice, GlassesTypedSnapshotMessage.class)
+                .isEmpty());
+        clearInvocations(computer);
+        channel.clear();
+
+        ItemStack worn = alice.inventory.armorInventory[3];
+        alice.inventory.armorInventory[3] = null;
+        alice.inventory.setItemStack(worn);
+        host.refresh();
+        GlassesServerEvents.drainTasksForTest();
+
+        assertTrue(host.isSessionActive());
+        assertEquals(TERMINAL_ID, host.getTerminalId());
+        assertNull(GlassesHostRegistry.get(TERMINAL_ID));
+        assertTrue(
+            host.getUsers()
+                .isEmpty());
+        assertTrue(
+            host.getGlobalSurface()
+                .getAllIds()
+                .contains(textId));
+        assertTrue(
+            host.getMessages()
+                .size() == 1);
+
+        GlassesServerEvents.tick();
+
+        String terminal = TerminalId.format(TERMINAL_ID);
+        String uuid = alice.getUniqueID()
+            .toString();
+        verify(computer).queueEvent(eq("glasses_detach"), aryEq(new Object[] { terminal, "Alice", uuid }));
+        assertEquals(
+            1,
+            channel.sentTo(alice, GlassesClearMessage.class)
+                .size());
+        assertTrue(host.isSessionActive(), "cursor absence must keep the server-side session alive");
+        assertNull(GlassesHostRegistry.get(TERMINAL_ID));
+        assertEquals(
+            textId,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
+        assertTrue(
+            host.getMessages()
+                .isEmpty());
+        assertFalse(host.isHudVisible());
+
+        clearInvocations(computer);
+        channel.clear();
+        alice.inventory.setItemStack(null);
+        alice.inventory.armorInventory[3] = worn;
+        GlassesServerEvents.tick();
+
+        assertSame(host, GlassesHostRegistry.get(TERMINAL_ID));
+        verify(computer).queueEvent(eq("glasses_attach"), aryEq(new Object[] { terminal, "Alice", uuid }));
+        assertTrue(
+            channel.sentTo(alice, GlassesClearMessage.class)
+                .isEmpty());
+        assertFalse(
+            channel.sentTo(alice, GlassesTypedSnapshotMessage.class)
+                .isEmpty());
+        assertEquals(
+            textId,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
+    }
+
     private static EntityPlayerMP player(String name) {
         EntityPlayerMP player = pocketOnlyPlayer(name);
         ItemStack glasses = new ItemStack(new ItemGlasses());

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,7 @@ class GlassesWorldSurfaceTest {
     private int oldMaxId;
     private int oldMaxChildren;
     private int oldMaxTextLength;
+    private boolean oldWidgetsEnabled;
 
     @BeforeEach
     void captureConfig() {
@@ -47,7 +49,9 @@ class GlassesWorldSurfaceTest {
         oldMaxId = Config.glassesMaxId;
         oldMaxChildren = Config.glassesMaxChildrenPerGroup;
         oldMaxTextLength = Config.glassesMaxTextLength;
+        oldWidgetsEnabled = Config.glassesWidgetsEnabled;
         Config.glassesWorldEnabled = true;
+        Config.glassesWidgetsEnabled = true;
     }
 
     @AfterEach
@@ -63,6 +67,7 @@ class GlassesWorldSurfaceTest {
         Config.glassesMaxId = oldMaxId;
         Config.glassesMaxChildrenPerGroup = oldMaxChildren;
         Config.glassesMaxTextLength = oldMaxTextLength;
+        Config.glassesWidgetsEnabled = oldWidgetsEnabled;
     }
 
     @Test
@@ -428,6 +433,233 @@ class GlassesWorldSurfaceTest {
             surface.findHit(25, 25)
                 .getId());
         assertSame(box, surface.findHit(25, 25));
+    }
+
+    @Test
+    void validatesEveryWorldFieldBoundaryAndClampsDefaults() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        WorldRoot root = surface.addWorldRoot(0, 0, 0, null);
+        WorldAnchor anchor = surface.addWorldAnchor(100000, -100000, 200000, -128, null);
+        WorldBox box = root.addBox(0, 0, 0, 1, 1, 1, null, null);
+        WorldLine line = root.addLine(0, 0, 0, 1, 1, 1, null, null);
+        WorldFrame frame = root.addFrame(0, 0, 0, 10, 10, null, null, null);
+
+        assertThrows(LuaException.class, () -> root.setZ(Double.POSITIVE_INFINITY));
+        assertThrows(LuaException.class, () -> root.setZ(Double.MAX_VALUE));
+        root.setZ(-3.5D);
+        assertEquals(-3.5F, root.getOrder(), 0.0001F);
+        assertEquals(-3.5F, root.getZOrder(), 0.0001F);
+        assertThrows(LuaException.class, () -> root.setOpacity(-0.01D));
+        assertThrows(LuaException.class, () -> root.setOpacity(Double.NaN));
+        assertThrows(LuaException.class, () -> root.setOpacity(Double.POSITIVE_INFINITY));
+        root.setOpacity(0.0D);
+        assertEquals(0.0F, root.getOpacity(), 0.0F);
+        root.setOpacity(1.0D);
+        assertEquals(1.0F, root.getOpacity(), 0.0F);
+        assertThrows(LuaException.class, () -> root.setAnchor(0, -1, 0));
+        assertThrows(LuaException.class, () -> root.setAnchor(0, 0, 3));
+        assertThrows(LuaException.class, () -> root.setPosition(Double.NaN, 0, 0));
+        assertThrows(LuaException.class, () -> root.setPosition(0, Double.POSITIVE_INFINITY, 0));
+        assertThrows(LuaException.class, () -> root.setPosition(0, 0, Double.NEGATIVE_INFINITY));
+        for (double bad : new double[] { Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+            Double.MAX_VALUE }) {
+            assertThrows(LuaException.class, () -> root.setRotation(bad, 0, 0));
+            assertThrows(LuaException.class, () -> root.setRotation(0, bad, 0));
+            assertThrows(LuaException.class, () -> root.setRotation(0, 0, bad));
+            assertThrows(LuaException.class, () -> root.setScale(bad));
+            assertThrows(LuaException.class, () -> root.setThickness(bad));
+        }
+        assertThrows(LuaException.class, () -> root.setScale(-1));
+        assertThrows(LuaException.class, () -> root.setScale(Config.glassesMaxWorldExtent + 1.0D));
+        assertThrows(LuaException.class, () -> root.setThickness(Config.glassesMaxWorldExtent + 1.0D));
+        assertThrows(LuaException.class, () -> root.setInterpolation(Config.glassesMaxWorldInterpolationTicks + 1));
+        root.setInterpolation(Config.glassesMaxWorldInterpolationTicks);
+        assertEquals(Config.glassesMaxWorldInterpolationTicks, root.getInterpolationTicks());
+
+        assertThrows(LuaException.class, () -> anchor.setPosition(Double.NaN, 0, 0));
+        assertThrows(LuaException.class, () -> anchor.setPosition(0, Double.POSITIVE_INFINITY, 0));
+        assertThrows(LuaException.class, () -> anchor.setPosition(0, 0, Double.NEGATIVE_INFINITY));
+        anchor.setDimension(127);
+        assertEquals(127, anchor.getDimension());
+        anchor.setDimension(-128);
+        assertEquals(-128, anchor.getDimension());
+        assertThrows(LuaException.class, () -> anchor.setDimension(-129));
+        assertThrows(LuaException.class, () -> anchor.setDimension(128));
+        anchor.setDimension(0);
+
+        box.setSize(0, 0, 0);
+        assertEquals(0.0F, box.getWidth(), 0.0F);
+        box.setSize(Config.glassesMaxWorldExtent, Config.glassesMaxWorldExtent, Config.glassesMaxWorldExtent);
+        assertEquals(Config.glassesMaxWorldExtent, box.getDepth(), 0.0F);
+        assertThrows(LuaException.class, () -> box.setSize(Double.NaN, 1, 1));
+        assertThrows(LuaException.class, () -> box.setSize(1, Double.POSITIVE_INFINITY, 1));
+        assertThrows(LuaException.class, () -> box.setSize(1, 1, -0.5D));
+        assertThrows(LuaException.class, () -> box.setSize(1, 1, Config.glassesMaxWorldExtent + 1.0D));
+
+        line.setStart(-Config.glassesMaxWorldExtent, 0, 0);
+        line.setEnd(Config.glassesMaxWorldExtent, 0, 0);
+        assertEquals(-Config.glassesMaxWorldExtent, line.getX(), 0.0D);
+        assertEquals(Config.glassesMaxWorldExtent, line.getX2(), 0.0D);
+        assertThrows(LuaException.class, () -> line.setStart(0, Double.NaN, 0));
+        assertThrows(LuaException.class, () -> line.setStart(0, 0, Double.POSITIVE_INFINITY));
+        assertThrows(LuaException.class, () -> line.setEnd(0, Double.NEGATIVE_INFINITY, 0));
+        assertThrows(LuaException.class, () -> line.setEnd(0, 0, Config.glassesMaxWorldExtent + 1.0D));
+
+        frame.setSize(0, 0);
+        assertEquals(0.0F, frame.getWidth(), 0.0F);
+        frame.setSize(Config.glassesMaxWorldFrameSize, Config.glassesMaxWorldFrameSize);
+        assertEquals(Config.glassesMaxWorldFrameSize, frame.getHeight(), 0.0F);
+        frame.setScale(0.25D);
+        assertEquals(0.25F, frame.getScale(), 0.0001F);
+        assertThrows(LuaException.class, () -> frame.setSize(Double.NaN, 1));
+        assertThrows(LuaException.class, () -> frame.setSize(1, Double.POSITIVE_INFINITY));
+        assertThrows(LuaException.class, () -> frame.setSize(1, Config.glassesMaxWorldFrameSize + 1.0D));
+        assertThrows(LuaException.class, () -> frame.setScale(0));
+        assertThrows(LuaException.class, () -> frame.setBillboardMode(-1));
+        frame.setBillboardMode(0);
+        frame.setBillboardMode(1);
+        assertEquals(1, frame.getBillboardMode());
+        frame.setText(null);
+        assertEquals("", frame.getText());
+        StringBuilder maxText = new StringBuilder();
+        for (int i = 0; i < Config.glassesMaxTextLength; i++) {
+            maxText.append('a');
+        }
+        frame.setText(maxText.toString());
+        assertEquals(
+            Config.glassesMaxTextLength,
+            frame.getText()
+                .length());
+        frame.setTexture("  fuzziperipherals:textures/gui/a.png  ");
+        assertEquals("fuzziperipherals:textures/gui/a.png", frame.getTextureId());
+        assertThrows(LuaException.class, () -> frame.setTexture("   "));
+        StringBuilder longTexture = new StringBuilder("fuzziperipherals:textures/");
+        for (int i = 0; i <= Config.glassesMaxTexturePathLength; i++) {
+            longTexture.append('a');
+        }
+        longTexture.append(".png");
+        assertThrows(LuaException.class, () -> frame.setTexture(longTexture.toString()));
+
+        Config.glassesMaxWorldInterpolationTicks = 5;
+        Config.glassesWorldDefaultInterpolationTicks = 10;
+        assertEquals(
+            5,
+            surface.addWorldRoot(0, 0, 0, null)
+                .getInterpolationTicks());
+        Config.glassesWorldDefaultInterpolationTicks = -3;
+        assertEquals(
+            0,
+            surface.addWorldRoot(0, 0, 0, null)
+                .getInterpolationTicks());
+        Config.glassesMaxWorldInterpolationTicks = 0;
+        Config.glassesWorldDefaultInterpolationTicks = 10;
+        assertEquals(
+            0,
+            surface.addWorldRoot(0, 0, 0, null)
+                .getInterpolationTicks());
+    }
+
+    @Test
+    void parentDepthOrderingAndRemovalRulesAreEnforced() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        WorldRoot root = surface.addWorldRoot(0, 0, 0, null);
+        WorldBox first = root.addBox(0, 0, 0, 1, 1, 1, null, null);
+        first.setZ(2.0D);
+        WorldBox second = root.addBox(0, 0, 0, 1, 1, 1, null, null);
+        second.setZ(1.0D);
+        WorldBox tieLow = root.addBox(0, 0, 0, 1, 1, 1, null, null);
+        tieLow.setZ(2.0D);
+        List<Integer> orderedChildren = new java.util.ArrayList<>();
+        for (GlassesWorldObject child : root.getChildren()) {
+            orderedChildren.add(child.getId());
+        }
+        assertEquals(Arrays.asList(second.getId(), first.getId(), tieLow.getId()), orderedChildren);
+        assertFalse(GlassesObject.class.isAssignableFrom(WorldRoot.class));
+        assertFalse(GlassesObject.class.isAssignableFrom(WorldBox.class));
+        assertTrue(
+            root.toEntry()
+                .isContainer());
+        assertEquals(root.getId(), second.toEntry().parentId);
+        assertFalse(
+            second.toEntry()
+                .isContainer());
+
+        GroupObject group2d = surface.addGroup(0, 0);
+        assertThrows(LuaException.class, () -> surface.addWorldGroupInParent(0, 0, 0, 0));
+        assertThrows(LuaException.class, () -> surface.addWorldGroupInParent(999, 0, 0, 0));
+        assertThrows(LuaException.class, () -> surface.addWorldGroupInParent(group2d.getId(), 0, 0, 0));
+        assertThrows(
+            LuaException.class,
+            () -> surface.addWorldBoxInParent(first.getId(), 0, 0, 0, 1, 1, 1, null, null));
+        WorldGroup group = root.addGroup(0, 0, 0);
+        assertTrue(
+            surface.getWorldChildren(group.getId())
+                .isEmpty());
+
+        Config.glassesMaxWorldDepth = 0;
+        GlassesSurface disabledDepth = new GlassesSurface(2L);
+        assertThrows(LuaException.class, () -> disabledDepth.addWorldRoot(0, 0, 0, null));
+        assertThrows(LuaException.class, () -> disabledDepth.addWorldAnchor(0, 0, 0, 0, null));
+        Config.glassesMaxWorldDepth = 1;
+        GlassesSurface oneLevel = new GlassesSurface(3L);
+        WorldRoot oneRoot = oneLevel.addWorldRoot(0, 0, 0, null);
+        assertThrows(LuaException.class, () -> oneRoot.addGroup(0, 0, 0));
+        Config.glassesMaxWorldDepth = 2;
+        GlassesSurface exactDepth = new GlassesSurface(4L);
+        WorldRoot exactRoot = exactDepth.addWorldRoot(0, 0, 0, null);
+        WorldGroup exactGroup = exactRoot.addGroup(0, 0, 0);
+        assertThrows(LuaException.class, () -> exactGroup.addBox(0, 0, 0, 1, 1, 1, null, null));
+        Config.glassesMaxWorldDepth = 3;
+        WorldBox exactBox = exactGroup.addBox(0, 0, 0, 1, 1, 1, null, null);
+        assertEquals(GlassesWorldEntry.WORLD_BOX, exactBox.getType());
+
+        Config.glassesMaxWorldDepth = oldMaxWorldDepth;
+        Config.glassesMaxWorldObjects = 5;
+        GlassesSurface cascade = new GlassesSurface(5L);
+        BoxObject screenBox = cascade.addBox(0, 0, 1, 1, null);
+        WorldRoot cascadeRoot = cascade.addWorldRoot(0, 0, 0, null);
+        WorldGroup cascadeGroup = cascadeRoot.addGroup(0, 0, 0);
+        WorldBox cascadeBox = cascadeGroup.addBox(0, 0, 0, 1, 1, 1, null, null);
+        WorldGroup cascadeNested = cascadeGroup.addGroup(0, 0, 0);
+        assertTrue(cascade.remove(cascadeRoot.getId()));
+        assertNull(cascade.getWorldById(cascadeRoot.getId()));
+        assertNull(cascade.getWorldById(cascadeGroup.getId()));
+        assertNull(cascade.getWorldById(cascadeBox.getId()));
+        assertNull(cascade.getWorldById(cascadeNested.getId()));
+        assertSame(screenBox, cascade.getById(screenBox.getId()));
+
+        Config.glassesMaxWorldObjects = oldMaxWorldObjects;
+        GlassesSurface clearListener = new GlassesSurface(6L);
+        AtomicInteger removedWidgets = new AtomicInteger();
+        clearListener.setRemovalListener(id -> removedWidgets.incrementAndGet());
+        clearListener.addButton(0, 0, 10, 10, "OK", null);
+        clearListener.addWorldRoot(0, 0, 0, null);
+        clearListener.clear();
+        assertEquals(1, removedWidgets.get());
+        assertTrue(
+            clearListener.getAllIds()
+                .isEmpty());
+        assertTrue(
+            clearListener.getWorldObjects()
+                .isEmpty());
+
+        Config.glassesMaxWorldObjects = 10;
+        GlassesSurface withId = new GlassesSurface(7L);
+        BoxObject conflicting2d = withId.addBox(0, 0, 1, 1, null);
+        WorldRoot updatedRoot = withId.addWorldRootWithId(20, 0, 0, 0, null);
+        WorldGroup updatedGroup = updatedRoot.addGroupWithId(21, 1, 0, 0);
+        WorldBox updatedBox = updatedGroup.addBoxWithId(22, 0, 0, 0, 1, 1, 1, null, null);
+        assertSame(updatedRoot, withId.addWorldRootWithId(20, 2, 3, 4, 0x123456));
+        assertSame(updatedBox, updatedRoot.addBoxWithId(22, 5, 6, 7, 2, 3, 4, 0xABCDEF, 0.25D));
+        assertEquals(updatedGroup.getId(), updatedBox.getParentId());
+        assertEquals(5.0D, updatedBox.getX(), 0.0D);
+        assertThrows(LuaException.class, () -> updatedRoot.addBoxWithId(22, 0, 0, 0, -1, 1, 1, null, null));
+        assertEquals(5.0D, updatedBox.getX(), 0.0D);
+        assertThrows(LuaException.class, () -> withId.addWorldRootWithId(conflicting2d.getId(), 0, 0, 0, null));
+        assertEquals(
+            23,
+            withId.addBox(0, 0, 1, 1, null)
+                .getId());
     }
 
     @Test

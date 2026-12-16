@@ -60,6 +60,41 @@ class GlassesWorldAppearanceTest {
         assertTrue(GlassesWorldAppearance.frameTextColor(frame, 1.0F) >>> 24 == 255);
     }
 
+    @Test
+    void additionalClampBatchArgbAndLineWidthEdgesAreSafe() {
+        assertEquals(Batch.DEPTH_DISABLED, GlassesWorldAppearance.batchFor(entry(false, 1.0F), 0.0F));
+        assertEquals(Batch.DEPTH_DISABLED, GlassesWorldAppearance.batchFor(entry(false, 1.0F), Float.NaN));
+        assertEquals(Batch.TRANSLUCENT, GlassesWorldAppearance.batchFor(entry(true, 1.0F), 0.999F));
+        assertEquals(Batch.TRANSLUCENT, GlassesWorldAppearance.batchFor(entry(true, 1.0F), Float.NaN));
+        assertEquals(Batch.OPAQUE, GlassesWorldAppearance.batchFor(entry(true, 1.0F), 1.0F));
+        assertEquals(Batch.OPAQUE, GlassesWorldAppearance.batchFor(entry(true, 1.0F), 2.0F));
+
+        assertEquals(0.0F, GlassesWorldAppearance.composedOpacity(Float.NaN, 1.0F, 1.0F), 0.0F);
+        assertEquals(0.0F, GlassesWorldAppearance.composedOpacity(1.0F, -1.0F, 1.0F), 0.0F);
+        assertEquals(0.0F, GlassesWorldAppearance.composedOpacity(1.0F, 1.0F, Float.NaN), 0.0F);
+        assertEquals(1.0F, GlassesWorldAppearance.composedOpacity(2.0F, 2.0F, 2.0F), 0.0F);
+        assertEquals(0x80FFFFFF, GlassesWorldAppearance.argb(-1, 0.5F));
+        assertEquals(0x00FF0000, GlassesWorldAppearance.argb(0xFF0000, Float.NaN));
+        assertEquals(0xFFFF0000, GlassesWorldAppearance.argb(0xFF0000, 5.0F));
+        assertEquals(0x00FF0000, GlassesWorldAppearance.argb(0xFF0000, -1.0F));
+        assertEquals(0x402010, GlassesWorldAppearance.shade(0x804020, 0.5F));
+
+        assertEquals(1.0F, GlassesWorldAppearance.lineWidth(0.125F, 1.0F), 0.0F);
+        assertEquals(8.0F, GlassesWorldAppearance.lineWidth(1.0F, 1.0F), 0.0F);
+        assertEquals(10.0F, GlassesWorldAppearance.lineWidth(1.25F, 1.0F), 0.0F);
+        assertEquals(GlassesWorldAppearance.MIN_LINE_WIDTH, GlassesWorldAppearance.lineWidth(-1.0F, 1.0F), 0.0F);
+        assertEquals(
+            GlassesWorldAppearance.MIN_LINE_WIDTH,
+            GlassesWorldAppearance.lineWidth(1.0F, Float.POSITIVE_INFINITY),
+            0.0F);
+
+        GlassesWorldEntry frame = entry(true, 1.0F);
+        assertEquals(0xBF112233, GlassesWorldAppearance.frameBackdropColor(frame, 0.75F));
+        assertEquals(0xFF112233, GlassesWorldAppearance.frameBackdropColor(frame, 5.0F));
+        assertEquals(0x00112233, GlassesWorldAppearance.frameBackdropColor(frame, Float.NaN));
+        assertEquals(0x00112233, GlassesWorldAppearance.frameBackdropColor(frame, -1.0F));
+    }
+
     private static GlassesWorldEntry entry(boolean depthTested, float opacity) {
         return new GlassesWorldEntry(
             GlassesWorldEntry.WORLD_FRAME,
