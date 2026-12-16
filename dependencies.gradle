@@ -78,13 +78,7 @@ dependencies {
     compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
     testImplementation("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
-    devOnlyNonPublishable("com.github.GTNewHorizons:Backhand:1.9.1") {
-        artifact {
-            classifier = "dev"
-            extension = "jar"
-        }
-        exclude group: "io.github.legacymoddingmc", module: "unimixins"
-    }
+    devOnlyNonPublishable("com.github.GTNewHorizons:Backhand:1.9.0")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.8.2")
     testImplementation("org.mockito:mockito-core:4.8.0")
