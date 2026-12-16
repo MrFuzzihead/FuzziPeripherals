@@ -1,4 +1,4 @@
--- World-space glasses objects. Requires glasses.worldEnabled=true.
+-- World-space glasses objects. Requires glasses.worldEnabled (default true).
 local host = peripheral.find("glasses_debug") or glasses
 if not host then
     print("No glasses host. Bind glasses to this computer or enable the debug host.")

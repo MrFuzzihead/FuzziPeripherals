@@ -61,11 +61,11 @@ which CC version.
     # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
     debugHost = false
 
-    # Enable W3b interactive widgets (buttons, text fields, focus and widget events)
-    widgetsEnabled = false
+    # Enable W3b interactive widgets (buttons, text fields, focus and widget events; default true)
+    widgetsEnabled = true
 
-    # Enable W4b world-space objects and rendering (config key: B:worldEnabled; default false)
-    worldEnabled = false
+    # Enable W4b world-space objects and rendering (config key: B:worldEnabled; default true)
+    worldEnabled = true
 
     # Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface
     maxWorldObjects = 64
@@ -168,9 +168,10 @@ which CC version.
 The debug host is enabled automatically by the game-test system property
 `-Dfuzziperipherals.debug=true`; it is not a release host. The release host is a computer-bound
 glasses host (Pocket Computer first, fixed Computer fallback). The debug property also forces
-`glasses.worldEnabled` and `glasses.widgetsEnabled` on for test worlds. In a normal run enable W4b
-manually with `B:worldEnabled=true` under `[glasses]` in `config/fuzziperipherals.cfg`; it defaults to
-`false`.
+`glasses.worldEnabled` and `glasses.widgetsEnabled` on for test worlds. In a normal run both W3b
+widgets and W4b world-space rendering are enabled by default; disable either with
+`B:widgetsEnabled=false` or `B:worldEnabled=false` under `[glasses]` in
+`config/fuzziperipherals.cfg`. The developer-only `debugHost` remains disabled by default.
 
 ---
 

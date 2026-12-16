@@ -2,6 +2,7 @@ package com.mrfuzzihead.fuzziperipherals;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,12 +10,18 @@ import org.junit.jupiter.api.Test;
 class GlassesWidgetConfigTest {
 
     @Test
-    void widgetConfigDefaultsAreDisabledAndBounded() {
-        assertFalse(Config.glassesWidgetsEnabled);
+    void widgetConfigDefaultsAreEnabledAndBounded() {
+        assertTrue(Config.glassesWidgetsEnabled);
         assertEquals(32, Config.glassesMaxWidgets);
         assertEquals(128, Config.glassesMaxWidgetLabelLength);
         assertEquals(128, Config.glassesMaxWidgetTextLength);
         assertEquals(32, Config.glassesMaxWidgetInputsPerSecond);
         assertEquals(1024, Config.glassesMaxWidgetInputBytes);
+    }
+
+    @Test
+    void debugHostDefaultsDisabledForRelease() {
+        assertFalse(Config.glassesDebugHostEnabled);
+        assertFalse(Config.debugEnabled);
     }
 }

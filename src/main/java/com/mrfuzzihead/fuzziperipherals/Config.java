@@ -191,10 +191,10 @@ public final class Config {
     public static boolean glassesBaublesEnabled = true;
     public static boolean glassesBaublesOnly = false;
     public static boolean glassesDebugHostEnabled = false;
-    /** W3b interactive widgets stay opt-in until a pack or test explicitly enables them. */
-    public static boolean glassesWidgetsEnabled = false;
-    /** W4b world-space objects stay opt-in until explicitly enabled. */
-    public static boolean glassesWorldEnabled = false;
+    /** W3b interactive widgets are enabled by default; packs and tests may disable them. */
+    public static boolean glassesWidgetsEnabled = true;
+    /** W4b world-space objects are enabled by default; packs and tests may disable them. */
+    public static boolean glassesWorldEnabled = true;
     public static int glassesMaxObjects = 256;
     /** Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface. */
     public static int glassesMaxWorldObjects = 64;
@@ -793,12 +793,12 @@ public final class Config {
             "widgetsEnabled",
             CATEGORY_GLASSES,
             glassesWidgetsEnabled,
-            "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Disabled by default.");
+            "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Enabled by default.");
         glassesWorldEnabled = config.getBoolean(
             "worldEnabled",
             CATEGORY_GLASSES,
             glassesWorldEnabled,
-            "Enable world-space glasses objects and rendering. Disabled by default.");
+            "Enable world-space glasses objects and rendering. Enabled by default.");
         glassesMaxObjects = config.getInt(
             "maxObjects",
             CATEGORY_GLASSES,

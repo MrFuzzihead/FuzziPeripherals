@@ -1,7 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 class GlassesWorldConfigTest {
 
     @Test
-    void worldConfigDefaultsAreDisabledAndBounded() {
-        assertFalse(Config.glassesWorldEnabled);
+    void worldConfigDefaultsAreEnabledAndBounded() {
+        assertTrue(Config.glassesWorldEnabled);
         assertEquals(64, Config.glassesMaxWorldObjects);
         assertEquals(4, Config.glassesMaxWorldDepth);
         assertEquals(256, Config.glassesMaxWorldExtent);

@@ -363,24 +363,26 @@ messages, validated textures and passive HUD background/visibility are implement
 ComputerCraft computer receives `glasses_resolution`, uses the message API and creates a texture
 drawable. Manual W3a client validation is complete: resolution at Large/Small, messages, texture, passive HUD and capture-over-HUD all passed.
 
-W3b adds interactive widgets behind its own flag: buttons, text fields, focus, widget IDs and
-widget events share the capture authorization and input limits. It is required for glasses
-completion. The old `openperipheral_bridge` block is dropped/superseded by the computer-bound host;
-OPA's external terminal-id API is deferred indefinitely and is not a glasses PR dependency.
+W3b adds interactive widgets behind its own config flag: buttons, text fields, focus, widget IDs and
+widget events share the capture authorization and input limits. The flag is enabled by default and
+can be disabled for packs or tests. It is required for glasses completion. The old
+`openperipheral_bridge` block is dropped/superseded by the computer-bound host; OPA's external
+terminal-id API is deferred indefinitely and is not a glasses PR dependency.
 
 ### W3b — Interactive widgets
 
 W3b adds interactive buttons and single-line text fields on top of the W4a hierarchy, W3a
 resolution/capture plumbing and the shared surface lifecycle. It is gated by its own config flag,
-which defaults to **false** in production. `-Dfuzziperipherals.debug=true` (the game-test harness)
-forces it on for test worlds. W3b is screen-space only; no W4b/3D work, production bridge, Backhand
-dependency, OPA terminal API, item selector or item-hosted computer was added.
+which defaults to **true** in production; packs and tests may disable it. `-Dfuzziperipherals.debug=true`
+(the game-test harness) forces it on for test worlds. W3b is screen-space only; no W4b/3D work,
+production bridge, Backhand dependency, OPA terminal API, item selector or item-hosted computer was
+added.
 
 **Config and caps**
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.widgetsEnabled` | `false` | Master flag for widget creation, focus control and input dispatch |
+| `glasses.widgetsEnabled` | `true` | Master flag for widget creation, focus control and input dispatch |
 | `glassesMaxWidgets` | 32 | Maximum buttons + text fields per surface |
 | `glassesMaxWidgetLabelLength` | 128 | Maximum button label code points |
 | `glassesMaxWidgetTextLength` | 128 | Maximum text-field code points and input/state text payload |
@@ -586,20 +588,21 @@ implemented; real-client visual validation of relative scaling at GUI scale auto
 
 ### W4b — World-space objects, interpolation and rendering
 
-W4b adds an opt-in world-space layer on the existing glasses surface/snapshot/host lifecycle. It does
-not add a separate AR item, a second host, world input or an offscreen FBO. World objects use their own
-type namespace (19..24), their own methods and their own snapshot section; they never participate in
-2D hit-testing, widget dispatch, component events or the 2D object/method model.
+W4b adds a config-gated world-space layer on the existing glasses surface/snapshot/host lifecycle. It
+is enabled by default and can be disabled for packs or tests. It does not add a separate AR item, a
+second host, world input or an offscreen FBO. World objects use their own type namespace (19..24),
+their own methods and their own snapshot section; they never participate in 2D hit-testing, widget
+dispatch, component events or the 2D object/method model.
 
 **Config and caps**
 
-`glasses.worldEnabled` (config key `B:worldEnabled`) defaults to **false** in production; world
-creation is rejected with a Lua error and no surface mutation while it is off.
+`glasses.worldEnabled` (config key `B:worldEnabled`) defaults to **true** in production; world
+creation is rejected with a Lua error and no surface mutation while it is disabled.
 `-Dfuzziperipherals.debug=true` forces it on for the game-test harness only.
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.worldEnabled` (`B:worldEnabled`) | `false` | Master flag for world-space object creation and client world rendering |
+| `glasses.worldEnabled` (`B:worldEnabled`) | `true` | Master flag for world-space object creation and client world rendering |
 | `glassesMaxWorldObjects` | 64 | Maximum world objects (roots, anchors, groups, drawables) per surface |
 | `glassesMaxWorldDepth` | 4 | Maximum world hierarchy depth, counting a root or anchor as level 1 |
 | `glassesMaxWorldExtent` | 256 | Maximum local coordinate, endpoint, drawable size or scale in blocks |
@@ -659,7 +662,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1328 unit tests**, **2071/2071 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1329 unit tests**, **2071/2071 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,

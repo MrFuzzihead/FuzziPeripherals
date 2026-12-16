@@ -5,14 +5,14 @@
 
 Current validation queue: **Baubles glasses-slot integration**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1328 unit tests**, **2071/2071 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1329 unit tests**, **2071/2071 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
-W4b is implemented behind `glasses.worldEnabled`, which defaults to **false** in production. Enable it
-for normal testing in `config/fuzziperipherals.cfg` under the `glasses` category with
-`B:worldEnabled=true` (the exact generated key is `worldEnabled`; in the cfg file it appears as
-`B:worldEnabled=true`). For a development run, `-Dfuzziperipherals.debug=true` forces the debug host,
+W4b is implemented behind `glasses.worldEnabled`, which defaults to **true** in production. It can be
+disabled for config-off testing in `config/fuzziperipherals.cfg` under the `glasses` category with
+`B:worldEnabled=false` (the exact generated key is `worldEnabled`; in the cfg file it appears as
+`B:worldEnabled=false`). For a development run, `-Dfuzziperipherals.debug=true` forces the debug host,
 widgets and world rendering on; **do not use the debug property while testing the config-off state**.
 World objects are available only on surfaces (`surface.addWorldRoot`, `surface.addWorldAnchor`,
 container `addGroup`/`addBox`/`addLine`/`addFrame` and `*WithId` variants). There is no separate AR
@@ -110,7 +110,7 @@ out.close()
 ```
 
 Expected `/w4b_show_result`: `ROOT=100`, `ANCHOR=110`, `GROUP=101`, `BOX=102`, `LINE=103`,
-`FRAME=104`, `PRIVATE=120`, `SYNC=show`, `DONE=show`. With `B:worldEnabled=true`:
+`FRAME=104`, `PRIVATE=120`, `SYNC=show`, `DONE=show`. With world rendering enabled (the default):
 - In front of you is the wearer-relative root: a semi-transparent blue box with a rotated group, an
   orange line, and a camera-facing textured frame showing `W4b root frame` (fallback magenta only if
   the texture path is unavailable). It stays anchored to your eye/head as you look and move.
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1328 unit tests**, **2071/2071 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1329 unit tests**, **2071/2071 game checks**.
 
 ## Baubles glasses-slot integration
 
@@ -306,10 +306,11 @@ Baubles manual result: slot registration, slot priority, helmet fallback, `baubl
 
 ## W3b interactive widgets
 
-W3b rendering/input is implemented behind `glasses.widgetsEnabled`, which defaults to **false** in
-production. Enable it for normal testing in `config/fuzziperipherals.cfg` under the `glasses`
-category with `B:widgetsEnabled=true` (or add `-Dfuzziperipherals.debug=true` for a development
-run; the debug property forces the flag on, so do not use it while testing the off state). Scripts
+W3b rendering/input is implemented behind `glasses.widgetsEnabled`, which defaults to **true** in
+production. To verify the off state, set `B:widgetsEnabled=false` in `config/fuzziperipherals.cfg`
+under the `glasses` category. For a development run, `-Dfuzziperipherals.debug=true` forces the debug
+host, widgets and world rendering on; do not use the debug property while testing the config-off
+state. Scripts
 below work on a linked fixed Computer/Pocket/Turtle through the `glasses` global or on the hidden
 `glasses_debug` host; they use `peripheral.find("glasses_debug") or glasses` so either host works.
 Each script opens its result file with `"w"` and flushes every line.
@@ -637,8 +638,8 @@ W5c manual result: Turtle right-click binding, surface/API, movement, chunk unlo
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
-- [ ] Run `/fuzzip/examples/glasses_widgets.lua` with `glasses.widgetsEnabled=true`, click/type in capture, and confirm widget events print and cleanup runs after the timer.
-- [ ] Run `/fuzzip/examples/glasses_world.lua` with `glasses.worldEnabled=true` and confirm the wearer-relative world scene appears.
+- [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
+- [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
 
 ## TTS and local-model Lua helpers

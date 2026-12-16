@@ -1,4 +1,4 @@
--- Interactive glasses widgets. Requires glasses.widgetsEnabled=true.
+-- Interactive glasses widgets. Requires glasses.widgetsEnabled (default true).
 local host = peripheral.find("glasses_debug") or glasses
 if not host then
     print("No glasses host. Bind glasses to this computer or enable the debug host.")
