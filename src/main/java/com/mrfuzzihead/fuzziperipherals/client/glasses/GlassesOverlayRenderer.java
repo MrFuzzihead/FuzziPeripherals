@@ -27,6 +27,7 @@ import org.lwjgl.opengl.GL14;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesMessage;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesSlots;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesCoordinates;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesDrawOrder;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesGeometry;
@@ -69,6 +70,13 @@ public final class GlassesOverlayRenderer {
      * background.
      */
     public static void renderForCurrentPlayer() {
+        renderForCurrentPlayer(null, null);
+    }
+
+    /**
+     * Render the current player's surface with capture-screen hover/pressed widget feedback. HUD callers pass nulls.
+     */
+    public static void renderForCurrentPlayer(GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
         if (!Config.glassesEnabled) {
             return;
         }
@@ -103,7 +111,7 @@ public final class GlassesOverlayRenderer {
             for (GlassesSurfaceType surfaceType : GlassesDrawOrder.SURFACE_ORDER) {
                 GlassesTypedSnapshot snapshot = ClientGlassesState.getTyped(terminalId, surfaceType);
                 if (snapshot != null) {
-                    renderSurface(minecraft, font, snapshot, resolution);
+                    renderSurface(minecraft, font, snapshot, resolution, hovered, pressed);
                 }
             }
         }
@@ -111,7 +119,7 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void renderSurface(Minecraft minecraft, FontRenderer font, GlassesTypedSnapshot snapshot,
-        ScaledResolution resolution) {
+        ScaledResolution resolution, GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
         Set<Integer> ids = new HashSet<>();
         for (GlassesObjectEntry object : snapshot.objects) {
             ids.add(object.id);
@@ -150,7 +158,9 @@ public final class GlassesOverlayRenderer {
                 null,
                 viewport,
                 snapshot.terminalId,
-                snapshot.surfaceType);
+                snapshot.surfaceType,
+                hovered,
+                pressed);
         }
         if (scaled) {
             GL11.glPopMatrix();
@@ -159,7 +169,8 @@ public final class GlassesOverlayRenderer {
 
     private static void renderNode(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         Map<Integer, List<GlassesObjectEntry>> children, float inheritedOpacity, Transform transform,
-        Rect inheritedClip, Viewport viewport, long terminalId, GlassesSurfaceType surfaceType) {
+        Rect inheritedClip, Viewport viewport, long terminalId, GlassesSurfaceType surfaceType,
+        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
         if (!object.visible) {
             return;
         }
@@ -197,7 +208,9 @@ public final class GlassesOverlayRenderer {
                         clip,
                         viewport,
                         terminalId,
-                        surfaceType);
+                        surfaceType,
+                        hovered,
+                        pressed);
                 }
             }
             if (scissor) {
@@ -206,7 +219,7 @@ public final class GlassesOverlayRenderer {
             GL11.glPopMatrix();
             return;
         }
-        renderObject(minecraft, font, object, inheritedOpacity, terminalId, surfaceType);
+        renderObject(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, hovered, pressed);
     }
 
     /**
@@ -367,7 +380,8 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
-        float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType) {
+        float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, GlassesWidgetFocus hovered,
+        GlassesWidgetFocus pressed) {
         if (object.type == GlassesObjectEntry.GROUP) {
             return;
         }
@@ -413,9 +427,9 @@ public final class GlassesOverlayRenderer {
         } else if (object.type == GlassesObjectEntry.TEXTURE) {
             drawTexture(minecraft, object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.BUTTON) {
-            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, false);
+            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, false, hovered, pressed);
         } else if (object.type == GlassesObjectEntry.TEXT_FIELD) {
-            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, true);
+            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, true, hovered, pressed);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
             || object.type == GlassesObjectEntry.QUAD
             || object.type == GlassesObjectEntry.GRADIENT_QUAD
@@ -437,6 +451,21 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void drawWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
+        float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, boolean textField,
+        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        GlassesUiTheme.WidgetState state = GlassesWidgetAppearance
+            .resolveState(terminalId, surfaceType, object, hovered, pressed);
+        boolean focused = GlassesWidgetAppearance.isFocused(terminalId, surfaceType, object);
+        String displayText = GlassesWidgetAppearance.displayText(terminalId, surfaceType, object);
+        boolean placeholderVisible = GlassesWidgetAppearance.showPlaceholder(object, state, displayText);
+        if (GlassesUiRenderer
+            .drawWidget(minecraft, font, object, inheritedOpacity, state, focused, displayText, placeholderVisible)) {
+            return;
+        }
+        drawFlatWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, textField);
+    }
+
+    private static void drawFlatWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, boolean textField) {
         float left = object.x + anchorX(object, object.width);
         float top = object.y + anchorY(object, object.height);

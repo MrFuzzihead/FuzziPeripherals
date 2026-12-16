@@ -1,5 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 import net.minecraft.item.Item;
@@ -314,6 +316,14 @@ final class GlassesChecks {
         GameTestChecks.check(
             "wireless keyboard is non-stackable",
             ContentRegistry.wirelessKeyboard != null && ContentRegistry.wirelessKeyboard.getItemStackLimit() == 1);
+        boolean uiAtlasBundled = false;
+        try (InputStream stream = GlassesChecks.class
+            .getResourceAsStream("/assets/fuzziperipherals/textures/gui/glasses_ui.png")) {
+            uiAtlasBundled = stream != null && stream.read() >= 0;
+        } catch (IOException ignored) {
+            uiAtlasBundled = false;
+        }
+        GameTestChecks.check("glasses UI atlas is bundled", uiAtlasBundled);
 
         FakePlayer fake = FakePlayerFactory.getMinecraft((net.minecraft.world.WorldServer) world);
         fake.inventory.mainInventory[fake.inventory.currentItem] = glasses;

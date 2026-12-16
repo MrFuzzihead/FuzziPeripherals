@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Baubles glasses-slot integration**.
+Current validation queue: **W3b/W4b UI polish and redesigned capture screen**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1329 unit tests**, **2071/2071 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1364 unit tests**, **2072/2072 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1329 unit tests**, **2071/2071 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1364 unit tests**, **2072/2072 game checks**.
 
 ## Baubles glasses-slot integration
 
@@ -302,7 +302,7 @@ Requires **Baubles Expanded** installed. Defaults: `glasses.baublesEnabled=true`
 - [ ] Remove Baubles Expanded (or test a pack without it); confirm the helmet fallback remains functional.
 - [ ] Optional manual Baubles slot config: if `manualSlotSelection=true` omits `glasses`, confirm helmet fallback works with `baublesOnly=false` and no glasses host serves with `baublesOnly=true`.
 
-Baubles manual result: slot registration, slot priority, helmet fallback, `baublesOnly`, config gate and worn model passed. Dedicated slot icon added after validation.
+Baubles manual result: slot registration, slot priority, helmet fallback, `baublesOnly`, config gate, worn model and dedicated slot icon confirmed.
 
 ## W3b interactive widgets
 
@@ -631,6 +631,27 @@ Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`,
 
 
 W5c manual result: Turtle right-click binding, surface/API, movement, chunk unload/reload, labeled break/re-place, rebinding and Backhand independence passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
+
+## W3b/W4b UI polish and capture screen
+
+The client UI now uses a bundled dark-slate atlas: beveled buttons, recessed text fields, 9-slice
+panels, focus rings, contrast-aware world-frame backing and a capture header/close button. No
+snapshot/codec/API fields changed; manual checks below validate the visual result and interactions.
+
+- [ ] At GUI scale 1, 2, 3 and auto, run `/w3b_show.lua` on a linked host and confirm buttons have beveled slate bodies and readable labels; text fields are recessed; authored button/field colors produce subtle accent bars rather than flat fills.
+- [ ] Hover the root button: confirm the hover body/accent lightens; press and hold: confirm the pressed state is visibly recessed; release: confirm hover returns and the click event still fires.
+- [ ] Focus the root text field: confirm the cyan rim, bright label and a steady 1px caret at the text end; click empty background: focus/caret clears; confirm the placeholder `Type here...` appears only while the field is empty, enabled and unfocused.
+- [ ] Click/focus the disabled button and disabled field: confirm disabled chrome is dimmed/desaturated, placeholder/caret/hover/pressed do not appear and input remains ignored.
+- [ ] Check the framed, rotated and private widgets at relative scales: confirm 9-slice corners/edges remain crisp, rotation affects the skin and labels identically, clipping still cuts the skin, and private widgets remain wearer-only.
+- [ ] Open the wireless keyboard capture screen: confirm the 12px dark header shows the glasses glyph, `Glasses Capture` title, green `LIVE` dot, concise input hint and a textured `Esc: Close` button. Focus a text field and confirm the status switches to cyan `EDIT` and the hint changes to `Type to edit, Enter submits`.
+- [ ] Confirm a widget placed at `y=12` is not covered by the header and the bottom-left message stack remains unobstructed.
+- [ ] Hover/click the `Esc: Close` button: confirm hover highlight, capture close, passive HUD restoration, focus/active state clearing and no widget CLICK/BLUR/SUBMIT event (matching Escape). Confirm a widget overlapping the header receives clicks before the close button.
+- [ ] With `B:widgetsEnabled=false` restarted, confirm the capture header/hint still render and the close button closes capture; raw W2 keyboard/mouse/scroll/drag/component capture events remain unchanged.
+- [ ] Run the W4b scene (`w4b_show`): confirm solid frames show a rounded panel/bevel, subtle top sheen and highlight/shadow border; textured frames keep their texture and gain a border; frame text has a readable dark or light chip depending on text color; tiny frames render safely.
+- [ ] Confirm W4b frames remain correctly oriented/placed while rotated, billboarded, group-scaled, interpolated, depth-disabled and faded at range; boxes/lines are unchanged and world objects remain non-interactive.
+- [ ] Optional resource-pack fallback: temporarily hide `assets/fuzziperipherals/textures/gui/glasses_ui.png` in a client resource pack; confirm widgets/capture chrome fall back to readable flat rendering without missing-magenta textures or crashes.
+
+UI polish manual result: pending.
 
 ## Examples
 

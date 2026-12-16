@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesPaint;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
@@ -17,6 +18,59 @@ public final class GlassesWidgetAppearance {
     public static boolean isWidget(GlassesObjectEntry entry) {
         return entry != null
             && (entry.type == GlassesObjectEntry.BUTTON || entry.type == GlassesObjectEntry.TEXT_FIELD);
+    }
+
+    public static boolean isTextField(GlassesObjectEntry entry) {
+        return entry != null && entry.type == GlassesObjectEntry.TEXT_FIELD;
+    }
+
+    /**
+     * Resolve the visual state with fixed precedence: disabled, focused, pressed (local or server active), hovered,
+     * normal. Local pressed and server active share the same pressed visual so a held click matches the server echo.
+     */
+    public static GlassesUiTheme.WidgetState resolveState(long terminalId, GlassesSurfaceType surfaceType,
+        GlassesObjectEntry entry, GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        if (entry == null) {
+            return GlassesUiTheme.WidgetState.NORMAL;
+        }
+        if (entry.disabled) {
+            return GlassesUiTheme.WidgetState.DISABLED;
+        }
+        if (isFocused(terminalId, surfaceType, entry)) {
+            return GlassesUiTheme.WidgetState.FOCUSED;
+        }
+        boolean localPressed = pressed != null && pressed.matches(terminalId, surfaceType, entry.id);
+        if (localPressed || isActive(terminalId, surfaceType, entry)) {
+            return GlassesUiTheme.WidgetState.PRESSED;
+        }
+        if (hovered != null && hovered.matches(terminalId, surfaceType, entry.id)) {
+            return GlassesUiTheme.WidgetState.HOVER;
+        }
+        return GlassesUiTheme.WidgetState.NORMAL;
+    }
+
+    /** Buttons only draw the outer focus ring when they are the focused, enabled state. */
+    public static boolean showFocusRing(GlassesObjectEntry entry, GlassesUiTheme.WidgetState state) {
+        return entry != null && entry.type == GlassesObjectEntry.BUTTON
+            && !entry.disabled
+            && state == GlassesUiTheme.WidgetState.FOCUSED;
+    }
+
+    /** Text fields show the placeholder only while enabled, unfocused and still displaying no text. */
+    public static boolean showPlaceholder(GlassesObjectEntry entry, GlassesUiTheme.WidgetState state,
+        String displayText) {
+        if (!isTextField(entry) || entry.disabled) {
+            return false;
+        }
+        if (state == GlassesUiTheme.WidgetState.DISABLED || state == GlassesUiTheme.WidgetState.FOCUSED) {
+            return false;
+        }
+        return displayText == null || displayText.isEmpty();
+    }
+
+    /** Caret is visible for a focused, enabled text field and stays steady. */
+    public static boolean showCaret(GlassesObjectEntry entry, GlassesUiTheme.WidgetState state) {
+        return isTextField(entry) && !entry.disabled && state == GlassesUiTheme.WidgetState.FOCUSED;
     }
 
     /** Current text for a widget: the S2C field override wins over the snapshot value. */
