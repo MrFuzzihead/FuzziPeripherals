@@ -5,7 +5,7 @@
 
 Current validation queue: **none — W4b complete**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1294 unit tests**, **2032/2032 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1314 unit tests**, **2058/2058 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1294 unit tests**, **2032/2032 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1314 unit tests**, **2058/2058 game checks**.
 
 ## W3b interactive widgets
 
