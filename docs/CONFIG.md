@@ -52,6 +52,12 @@ which CC version.
     # Enable the Glasses and Wireless Keyboard crafting recipes
     crafting = true
 
+    # Enable the dedicated Baubles glasses slot when Baubles Expanded is installed
+    baublesEnabled = true
+
+    # Require the Baubles glasses slot when Baubles Expanded is installed; disables the helmet fallback
+    baublesOnly = false
+
     # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
     debugHost = false
 

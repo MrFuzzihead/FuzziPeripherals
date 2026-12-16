@@ -72,7 +72,7 @@ public final class ContentRegistry {
 
     public static void registerGlasses() {
         if (glasses == null) {
-            glasses = new ItemGlasses();
+            glasses = createGlassesItem();
             GameRegistry.registerItem(glasses, GLASSES_NAME);
         }
         if (wirelessKeyboard == null) {
@@ -85,6 +85,19 @@ public final class ContentRegistry {
             GameRegistry
                 .registerTileEntity(TileGlassesDebugHost.class, FuzziPeripherals.MODID + ":" + GLASSES_DEBUG_HOST_NAME);
         }
+    }
+
+    private static Item createGlassesItem() {
+        if (com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat.isExpandedAvailable()) {
+            try {
+                return (Item) Class.forName("com.mrfuzzihead.fuzziperipherals.content.glasses.ItemBaublesGlasses")
+                    .getConstructor()
+                    .newInstance();
+            } catch (ReflectiveOperationException | LinkageError | SecurityException ignored) {
+                // Fall back to the helmet-only item when the optional Baubles variant cannot be constructed.
+            }
+        }
+        return new ItemGlasses();
     }
 
     public static void registerComputerUpgrade() {

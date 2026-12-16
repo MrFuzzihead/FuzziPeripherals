@@ -188,6 +188,8 @@ public final class Config {
     public static boolean debugEnabled = false;
     public static boolean glassesEnabled = true;
     public static boolean glassesCrafting = true;
+    public static boolean glassesBaublesEnabled = true;
+    public static boolean glassesBaublesOnly = false;
     public static boolean glassesDebugHostEnabled = false;
     /** W3b interactive widgets stay opt-in until a pack or test explicitly enables them. */
     public static boolean glassesWidgetsEnabled = false;
@@ -772,6 +774,16 @@ public final class Config {
             CATEGORY_GLASSES,
             glassesCrafting,
             "Enable the Glasses and Wireless Keyboard crafting recipes.");
+        glassesBaublesEnabled = config.getBoolean(
+            "baublesEnabled",
+            CATEGORY_GLASSES,
+            glassesBaublesEnabled,
+            "Enable the dedicated Baubles glasses slot when Baubles Expanded is installed.");
+        glassesBaublesOnly = config.getBoolean(
+            "baublesOnly",
+            CATEGORY_GLASSES,
+            glassesBaublesOnly,
+            "Require the Baubles glasses slot when Baubles Expanded is installed; stop using the helmet fallback.");
         glassesDebugHostEnabled = config.getBoolean(
             "debugHost",
             CATEGORY_GLASSES,
