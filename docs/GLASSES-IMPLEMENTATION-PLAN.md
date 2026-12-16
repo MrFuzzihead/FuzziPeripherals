@@ -648,7 +648,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1315 unit tests**, **2060/2060 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1316 unit tests**, **2060/2060 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,

@@ -1,9 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.client.glasses.GuiGlassesCapture;
@@ -20,6 +23,12 @@ public class ItemWirelessKeyboard extends Item {
         setTextureName("fuzziperipherals:wireless_keyboard");
         setMaxStackSize(1);
         setCreativeTab(ContentRegistry.CREATIVE_TAB);
+    }
+
+    @Override
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
+        tooltip.add(StatCollector.translateToLocal("item.fuzziperipherals.wireless_keyboard.tooltip"));
     }
 
     @Override

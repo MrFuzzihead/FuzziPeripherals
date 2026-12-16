@@ -31,5 +31,8 @@ This mount is read-only.
       tool_manipulator.lua
       tts.lua
       localai.lua
+      glasses.lua
+      glasses_widgets.lua
+      glasses_world.lua
 
 The generated static reference is under docs/reference in the mod sources.

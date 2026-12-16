@@ -5,7 +5,7 @@
 
 Current validation queue: **none — W4b complete**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1315 unit tests**, **2060/2060 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1316 unit tests**, **2060/2060 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1315 unit tests**, **2060/2060 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1316 unit tests**, **2060/2060 game checks**.
 
 ## W3b interactive widgets
 
@@ -617,6 +617,9 @@ W5c manual result: Turtle right-click binding, surface/API, movement, chunk unlo
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
+- [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
+- [ ] Run `/fuzzip/examples/glasses_widgets.lua` with `glasses.widgetsEnabled=true`, click/type in capture, and confirm widget events print and cleanup runs after the timer.
+- [ ] Run `/fuzzip/examples/glasses_world.lua` with `glasses.worldEnabled=true` and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
 
 ## TTS and local-model Lua helpers

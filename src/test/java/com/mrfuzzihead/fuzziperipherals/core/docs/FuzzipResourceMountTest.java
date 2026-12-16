@@ -28,6 +28,9 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/tts.lua"));
         assertTrue(mount.exists("examples/localai.lua"));
         assertTrue(mount.exists("examples/computer_upgrade.lua"));
+        assertTrue(mount.exists("examples/glasses.lua"));
+        assertTrue(mount.exists("examples/glasses_widgets.lua"));
+        assertTrue(mount.exists("examples/glasses_world.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
         assertFalse(mount.exists("missing"));
@@ -49,6 +52,9 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("tts.lua"));
         assertTrue(examples.contains("localai.lua"));
         assertTrue(examples.contains("computer_upgrade.lua"));
+        assertTrue(examples.contains("glasses.lua"));
+        assertTrue(examples.contains("glasses_widgets.lua"));
+        assertTrue(examples.contains("glasses_world.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

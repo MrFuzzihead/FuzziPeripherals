@@ -8,6 +8,8 @@ import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
@@ -105,15 +107,17 @@ public class ItemGlasses extends ItemArmor {
 
     @Override
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
+        tooltip.add(StatCollector.translateToLocal("item.fuzziperipherals.glasses.tooltip"));
+        String bindingColor = EnumChatFormatting.AQUA.toString();
         int computerId = ComputerBinding.getComputerId(stack);
         if (computerId > 0) {
-            tooltip.add("Bound to " + boundComputerName(computerId));
+            tooltip.add(bindingColor + "Bound to " + boundComputerName(computerId));
         } else {
-            tooltip.add("Not bound to a computer");
+            tooltip.add(bindingColor + "Not bound to a computer");
         }
         long terminalId = TerminalId.get(stack);
         if (terminalId > 0L) {
-            tooltip.add("Terminal: " + TerminalId.format(terminalId));
+            tooltip.add(bindingColor + "Terminal: " + TerminalId.format(terminalId));
         }
     }
 

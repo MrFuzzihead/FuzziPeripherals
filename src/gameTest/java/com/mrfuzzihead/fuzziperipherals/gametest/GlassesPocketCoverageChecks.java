@@ -910,8 +910,8 @@ final class GlassesPocketCoverageChecks {
         item.addInformation(stack, null, tooltip, false);
         GameTestChecks.check(
             "W5b coverage tooltip shows the bound computer plus the terminal GUID",
-            tooltip.size() == 2 && "Bound to Computer 42".equals(tooltip.get(0))
-                && ("Terminal: " + TerminalId.format(TERM_TOOLTIP)).equals(tooltip.get(1)));
+            tooltip.size() == 3 && "\u00a7bBound to Computer 42".equals(tooltip.get(1))
+                && ("\u00a7bTerminal: " + TerminalId.format(TERM_TOOLTIP)).equals(tooltip.get(2)));
 
         ComputerBinding.clear(stack);
         root = stack.getTagCompound();
@@ -923,9 +923,9 @@ final class GlassesPocketCoverageChecks {
                 && root.hasKey(TerminalId.ROOT_TAG)
                 && root.getCompoundTag(TerminalId.ROOT_TAG)
                     .getLong(TerminalId.GUID_TAG) == TERM_TOOLTIP
-                && unboundTooltip.size() == 2
-                && "Not bound to a computer".equals(unboundTooltip.get(0))
-                && ("Terminal: " + TerminalId.format(TERM_TOOLTIP)).equals(unboundTooltip.get(1)));
+                && unboundTooltip.size() == 3
+                && "\u00a7bNot bound to a computer".equals(unboundTooltip.get(1))
+                && ("\u00a7bTerminal: " + TerminalId.format(TERM_TOOLTIP)).equals(unboundTooltip.get(2)));
 
         int x = 72;
         int y = 120;

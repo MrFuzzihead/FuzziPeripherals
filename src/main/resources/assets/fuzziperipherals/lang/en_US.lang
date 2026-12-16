@@ -43,6 +43,7 @@ tile.fuzziperipherals.me_bridge.name=ME Bridge
 tile.fuzziperipherals.me_bridge.tooltip=Connects a ComputerCraft computer to an Applied Energistics 2 network.
 upgrade.fuzziperipherals.compass.adjective=Navigating
 item.fuzziperipherals.motion_detector.name=Motion Detector
+item.fuzziperipherals.motion_detector.tooltip=Pocket Computer upgrade that reports movement, looks and block interactions.
 upgrade.fuzziperipherals.motion_detector.adjective=Motion-Sensing
 upgrade.fuzziperipherals.ridable.adjective=Ridable
 upgrade.fuzziperipherals.sign_reader.adjective=Literate
@@ -54,9 +55,9 @@ container.fuzziperipherals.ticket_machine=Ticket Machine
 upgrade.fuzziperipherals.peripheral_container.adjective=Containing
 
 item.fuzziperipherals.glasses.name=Glasses
-item.fuzziperipherals.glasses.tooltip=Helmet-slot glasses. Right-click a Computer to bind it; sneak-right-click to replace. The hidden debug host still binds a bare terminal.
+item.fuzziperipherals.glasses.tooltip=Helmet-slot display glasses. Right-click a Computer or Turtle to bind; Pocket Computers bind with glasses.bind().
 tile.fuzziperipherals.glasses_debug_host.name=Glasses Debug Host
 tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host. No recipe or creative-tab entry.
 
 item.fuzziperipherals.wireless_keyboard.name=Wireless Keyboard
-item.fuzziperipherals.wireless_keyboard.tooltip=Right-click while wearing bound glasses to capture keyboard and mouse input.
+item.fuzziperipherals.wireless_keyboard.tooltip=Right-click while wearing linked glasses to capture keyboard and mouse input.
