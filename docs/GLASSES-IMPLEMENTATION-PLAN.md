@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is next.
+Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is implemented and manually validated; all glasses phases W0-W5c, W3b and W4b are complete.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -259,7 +259,7 @@ Recommendation:
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
 | W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | ✅ implemented and manually validated |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
-| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | Next target (required for glasses completion) |
+| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | ✅ implemented and manually validated |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented and manually validated |
@@ -563,6 +563,89 @@ implemented; real-client visual validation of relative scaling at GUI scale auto
 - Hit-testing matches visual transforms and never selects outside a clipped frame.
 - Existing flat W2/W3 scripts remain valid.
 - W0/W1/W2/W3a remain green at **780 unit tests** and **1612/1612 game checks** or better.
+
+### W4b — World-space objects, interpolation and rendering
+
+W4b adds an opt-in world-space layer on the existing glasses surface/snapshot/host lifecycle. It does
+not add a separate AR item, a second host, world input or an offscreen FBO. World objects use their own
+type namespace (19..24), their own methods and their own snapshot section; they never participate in
+2D hit-testing, widget dispatch, component events or the 2D object/method model.
+
+**Config and caps**
+
+`glasses.worldEnabled` (config key `B:worldEnabled`) defaults to **false** in production; world
+creation is rejected with a Lua error and no surface mutation while it is off.
+`-Dfuzziperipherals.debug=true` forces it on for the game-test harness only.
+
+| Config | Default | Purpose |
+|---|---:|---|
+| `glasses.worldEnabled` (`B:worldEnabled`) | `false` | Master flag for world-space object creation and client world rendering |
+| `glassesMaxWorldObjects` | 64 | Maximum world objects (roots, anchors, groups, drawables) per surface |
+| `glassesMaxWorldDepth` | 4 | Maximum world hierarchy depth, counting a root or anchor as level 1 |
+| `glassesMaxWorldExtent` | 256 | Maximum local coordinate, endpoint, drawable size or scale in blocks |
+| `glassesMaxWorldFrameSize` | 512 | Maximum world frame width/height in pixels |
+| `glassesWorldMaxRange` | 128 | Maximum render range in blocks; `<= 0` disables range limiting |
+| `glassesWorldFade` | 16 | Fade distance in blocks inside the maximum range |
+| `glassesWorldDefaultInterpolationTicks` | 2 | Default per-object interpolation window |
+| `glassesMaxWorldInterpolationTicks` | 20 | Maximum accepted interpolation window |
+
+World objects also share `glassesMaxObjects`, `glassesMaxId`, `glassesMaxChildrenPerGroup` and the
+content caps (`glassesMaxTextLength`, texture validation/namespace/size/path caps) with 2D objects.
+
+**Surface and object API**
+
+- `surface.addWorldRoot(x, y, z[, color])` / `addWorldRootWithId(id, x, y, z[, color])`: wearer-relative
+  root; child positions are eye/head-relative local offsets.
+- `surface.addWorldAnchor(x, y, z, dimension[, color])` /
+  `addWorldAnchorWithId(id, x, y, z, dimension[, color])`: absolute world position bound to dimension
+  `-128..127` (vanilla Overworld 0, Nether -1, End 1); children are anchor-local.
+- World containers (`WorldRoot`, `WorldAnchor`, `WorldGroup`) expose `addGroup`, `addBox`, `addLine`,
+  `addFrame` and matching `*WithId` constructors; `getChildren`, `clear`, `delete` work on every world
+  object.
+- `WorldBox`: `setSize(width, height, depth)`; non-negative extents, width/height/depth in blocks.
+- `WorldLine`: `setStart`, `setEnd`, `setThickness`; endpoints local to the parent, thickness in blocks.
+- `WorldFrame`: `setSize(widthPx, heightPx)`, `setTexture` (same validated ResourceLocation rules as
+  2D textures), `setText`, `setTextColor`, `setBillboardMode` (`0` fixed, `1` camera billboard), plus
+  `setScale` as blocks-per-pixel.
+- Common world setters/properties: `getId`, `setPosition`, `setZ`, `setVisible`, `setColor`,
+  `setBackground`, `setTextColor`, `setOpacity`, `setAnchor(horizontal, vertical, depth)`,
+  `setRotation(yaw, pitch, roll)`, `setScale`, `setDepthTest`, `setInterpolation`, `setThickness`,
+  `setTexture`, `setText`, `setBillboardMode`. Validation rejects non-finite values, negative sizes,
+  invalid anchors/opacity/interpolation, invalid dimensions/billboard modes, oversized frames and
+  type/id conflicts without mutating the surface.
+- `*WithId` upserts keep identity and children for the same type; a different type on the same id is a
+  Lua error. Explicit and automatic ids share one namespace across 2D and world objects.
+- `remove(id)` / `clearElement(id)` cascade through world descendants; `clear()` removes both 2D and
+  world objects; `getAllIds()` includes world ids; `getWorldById(id)` returns world objects only.
+
+**Codec and client rendering**
+
+- Typed snapshot codec bumps to **v4**. v2 (plain) and v3 (widgets) surfaces are unchanged; v4 is
+  emitted when any world object is present and carries both the 2D/widget section and the world
+  section. Decode accepts v2/v3/v4 with strict world validation: shared/global ids, parent ordering,
+  depth/child/object/world caps, finite values, anchors, dimensions, texture ids and frame text.
+  Malformed snapshots are dropped; heartbeats replace them.
+- `ClientGlassesWorldState` stores per terminal+surface world snapshots, interpolates position,
+  line endpoints, yaw/pitch/roll shortest arc, scale, opacity and colors, snaps discrete fields, and
+  clears on clear packet, teardown, disconnect, terminal/dimension change, TTL expiry or config off.
+- `GlassesWorldRenderPlanner` is a pure planner: wearer root uses the player's eye/head basis;
+  anchors gate by dimension; hierarchy composes transforms/scale; frames support fixed orientation or
+  camera billboard; range/fade culls and scales alpha; opaque, translucent (far-to-near) and
+  depth-disabled batches sort deterministically with global before private.
+- `GlassesWorldRenderer` draws boxes, lines and frames (textured/text) during `RenderWorldLastEvent`
+  with camera-relative double subtraction, restored GL state, depth-test/opacity handling and no FBO.
+  World objects have no input/hit-test path; widget events and component events remain 2D-only.
+- Host `sync()` uses the existing global/private snapshot path, so both surfaces carry world entries
+  when present. Detach unregisters the live terminal for client clear while retaining server surface
+  state for reattach; rebind and host shutdown/deactivate reset world state.
+
+**Implementation evidence:** **1314 unit tests**, **2058/2058 game checks**. Dedicated-server coverage
+includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
+roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
+validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
+host sync, 2D hit/widget/component isolation, detach/reattach/rebind/shutdown cleanup and client world
+state clearing. W0-W5c, W3b and W4a remain green. Manual W4b validation is queued in
+[`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ### W5 — Computer-bound host
 

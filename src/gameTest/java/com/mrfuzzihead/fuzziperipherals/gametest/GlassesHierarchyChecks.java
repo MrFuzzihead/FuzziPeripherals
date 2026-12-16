@@ -440,8 +440,9 @@ final class GlassesHierarchyChecks {
         GlassesTypedSnapshot snapshot = GlassesTypedSnapshotCodec.decode(buffer);
 
         GameTestChecks.check(
-            "glasses w4a codec version constant tracks W3b v3 while plain surfaces still encode v2",
-            GlassesTypedSnapshotCodec.VERSION == GlassesTypedSnapshotCodec.VERSION_3);
+            "glasses w4a codec constant tracks W4b v4 while plain surfaces still encode v2",
+            GlassesTypedSnapshotCodec.VERSION == GlassesTypedSnapshotCodec.VERSION_4
+                && buffer.getUnsignedShort(4) == GlassesTypedSnapshotCodec.VERSION_2);
         GameTestChecks
             .check("glasses w4a codec round-trip keeps the terminal id", snapshot.terminalId == host.getTerminalId());
         GameTestChecks.check("glasses w4a codec round-trip keeps the revision", snapshot.revision == 7);

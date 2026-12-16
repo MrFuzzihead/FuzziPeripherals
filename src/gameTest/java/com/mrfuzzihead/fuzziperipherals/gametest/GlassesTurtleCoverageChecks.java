@@ -38,6 +38,12 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWearers;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.PocketComputerGlassesHost;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesTypedSnapshot;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesWorldEntry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.WorldRoot;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 
 import dan200.computercraft.ComputerCraft;
@@ -123,6 +129,7 @@ final class GlassesTurtleCoverageChecks {
             breakReplayChecks(world);
             duplicateAndCopyChecks(world);
             chunkUnloadChecks(world);
+            worldReattachChecks(world);
             dependencyChecks();
             regressionChecks(world);
             GameTestChecks.check(
@@ -847,6 +854,15 @@ final class GlassesTurtleCoverageChecks {
             System.out.println(GameTestMod.PREFIX + " FAIL W5c chunk unload: " + t);
             return;
         }
+        System.out.println(
+            GameTestMod.PREFIX + " DEBUG W5c chunk unload unloaded="
+                + unloaded
+                + " comp="
+                + ComputerGlassesHosts.get(UNLOAD_ID)
+                + " reg="
+                + GlassesHostRegistry.get(TERM_UNLOAD)
+                + " session="
+                + host.isSessionActive());
         GameTestChecks.check(
             "W5c coverage Turtle chunk unload removes the tile and clears the host",
             unloaded && ComputerGlassesHosts.get(UNLOAD_ID) == null
@@ -878,6 +894,156 @@ final class GlassesTurtleCoverageChecks {
         reloadedHost.deactivate();
         GlassesServerEvents.drainTasksForTest();
         GlassesWearers.reset();
+    }
+
+    private static void worldReattachChecks(WorldServer world) throws Exception {
+        int x = X + 52;
+        int computerId = 32011;
+        long terminalId = 0x5C0A0007L;
+        TurtleFixture fixture = placeTurtle(world, x, computerId, "W5cCovWorld");
+        if (fixture == null) {
+            GameTestChecks.check("W5c coverage Turtle world fixture exists", false);
+            return;
+        }
+        FakePlayer player = wearer(world, "W5cCovWorldWearer");
+        ItemStack stack = new ItemStack(ContentRegistry.glasses);
+        TerminalId.set(stack, terminalId);
+        ComputerBinding.bind(stack, computerId);
+        player.inventory.armorInventory[3] = stack;
+        setOnline(player);
+        GlassesNetworkProbe.ensureSendable(player);
+        ComputerGlassesHost host = new ComputerGlassesHost(computerId);
+        try {
+            host.activate();
+            GlassesServerEvents.drainTasksForTest();
+            GlassesSurface global = host.getGlobalSurface();
+            GlassesSurface privateSurface = host.getPrivateSurface(player);
+            int buttonId = global.addButtonWithId(30, 0.0D, 0.0D, 30.0D, 12.0D, "Turtle", null)
+                .getId();
+            WorldRoot root = global.addWorldRootWithId(31, 0.0D, 0.0D, 0.0D, 0x112233);
+            int frameId = root.addFrameWithId(32, 0.0D, 0.0D, 0.0D, 80.0D, 45.0D, 0.25D, null, null)
+                .getId();
+            int privateAnchorId = privateSurface.addWorldAnchorWithId(33, 1.0D, 2.0D, 3.0D, 0, null)
+                .getId();
+            int privateButtonId = privateSurface.addButtonWithId(34, 0.0D, 0.0D, 20.0D, 10.0D, "PrivT", null)
+                .getId();
+
+            try (GlassesNetworkProbe probe = new GlassesNetworkProbe()) {
+                player.inventory.armorInventory[3] = null;
+                player.inventory.mainInventory[1] = stack;
+                host.refresh();
+                boolean absent = host.isSessionActive() && host.getTerminalId() == terminalId
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && host.getUsers()
+                        .isEmpty()
+                    && host.getGlobalSurface() == global
+                    && host.getPrivateSurface(player) == privateSurface
+                    && global.getById(buttonId) != null
+                    && global.getWorldById(root.getId()) == root
+                    && global.getWorldById(frameId) != null
+                    && privateSurface.getById(privateButtonId) != null
+                    && privateSurface.getWorldById(privateAnchorId) != null;
+                GameTestChecks.check(
+                    "W5c coverage Turtle temporary glasses absence preserves W3b/W4b surface while unregistering terminal",
+                    absent);
+
+                player.inventory.mainInventory[1] = null;
+                player.inventory.armorInventory[3] = stack;
+                probe.clear();
+                host.refresh();
+                host.sync();
+                boolean globalWorld = false;
+                boolean privateWorld = false;
+                boolean globalWidget = false;
+                boolean privateWidget = false;
+                for (GlassesTypedSnapshot snapshot : probe.typedSnapshots(player, terminalId)) {
+                    if (snapshot.surfaceType == GlassesSurfaceType.GLOBAL) {
+                        globalWorld |= worldEntry(snapshot, root.getId()) != null
+                            && worldEntry(snapshot, frameId) != null;
+                        globalWidget |= objectEntry(snapshot, buttonId) != null;
+                    } else if (snapshot.surfaceType == GlassesSurfaceType.PRIVATE) {
+                        privateWorld |= worldEntry(snapshot, privateAnchorId) != null;
+                        privateWidget |= objectEntry(snapshot, privateButtonId) != null;
+                    }
+                }
+                boolean reattached = host.isSessionActive() && host.getTerminalId() == terminalId
+                    && GlassesHostRegistry.get(terminalId) == host
+                    && host.getUsers()
+                        .size() == 1
+                    && host.acceptsUser(player)
+                    && host.getGlobalSurface() == global
+                    && host.getPrivateSurface(player) == privateSurface
+                    && global.getById(buttonId) != null
+                    && global.getWorldById(frameId) != null
+                    && privateSurface.getWorldById(privateAnchorId) != null
+                    && globalWorld
+                    && privateWorld
+                    && globalWidget
+                    && privateWidget;
+                GameTestChecks
+                    .check("W5c coverage Turtle reattach resends v4 snapshots with W3b and W4b objects", reattached);
+
+                host.addMessage("turtle-notice", 0xFFFFFF, 1.0F);
+                host.setHudVisible(true);
+                host.onUserDimensionChanged(player);
+                boolean dimension = host.isSessionActive() && GlassesHostRegistry.get(terminalId) == host
+                    && host.getGlobalSurface() == global
+                    && global.getWorldById(frameId) != null
+                    && privateSurface.getWorldById(privateAnchorId) != null
+                    && host.getMessages()
+                        .isEmpty()
+                    && !host.isHudVisible();
+                GameTestChecks.check(
+                    "W5c coverage Turtle dimension change keeps world/widget surfaces while resetting passive HUD",
+                    dimension);
+
+                fixture.tile.destroy();
+                world.setBlockToAir(x, Y, Z);
+                host.deactivate();
+                GlassesServerEvents.drainTasksForTest();
+                boolean breakCleared = ComputerGlassesHosts.get(computerId) == null
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && !host.isSessionActive()
+                    && host.getTerminalId() == 0L
+                    && host.getGlobalSurface()
+                        .getWorldObjects()
+                        .isEmpty()
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty()
+                    && host.getPrivateSurface(player)
+                        .getWorldObjects()
+                        .isEmpty();
+                GameTestChecks.check(
+                    "W5c coverage Turtle break and host shutdown clear W4b world and W3b widget state",
+                    breakCleared);
+            }
+        } finally {
+            host.deactivate();
+            GlassesServerEvents.drainTasksForTest();
+            GlassesWearers.reset();
+            GlassesNetworkProbe.detach(player);
+            player.inventory.armorInventory[3] = null;
+            player.inventory.mainInventory[1] = null;
+        }
+    }
+
+    private static GlassesWorldEntry worldEntry(GlassesTypedSnapshot snapshot, int id) {
+        for (GlassesWorldEntry entry : snapshot.worldObjects) {
+            if (entry.id == id) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private static GlassesObjectEntry objectEntry(GlassesTypedSnapshot snapshot, int id) {
+        for (GlassesObjectEntry entry : snapshot.objects) {
+            if (entry.id == id) {
+                return entry;
+            }
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------------------------------------------------

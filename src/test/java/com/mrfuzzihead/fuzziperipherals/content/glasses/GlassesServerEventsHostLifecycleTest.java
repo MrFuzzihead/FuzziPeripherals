@@ -27,6 +27,7 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.management.ServerConfigurationManager;
@@ -51,6 +52,7 @@ import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesTypedSnapshotMess
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
 
 /** W5a server-tick authorization, rebinding, snapshot and detach/reattach coverage for computer hosts. */
 class GlassesServerEventsHostLifecycleTest {
@@ -79,6 +81,55 @@ class GlassesServerEventsHostLifecycleTest {
         GlassesHostRegistry.clear();
         ComputerGlassesHosts.clear();
         GlassesResolutionCache.clearAll();
+    }
+
+    @Test
+    void pocketComputerReattachResolvesUnregisteredHostFromBindingAndResendsSnapshot() throws Exception {
+        EntityPlayerMP alice = player("Alice", 7, 99L, 0);
+        ItemStack glasses = alice.inventory.armorInventory[3];
+        alice.inventory.mainInventory[0] = pocket(7);
+        installServer(alice);
+        RecordingChannel channel = installChannel();
+        PocketComputerGlassesHost host = new PocketComputerGlassesHost(7);
+        GlassesServerEvents.drainTasksForTest();
+        host.activate();
+        GlassesServerEvents.drainTasksForTest();
+        GlassesServerEvents.tick();
+        assertSame(host, GlassesHostRegistry.get(99L));
+        clearInvocations();
+        channel.clear();
+
+        // Remove the glasses into inventory (still carried) and let computer API ticks refresh the host.
+        alice.inventory.armorInventory[3] = null;
+        alice.inventory.mainInventory[1] = glasses;
+        host.refresh();
+        GlassesServerEvents.drainTasksForTest();
+        GlassesServerEvents.tick();
+        assertNull(GlassesHostRegistry.get(99L));
+        assertTrue(host.isSessionActive());
+        channel.clear();
+
+        // Re-equip. Only the global server tick resolves the host; no Lua/API call is made.
+        alice.inventory.mainInventory[1] = null;
+        alice.inventory.armorInventory[3] = glasses;
+        GlassesServerEvents.tick();
+        assertSame(host, GlassesHostRegistry.get(99L));
+        assertFalse(
+            channel.sentTo(alice, GlassesTypedSnapshotMessage.class)
+                .isEmpty());
+        assertTrue(
+            channel.sentTo(alice, GlassesClearMessage.class)
+                .isEmpty());
+        host.deactivate();
+        GlassesServerEvents.drainTasksForTest();
+    }
+
+    private static ItemStack pocket(int computerId) {
+        ItemStack stack = new ItemStack(new ItemPocketComputer());
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("computerID", computerId);
+        stack.setTagCompound(tag);
+        return stack;
     }
 
     @Test
@@ -164,15 +215,15 @@ class GlassesServerEventsHostLifecycleTest {
                 .get(0),
             "surface content survives the detach for the next attach");
 
-        alice.inventory.armorInventory[3] = glasses;
-        GlassesWearers.setSource(() -> Collections.singletonList(alice));
-        host.refresh();
-        GlassesServerEvents.drainTasksForTest();
-        assertSame(host, GlassesHostRegistry.get(99L));
         clearInvocations(computer);
         channel.clear();
-
+        alice.inventory.armorInventory[3] = glasses;
+        GlassesWearers.setSource(() -> Collections.singletonList(alice));
+        // The JUnit thread is not the server thread, so the binding lookup queues the host refresh; the second
+        // server tick observes the reattached user and sends the attach/snapshot.
         GlassesServerEvents.tick();
+        GlassesServerEvents.tick();
+        assertSame(host, GlassesHostRegistry.get(99L));
 
         verify(computer).queueEvent(eq("glasses_attach"), aryEq(new Object[] { terminal, "Alice", uuid }));
         assertTrue(

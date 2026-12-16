@@ -24,6 +24,7 @@ public final class GlassesSurface {
     private final GlassesSurfaceType type;
     private final UUID owner;
     private final Map<Integer, GlassesObject> objects = new LinkedHashMap<>();
+    private final Map<Integer, GlassesWorldObject> worldObjects = new LinkedHashMap<>();
     private java.util.function.IntConsumer removalListener;
     private int nextId = 1;
     private int relativeWidth;
@@ -696,6 +697,7 @@ public final class GlassesSurface {
                 }
             }
             objects.clear();
+            worldObjects.clear();
             dirty = true;
             if (removalListener != null) {
                 for (Integer widgetId : widgets) {
@@ -713,7 +715,17 @@ public final class GlassesSurface {
         synchronized (this) {
             GlassesObject object = objects.get(id);
             if (object == null) {
-                return false;
+                GlassesWorldObject worldObject = worldObjects.get(id);
+                if (worldObject == null) {
+                    return false;
+                }
+                List<Integer> removedWorld = new ArrayList<>();
+                collectWorldSubtree(id, removedWorld);
+                for (Integer removedId : removedWorld) {
+                    worldObjects.remove(removedId);
+                }
+                dirty = true;
+                return true;
             }
             List<Integer> removed = new ArrayList<>();
             collectSubtree(id, removed);
@@ -743,6 +755,15 @@ public final class GlassesSurface {
         }
     }
 
+    private void collectWorldSubtree(int id, List<Integer> out) {
+        out.add(id);
+        for (GlassesWorldObject candidate : worldObjects.values()) {
+            if (candidate.getParentId() == id) {
+                collectWorldSubtree(candidate.getId(), out);
+            }
+        }
+    }
+
     @ScriptCallable(
         name = "clearElement",
         description = "Remove one object and any group descendants by id.",
@@ -758,11 +779,38 @@ public final class GlassesSurface {
         }
     }
 
-    @ScriptCallable(name = "getAllIds", description = "Get all object ids.", returnTypes = {})
+    @ScriptCallable(name = "getAllIds", description = "Get all 2D and world object ids.", returnTypes = {})
     public List<Integer> getAllIds() {
         synchronized (this) {
-            return new ArrayList<>(objects.keySet());
+            List<Integer> ids = new ArrayList<>(objects.size() + worldObjects.size());
+            ids.addAll(objects.keySet());
+            ids.addAll(worldObjects.keySet());
+            return ids;
         }
+    }
+
+    @ScriptCallable(name = "getWorldById", description = "Get a world object by id.", returnTypes = {})
+    public GlassesWorldObject getWorldById(@Arg(name = "id", description = "World object id") int id) {
+        synchronized (this) {
+            return worldObjects.get(id);
+        }
+    }
+
+    public synchronized List<GlassesWorldObject> getWorldObjects() {
+        return new ArrayList<>(worldObjects.values());
+    }
+
+    public synchronized List<GlassesWorldObject> getWorldChildren(int parentId) {
+        List<GlassesWorldObject> children = new ArrayList<>();
+        for (GlassesWorldObject object : worldObjects.values()) {
+            if (object.getParentId() == parentId) {
+                children.add(object);
+            }
+        }
+        children.sort(
+            (first, second) -> GlassesDrawOrder
+                .compareDrawn(first.getOrder(), first.getId(), second.getOrder(), second.getId()));
+        return children;
     }
 
     public synchronized List<GlassesObject> getObjects() {
@@ -976,6 +1024,14 @@ public final class GlassesSurface {
     public synchronized List<GlassesObjectEntry> snapshotObjects() {
         List<GlassesObjectEntry> result = new ArrayList<>(objects.size());
         for (GlassesObject object : objects.values()) {
+            result.add(object.toEntry());
+        }
+        return result;
+    }
+
+    public synchronized List<GlassesWorldEntry> snapshotWorldEntries() {
+        List<GlassesWorldEntry> result = new ArrayList<>(worldObjects.size());
+        for (GlassesWorldObject object : worldObjects.values()) {
             result.add(object.toEntry());
         }
         return result;
@@ -1763,6 +1819,402 @@ public final class GlassesSurface {
         }
     }
 
+    @ScriptCallable(name = "addWorldRoot", description = "Add a wearer-relative world root.", returnTypes = {})
+    public WorldRoot addWorldRoot(@Arg(name = "x", description = "Eye-relative X") double x,
+        @Arg(name = "y", description = "Eye-relative Y") double y,
+        @Arg(name = "z", description = "Eye-relative Z") double z,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
+        requireWorldEnabled();
+        validateWorldRootArgs(x, y, z);
+        int resolvedColor = resolveWorldColor(color);
+        return createWorldRoot(0, x, y, z, resolvedColor);
+    }
+
+    @ScriptCallable(
+        name = "addWorldRootWithId",
+        description = "Add or update a world root by id, keeping its identity and children.",
+        returnTypes = {})
+    public WorldRoot addWorldRootWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "Eye-relative X") double x,
+        @Arg(name = "y", description = "Eye-relative Y") double y,
+        @Arg(name = "z", description = "Eye-relative Z") double z,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
+        requireWorldEnabled();
+        validateWorldRootArgs(x, y, z);
+        int resolvedColor = resolveWorldColor(color);
+        synchronized (this) {
+            WorldRoot existing = existingAsWorld(id, GlassesWorldEntry.WORLD_ROOT, WorldRoot.class);
+            if (existing != null) {
+                existing.applyState(x, y, z, resolvedColor);
+                return existing;
+            }
+        }
+        return createWorldRoot(id, x, y, z, resolvedColor);
+    }
+
+    @ScriptCallable(
+        name = "addWorldAnchor",
+        description = "Add a dimension-bound absolute world anchor.",
+        returnTypes = {})
+    public WorldAnchor addWorldAnchor(@Arg(name = "x", description = "World X") double x,
+        @Arg(name = "y", description = "World Y") double y, @Arg(name = "z", description = "World Z") double z,
+        @Arg(name = "dimension", description = "Dimension -128..127") int dimension,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
+        requireWorldEnabled();
+        validateWorldAnchorArgs(x, y, z, dimension);
+        int resolvedColor = resolveWorldColor(color);
+        return createWorldAnchor(0, x, y, z, dimension, resolvedColor);
+    }
+
+    @ScriptCallable(
+        name = "addWorldAnchorWithId",
+        description = "Add or update a world anchor by id, keeping its identity and children.",
+        returnTypes = {})
+    public WorldAnchor addWorldAnchorWithId(@Arg(name = "id", description = "Object id") int id,
+        @Arg(name = "x", description = "World X") double x, @Arg(name = "y", description = "World Y") double y,
+        @Arg(name = "z", description = "World Z") double z,
+        @Arg(name = "dimension", description = "Dimension -128..127") int dimension,
+        @Optionals @Arg(name = "color", description = "Colour as 0xRRGGBB") Integer color) throws LuaException {
+        requireWorldEnabled();
+        validateWorldAnchorArgs(x, y, z, dimension);
+        int resolvedColor = resolveWorldColor(color);
+        synchronized (this) {
+            WorldAnchor existing = existingAsWorld(id, GlassesWorldEntry.WORLD_ANCHOR, WorldAnchor.class);
+            if (existing != null) {
+                existing.applyState(x, y, z, dimension, resolvedColor);
+                return existing;
+            }
+        }
+        return createWorldAnchor(id, x, y, z, dimension, resolvedColor);
+    }
+
+    WorldGroup addWorldGroupInParent(int parentId, double x, double y, double z) throws LuaException {
+        requireWorldEnabled();
+        validateWorldLocalPosition(x, y, z);
+        return createWorldGroup(0, parentId, x, y, z);
+    }
+
+    WorldGroup upsertWorldGroupInParent(int parentId, int id, double x, double y, double z) throws LuaException {
+        requireWorldEnabled();
+        validateWorldLocalPosition(x, y, z);
+        synchronized (this) {
+            WorldGroup existing = existingAsWorld(id, GlassesWorldEntry.WORLD_GROUP, WorldGroup.class);
+            if (existing != null) {
+                existing.applyState(x, y, z);
+                return existing;
+            }
+        }
+        return createWorldGroup(id, parentId, x, y, z);
+    }
+
+    WorldBox addWorldBoxInParent(int parentId, double x, double y, double z, double width, double height, double depth,
+        Integer color, Double opacity) throws LuaException {
+        requireWorldEnabled();
+        validateWorldBoxArgs(x, y, z, width, height, depth);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedOpacity = resolveWorldOpacity(opacity);
+        return createWorldBox(0, parentId, x, y, z, width, height, depth, resolvedColor, resolvedOpacity);
+    }
+
+    WorldBox upsertWorldBoxInParent(int parentId, int id, double x, double y, double z, double width, double height,
+        double depth, Integer color, Double opacity) throws LuaException {
+        requireWorldEnabled();
+        validateWorldBoxArgs(x, y, z, width, height, depth);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedOpacity = resolveWorldOpacity(opacity);
+        synchronized (this) {
+            WorldBox existing = existingAsWorld(id, GlassesWorldEntry.WORLD_BOX, WorldBox.class);
+            if (existing != null) {
+                existing.applyState(x, y, z, width, height, depth, resolvedColor, resolvedOpacity);
+                return existing;
+            }
+        }
+        return createWorldBox(id, parentId, x, y, z, width, height, depth, resolvedColor, resolvedOpacity);
+    }
+
+    WorldLine addWorldLineInParent(int parentId, double x1, double y1, double z1, double x2, double y2, double z2,
+        Integer color, Double thickness) throws LuaException {
+        requireWorldEnabled();
+        validateWorldLineArgs(x1, y1, z1, x2, y2, z2);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedThickness = resolveWorldThickness(thickness);
+        return createWorldLine(0, parentId, x1, y1, z1, x2, y2, z2, resolvedColor, resolvedThickness);
+    }
+
+    WorldLine upsertWorldLineInParent(int parentId, int id, double x1, double y1, double z1, double x2, double y2,
+        double z2, Integer color, Double thickness) throws LuaException {
+        requireWorldEnabled();
+        validateWorldLineArgs(x1, y1, z1, x2, y2, z2);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedThickness = resolveWorldThickness(thickness);
+        synchronized (this) {
+            WorldLine existing = existingAsWorld(id, GlassesWorldEntry.WORLD_LINE, WorldLine.class);
+            if (existing != null) {
+                existing.applyState(x1, y1, z1, x2, y2, z2, resolvedColor, resolvedThickness);
+                return existing;
+            }
+        }
+        return createWorldLine(id, parentId, x1, y1, z1, x2, y2, z2, resolvedColor, resolvedThickness);
+    }
+
+    WorldFrame addWorldFrameInParent(int parentId, double x, double y, double z, double widthPx, double heightPx,
+        Double scale, Integer color, Double opacity) throws LuaException {
+        requireWorldEnabled();
+        validateWorldFrameArgs(x, y, z, widthPx, heightPx);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedOpacity = resolveWorldOpacity(opacity);
+        double resolvedScale = resolveWorldScale(scale);
+        return createWorldFrame(0, parentId, x, y, z, widthPx, heightPx, resolvedScale, resolvedColor, resolvedOpacity);
+    }
+
+    WorldFrame upsertWorldFrameInParent(int parentId, int id, double x, double y, double z, double widthPx,
+        double heightPx, Double scale, Integer color, Double opacity) throws LuaException {
+        requireWorldEnabled();
+        validateWorldFrameArgs(x, y, z, widthPx, heightPx);
+        int resolvedColor = resolveWorldColor(color);
+        double resolvedOpacity = resolveWorldOpacity(opacity);
+        double resolvedScale = resolveWorldScale(scale);
+        synchronized (this) {
+            WorldFrame existing = existingAsWorld(id, GlassesWorldEntry.WORLD_FRAME, WorldFrame.class);
+            if (existing != null) {
+                existing.applyState(x, y, z, widthPx, heightPx, resolvedScale, resolvedColor, resolvedOpacity);
+                return existing;
+            }
+        }
+        return createWorldFrame(
+            id,
+            parentId,
+            x,
+            y,
+            z,
+            widthPx,
+            heightPx,
+            resolvedScale,
+            resolvedColor,
+            resolvedOpacity);
+    }
+
+    private WorldRoot createWorldRoot(int id, double x, double y, double z, int color) throws LuaException {
+        synchronized (this) {
+            validateWorldRootDepth();
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldRoot object = new WorldRoot(this, objectId, x, y, z, color);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private WorldAnchor createWorldAnchor(int id, double x, double y, double z, int dimension, int color)
+        throws LuaException {
+        synchronized (this) {
+            validateWorldRootDepth();
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldAnchor object = new WorldAnchor(this, objectId, x, y, z, dimension, color);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private WorldGroup createWorldGroup(int id, int parentId, double x, double y, double z) throws LuaException {
+        synchronized (this) {
+            validateWorldParent(parentId);
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldGroup object = new WorldGroup(this, objectId, parentId, x, y, z);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private WorldBox createWorldBox(int id, int parentId, double x, double y, double z, double width, double height,
+        double depth, int color, double opacity) throws LuaException {
+        synchronized (this) {
+            validateWorldParent(parentId);
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldBox object = new WorldBox(this, objectId, parentId, x, y, z, width, height, depth, color, opacity);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private WorldLine createWorldLine(int id, int parentId, double x1, double y1, double z1, double x2, double y2,
+        double z2, int color, double thickness) throws LuaException {
+        synchronized (this) {
+            validateWorldParent(parentId);
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldLine object = new WorldLine(this, objectId, parentId, x1, y1, z1, x2, y2, z2, color, thickness);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private WorldFrame createWorldFrame(int id, int parentId, double x, double y, double z, double widthPx,
+        double heightPx, double scale, int color, double opacity) throws LuaException {
+        synchronized (this) {
+            validateWorldParent(parentId);
+            checkWorldCap();
+            int objectId = allocateId(id);
+            WorldFrame object = new WorldFrame(
+                this,
+                objectId,
+                parentId,
+                x,
+                y,
+                z,
+                widthPx,
+                heightPx,
+                scale,
+                color,
+                opacity);
+            worldObjects.put(objectId, object);
+            dirty = true;
+            return object;
+        }
+    }
+
+    private static void requireWorldEnabled() throws LuaException {
+        if (!Config.glassesWorldEnabled) {
+            throw new LuaException("Glasses world objects are disabled");
+        }
+    }
+
+    private static void validateWorldRootArgs(double x, double y, double z) throws LuaException {
+        validateWorldLocalPosition(x, y, z);
+    }
+
+    private static void validateWorldAnchorArgs(double x, double y, double z, int dimension) throws LuaException {
+        GlassesWorldObject.validateWorldCoordinate(x, "X");
+        GlassesWorldObject.validateWorldCoordinate(y, "Y");
+        GlassesWorldObject.validateWorldCoordinate(z, "Z");
+        GlassesWorldObject.validateDimension(dimension);
+    }
+
+    private static void validateWorldLocalPosition(double x, double y, double z) throws LuaException {
+        GlassesWorldObject.validateLocalCoordinate(x, "X");
+        GlassesWorldObject.validateLocalCoordinate(y, "Y");
+        GlassesWorldObject.validateLocalCoordinate(z, "Z");
+    }
+
+    private static void validateWorldBoxArgs(double x, double y, double z, double width, double height, double depth)
+        throws LuaException {
+        validateWorldLocalPosition(x, y, z);
+        GlassesWorldObject.validateNonNegativeExtent(width, "Width");
+        GlassesWorldObject.validateNonNegativeExtent(height, "Height");
+        GlassesWorldObject.validateNonNegativeExtent(depth, "Depth");
+    }
+
+    private static void validateWorldLineArgs(double x1, double y1, double z1, double x2, double y2, double z2)
+        throws LuaException {
+        validateWorldLocalPosition(x1, y1, z1);
+        validateWorldLocalPosition(x2, y2, z2);
+    }
+
+    private static void validateWorldFrameArgs(double x, double y, double z, double widthPx, double heightPx)
+        throws LuaException {
+        validateWorldLocalPosition(x, y, z);
+        GlassesWorldObject.validateFrameSize(widthPx, heightPx);
+    }
+
+    private static int resolveWorldColor(Integer color) {
+        int value = color == null ? 0xFFFFFF : color;
+        return GlassesWorldObject.normalizeColor(value);
+    }
+
+    private static double resolveWorldOpacity(Double opacity) throws LuaException {
+        double value = opacity == null ? 1.0D : opacity;
+        GlassesWorldObject.validateOpacity(value);
+        return value;
+    }
+
+    private static double resolveWorldScale(Double scale) throws LuaException {
+        double value = scale == null ? 1.0D : scale;
+        GlassesWorldObject.validateScale(value);
+        return value;
+    }
+
+    private static double resolveWorldThickness(Double thickness) throws LuaException {
+        double value = thickness == null ? 1.0D : thickness;
+        GlassesWorldObject.validateThickness(value);
+        return value;
+    }
+
+    private static void validateWorldRootDepth() throws LuaException {
+        if (Config.glassesMaxWorldDepth < 1) {
+            throw new LuaException("World nesting exceeds " + Config.glassesMaxWorldDepth + " levels");
+        }
+    }
+
+    private void checkWorldCap() throws LuaException {
+        if (objects.size() + worldObjects.size() >= Config.glassesMaxObjects) {
+            throw new LuaException("Surface has reached its object limit");
+        }
+        if (worldObjects.size() >= Config.glassesMaxWorldObjects) {
+            throw new LuaException("Surface has reached its world object limit");
+        }
+    }
+
+    private void validateWorldParent(int parentId) throws LuaException {
+        GlassesWorldObject parent = worldObjects.get(parentId);
+        if (!(parent instanceof WorldContainer)) {
+            throw new LuaException("Parent " + parentId + " is not a world container");
+        }
+        if (countWorldChildren(parentId) >= Config.glassesMaxChildrenPerGroup) {
+            throw new LuaException("World parent has reached its child limit");
+        }
+        int depth = worldDepth(parentId) + 1;
+        if (depth > Config.glassesMaxWorldDepth) {
+            throw new LuaException("World nesting exceeds " + Config.glassesMaxWorldDepth + " levels");
+        }
+    }
+
+    private int worldDepth(int objectId) {
+        int depth = 0;
+        int current = objectId;
+        while (current != 0) {
+            GlassesWorldObject object = worldObjects.get(current);
+            if (object == null) {
+                break;
+            }
+            depth++;
+            current = object.getParentId();
+        }
+        return depth;
+    }
+
+    private int countWorldChildren(int parentId) {
+        int count = 0;
+        for (GlassesWorldObject object : worldObjects.values()) {
+            if (object.getParentId() == parentId) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private <T extends GlassesWorldObject> T existingAsWorld(int id, int type, Class<T> expected) throws LuaException {
+        validateExplicitId(id);
+        if (objects.containsKey(id)) {
+            throw new LuaException("Object id " + id + " is already used by a different object type");
+        }
+        GlassesWorldObject existing = worldObjects.get(id);
+        if (existing == null) {
+            return null;
+        }
+        if (existing.getType() != type || !expected.isInstance(existing)) {
+            throw new LuaException("Object id " + id + " is already used by a different object type");
+        }
+        return expected.cast(existing);
+    }
+
     private int allocateId(int explicitId) throws LuaException {
         if (explicitId == 0) {
             if (nextId <= 0 || nextId > Config.glassesMaxId) {
@@ -1776,7 +2228,7 @@ public final class GlassesSurface {
         if (explicitId > Config.glassesMaxId) {
             throw new LuaException("Object id must not exceed " + Config.glassesMaxId);
         }
-        if (objects.containsKey(explicitId)) {
+        if (objects.containsKey(explicitId) || worldObjects.containsKey(explicitId)) {
             throw new LuaException("Object id " + explicitId + " is already in use");
         }
         if (explicitId >= nextId) {
@@ -1793,6 +2245,9 @@ public final class GlassesSurface {
         validateExplicitId(id);
         GlassesObject existing = objects.get(id);
         if (existing == null) {
+            if (worldObjects.containsKey(id)) {
+                throw new LuaException("Object id " + id + " is already used by a different object type");
+            }
             return null;
         }
         if (existing.getType() != type || !expected.isInstance(existing)) {
@@ -1871,7 +2326,7 @@ public final class GlassesSurface {
     }
 
     private void checkObjectCap(int type, int pendingLineSegments) throws LuaException {
-        if (objects.size() >= Config.glassesMaxObjects) {
+        if (objects.size() + worldObjects.size() >= Config.glassesMaxObjects) {
             throw new LuaException("Surface has reached its object limit");
         }
         int pendingLines = type == GlassesObjectEntry.LINE ? 1

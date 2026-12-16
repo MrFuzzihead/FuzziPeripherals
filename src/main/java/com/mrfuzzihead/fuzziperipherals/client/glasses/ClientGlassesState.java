@@ -144,6 +144,7 @@ public final class ClientGlassesState {
                 && snapshot.surfaceType.ordinal() == message.getSurfaceType()) {
                 TYPED_SNAPSHOTS.put(key, new TypedTracked(snapshot, ticks));
                 TYPED_LATEST.put(key, message.getRevision());
+                ClientGlassesWorldState.acceptSnapshot(snapshot);
             }
         } catch (RuntimeException ignored) {
             // Malformed typed snapshot: keep the last good surface.
@@ -172,6 +173,7 @@ public final class ClientGlassesState {
             .removeIf(key -> key.terminalId == terminalId);
         TYPED_LATEST.keySet()
             .removeIf(key -> key.terminalId == terminalId);
+        ClientGlassesWorldState.clear(terminalId);
     }
 
     public static synchronized void clearAll() {
@@ -182,6 +184,7 @@ public final class ClientGlassesState {
         TYPED_PENDING.clear();
         TYPED_SNAPSHOTS.clear();
         TYPED_LATEST.clear();
+        ClientGlassesWorldState.clearAll();
     }
 
     public static synchronized void tick() {
@@ -194,6 +197,7 @@ public final class ClientGlassesState {
             .removeIf(entry -> ticks - entry.getValue().lastTick > PENDING_TTL_TICKS);
         TYPED_SNAPSHOTS.entrySet()
             .removeIf(entry -> ticks - entry.getValue().lastTick > SNAPSHOT_TTL_TICKS);
+        ClientGlassesWorldState.tick();
     }
 
     private static final class Pending {

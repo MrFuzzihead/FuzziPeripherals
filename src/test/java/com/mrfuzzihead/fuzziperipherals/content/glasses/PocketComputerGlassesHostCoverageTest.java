@@ -257,21 +257,33 @@ class PocketComputerGlassesHostCoverageTest {
         holder.inventory.armorInventory[3] = null;
         host.refresh();
 
-        assertFalse(host.isSessionActive());
-        assertEquals(0L, host.getTerminalId());
+        assertTrue(host.isSessionActive(), "temporarily absent glasses keep the pocket surface for reattach");
+        assertEquals(901L, host.getTerminalId());
         assertNull(GlassesHostRegistry.get(901L));
         assertFalse(host.acceptsUser(holder));
-        assertTrue(
+        assertEquals(
+            surfaceId,
             host.getGlobalSurface()
                 .getAllIds()
-                .isEmpty());
-        assertTrue(
+                .get(0));
+        assertEquals(
+            1,
             host.getMessages()
-                .isEmpty());
-        assertEquals(0, host.getHudBackground());
-        assertEquals(0.0F, host.getHudBackgroundAlpha());
-        assertFalse(host.isHudVisible());
-        assertNull(GlassesResolutionCache.get(holder, 901L));
+                .size());
+
+        holder.inventory.armorInventory[3] = carried;
+        host.refresh();
+        assertSame(host, GlassesHostRegistry.get(901L));
+        assertEquals(
+            1,
+            host.getUsers()
+                .size());
+        assertTrue(host.acceptsUser(holder));
+        assertEquals(
+            surfaceId,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
     }
 
     @Test
