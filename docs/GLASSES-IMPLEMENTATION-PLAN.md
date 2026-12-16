@@ -644,7 +644,7 @@ includes gate-off rejection of every world creation path, real ComputerCraft com
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
 host sync, 2D hit/widget/component isolation, detach/reattach/rebind/shutdown cleanup and client world
-state clearing. W0-W5c, W3b and W4a remain green. Manual W4b validation is queued in
+state clearing. W0-W5c, W3b and W4a remain green. Manual W4b validation is complete in
 [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ### W5 — Computer-bound host
