@@ -162,6 +162,218 @@ class GlassesWorldInterpolationTest {
         assertEquals(0.0F, GlassesWorldInterpolation.clamp01(-5.0F), 0.0001F);
     }
 
+    @Test
+    void endpointIdentityClampingAndTargetIdentityAreStable() {
+        GlassesWorldEntry from = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            1,
+            0,
+            0.0F,
+            true,
+            0xFF0000,
+            0x00FF00,
+            1.0F,
+            true,
+            2,
+            0,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0F,
+            0.0F,
+            0.0F,
+            1.0F,
+            1.0F,
+            1.0F,
+            1.0F,
+            0.1F,
+            null,
+            "from",
+            0);
+        GlassesWorldEntry to = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            2,
+            9,
+            0.0F,
+            true,
+            0x0000FF,
+            0x00FF00,
+            1.0F,
+            true,
+            2,
+            0,
+            10.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0F,
+            0.0F,
+            0.0F,
+            1.0F,
+            1.0F,
+            1.0F,
+            1.0F,
+            0.1F,
+            null,
+            "to",
+            0);
+        assertSame(from, GlassesWorldInterpolation.interpolate(from, to, 0.0F));
+        assertSame(from, GlassesWorldInterpolation.interpolate(from, to, -3.0F));
+        assertSame(from, GlassesWorldInterpolation.interpolate(from, to, Float.NaN));
+        assertSame(to, GlassesWorldInterpolation.interpolate(from, to, 1.0F));
+        assertSame(to, GlassesWorldInterpolation.interpolate(from, to, 4.0F));
+        GlassesWorldEntry mid = GlassesWorldInterpolation.interpolate(from, to, 0.5F);
+        assertEquals(2, mid.id);
+        assertEquals(9, mid.parentId);
+        assertEquals(GlassesWorldEntry.WORLD_BOX, mid.type);
+        assertEquals(5.0D, mid.x, 0.000001D);
+        assertEquals(0x800080, mid.color);
+        assertEquals(0xFFFFFF, GlassesWorldInterpolation.lerpColor(-1, 0, 0.0F));
+        assertEquals(0xFFFFFF, GlassesWorldInterpolation.lerpColor(-1, 0, -1.0F));
+        assertEquals(0x00FF00, GlassesWorldInterpolation.lerpColor(0, 0x00FF00, 1.5F));
+        assertEquals(5.0D, GlassesWorldInterpolation.lerp(5.0D, 10.0D, -1.0F), 0.0D);
+        assertEquals(10.0D, GlassesWorldInterpolation.lerp(5.0D, 10.0D, 2.0F), 0.0D);
+        assertEquals(5.0F, GlassesWorldInterpolation.lerp(5.0F, 10.0F, Float.NaN), 0.0F);
+
+        GlassesWorldEntry opaque = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            1,
+            0,
+            0.0F,
+            true,
+            0,
+            0,
+            2.0F,
+            true,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            null,
+            null,
+            0);
+        GlassesWorldEntry negative = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            1,
+            0,
+            0.0F,
+            true,
+            0,
+            0,
+            -1.0F,
+            true,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            null,
+            null,
+            0);
+        assertEquals(0.5F, GlassesWorldInterpolation.interpolate(opaque, negative, 0.5F).opacity, 0.0001F);
+        assertEquals(1.0F, GlassesWorldInterpolation.interpolate(opaque, opaque, 0.5F).opacity, 0.0001F);
+        assertEquals(0.0F, GlassesWorldInterpolation.interpolate(negative, negative, 0.5F).opacity, 0.0001F);
+    }
+
+    @Test
+    void rotationWrapsAllAxesAndColorRoundingMatchesChannels() {
+        GlassesWorldEntry from = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            1,
+            0,
+            0.0F,
+            true,
+            0x000000,
+            0x000000,
+            1.0F,
+            true,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            350.0F,
+            350.0F,
+            -170.0F,
+            1.0F,
+            1,
+            1,
+            1,
+            0,
+            null,
+            null,
+            0);
+        GlassesWorldEntry to = entry(
+            GlassesWorldEntry.WORLD_BOX,
+            1,
+            0,
+            0.0F,
+            true,
+            0x010203,
+            0x000000,
+            1.0F,
+            true,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            10.0F,
+            10.0F,
+            170.0F,
+            1.0F,
+            1,
+            1,
+            1,
+            0,
+            null,
+            null,
+            0);
+        GlassesWorldEntry mid = GlassesWorldInterpolation.interpolate(from, to, 0.5F);
+        assertEquals(0.0F, mid.yaw, 0.0001F);
+        assertEquals(0.0F, mid.pitch, 0.0001F);
+        assertEquals(-180.0F, mid.roll, 0.0001F);
+        assertEquals(0x010102, mid.color);
+        assertEquals(-180.0F, GlassesWorldInterpolation.normalizeAngle(540.0F), 0.0001F);
+        assertEquals(-180.0F, GlassesWorldInterpolation.normalizeAngle(-540.0F), 0.0001F);
+        assertEquals(0.0F, GlassesWorldInterpolation.normalizeAngle(Float.POSITIVE_INFINITY), 0.0F);
+        assertEquals(0.0F, GlassesWorldInterpolation.normalizeAngle(Float.NEGATIVE_INFINITY), 0.0F);
+    }
+
     private static GlassesWorldEntry box(int id, double x, double y, double z) {
         return new GlassesWorldEntry(
             GlassesWorldEntry.WORLD_BOX,

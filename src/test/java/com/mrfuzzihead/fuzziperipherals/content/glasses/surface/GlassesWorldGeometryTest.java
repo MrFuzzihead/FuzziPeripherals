@@ -248,6 +248,230 @@ class GlassesWorldGeometryTest {
         assertFalse(tooNear.visible);
     }
 
+    @Test
+    void vec3AndBasisOperationsAreConsistent() {
+        Vec3 a = new Vec3(1.0D, 2.0D, 3.0D);
+        Vec3 b = new Vec3(-4.0D, 5.0D, 0.5D);
+        assertVec(0.0D, 0.0D, 1.0D, new Vec3(1.0D, 0.0D, 0.0D).cross(new Vec3(0.0D, 1.0D, 0.0D)));
+        assertVec(1.0D, 0.0D, 0.0D, new Vec3(0.0D, 1.0D, 0.0D).cross(new Vec3(0.0D, 0.0D, 1.0D)));
+        assertVec(0.0D, 3.0D, -2.0D, a.cross(Basis.identity().right));
+        assertVec(-3.0D, 7.0D, 3.5D, a.add(b));
+        assertVec(5.0D, -3.0D, 2.5D, a.subtract(b));
+        assertVec(2.0D, 4.0D, 6.0D, a.multiply(2.0D));
+        assertEquals(7.5D, a.dot(b), 1.0E-9D);
+        assertEquals(14.0D, a.lengthSquared(), 1.0E-9D);
+        assertEquals(Math.sqrt(14.0D), a.length(), 1.0E-9D);
+        assertEquals(a.length(), a.distanceTo(new Vec3(0.0D, 0.0D, 0.0D)), 1.0E-9D);
+        Vec3 normalized = a.normalize();
+        assertEquals(1.0D, normalized.length(), 1.0E-9D);
+        assertVec(0.0D, 0.0D, 0.0D, new Vec3(0.0D, 0.0D, 0.0D).normalize());
+        float[] floats = new Vec3(1.5D, -2.25D, 3.75D).toFloatArray();
+        assertEquals(1.5F, floats[0], 0.0F);
+        assertEquals(-2.25F, floats[1], 0.0F);
+        assertEquals(3.75F, floats[2], 0.0F);
+        assertEquals("Vec3(1.0, 2.0, 3.0)", a.toString());
+
+        Basis identity = Basis.identity();
+        assertVec(4.0D, 5.0D, 6.0D, identity.transform(new Vec3(4.0D, 5.0D, 6.0D)));
+        assertTrue(identity.isOrthonormal(1.0E-9D));
+        Basis yaw = GlassesWorldGeometry.fixedOrientation(90.0F, 0.0F, 0.0F);
+        Basis composed = identity.multiply(yaw);
+        assertVec(0.0D, 0.0D, 1.0D, composed.right);
+        assertVec(-1.0D, 0.0D, 0.0D, composed.forward);
+        assertVec(0.0D, 0.0D, 1.0D, yaw.transform(new Vec3(1.0D, 0.0D, 0.0D)));
+        assertVec(-1.0D, 0.0D, 0.0D, yaw.transform(new Vec3(0.0D, 0.0D, 1.0D)));
+        assertTrue(
+            GlassesWorldGeometry.fixedOrientation(0, 0, -90)
+                .isOrthonormal(1.0E-9D));
+        Basis nonOrthogonal = new Basis(new Vec3(1, 0, 0), new Vec3(1, 1, 0), new Vec3(0, 0, 1));
+        assertFalse(nonOrthogonal.isOrthonormal(1.0E-3D));
+        assertTrue(nonOrthogonal.isOrthonormal(0.75D));
+
+        Basis fromNullBillboard = GlassesWorldGeometry.billboardBasis(null, 90.0F);
+        assertVec(0.0D, 1.0D, 0.0D, fromNullBillboard.right);
+        assertVec(-1.0D, 0.0D, 0.0D, fromNullBillboard.up);
+        assertVec(0.0D, 0.0D, 1.0D, fromNullBillboard.forward);
+        Basis shortMatrix = GlassesWorldGeometry.cameraBasisFromModelview(new float[15]);
+        assertVec(1.0D, 0.0D, 0.0D, shortMatrix.right);
+        assertVec(0.0D, 1.0D, 0.0D, shortMatrix.up);
+        assertVec(0.0D, 0.0D, 1.0D, shortMatrix.forward);
+    }
+
+    @Test
+    void worldCornersApplyBasisParentScaleAndLineAnchors() {
+        GlassesWorldEntry frame = frame(20.0F, 10.0F, 0.5F, 0, 0);
+        Basis yaw90 = GlassesWorldGeometry.fixedOrientation(90.0F, 0.0F, 0.0F);
+        Vec3[] frameWorld = GlassesWorldGeometry.frameWorldCorners(frame, yaw90, new Vec3(1.0D, 2.0D, 3.0D), 2.0D);
+        assertEquals(4, frameWorld.length);
+        assertVec(1.0D, 2.0D, 3.0D, frameWorld[0]);
+        assertVec(1.0D, 2.0D, 23.0D, frameWorld[1]);
+        assertVec(1.0D, 12.0D, 23.0D, frameWorld[2]);
+        assertVec(1.0D, 12.0D, 3.0D, frameWorld[3]);
+        assertEquals(0, GlassesWorldGeometry.frameLocalCorners(null).length);
+        assertEquals(0, GlassesWorldGeometry.frameWorldCorners(null, yaw90, new Vec3(0, 0, 0), 1).length);
+        assertEquals(0.0D, GlassesWorldGeometry.framePhysicalWidth(null), 0.0D);
+        assertEquals(0.0D, GlassesWorldGeometry.framePhysicalHeight(null), 0.0D);
+        assertVec(0.0D, 0.0D, 0.0D, GlassesWorldGeometry.frameLocalPoint(5.0D, 6.0D, (GlassesWorldEntry) null));
+
+        GlassesWorldEntry box = box(2.0D, 4.0D, 6.0D, 1, 1, 1);
+        Basis roll90 = GlassesWorldGeometry.fixedOrientation(0.0F, 0.0F, 90.0F);
+        Vec3[] boxWorld = GlassesWorldGeometry.boxWorldCorners(box, roll90, new Vec3(10.0D, 20.0D, 30.0D), 2.0D);
+        assertVec(14.0D, 18.0D, 24.0D, boxWorld[0]);
+        assertVec(6.0D, 22.0D, 36.0D, boxWorld[7]);
+        double[] nullBounds = GlassesWorldGeometry.boxLocalBounds(null);
+        assertEquals(6, nullBounds.length);
+        for (double bound : nullBounds) {
+            assertEquals(0.0D, bound, 0.0D);
+        }
+        Vec3[] nullCorners = GlassesWorldGeometry.boxLocalCorners(null);
+        assertEquals(8, nullCorners.length);
+        assertVec(0.0D, 0.0D, 0.0D, nullCorners[7]);
+
+        GlassesWorldEntry line = new GlassesWorldEntry(
+            GlassesWorldEntry.WORLD_LINE,
+            2,
+            0,
+            0.0F,
+            true,
+            0xFFFFFF,
+            0xFFFFFF,
+            1.0F,
+            true,
+            2,
+            0,
+            1,
+            1,
+            1,
+            1.0D,
+            2.0D,
+            3.0D,
+            4.0D,
+            6.0D,
+            8.0D,
+            0.0F,
+            0.0F,
+            0.0F,
+            2.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.5F,
+            null,
+            null,
+            0);
+        Vec3[] anchored = GlassesWorldGeometry.lineLocalEndpoints(line);
+        assertVec(-1.5D, -2.0D, -2.5D, anchored[0]);
+        assertVec(1.5D, 2.0D, 2.5D, anchored[1]);
+        Vec3[] worldEndpoints = GlassesWorldGeometry
+            .lineWorldEndpoints(line, yaw90, new Vec3(10.0D, 20.0D, 30.0D), 2.0D);
+        assertVec(15.0D, 16.0D, 27.0D, worldEndpoints[0]);
+        assertVec(5.0D, 24.0D, 33.0D, worldEndpoints[1]);
+        assertEquals(Math.sqrt(50.0D) + 0.5D, GlassesWorldGeometry.boundingRadius(line), 1.0E-9D);
+        assertEquals(
+            0.0D,
+            GlassesWorldGeometry.boundingRadius(GlassesWorldGeometryTest.entry(GlassesWorldEntry.WORLD_ROOT)),
+            0.0D);
+        Vec3[] nullLine = GlassesWorldGeometry.lineLocalEndpoints(null);
+        assertEquals(2, nullLine.length);
+        assertVec(0.0D, 0.0D, 0.0D, nullLine[1]);
+        Vec3[] nullWorldLine = GlassesWorldGeometry
+            .lineWorldEndpoints(null, Basis.identity(), new Vec3(1.0D, 2.0D, 3.0D), 1.0D);
+        assertVec(1.0D, 2.0D, 3.0D, nullWorldLine[0]);
+        assertVec(1.0D, 2.0D, 3.0D, nullWorldLine[1]);
+        assertEquals(0.0D, GlassesWorldGeometry.boundingRadius(null), 0.0D);
+        assertEquals(0.0D, GlassesWorldGeometry.anchorOffset(3, 10.0D), 0.0D);
+    }
+
+    @Test
+    void projectionHandlesAspectOffscreenBoundsInvalidParametersAndFadeEdges() {
+        Vec3 camera = new Vec3(0.0D, 0.0D, 0.0D);
+        Basis basis = Basis.identity();
+        ProjectedPoint aspect = GlassesWorldGeometry
+            .project(new Vec3(10.0D, 0.0D, -10.0D), camera, basis, 90.0D, 2.0D, 0.1D, 100.0D);
+        assertTrue(aspect.visible);
+        assertEquals(0.5D, aspect.ndcX, 1.0E-9D);
+        assertFalse(
+            GlassesWorldGeometry
+                .project(new Vec3(21.0D, 0.0D, -10.0D), camera, basis, 90.0D, 2.0D, 0.1D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry
+                .project(new Vec3(-11.0D, 0.0D, -10.0D), camera, basis, 90.0D, 1.0D, 0.1D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry
+                .project(new Vec3(0.0D, -11.0D, -10.0D), camera, basis, 90.0D, 1.0D, 0.1D, 100.0D).visible);
+
+        ProjectedPoint near = GlassesWorldGeometry
+            .project(new Vec3(0.0D, 0.0D, -0.1D), camera, basis, 90.0D, 1.0D, 0.1D, 100.0D);
+        assertTrue(near.visible);
+        assertEquals(-1.0D, near.ndcZ, 1.0E-9D);
+        ProjectedPoint far = GlassesWorldGeometry
+            .project(new Vec3(0.0D, 0.0D, -100.0D), camera, basis, 90.0D, 1.0D, 0.1D, 100.0D);
+        assertTrue(far.visible);
+        assertEquals(1.0D, far.ndcZ, 1.0E-9D);
+        assertEquals(50.0D, far.toScreenX(100), 1.0E-9D);
+        assertEquals(50.0D, far.toScreenY(100), 1.0E-9D);
+
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 90.0D, 0.0D, 0.1D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 90.0D, -1.0D, 0.1D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 90.0D, 1.0D, 0.0D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 90.0D, 1.0D, -1.0D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 90.0D, 1.0D, 10.0D, 10.0D).visible);
+        assertFalse(GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, 0.0D, 1.0D, 0.1D, 100.0D).visible);
+        assertFalse(
+            GlassesWorldGeometry.project(new Vec3(0, 0, -10), camera, basis, Double.NaN, 1.0D, 0.1D, 100.0D).visible);
+        ProjectedPoint invisible = ProjectedPoint.invisible(7.5D);
+        assertFalse(invisible.visible);
+        assertEquals(7.5D, invisible.depth, 0.0D);
+        assertEquals(0.0D, invisible.ndcX, 0.0D);
+
+        assertEquals(1.0F, GlassesWorldGeometry.rangeFadeAlpha(-1.0D, 128.0D, 16.0D), 1.0E-6F);
+        assertEquals(1.0F, GlassesWorldGeometry.rangeFadeAlpha(1000.0D, -1.0D, 16.0D), 1.0E-6F);
+        assertEquals(1.0F, GlassesWorldGeometry.rangeFadeAlpha(0.0D, 128.0D, 200.0D), 1.0E-6F);
+        assertEquals(0.5F, GlassesWorldGeometry.rangeFadeAlpha(28.0D, 128.0D, 200.0D), 1.0E-6F);
+        assertEquals(1.0F, GlassesWorldGeometry.rangeFadeAlpha(127.0D, 128.0D, -5.0D), 1.0E-6F);
+        assertEquals(0.0F, GlassesWorldGeometry.rangeFadeAlpha(128.0D, 128.0D, -5.0D), 1.0E-6F);
+    }
+
+    private static GlassesWorldEntry entry(int type) {
+        return new GlassesWorldEntry(
+            type,
+            1,
+            0,
+            0.0F,
+            true,
+            0xFFFFFF,
+            0xFFFFFF,
+            1.0F,
+            true,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0D,
+            0.0F,
+            0.0F,
+            0.0F,
+            1.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            0.0F,
+            null,
+            null,
+            0);
+    }
+
     private static GlassesWorldEntry frame(float width, float height, float scale, int anchorX, int anchorY) {
         return new GlassesWorldEntry(
             GlassesWorldEntry.WORLD_FRAME,

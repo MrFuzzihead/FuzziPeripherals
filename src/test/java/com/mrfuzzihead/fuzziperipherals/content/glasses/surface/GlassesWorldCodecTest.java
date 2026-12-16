@@ -28,7 +28,9 @@ class GlassesWorldCodecTest {
     private static final int WORLD_ORDER_OFFSET = WORLD_START_OFFSET + 9;
     private static final int WORLD_VISIBLE_OFFSET = WORLD_START_OFFSET + 13;
     private static final int WORLD_COLOR_OFFSET = WORLD_START_OFFSET + 14;
+    private static final int WORLD_COLOR2_OFFSET = WORLD_START_OFFSET + 18;
     private static final int WORLD_OPACITY_OFFSET = WORLD_START_OFFSET + 22;
+    private static final int WORLD_DEPTH_TESTED_OFFSET = WORLD_START_OFFSET + 26;
     private static final int WORLD_INTERPOLATION_OFFSET = WORLD_START_OFFSET + 27;
     private static final int WORLD_DIMENSION_OFFSET = WORLD_START_OFFSET + 31;
     private static final int WORLD_ANCHOR_X_OFFSET = WORLD_START_OFFSET + 32;
@@ -510,6 +512,280 @@ class GlassesWorldCodecTest {
         assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(negativeWorldCount));
     }
 
+    @Test
+    void rejectsEveryMalformedWorldFieldBodyAndUtf8Case() throws Exception {
+        GlassesSurface surface = new GlassesSurface(1L);
+        surface.addWorldRoot(1, 2, 3, 0x112233);
+        ByteBuf valid = encode(surface, 1);
+        GlassesTypedSnapshotCodec.decode(valid.copy());
+
+        assertPatchingFails(valid, b -> b.setInt(WORLD_COLOR2_OFFSET, -1));
+        assertPatchingFails(valid, b -> b.setInt(WORLD_COLOR2_OFFSET, 0x1000000));
+        assertPatchingFails(valid, b -> b.setByte(WORLD_DEPTH_TESTED_OFFSET, 2));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_OPACITY_OFFSET, -0.1F));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_ORDER_OFFSET, Float.POSITIVE_INFINITY));
+        assertPatchingFails(valid, b -> b.setByte(WORLD_ANCHOR_X_OFFSET + 1, 3));
+        assertPatchingFails(valid, b -> b.setByte(WORLD_ANCHOR_X_OFFSET + 2, 3));
+        assertPatchingFails(valid, b -> b.setDouble(WORLD_X_OFFSET, Double.NaN));
+        assertPatchingFails(valid, b -> b.setDouble(WORLD_X_OFFSET + 8, Double.NEGATIVE_INFINITY));
+        assertPatchingFails(valid, b -> b.setDouble(WORLD_X_OFFSET + 16, Double.POSITIVE_INFINITY));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_YAW_OFFSET + 4, Float.NaN));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_YAW_OFFSET + 8, Float.NEGATIVE_INFINITY));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_SCALE_OFFSET, Float.NaN));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_SCALE_OFFSET, Float.POSITIVE_INFINITY));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_SCALE_OFFSET, -1.0F));
+        assertPatchingFails(valid, b -> b.setFloat(WORLD_SCALE_OFFSET, Config.glassesMaxWorldExtent + 1.0F));
+
+        ByteBuf maxInterp = valid.copy();
+        maxInterp.setInt(WORLD_INTERPOLATION_OFFSET, Config.glassesMaxWorldInterpolationTicks);
+        assertEquals(
+            Config.glassesMaxWorldInterpolationTicks,
+            GlassesTypedSnapshotCodec.decode(maxInterp).worldObjects.get(0).interpolationTicks);
+        ByteBuf zeroInterp = valid.copy();
+        zeroInterp.setInt(WORLD_INTERPOLATION_OFFSET, 0);
+        assertEquals(0, GlassesTypedSnapshotCodec.decode(zeroInterp).worldObjects.get(0).interpolationTicks);
+
+        assertEquals(
+            -128,
+            GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).anchor(1, 0, -128)
+                    .bytes()).worldObjects.get(0).dimension);
+        assertEquals(
+            127,
+            GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).anchor(1, 0, 127)
+                    .bytes()).worldObjects.get(0).dimension);
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).anchor(1, 1, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).group(1, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).root(Config.glassesMaxId + 1, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(1).root(1, Config.glassesMaxId + 1)
+                    .bytes()));
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .boxWithSize(2, 1, Float.NaN, 1, 1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .boxWithSize(2, 1, 1, Float.POSITIVE_INFINITY, 1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .boxWithSize(2, 1, 1, 1, -1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .boxWithSize(2, 1, 1, 1, Config.glassesMaxWorldExtent + 1)
+                    .bytes()));
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, Double.NaN, 0, 0, 1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 0, Double.POSITIVE_INFINITY, 0, 1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 0, 0, Config.glassesMaxWorldExtent + 1, 1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 1, 1, 1, Float.NaN)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 1, 1, 1, Float.POSITIVE_INFINITY)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 1, 1, 1, -1)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .lineRaw(2, 1, 1, 1, 1, Config.glassesMaxWorldExtent + 1)
+                    .bytes()));
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, Float.NaN, 10, null, null, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, -1, null, null, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, 10, new byte[] { (byte) 0xFF }, null, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, 10, null, new byte[] { (byte) 0xC0, (byte) 0xAF }, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, 10, new byte[] { (byte) 0xED, (byte) 0xA0, (byte) 0x80 }, null, 0)
+                    .bytes()));
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, 10, "   ".getBytes(StandardCharsets.UTF_8), null, 0)
+                    .bytes()));
+        Config.glassesMaxTextLength = 1;
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(2, 1, 10, 10, null, "ab".getBytes(StandardCharsets.UTF_8), 0)
+                    .bytes()));
+        Config.glassesMaxTextLength = oldMaxTextLength;
+        Config.glassesMaxTexturePathLength = 8;
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> GlassesTypedSnapshotCodec.decode(
+                new RawWorld(2).root(1, 0)
+                    .frameRaw(
+                        2,
+                        1,
+                        10,
+                        10,
+                        "fuzziperipherals:textures/gui/a.png".getBytes(StandardCharsets.UTF_8),
+                        null,
+                        0)
+                    .bytes()));
+        Config.glassesMaxTexturePathLength = oldMaxTexturePathLength;
+
+        ByteBuf trailingFrame = new RawWorld(2).root(1, 0)
+            .frameRaw(2, 1, 10, 10, null, null, 0)
+            .bytes();
+        trailingFrame.writeByte(0);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(trailingFrame));
+    }
+
+    @Test
+    void mixedV4TruncationsAndV2V3CompatibilityAreStrict() throws Exception {
+        GlassesSurface mixed = new GlassesSurface(42L);
+        mixed.setRelativeMode(320, 180);
+        mixed.addText(1, 2, "screen", 0x112233);
+        mixed.addItemIcon(3, 4, "minecraft:stone", 2, 0x445566);
+        mixed.addButton(5, 6, 70, 20, "OK", 0x223344);
+        mixed.addTextField(7, 8, 100, 16, "field", 12, 0x334455);
+        WorldRoot root = mixed.addWorldRoot(1.5D, -2.5D, 3.5D, 0x556677);
+        WorldGroup group = root.addGroup(0.25D, 0.5D, 0.75D);
+        WorldBox box = group.addBox(1, 2, 3, 4, 5, 6, 0x778899, 0.5D);
+        WorldLine line = group.addLine(0, 0, 0, 1, 2, 3, 0xAABBCC, 0.5D);
+        WorldFrame frame = group.addFrame(0, 0, 0, 80, 40, 0.25D, 0xDDEEFF, 0.75D);
+        frame.setTexture("fuzziperipherals:textures/gui/a.png");
+        frame.setText("label");
+        frame.setTextColor(0x123456);
+        frame.setBillboardMode(1);
+
+        ByteBuf full = encode(mixed, 7);
+        assertEquals(GlassesTypedSnapshotCodec.VERSION_4, full.getUnsignedShort(VERSION_OFFSET));
+        GlassesTypedSnapshot snapshot = GlassesTypedSnapshotCodec.decode(full.copy());
+        assertEquals(4, snapshot.objects.size());
+        assertEquals(5, snapshot.worldObjects.size());
+        assertEquals("minecraft:stone", snapshot.objects.get(1).itemId);
+        assertEquals(2, snapshot.objects.get(1).damage);
+        assertEquals(GlassesObjectEntry.TEXT_FIELD, snapshot.objects.get(3).type);
+        assertEquals("field", snapshot.objects.get(3).text);
+        assertEquals(12, snapshot.objects.get(3).maxLength);
+        assertEquals(box.getId(), snapshot.worldObjects.get(2).id);
+        assertEquals(line.getId(), snapshot.worldObjects.get(3).id);
+        GlassesWorldEntry frameEntry = snapshot.worldObjects.get(4);
+        assertEquals(frame.getId(), frameEntry.id);
+        assertEquals("fuzziperipherals:textures/gui/a.png", frameEntry.textureId);
+        assertEquals("label", frameEntry.text);
+        assertEquals(0x123456, frameEntry.color2);
+        assertEquals(1, frameEntry.billboardMode);
+
+        for (int length = 0; length < full.writerIndex(); length++) {
+            ByteBuf truncated = full.copy();
+            truncated.writerIndex(length);
+            assertThrows(
+                IllegalArgumentException.class,
+                () -> GlassesTypedSnapshotCodec.decode(truncated),
+                "truncation at " + length + " must fail");
+        }
+
+        GlassesSurface v2Surface = new GlassesSurface(2L);
+        v2Surface.addText(1, 2, "v2", 0x123456);
+        ByteBuf v2 = encode(v2Surface, 1);
+        assertEquals(GlassesTypedSnapshotCodec.VERSION_2, v2.getUnsignedShort(VERSION_OFFSET));
+        GlassesTypedSnapshot decodedV2 = GlassesTypedSnapshotCodec.decode(v2.copy());
+        assertTrue(decodedV2.worldObjects.isEmpty());
+        assertEquals("v2", decodedV2.objects.get(0).text);
+        ByteBuf v2Trailing = v2.copy();
+        v2Trailing.writeByte(0);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(v2Trailing));
+
+        GlassesSurface v3Surface = new GlassesSurface(3L);
+        v3Surface.addText(1, 2, "v3", null);
+        v3Surface.addButton(3, 4, 60, 20, "Go", 0x010203);
+        v3Surface.addTextField(5, 6, 90, 18, "v3field", 20, 0x040506);
+        ByteBuf v3 = encode(v3Surface, 2);
+        assertEquals(GlassesTypedSnapshotCodec.VERSION_3, v3.getUnsignedShort(VERSION_OFFSET));
+        GlassesTypedSnapshot decodedV3 = GlassesTypedSnapshotCodec.decode(v3.copy());
+        assertTrue(decodedV3.worldObjects.isEmpty());
+        assertEquals(3, decodedV3.objects.size());
+        assertEquals("v3", decodedV3.objects.get(0).text);
+        assertEquals("Go", decodedV3.objects.get(1).text);
+        assertEquals("v3field", decodedV3.objects.get(2).text);
+        assertEquals(20, decodedV3.objects.get(2).maxLength);
+        ByteBuf v3Trailing = v3.copy();
+        v3Trailing.writeByte(0);
+        assertThrows(IllegalArgumentException.class, () -> GlassesTypedSnapshotCodec.decode(v3Trailing));
+    }
+
     private static GlassesSurface duplicateSurface() throws Exception {
         GlassesSurface surface = new GlassesSurface(1L);
         surface.addText(0, 0, "", null);
@@ -596,15 +872,42 @@ class GlassesWorldCodecTest {
             return this;
         }
 
+        private RawWorld lineRaw(int id, int parentId, double x2, double y2, double z2, float thickness) {
+            entry(GlassesWorldEntry.WORLD_LINE, id, parentId, 0, 0.0D, 0.0D, 0.0D);
+            buffer.writeDouble(x2);
+            buffer.writeDouble(y2);
+            buffer.writeDouble(z2);
+            buffer.writeFloat(thickness);
+            return this;
+        }
+
         private RawWorld frame(int id, int parentId, double width, double height, String texture, String text,
             int billboard) {
+            return frameRaw(
+                id,
+                parentId,
+                (float) width,
+                (float) height,
+                texture == null ? null : texture.getBytes(StandardCharsets.UTF_8),
+                text == null ? null : text.getBytes(StandardCharsets.UTF_8),
+                billboard);
+        }
+
+        private RawWorld frameRaw(int id, int parentId, float width, float height, byte[] textureBytes,
+            byte[] textBytes, int billboard) {
             entry(GlassesWorldEntry.WORLD_FRAME, id, parentId, 0, 0.0D, 0.0D, 0.0D);
-            buffer.writeFloat((float) width);
-            buffer.writeFloat((float) height);
-            writeString(buffer, texture == null ? "" : texture);
-            writeString(buffer, text == null ? "" : text);
+            buffer.writeFloat(width);
+            buffer.writeFloat(height);
+            writeRawString(buffer, textureBytes);
+            writeRawString(buffer, textBytes);
             buffer.writeByte(billboard);
             return this;
+        }
+
+        private static void writeRawString(ByteBuf out, byte[] bytes) {
+            byte[] value = bytes == null ? new byte[0] : bytes;
+            out.writeInt(value.length);
+            out.writeBytes(value);
         }
 
         private RawWorld entry(int type, int id, int parentId, int dimension, double x, double y, double z) {
