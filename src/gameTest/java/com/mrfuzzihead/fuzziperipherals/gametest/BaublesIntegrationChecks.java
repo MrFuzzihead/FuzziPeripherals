@@ -18,6 +18,7 @@ import com.mojang.authlib.GameProfile;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesSlots;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -62,6 +63,9 @@ final class BaublesIntegrationChecks {
             }
             GameTestChecks.check("Baubles inventory has slots", inventory.getSizeInventory() > 0);
             if (expandedSlots != null) {
+                GameTestChecks.check(
+                    "Baubles glasses bridge reports expanded availability",
+                    BaublesGlassesCompat.isAvailable() && BaublesGlassesCompat.isExpandedAvailable());
                 Method getSlotType = expandedSlots.getMethod("getSlotType", int.class);
                 String slotType = String.valueOf(getSlotType.invoke(null, 0));
                 GameTestChecks.check("Baubles expanded slot type is readable", slotType != null && !slotType.isEmpty());
@@ -71,6 +75,8 @@ final class BaublesIntegrationChecks {
                 GameTestChecks.check(
                     "Baubles Expanded assigned a dedicated glasses slot",
                     glassesSlots != null && glassesSlots.length > 0);
+                GameTestChecks
+                    .check("Baubles glasses bridge resolves the assigned slot", BaublesGlassesCompat.hasGlassesSlot());
                 int[] headSlots = (int[]) getIndexes.invoke(null, "head");
                 if (glassesSlots != null && glassesSlots.length > 0) {
                     ItemStack glassesStack = new ItemStack(ContentRegistry.glasses);
@@ -98,12 +104,24 @@ final class BaublesIntegrationChecks {
 
                     ItemStack originalArmor = fake.inventory.armorInventory[3];
                     boolean oldOnly = Config.glassesBaublesOnly;
+                    boolean oldEnabled = Config.glassesBaublesEnabled;
                     try {
                         inventory.setInventorySlotContents(glassesSlot, glassesStack);
                         GlassesSlots.setActive(null);
                         GameTestChecks.check(
                             "glasses in the Baubles glasses slot resolve as worn",
                             GlassesSlots.worn(fake) == glassesStack && GlassesSlots.terminalId(fake) == 424242L);
+
+                        fake.inventory.armorInventory[3] = null;
+                        Config.glassesBaublesEnabled = false;
+                        GameTestChecks.check(
+                            "baublesEnabled=false disables the Baubles glasses slot",
+                            GlassesSlots.worn(fake) == null && !BaublesGlassesCompat.isAvailable());
+                        Config.glassesBaublesEnabled = oldEnabled;
+                        GlassesSlots.setActive(null);
+                        GameTestChecks.check(
+                            "re-enabled Baubles glasses slot resolves again",
+                            GlassesSlots.worn(fake) == glassesStack);
 
                         ItemStack helmetStack = new ItemStack(ContentRegistry.glasses);
                         TerminalId.set(helmetStack, 525252L);
@@ -121,6 +139,7 @@ final class BaublesIntegrationChecks {
                             GlassesSlots.worn(fake) == null);
                     } finally {
                         Config.glassesBaublesOnly = oldOnly;
+                        Config.glassesBaublesEnabled = oldEnabled;
                         inventory.setInventorySlotContents(glassesSlot, null);
                         fake.inventory.armorInventory[3] = originalArmor;
                         GlassesSlots.setActive(null);

@@ -14,6 +14,7 @@ import net.minecraft.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
 import baubles.api.IBauble;
+import baubles.api.expanded.IBaubleExpanded;
 
 class BaublesGlassesTest {
 
@@ -28,6 +29,17 @@ class BaublesGlassesTest {
         item.onEquipped(stack, null);
         item.onWornTick(stack, null);
         item.onUnequipped(stack, null);
+    }
+
+    @Test
+    void baublesVariantIsBothAGlassesItemAndAnExpandedBauble() {
+        ItemBaublesGlasses item = new ItemBaublesGlasses();
+        ItemStack stack = new ItemStack(item);
+        assertTrue(item instanceof ItemGlasses);
+        assertTrue(item instanceof IBauble);
+        assertTrue(item instanceof IBaubleExpanded);
+        assertArrayEquals(new String[] { "glasses" }, item.getBaubleTypes(null));
+        item.onPlayerLoad(stack, null);
     }
 
     @Test
