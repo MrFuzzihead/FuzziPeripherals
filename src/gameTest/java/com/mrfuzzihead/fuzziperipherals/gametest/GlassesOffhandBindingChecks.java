@@ -1,6 +1,5 @@
 package com.mrfuzzihead.fuzziperipherals.gametest;
 
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.UUID;
 
@@ -29,6 +28,7 @@ import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
+import xonin.backhand.api.core.BackhandUtils;
 
 /**
  * Dedicated-server checks for held binding through the generic hand abstraction. The offhand half runs only when GTNH
@@ -60,10 +60,8 @@ final class GlassesOffhandBindingChecks {
             player.inventory.mainInventory[0] = pocket;
 
             if (HeldHands.backhandAvailable()) {
-                Method setOffhand = Class.forName("xonin.backhand.api.core.BackhandUtils")
-                    .getMethod("setPlayerOffhandItem", net.minecraft.entity.player.EntityPlayer.class, ItemStack.class);
                 ItemStack offGlasses = new ItemStack(ContentRegistry.glasses);
-                setOffhand.invoke(null, player, offGlasses);
+                BackhandUtils.setPlayerOffhandItem(player, offGlasses);
                 player.inventory.mainInventory[0] = pocketStack();
 
                 GameTestChecks.check(
@@ -75,15 +73,15 @@ final class GlassesOffhandBindingChecks {
                     HeldBindings.tryPair(player, world) && ComputerBinding.getComputerId(offGlasses) == POCKET_ID);
 
                 ItemStack mainGlasses = new ItemStack(ContentRegistry.glasses);
-                setOffhand.invoke(null, player, null);
+                BackhandUtils.setPlayerOffhandItem(player, null);
                 player.inventory.mainInventory[0] = mainGlasses;
                 ItemStack offPocket = pocketStack();
-                setOffhand.invoke(null, player, offPocket);
+                BackhandUtils.setPlayerOffhandItem(player, offPocket);
                 GameTestChecks.check(
                     "held binding pairs main-hand glasses with offhand Pocket Computer",
                     HeldBindings.tryPair(player, world) && ComputerBinding.getComputerId(mainGlasses) == POCKET_ID
                         && TerminalId.get(mainGlasses) > 0L);
-                setOffhand.invoke(null, player, null);
+                BackhandUtils.setPlayerOffhandItem(player, null);
 
                 if (ComputerCraft.Blocks.computer != null) {
                     ServerComputer computer = placeComputer(world);
@@ -91,7 +89,7 @@ final class GlassesOffhandBindingChecks {
                         if (computer != null) {
                             ItemStack blockGlasses = new ItemStack(ContentRegistry.glasses);
                             player.inventory.mainInventory[0] = new ItemStack(net.minecraft.init.Items.stick);
-                            setOffhand.invoke(null, player, blockGlasses);
+                            BackhandUtils.setPlayerOffhandItem(player, blockGlasses);
                             player.setSneaking(false);
                             PlayerInteractEvent event = new PlayerInteractEvent(
                                 player,
@@ -113,11 +111,7 @@ final class GlassesOffhandBindingChecks {
                             GameTestChecks.check("held binding test computer could be placed", false);
                         }
                     } finally {
-                        try {
-                            setOffhand.invoke(null, player, null);
-                        } catch (ReflectiveOperationException ignored) {
-                            // Best-effort cleanup of the simulated offhand.
-                        }
+                        BackhandUtils.setPlayerOffhandItem(player, null);
                         if (computer != null) {
                             computer.shutdown();
                         }
@@ -136,22 +130,11 @@ final class GlassesOffhandBindingChecks {
                 "held Pocket Computer binds worn glasses through the pairing service",
                 HeldBindings.tryPair(player, world) && ComputerBinding.getComputerId(wornGlasses) == POCKET_ID);
             GameTestChecks.check("worn pairing preserves a positive terminal id", TerminalId.get(wornGlasses) > 0L);
-        } catch (ReflectiveOperationException e) {
-            GameTestChecks.check("Backhand offhand API is available", false);
         } finally {
             GlassesWearers.reset();
             GlassesSlots.setActive(null);
-            try {
-                if (HeldHands.backhandAvailable()) {
-                    Class.forName("xonin.backhand.api.core.BackhandUtils")
-                        .getMethod(
-                            "setPlayerOffhandItem",
-                            net.minecraft.entity.player.EntityPlayer.class,
-                            ItemStack.class)
-                        .invoke(null, player, null);
-                }
-            } catch (ReflectiveOperationException ignored) {
-                // Test cleanup must not mask the assertion result.
+            if (HeldHands.backhandAvailable()) {
+                BackhandUtils.setPlayerOffhandItem(player, null);
             }
             player.inventory.mainInventory[0] = oldMain;
             player.inventory.armorInventory[3] = oldArmor;

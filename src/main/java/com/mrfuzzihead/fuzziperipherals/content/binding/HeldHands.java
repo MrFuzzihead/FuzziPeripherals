@@ -8,11 +8,15 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
+import cpw.mods.fml.common.Loader;
+
 /**
  * Player hand access abstraction. Main-hand access works on every install; offhand access and offhand action priority
  * come from GTNH Backhand when present. Tests can install an {@link Access} to simulate an offhand without the mod.
  */
 public final class HeldHands {
+
+    private static final String BACKHAND_MOD_ID = "backhand";
 
     /** Hand backend used by the production resolver and unit-test doubles. */
     public interface Access {
@@ -26,50 +30,50 @@ public final class HeldHands {
         void registerOffhandPriority(Class<? extends Item> itemClass);
     }
 
-    private static final Access DEFAULT = new Access() {
+    private static final Access NO_BACKHAND = new Access() {
 
         @Override
         public HeldHand activeHand(EntityPlayer player) {
-            return BackhandHands.isUsingOffhand(player) ? HeldHand.OFF_HAND : HeldHand.MAIN_HAND;
+            return HeldHand.MAIN_HAND;
         }
 
         @Override
         public ItemStack mainStack(EntityPlayer player) {
-            return player == null ? null : BackhandHands.mainhand(player);
+            return player == null ? null : player.getCurrentEquippedItem();
         }
 
         @Override
         public ItemStack offStack(EntityPlayer player) {
-            return player == null ? null : BackhandHands.offhand(player);
+            return null;
         }
 
         @Override
-        public void registerOffhandPriority(Class<? extends Item> itemClass) {
-            BackhandHands.registerOffhandPriority(itemClass);
-        }
+        public void registerOffhandPriority(Class<? extends Item> itemClass) {}
     };
 
-    private static volatile Access access = DEFAULT;
+    private static volatile Access access;
+    private static volatile Boolean backhandLoaded;
 
     private HeldHands() {}
 
     public static boolean backhandAvailable() {
-        return BackhandHands.isAvailable();
+        return isBackhandLoaded();
     }
 
     public static HeldStack main(EntityPlayer player) {
-        return new HeldStack(HeldHand.MAIN_HAND, access.mainStack(player));
+        return new HeldStack(HeldHand.MAIN_HAND, currentAccess().mainStack(player));
     }
 
     public static HeldStack off(EntityPlayer player) {
-        return new HeldStack(HeldHand.OFF_HAND, access.offStack(player));
+        return new HeldStack(HeldHand.OFF_HAND, currentAccess().offStack(player));
     }
 
     public static HeldStack active(EntityPlayer player) {
         if (player == null) {
             return new HeldStack(HeldHand.MAIN_HAND, null);
         }
-        return access.activeHand(player) == HeldHand.OFF_HAND ? off(player) : main(player);
+        Access current = currentAccess();
+        return current.activeHand(player) == HeldHand.OFF_HAND ? off(player) : main(player);
     }
 
     public static HeldStack opposite(EntityPlayer player, HeldHand hand) {
@@ -107,15 +111,56 @@ public final class HeldHands {
     }
 
     public static void registerOffhandPriority(Class<? extends Item> itemClass) {
-        access.registerOffhandPriority(itemClass);
+        currentAccess().registerOffhandPriority(itemClass);
     }
 
     /** Test-only seam for simulating Backhand's offhand without loading the mod/mixins. */
     public static void setAccessForTest(Access replacement) {
-        access = replacement == null ? DEFAULT : replacement;
+        access = replacement;
     }
 
     public static void resetForTest() {
-        access = DEFAULT;
+        synchronized (HeldHands.class) {
+            access = null;
+        }
+    }
+
+    private static Access currentAccess() {
+        Access current = access;
+        if (current != null) {
+            return current;
+        }
+        synchronized (HeldHands.class) {
+            if (access == null) {
+                access = createAccess();
+            }
+            return access;
+        }
+    }
+
+    private static Access createAccess() {
+        if (!isBackhandLoaded()) {
+            return NO_BACKHAND;
+        }
+        return new BackhandAccess();
+    }
+
+    private static boolean isBackhandLoaded() {
+        Boolean current = backhandLoaded;
+        if (current != null) {
+            return current;
+        }
+        synchronized (HeldHands.class) {
+            if (backhandLoaded == null) {
+                boolean loaded;
+                try {
+                    loaded = Loader.isModLoaded(BACKHAND_MOD_ID);
+                } catch (RuntimeException | LinkageError ignored) {
+                    loaded = false;
+                }
+                backhandLoaded = loaded;
+            }
+            return backhandLoaded;
+        }
     }
 }
