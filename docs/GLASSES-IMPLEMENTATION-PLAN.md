@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is implemented with dedicated-server coverage complete; W4b manual validation is queued.
+Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is implemented and manually validated; all glasses phases W0-W5c, W3b and W4b are complete.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -259,7 +259,7 @@ Recommendation:
 | W3a | Passive P++ HUD: per-player resolution handshake, host-level message queue, validated texture drawable, passive background/visibility; no widgets | ✅ implemented and manually validated |
 | W3b | Interactive widgets: buttons, text fields, focus and widget events; gated behind its own flag | ✅ implemented and manually validated |
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
-| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | ✅ implemented; manual validation queued |
+| W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | ✅ implemented and manually validated |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented and manually validated |
@@ -639,7 +639,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1293 unit tests**, **2032/2032 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1294 unit tests**, **2032/2032 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
