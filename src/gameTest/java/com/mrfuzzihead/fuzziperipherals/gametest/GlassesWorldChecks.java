@@ -1039,6 +1039,11 @@ final class GlassesWorldChecks {
     private static boolean snapshotV4Observed;
     private static boolean syncObserved;
     private static boolean shutdownObserved;
+    private static boolean reattachAbsentObserved;
+    private static boolean reattachObserved;
+    private static GlassesNetworkProbe reattachProbe;
+    private static GlassesSurface reattachGlobal;
+    private static GlassesSurface reattachPrivate;
 
     static void prepare(WorldServer serverWorld) {
         oldWorldEnabled = Config.glassesWorldEnabled;
@@ -1059,6 +1064,11 @@ final class GlassesWorldChecks {
             return;
         }
         world = serverWorld;
+        reattachAbsentObserved = false;
+        reattachObserved = false;
+        reattachProbe = null;
+        reattachGlobal = null;
+        reattachPrivate = null;
         computerBlock = ComputerCraft.Blocks.computer;
         Config.glassesWorldEnabled = true;
         Config.glassesWidgetsEnabled = true;
@@ -1234,8 +1244,19 @@ final class GlassesWorldChecks {
             case 6:
                 if (contains("build=ok")) {
                     observeBuild();
-                    queueCommand("remove");
-                    stage = 7;
+                    reattachGlobal = activeHost == null ? null : activeHost.getGlobalSurface();
+                    reattachPrivate = activeHost == null || wearer == null ? null
+                        : activeHost.getPrivateSurface(wearer);
+                    reattachProbe = new GlassesNetworkProbe();
+                    if (wearer != null) {
+                        GlassesNetworkProbe.ensureSendable(wearer);
+                    }
+                    if (wearer != null && glassesStack != null) {
+                        wearer.inventory.armorInventory[3] = null;
+                        wearer.inventory.mainInventory[0] = glassesStack;
+                    }
+                    queueCommand("detach");
+                    stage = 10;
                     ticks = 0;
                 } else {
                     timeout("waiting for the real computer W4b build script");
@@ -1292,6 +1313,103 @@ final class GlassesWorldChecks {
                     cleanup();
                 } else if (++ticks > EVENT_TIMEOUT_TICKS) {
                     fail("W4b world host state survived computer shutdown");
+                }
+                break;
+            case 10:
+                if (contains("detach_done=1")) {
+                    GlassesSurface global = activeHost == null ? null : activeHost.getGlobalSurface();
+                    GlassesSurface priv = activeHost == null || wearer == null ? null
+                        : activeHost.getPrivateSurface(wearer);
+                    reattachAbsentObserved = activeHost != null && reattachGlobal == global
+                        && reattachPrivate == priv
+                        && activeHost.isSessionActive()
+                        && activeHost.getTerminalId() == terminalId
+                        && GlassesHostRegistry.get(terminalId) == null
+                        && activeHost.getUsers()
+                            .isEmpty()
+                        && global != null
+                        && global.getById(106) != null
+                        && worldEntry(encodeDecode(global, 1), 100) != null
+                        && worldEntry(encodeDecode(global, 1), 101) != null
+                        && worldEntry(encodeDecode(global, 1), 102) != null
+                        && worldEntry(encodeDecode(global, 1), 103) != null
+                        && worldEntry(encodeDecode(global, 1), 104) != null
+                        && worldEntry(encodeDecode(global, 1), 105) != null
+                        && priv != null
+                        && priv.getWorldById(201) != null;
+                    if (wearer != null && glassesStack != null) {
+                        wearer.inventory.mainInventory[0] = null;
+                        wearer.inventory.armorInventory[3] = glassesStack;
+                    }
+                    if (reattachProbe != null) {
+                        reattachProbe.clear();
+                    }
+                    queueCommand("reattach");
+                    stage = 11;
+                    ticks = 0;
+                } else {
+                    timeout("waiting for the real computer W4b detach marker");
+                }
+                break;
+            case 11:
+                if (contains("reattach_done=1")) {
+                    GlassesSurface global = activeHost == null ? null : activeHost.getGlobalSurface();
+                    GlassesSurface priv = activeHost == null || wearer == null ? null
+                        : activeHost.getPrivateSurface(wearer);
+                    boolean globalSnapshot = false;
+                    boolean privateSnapshot = false;
+                    if (reattachProbe != null && wearer != null) {
+                        for (GlassesTypedSnapshot snapshot : reattachProbe.typedSnapshots(wearer, terminalId)) {
+                            if (snapshot.surfaceType == GlassesSurfaceType.GLOBAL) {
+                                globalSnapshot |= objectEntry(snapshot, 106) != null
+                                    && worldEntry(snapshot, 100) != null
+                                    && worldEntry(snapshot, 101) != null
+                                    && worldEntry(snapshot, 102) != null
+                                    && worldEntry(snapshot, 103) != null
+                                    && worldEntry(snapshot, 104) != null
+                                    && worldEntry(snapshot, 105) != null;
+                            } else if (snapshot.surfaceType == GlassesSurfaceType.PRIVATE) {
+                                privateSnapshot |= worldEntry(snapshot, 201) != null;
+                            }
+                        }
+                    }
+                    reattachObserved = reattachAbsentObserved && activeHost != null
+                        && global == reattachGlobal
+                        && priv == reattachPrivate
+                        && activeHost.isSessionActive()
+                        && activeHost.getTerminalId() == terminalId
+                        && GlassesHostRegistry.get(terminalId) == activeHost
+                        && activeHost.getUsers()
+                            .size() == 1
+                        && activeHost.acceptsUser(wearer)
+                        && global != null
+                        && global.getById(106) != null
+                        && worldEntry(encodeDecode(global, 1), 100) != null
+                        && worldEntry(encodeDecode(global, 1), 105) != null
+                        && priv != null
+                        && priv.getWorldById(201) != null
+                        && globalSnapshot
+                        && privateSnapshot
+                        && contains("build=ok")
+                        && contains("reattach_ok=true,true|nil|nil")
+                        && contains("detach_done=1")
+                        && contains("reattach_done=1");
+                    if (reattachProbe != null) {
+                        try {
+                            reattachProbe.close();
+                        } catch (RuntimeException ignored) {
+                            // Best-effort probe restore on failure path.
+                        }
+                        reattachProbe = null;
+                    }
+                    if (wearer != null) {
+                        GlassesNetworkProbe.detach(wearer);
+                    }
+                    queueCommand("remove");
+                    stage = 7;
+                    ticks = 0;
+                } else {
+                    timeout("waiting for the real computer W4b reattach marker");
                 }
                 break;
             default:
@@ -1460,6 +1578,9 @@ final class GlassesWorldChecks {
             "glasses w4b real computer encodes v4 snapshots with global private and widget entries",
             snapshotV4Observed);
         GameTestChecks.check("glasses w4b real computer host sync keeps world surfaces", syncObserved);
+        GameTestChecks.check(
+            "glasses w4b real computer reattach keeps W3b/W4b surfaces and resends snapshots without rerun",
+            reattachObserved);
         GameTestChecks.check("glasses w4b real computer shutdown clears host and world state", shutdownObserved);
         boolean finished = done && !failed
             && gateOffObserved
@@ -1470,6 +1591,7 @@ final class GlassesWorldChecks {
             && removeObserved
             && snapshotV4Observed
             && syncObserved
+            && reattachObserved
             && shutdownObserved;
         GameTestChecks.check("glasses w4b real computer test completed without timeout", finished);
         if (failed || !done || !finished) {
@@ -1645,8 +1767,16 @@ final class GlassesWorldChecks {
                 + "\" and frame.getText() == \"w4b\" and frame.getWidth() == 80.0))",
             "      local okSync = pcall(function() glasses.sync() end)", "      w(\"build_sync=\" .. tostring(okSync))",
             "      end) if okBuild then w(\"build=ok\") else w(\"build_error=\" .. tostring(buildErr)) end",
-            "    elseif cmd == \"remove\" then", "      local removed = global.clearElement(102)",
-            "      local again = global.clearElement(102)",
+            "    elseif cmd == \"detach\" then",
+            "      local okDetach, detachErr = pcall(function() glasses.getGlobalSurface() end)", "      sleep(0.2)",
+            "      w(\"detach_ok=\" .. tostring(okDetach) .. \"|\" .. tostring(detachErr))",
+            "      w(\"detach_done=1\")", "    elseif cmd == \"reattach\" then",
+            "      local okReattach, reattachErr = pcall(function() glasses.getGlobalSurface() end)",
+            "      sleep(0.2)", "      local okSync, syncErr = pcall(function() glasses.sync() end)",
+            "      sleep(0.2)",
+            "      w(\"reattach_ok=\" .. tostring(okReattach) .. \",\" .. tostring(okSync) .. \"|\" .. tostring(reattachErr) .. \"|\" .. tostring(syncErr))",
+            "      w(\"reattach_done=1\")", "    elseif cmd == \"remove\" then",
+            "      local removed = global.clearElement(102)", "      local again = global.clearElement(102)",
             "      w(\"rm=\" .. tostring(removed) .. \",\" .. tostring(global.getWorldById(103) == nil) .. \",\" .. tostring(global.getWorldById(100) ~= nil))",
             "      w(\"rm_again=\" .. tostring(again))", "      w(\"remove_done=1\")",
             "    elseif cmd == \"stop\" then", "      w(\"done=1\")", "      out.close()", "      return", "    end",
@@ -1670,12 +1800,21 @@ final class GlassesWorldChecks {
     }
 
     private static void cleanup() {
+        if (reattachProbe != null) {
+            try {
+                reattachProbe.close();
+            } catch (RuntimeException ignored) {
+                // Best-effort probe restore on teardown.
+            }
+            reattachProbe = null;
+        }
         GlassesWearers.reset();
         if (world != null) {
             GlassesSlots.setActive(null);
             world.setBlockToAir(ASYNC_X, Y, Z);
         }
         if (wearer != null) {
+            GlassesNetworkProbe.detach(wearer);
             wearer.inventory.armorInventory[3] = null;
             wearer = null;
         }
