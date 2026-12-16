@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Baubles glasses-slot integration**.
+Current validation queue: **Held binding via main/offhand (Backhand optional)**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1329 unit tests**, **2071/2071 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1342 unit tests**, **2078/2078 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1329 unit tests**, **2071/2071 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1342 unit tests**, **2078/2078 game checks**.
 
 ## Baubles glasses-slot integration
 
@@ -631,6 +631,23 @@ Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`,
 
 
 W5c manual result: Turtle right-click binding, surface/API, movement, chunk unload/reload, labeled break/re-place, rebinding and Backhand independence passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
+
+## Held binding via main/offhand (Backhand optional)
+
+With Backhand installed, right-click actions can originate from either hand; without it only the main hand is available.
+The generic binding service handles glasses block binding and Pocket Computer pairing.
+
+- [ ] Without Backhand: hold Glasses and right-click a fixed Computer/Turtle; confirm the bind chat message and host API still work with no Backhand dependency.
+- [ ] With Backhand: hold Glasses in the offhand and a non-computer item in the main hand, sneak-right-click a fixed Computer/Turtle; confirm the chat message says the Glasses bound to that computer and the main-hand item was not used.
+- [ ] With Backhand: hold Glasses in one hand and a Pocket Computer in the other, sneak-right-click air; confirm the chat message says Glasses bound to Pocket Computer `<id>` and the normal Pocket Computer GUI does **not** open.
+- [ ] Reverse the hands (main-hand Glasses with offhand Pocket Computer); confirm the same binding and that the Pocket Computer GUI does not open.
+- [ ] Wear Glasses and hold a Pocket Computer in the main hand, sneak-right-click air; confirm the worn Glasses bind to the held Pocket Computer without opening its GUI.
+- [ ] Right-click (without sneaking) the Pocket Computer; confirm the normal Pocket Computer GUI still opens.
+- [ ] Bind Glasses to the Pocket Computer by held pairing, open its normal terminal and run `glasses.bind()`/`glasses.isBound()`/`glasses.unbind()`; confirm the state matches the chat binding and the terminal GUID is preserved.
+- [ ] Hold Glasses in the offhand while sneaking and right-click a non-computer block with a harmless item in the main hand; confirm no binding message appears and the main-hand action still runs.
+- [ ] Copy the Pocket Computer in creative and repeat held pairing; confirm the duplicate-holder rejection message appears and neither Glasses stack changes binding.
+
+Held binding manual result: pending.
 
 ## Examples
 
