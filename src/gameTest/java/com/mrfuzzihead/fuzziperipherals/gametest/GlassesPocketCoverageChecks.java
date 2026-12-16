@@ -43,6 +43,11 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.PocketComputerGlassesHost;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.PocketComputers;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurface;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceType;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesTypedSnapshot;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesWorldEntry;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.WorldRoot;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesCaptureMessage;
 
 import dan200.computercraft.ComputerCraft;
@@ -90,6 +95,7 @@ final class GlassesPocketCoverageChecks {
 
             bindingChecks(world, trackedHosts);
             lifecycleChecks(world, trackedHosts);
+            worldReattachAndClearChecks(world, trackedHosts);
             duplicateAuthorizationChecks(world, trackedHosts);
             apiSurfaceChecks(world, trackedHosts);
             tooltipAndFixedRegressionChecks(world);
@@ -421,6 +427,215 @@ final class GlassesPocketCoverageChecks {
                 && host.getGlobalSurface()
                     .getAllIds()
                     .isEmpty());
+    }
+
+    private static void worldReattachAndClearChecks(WorldServer world, List<ComputerGlassesHost> trackedHosts)
+        throws Exception {
+        int computerId = 61501;
+        long terminalId = 0x5B000601L;
+        FakePlayer holder = player(world, "W5bWorldHolder");
+        holder.inventory.mainInventory[0] = pocket(computerId, "W5bWorldPocket");
+        ItemStack worn = glasses(terminalId);
+        ComputerBinding.bind(worn, computerId);
+        holder.inventory.armorInventory[3] = worn;
+        setOnline(holder);
+        GlassesNetworkProbe.ensureSendable(holder);
+
+        PocketComputerGlassesHost host = new PocketComputerGlassesHost(computerId);
+        trackedHosts.add(host);
+        host.activate();
+        GlassesServerEvents.drainTasksForTest();
+        try {
+            GlassesSurface global = host.getGlobalSurface();
+            GlassesSurface privateSurface = host.getPrivateSurface(holder);
+            int buttonId = global.addButtonWithId(10, 0.0D, 0.0D, 30.0D, 12.0D, "Pocket", null)
+                .getId();
+            WorldRoot root = global.addWorldRootWithId(11, 0.0D, 0.0D, 0.0D, 0x112233);
+            int boxId = root.addBoxWithId(12, 0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D, null, null)
+                .getId();
+            int privateAnchorId = privateSurface.addWorldAnchorWithId(13, 1.0D, 2.0D, 3.0D, 0, null)
+                .getId();
+            int privateButtonId = privateSurface.addButtonWithId(14, 0.0D, 0.0D, 20.0D, 10.0D, "Priv", null)
+                .getId();
+
+            try (GlassesNetworkProbe probe = new GlassesNetworkProbe()) {
+                holder.inventory.armorInventory[3] = null;
+                holder.inventory.mainInventory[2] = worn;
+                host.refresh();
+                boolean absent = host.isSessionActive() && host.getTerminalId() == terminalId
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && host.getUsers()
+                        .isEmpty()
+                    && host.getGlobalSurface() == global
+                    && host.getPrivateSurface(holder) == privateSurface
+                    && global.getById(buttonId) != null
+                    && global.getWorldById(root.getId()) == root
+                    && global.getWorldById(boxId) != null
+                    && privateSurface.getById(privateButtonId) != null
+                    && privateSurface.getWorldById(privateAnchorId) != null;
+                GameTestChecks.check(
+                    "W5b coverage temporary glasses absence preserves pocket W3b/W4b surface while unregistering terminal",
+                    absent);
+
+                holder.inventory.mainInventory[2] = null;
+                holder.inventory.armorInventory[3] = worn;
+                probe.clear();
+                host.refresh();
+                host.sync();
+                boolean globalWorld = false;
+                boolean privateWorld = false;
+                boolean globalWidget = false;
+                boolean privateWidget = false;
+                for (GlassesTypedSnapshot snapshot : probe.typedSnapshots(holder, terminalId)) {
+                    if (snapshot.surfaceType == GlassesSurfaceType.GLOBAL) {
+                        globalWorld |= worldEntry(snapshot, root.getId()) != null
+                            && worldEntry(snapshot, boxId) != null;
+                        globalWidget |= objectEntry(snapshot, buttonId) != null;
+                    } else if (snapshot.surfaceType == GlassesSurfaceType.PRIVATE) {
+                        privateWorld |= worldEntry(snapshot, privateAnchorId) != null;
+                        privateWidget |= objectEntry(snapshot, privateButtonId) != null;
+                    }
+                }
+                boolean reattached = host.isSessionActive() && host.getTerminalId() == terminalId
+                    && GlassesHostRegistry.get(terminalId) == host
+                    && host.getUsers()
+                        .size() == 1
+                    && host.acceptsUser(holder)
+                    && host.getGlobalSurface() == global
+                    && host.getPrivateSurface(holder) == privateSurface
+                    && global.getById(buttonId) != null
+                    && global.getWorldById(boxId) != null
+                    && privateSurface.getWorldById(privateAnchorId) != null
+                    && globalWorld
+                    && privateWorld
+                    && globalWidget
+                    && privateWidget;
+                GameTestChecks.check(
+                    "W5b coverage pocket reattach resends v4 snapshots containing W3b and W4b objects",
+                    reattached);
+
+                ItemStack pocketStack = holder.inventory.mainInventory[0];
+                holder.inventory.mainInventory[0] = null;
+                host.refresh();
+                boolean dropped = !host.isSessionActive() && host.getTerminalId() == 0L
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && host.getGlobalSurface()
+                        .getWorldObjects()
+                        .isEmpty()
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty()
+                    && host.getPrivateSurface(holder)
+                        .getWorldObjects()
+                        .isEmpty();
+                holder.inventory.mainInventory[0] = pocketStack;
+                host.refresh();
+                boolean returned = host.isSessionActive() && host.getTerminalId() == terminalId
+                    && GlassesHostRegistry.get(terminalId) == host
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty();
+
+                host.getGlobalSurface()
+                    .addButtonWithId(20, 0.0D, 0.0D, 20.0D, 10.0D, "Drop", null);
+                host.getGlobalSurface()
+                    .addWorldRootWithId(21, 0.0D, 0.0D, 0.0D, null);
+                ItemStack copy = pocket(computerId, "W5bWorldCopy");
+                holder.inventory.mainInventory[3] = copy;
+                host.refresh();
+                boolean ambiguous = !host.isSessionActive() && host.getTerminalId() == 0L
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && host.getGlobalSurface()
+                        .getWorldObjects()
+                        .isEmpty()
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty();
+                holder.inventory.mainInventory[3] = null;
+                host.refresh();
+                boolean copyCleared = host.isSessionActive() && GlassesHostRegistry.get(terminalId) == host
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty();
+
+                host.getGlobalSurface()
+                    .addWorldRootWithId(22, 0.0D, 0.0D, 0.0D, null);
+                FakePlayer receiver = player(world, "W5bWorldReceiver");
+                receiver.inventory.mainInventory[0] = pocketStack;
+                holder.inventory.mainInventory[0] = null;
+                setOnline(receiver);
+                host.refresh();
+                boolean transferred = !host.isSessionActive() && host.getTerminalId() == 0L
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && host.getGlobalSurface()
+                        .getWorldObjects()
+                        .isEmpty()
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty();
+                holder.inventory.mainInventory[0] = pocketStack;
+                receiver.inventory.mainInventory[0] = null;
+                setOnline(holder);
+                host.refresh();
+                boolean transferReturned = host.isSessionActive() && GlassesHostRegistry.get(terminalId) == host
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty();
+
+                host.getGlobalSurface()
+                    .addButtonWithId(23, 0.0D, 0.0D, 20.0D, 10.0D, "Off", null);
+                host.getGlobalSurface()
+                    .addWorldRootWithId(24, 0.0D, 0.0D, 0.0D, null);
+                host.deactivate();
+                boolean deferredOff = ComputerGlassesHosts.get(computerId) == host
+                    && GlassesHostRegistry.get(terminalId) == host;
+                GlassesServerEvents.drainTasksForTest();
+                boolean offCleared = deferredOff && ComputerGlassesHosts.get(computerId) == null
+                    && GlassesHostRegistry.get(terminalId) == null
+                    && !host.isSessionActive()
+                    && host.getTerminalId() == 0L
+                    && host.getGlobalSurface()
+                        .getWorldObjects()
+                        .isEmpty()
+                    && host.getGlobalSurface()
+                        .getAllIds()
+                        .isEmpty()
+                    && host.getPrivateSurface(holder)
+                        .getWorldObjects()
+                        .isEmpty();
+                GameTestChecks.check(
+                    "W5b coverage pocket drop copy transfer and off still clear W4b world and W3b widget state",
+                    dropped && returned && ambiguous && copyCleared && transferred && transferReturned && offCleared);
+            }
+        } finally {
+            host.deactivate();
+            GlassesServerEvents.drainTasksForTest();
+            GlassesWearers.reset();
+            GlassesNetworkProbe.detach(holder);
+            holder.inventory.armorInventory[3] = null;
+            holder.inventory.mainInventory[0] = null;
+            holder.inventory.mainInventory[2] = null;
+            holder.inventory.mainInventory[3] = null;
+        }
+    }
+
+    private static GlassesWorldEntry worldEntry(GlassesTypedSnapshot snapshot, int id) {
+        for (GlassesWorldEntry entry : snapshot.worldObjects) {
+            if (entry.id == id) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    private static com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry objectEntry(
+        GlassesTypedSnapshot snapshot, int id) {
+        for (com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesObjectEntry entry : snapshot.objects) {
+            if (entry.id == id) {
+                return entry;
+            }
+        }
+        return null;
     }
 
     private static void duplicateAuthorizationChecks(WorldServer world, List<ComputerGlassesHost> trackedHosts) {
