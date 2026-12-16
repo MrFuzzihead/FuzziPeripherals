@@ -1,14 +1,19 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
+import java.lang.reflect.Method;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 
 import org.junit.jupiter.api.Test;
+
+import baubles.api.IBauble;
 
 class BaublesGlassesTest {
 
@@ -23,6 +28,21 @@ class BaublesGlassesTest {
         item.onEquipped(stack, null);
         item.onWornTick(stack, null);
         item.onUnequipped(stack, null);
+    }
+
+    @Test
+    void baublesApiCompatibilityShimProvidesOnPlayerLoad() throws Exception {
+        Method onPlayerLoad = IBauble.class.getMethod("onPlayerLoad", ItemStack.class, EntityLivingBase.class);
+        assertTrue(onPlayerLoad.isDefault(), "Compatibility IBauble must provide default onPlayerLoad");
+        String location = IBauble.class.getProtectionDomain()
+            .getCodeSource()
+            .getLocation()
+            .toString();
+        assertFalse(
+            location.contains("Baubles-Expanded"),
+            "Project compatibility IBauble must shadow older embedded API copies on the runtime classpath");
+        ItemBaublesGlasses item = new ItemBaublesGlasses();
+        item.onPlayerLoad(new ItemStack(item), null);
     }
 
     @Test
