@@ -39,6 +39,10 @@ final class GlassesChecks {
         if (!Config.glassesEnabled || ContentRegistry.glasses == null || ContentRegistry.glassesDebugHost == null) {
             return;
         }
+        GameTestChecks.check("glasses crafting recipe is registered", hasRecipeForItem(ContentRegistry.glasses));
+        GameTestChecks.check(
+            "wireless keyboard crafting recipe is registered",
+            hasRecipeForItem(ContentRegistry.wirelessKeyboard));
         IntegrationTestSupport.placeStack(world, X, Y, Z, new ItemStack(ContentRegistry.glassesDebugHost));
         IPeripheral peripheral = IntegrationTestSupport.resolve(world, X, Y, Z);
         GameTestChecks.check("glasses debug host resolves", peripheral != null);
@@ -420,6 +424,32 @@ final class GlassesChecks {
         } catch (ReflectiveOperationException e) {
             return NO_TAB_ACCESS;
         }
+    }
+
+    private static boolean hasRecipeForItem(Item item) {
+        if (item == null) {
+            return false;
+        }
+        List<?> recipes = CraftingManager.getInstance()
+            .getRecipeList();
+        if (recipes == null) {
+            return false;
+        }
+        for (Object object : recipes) {
+            if (!(object instanceof IRecipe)) {
+                continue;
+            }
+            ItemStack output;
+            try {
+                output = ((IRecipe) object).getRecipeOutput();
+            } catch (RuntimeException ignored) {
+                continue;
+            }
+            if (output != null && output.getItem() == item) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasRecipeFor(net.minecraft.block.Block block) {

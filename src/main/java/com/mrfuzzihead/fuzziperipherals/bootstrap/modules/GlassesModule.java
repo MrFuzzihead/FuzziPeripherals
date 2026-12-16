@@ -1,5 +1,9 @@
 package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
@@ -12,8 +16,11 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.registry.GameRegistry;
+import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.core.lua.lib.LuaEnvironment;
 
 /** Glasses module: item, fixed-Computer/Turtle host API, debug host, adapter and S2C channel. */
@@ -39,6 +46,38 @@ public final class GlassesModule implements IModule {
         GlassesServerEvents.init();
         GlassesCaptureEvents.init();
         GlassesResolutionEvents.init();
+    }
+
+    @Override
+    public void init(FMLInitializationEvent event) {
+        if (!Config.glassesCrafting) {
+            return;
+        }
+        ItemStack wirelessModem = new ItemStack(ComputerCraft.Blocks.peripheral, 1, 1);
+        GameRegistry.addRecipe(
+            new ItemStack(ContentRegistry.glasses),
+            "IGI",
+            "WEI",
+            "PRP",
+            'I',
+            Items.iron_ingot,
+            'G',
+            Blocks.glowstone,
+            'W',
+            wirelessModem,
+            'E',
+            Items.ender_pearl,
+            'P',
+            Blocks.glass_pane,
+            'R',
+            Items.redstone);
+        GameRegistry.addShapelessRecipe(
+            new ItemStack(ContentRegistry.wirelessKeyboard),
+            wirelessModem.copy(),
+            Items.bone,
+            Items.redstone,
+            Items.ender_pearl,
+            Items.slime_ball);
     }
 
     @Override

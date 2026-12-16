@@ -187,6 +187,7 @@ public final class Config {
 
     public static boolean debugEnabled = false;
     public static boolean glassesEnabled = true;
+    public static boolean glassesCrafting = true;
     public static boolean glassesDebugHostEnabled = false;
     /** W3b interactive widgets stay opt-in until a pack or test explicitly enables them. */
     public static boolean glassesWidgetsEnabled = false;
@@ -766,6 +767,11 @@ public final class Config {
             CATEGORY_GLASSES,
             glassesEnabled,
             "Enable the glasses item and glasses surface engine.");
+        glassesCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_GLASSES,
+            glassesCrafting,
+            "Enable the Glasses and Wireless Keyboard crafting recipes.");
         glassesDebugHostEnabled = config.getBoolean(
             "debugHost",
             CATEGORY_GLASSES,

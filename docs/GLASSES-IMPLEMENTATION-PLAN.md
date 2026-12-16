@@ -249,6 +249,15 @@ Recommendation:
 - Treat remote player input as a separate opt-in permissioned feature, not part of the first nano
   slice.
 
+### Crafting recipes
+
+The `glasses.crafting` boolean (default `true`) registers:
+
+- **Glasses** — shaped `IGI / WEI / PRP`, with `I` iron ingot, `G` glowstone, `W` ComputerCraft
+  Wireless Modem, `E` ender pearl, `P` glass pane and `R` redstone.
+- **Wireless Keyboard** — shapeless ComputerCraft Wireless Modem, bone, redstone, ender pearl and
+  slimeball.
+
 ## 5. Phases
 
 | Phase | Scope | Status |
@@ -639,7 +648,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1314 unit tests**, **2058/2058 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1314 unit tests**, **2060/2060 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,

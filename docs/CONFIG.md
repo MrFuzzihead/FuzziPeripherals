@@ -49,6 +49,9 @@ which CC version.
     # Enable the glasses item and surface engine
     enabled = true
 
+    # Enable the Glasses and Wireless Keyboard crafting recipes
+    crafting = true
+
     # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
     debugHost = false
 
