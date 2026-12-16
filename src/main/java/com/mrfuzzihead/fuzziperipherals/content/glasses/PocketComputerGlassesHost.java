@@ -1,7 +1,9 @@
 package com.mrfuzzihead.fuzziperipherals.content.glasses;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -35,6 +37,7 @@ import dan200.computercraft.api.lua.LuaException;
 public final class PocketComputerGlassesHost extends ComputerGlassesHost implements PocketGlassesHost {
 
     private volatile boolean pocketSeen;
+    private volatile UUID lastHolderUuid;
 
     public PocketComputerGlassesHost(int computerId) {
         super(computerId);
@@ -110,12 +113,37 @@ public final class PocketComputerGlassesHost extends ComputerGlassesHost impleme
             if (activeTerminalId > 0L) {
                 endSession();
             }
+            lastHolderUuid = null;
             return;
         }
         pocketSeen = true;
-        ItemStack glasses = GlassesBindingService.resolveGlasses(resolution.holder);
-        long resolvedTerminal = glasses == null ? 0L : TerminalId.get(glasses);
-        int boundComputer = glasses == null ? 0 : ComputerBinding.getComputerId(glasses);
+        UUID holderUuid = resolution.holder.getUniqueID();
+        ItemStack glasses = resolvePocketGlasses(resolution.holder);
+        if (glasses == null) {
+            if (lastHolderUuid != null && !lastHolderUuid.equals(holderUuid)) {
+                // The pocket computer moved to a different holder that does not own the bound glasses.
+                if (activeTerminalId > 0L) {
+                    endSession();
+                }
+                lastHolderUuid = holderUuid;
+                return;
+            }
+            lastHolderUuid = holderUuid;
+            // The pocket computer is still held but the glasses item is temporarily absent (for example while it is
+            // carried on the inventory cursor or dropped). Keep the server-side surface alive so re-equipping the
+            // same bound glasses resynchronizes the existing content; stop serving the terminal while absent.
+            if (activeTerminalId > 0L) {
+                setUsers(Collections.<EntityPlayerMP>emptyList());
+                if (registered) {
+                    GlassesHostRegistry.unregister(this);
+                    registered = false;
+                }
+            }
+            return;
+        }
+        lastHolderUuid = holderUuid;
+        long resolvedTerminal = TerminalId.get(glasses);
+        int boundComputer = ComputerBinding.getComputerId(glasses);
         if (resolvedTerminal <= 0L || boundComputer != getComputerId()) {
             if (activeTerminalId > 0L) {
                 endSession();
@@ -156,6 +184,32 @@ public final class PocketComputerGlassesHost extends ComputerGlassesHost impleme
             GlassesHostRegistry.unregister(this);
             registered = false;
         }
+    }
+
+    private ItemStack resolvePocketGlasses(EntityPlayerMP holder) {
+        ItemStack worn = GlassesBindingService.wornGlasses(holder);
+        if (worn != null) {
+            return worn;
+        }
+        if (holder == null || holder.inventory == null || holder.inventory.mainInventory == null) {
+            return null;
+        }
+        ItemStack fallback = null;
+        for (ItemStack stack : holder.inventory.mainInventory) {
+            if (stack == null || !(stack.getItem() instanceof ItemGlasses)) {
+                continue;
+            }
+            if (ComputerBinding.getComputerId(stack) != getComputerId()) {
+                continue;
+            }
+            if (activeTerminalId > 0L && TerminalId.get(stack) == activeTerminalId) {
+                return stack;
+            }
+            if (fallback == null) {
+                fallback = stack;
+            }
+        }
+        return fallback;
     }
 
     @Override
