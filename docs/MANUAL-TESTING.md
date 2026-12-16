@@ -5,7 +5,7 @@
 
 Current validation queue: **Baubles glasses-slot integration**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1317 unit tests**, **2067/2067 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1318 unit tests**, **2067/2067 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1317 unit tests**, **2067/2067 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1318 unit tests**, **2067/2067 game checks**.
 
 ## Baubles glasses-slot integration
 
@@ -302,7 +302,7 @@ Requires **Baubles Expanded** installed. Defaults: `glasses.baublesEnabled=true`
 - [ ] Remove Baubles Expanded (or test a pack without it); confirm the helmet fallback remains functional.
 - [ ] Optional manual Baubles slot config: if `manualSlotSelection=true` omits `glasses`, confirm helmet fallback works with `baublesOnly=false` and no glasses host serves with `baublesOnly=true`.
 
-Baubles manual result: queued.
+Baubles manual result: slot registration, slot priority, helmet fallback, `baublesOnly`, config gate and worn model passed. Dedicated slot icon added after validation.
 
 ## W3b interactive widgets
 
