@@ -38,12 +38,15 @@ runtime compatibility API for world migration. It is not bundled.
 Other mods referenced by the integration modules are the property of their respective authors;
 their APIs are used at runtime and are not bundled.
 
-Additional behavioural references (no code or assets copied):
+Additional references:
 
   Plethora
   Copyright (c) 2016-2018 SquidDev
   https://github.com/squiddev-cc/plethora
   MIT licensed. Consulted for sensor/scanner contracts and metadata-provider ideas.
+  The glasses item texture is adapted from Plethora's module_glasses texture, and the worn glasses
+  model geometry/texture are adapted from Plethora's neural interface model, both under Plethora's MIT
+  license. Their copyright and permission notice applies to those adapted assets.
 
   AdvancedPeripherals
   Copyright (c) IntelligenceModding contributors

@@ -25,7 +25,7 @@ public class ItemGlasses extends ItemArmor {
     public ItemGlasses() {
         super(ArmorMaterial.CLOTH, 0, 0);
         setUnlocalizedName("fuzziperipherals.glasses");
-        setTextureName("minecraft:leather_helmet");
+        setTextureName("fuzziperipherals:glasses");
         setMaxStackSize(1);
         setCreativeTab(ContentRegistry.CREATIVE_TAB);
     }
@@ -72,8 +72,15 @@ public class ItemGlasses extends ItemArmor {
     }
 
     @Override
+    @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+    public net.minecraft.client.model.ModelBiped getArmorModel(net.minecraft.entity.EntityLivingBase entityLiving,
+        ItemStack itemStack, int armorSlot) {
+        return armorSlot == 0 ? com.mrfuzzihead.fuzziperipherals.client.glasses.ModelGlasses.get() : null;
+    }
+
+    @Override
     public String getArmorTexture(ItemStack stack, Entity entity, int slot, String type) {
-        return "minecraft:textures/models/armor/leather_layer_1.png";
+        return "fuzziperipherals:textures/models/glasses.png";
     }
 
     /** Use the ComputerCraft label when the client knows it, otherwise fall back to the numeric id. */
