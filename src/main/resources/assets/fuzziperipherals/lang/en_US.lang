@@ -61,3 +61,5 @@ tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host.
 
 item.fuzziperipherals.wireless_keyboard.name=Wireless Keyboard
 item.fuzziperipherals.wireless_keyboard.tooltip=Captures keyboard and mouse inputs for glasses.
+
+slot.glasses=§aGlasses§7

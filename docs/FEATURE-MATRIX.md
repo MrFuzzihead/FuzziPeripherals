@@ -176,7 +176,7 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ✅ W0-W5c, W3b, W4a validated; W4b validated | P3 | OPA-first hybrid; W0-W5c, W3b and W4a validated; W4b world-space model, codec v4, interpolation, planner and renderer implemented and manually validated behind `B:worldEnabled=false`; no FBO or world input. |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ✅ W0-W5c, W3b, W4a validated; W4b validated | P3 | OPA-first hybrid; W0-W5c, W3b and W4a validated; W4b world-space model, codec v4, interpolation, planner and renderer implemented and manually validated behind `B:worldEnabled=false`; Baubles Expanded uses a dedicated glasses slot with helmet fallback; no FBO or world input. |
 | Wireless keyboard | OpenPeripheral-Addons | ✅ W2/W3b validated | P3 | OPA bridge capture validated; W3b widget input validated. Optional direct-computer mode later. Preserve OPI capture events. |
 | Glasses bridge | OpenPeripheral-Addons | ❌ Dropped/superseded | P3 | Per-computer `glasses` host replaces the old `openperipheral_bridge` block. |
 | OPA terminal API | OpenPeripheral-Addons | ⏸ Deferred indefinitely | P3 | Third-party `ITerminalIdAccess`/`ITerminalRegisterEvent` compatibility; not needed by shipped content. |

@@ -75,6 +75,8 @@ dependencies {
     testRuntimeOnly("curse.maven:iChunUtil-229060:2338149")
 
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.12.13:dev")
+    compileOnly("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
+    testImplementation("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.8.2")

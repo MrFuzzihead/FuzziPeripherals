@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — W4b complete**.
+Current validation queue: **Baubles glasses-slot integration**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1316 unit tests**, **2060/2060 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1317 unit tests**, **2067/2067 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,26 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1316 unit tests**, **2060/2060 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1317 unit tests**, **2067/2067 game checks**.
+
+## Baubles glasses-slot integration
+
+Requires **Baubles Expanded** installed. Defaults: `glasses.baublesEnabled=true`,
+`glasses.baublesOnly=false`. The dedicated Baubles slot is named `Glasses`; it is not the Baubles
+`head` slot.
+
+- [ ] Open the Baubles inventory and confirm a dedicated `Glasses` slot exists separately from the `Head` slot.
+- [ ] Confirm the Glasses item can be placed in the `Glasses` slot and is rejected by the Baubles `Head` slot (if a head slot is enabled through manual slot configuration).
+- [ ] Equip Glasses in the Baubles `Glasses` slot; confirm the glasses overlay and linked `glasses` host see the wearer and that binding via Pocket/Computer/Turtle still works.
+- [ ] Equip a vanilla helmet in the helmet slot with Glasses in the Baubles slot; confirm the glasses render **below** the vanilla helmet in first-person/third-person and while sneaking, with correct head rotation and no z-fighting.
+- [ ] Remove the Glasses from the Baubles slot; confirm the overlay/host clears. Re-equip them and confirm the existing W3b/W4b surface reattaches.
+- [ ] Remove the Baubles Glasses and equip Glasses in the vanilla helmet slot; with `baublesOnly=false`, confirm the helmet fallback renders and serves the host.
+- [ ] Set `glasses.baublesOnly=true`, restart, and confirm helmet-only Glasses no longer serve while the Baubles `Glasses` slot is empty; placing them in the Baubles slot works.
+- [ ] Set `glasses.baublesEnabled=false`, restart, and confirm the dedicated slot is not registered/used and helmet fallback still works.
+- [ ] Remove Baubles Expanded (or test a pack without it); confirm the helmet fallback remains functional.
+- [ ] Optional manual Baubles slot config: if `manualSlotSelection=true` omits `glasses`, confirm helmet fallback works with `baublesOnly=false` and no glasses host serves with `baublesOnly=true`.
+
+Baubles manual result: queued.
 
 ## W3b interactive widgets
 

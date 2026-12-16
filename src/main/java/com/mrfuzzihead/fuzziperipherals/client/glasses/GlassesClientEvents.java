@@ -34,6 +34,9 @@ public final class GlassesClientEvents {
             .register(new Listener());
         MinecraftForge.EVENT_BUS.register(new GlassesOverlayRenderer());
         MinecraftForge.EVENT_BUS.register(new GlassesWorldRenderer());
+        if (com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat.isAvailable()) {
+            MinecraftForge.EVENT_BUS.register(new BaublesGlassesRenderer());
+        }
     }
 
     private static void checkState() {

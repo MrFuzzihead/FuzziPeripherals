@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.glasses;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
+import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 
 /** Resolves the active glasses slot and terminal identity. */
@@ -21,7 +22,17 @@ public final class GlassesSlots {
     }
 
     public static ItemStack worn(EntityPlayer player) {
-        ItemStack stack = active.get(player);
+        GlassesSlot current = active;
+        if (current == HelmetGlassesSlot.INSTANCE && BaublesGlassesCompat.isAvailable()) {
+            ItemStack bauble = BaublesGlassesCompat.getGlasses(player);
+            if (bauble != null) {
+                return bauble;
+            }
+            if (Config.glassesBaublesOnly) {
+                return null;
+            }
+        }
+        ItemStack stack = current.get(player);
         return stack != null && stack.getItem() instanceof ItemGlasses ? stack : null;
     }
 

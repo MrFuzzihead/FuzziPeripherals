@@ -38,9 +38,11 @@ the other implementations:
 
 The first implementation is the **W0 vertical slice** in §5, not a full glasses port.
 
-Equipment direction: start with the helmet slot for glasses. Baubles is the likely long-term
-preference because it preserves the player's armor slot; keep a slot abstraction so the item can
-move to a Baubles HEAD slot later without changing the terminal/session model.
+Equipment direction: the default equipment slot is the vanilla helmet slot. When Baubles Expanded is
+installed, a dedicated `glasses` Baubles slot is registered and used first; the vanilla helmet slot
+remains the fallback. The Baubles `head` slot is not used for glasses (reserved for a future neural
+interface); the slot abstraction keeps the terminal/session model independent of the equipment slot.
+Baubles rendering uses the `SetArmorModel` helmet pass so the glasses draw below a vanilla helmet.
 
 ## 2. What the OPA bridge is and why we need it
 
@@ -248,6 +250,15 @@ Recommendation:
   control.
 - Treat remote player input as a separate opt-in permissioned feature, not part of the first nano
   slice.
+
+### Baubles integration
+
+When `Baubles|Expanded` is installed and `glasses.baublesEnabled=true`, `GlassesModule.preInit`
+registers a dedicated `glasses` slot type and assigns one slot. `ItemBaublesGlasses` implements
+`IBaubleExpanded` and advertises only `glasses`; it never targets the `head` slot. `GlassesSlots`
+prefers the Baubles glasses slot and falls back to the vanilla helmet slot unless
+`glasses.baublesOnly=true`. A client renderer draws the glasses in the Baubles slot during the
+helmet armor pass so they render below a vanilla helmet.
 
 ### Crafting recipes
 
@@ -648,7 +659,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1316 unit tests**, **2060/2060 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1317 unit tests**, **2067/2067 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,

@@ -38,6 +38,7 @@ public final class GlassesModule implements IModule {
 
     @Override
     public void preInit(FMLPreInitializationEvent event) {
+        com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat.registerSlot();
         ContentRegistry.registerGlasses();
         AdapterRegistry.register(new GlassesPocketHostAdapter());
         AdapterRegistry.register(new GlassesHostAdapter());
