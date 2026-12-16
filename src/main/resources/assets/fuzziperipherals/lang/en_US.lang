@@ -11,7 +11,7 @@ item.fuzziperipherals.tool_host.advanced.name=Tool Manipulator
 upgrade.fuzziperipherals.tool_host.adjective=Gripping
 upgrade.fuzziperipherals.tool_manipulator.adjective=Manipulative
 tile.fuzziperipherals.debug_peripheral.tooltip=Development peripheral for provider and adapter debugging.
-tile.fuzziperipherals.sensor.tooltip=Scans entities, players and nearby blocks. Also available as turtle upgrade 402.
+tile.fuzziperipherals.sensor.tooltip=Scans entities, players and nearby blocks.
 tile.fuzziperipherals.environment_sensor.tooltip=Reads biome, weather, light, dimension, moon and sleep state.
 item.fuzziperipherals.tool_host.tooltip=Gripping turtle upgrade: turtle.dig and turtle.attack use the selected item.
 item.fuzziperipherals.tool_host.advanced.tooltip=Manipulative turtle upgrade: programmable use/swing and target inspection.
@@ -40,10 +40,10 @@ upgrade.fuzziperipherals.dispenser.adjective=Flinging
 upgrade.fuzziperipherals.chunk_loader.adjective=Chunky
 
 tile.fuzziperipherals.me_bridge.name=ME Bridge
-tile.fuzziperipherals.me_bridge.tooltip=Connects a ComputerCraft computer to an Applied Energistics 2 network.
+tile.fuzziperipherals.me_bridge.tooltip=Connects a ComputerCraft computer to an AE2 network.
 upgrade.fuzziperipherals.compass.adjective=Navigating
 item.fuzziperipherals.motion_detector.name=Motion Detector
-item.fuzziperipherals.motion_detector.tooltip=Pocket Computer upgrade that reports movement, looks and block interactions.
+item.fuzziperipherals.motion_detector.tooltip=Pocket Computer upgrade that reports movement, looks, and block interactions.
 upgrade.fuzziperipherals.motion_detector.adjective=Motion-Sensing
 upgrade.fuzziperipherals.ridable.adjective=Ridable
 upgrade.fuzziperipherals.sign_reader.adjective=Literate
@@ -55,9 +55,9 @@ container.fuzziperipherals.ticket_machine=Ticket Machine
 upgrade.fuzziperipherals.peripheral_container.adjective=Containing
 
 item.fuzziperipherals.glasses.name=Glasses
-item.fuzziperipherals.glasses.tooltip=Helmet-slot display glasses. Right-click a Computer or Turtle to bind; Pocket Computers bind with glasses.bind().
+item.fuzziperipherals.glasses.tooltip=Wearable heads-up display for computers.
 tile.fuzziperipherals.glasses_debug_host.name=Glasses Debug Host
-tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host. No recipe or creative-tab entry.
+tile.fuzziperipherals.glasses_debug_host.tooltip=Development-only terminal host.
 
 item.fuzziperipherals.wireless_keyboard.name=Wireless Keyboard
-item.fuzziperipherals.wireless_keyboard.tooltip=Right-click while wearing linked glasses to capture keyboard and mouse input.
+item.fuzziperipherals.wireless_keyboard.tooltip=Captures keyboard and mouse inputs for glasses.
