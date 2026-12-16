@@ -54,6 +54,29 @@ class NeiDocumentationTest {
     }
 
     @Test
+    void resourceProviderReadsBundledGlassesAndKeyboardPages() {
+        ResourceDocumentationProvider provider = new ResourceDocumentationProvider("en_US");
+        List<String> glasses = provider.getPages(new ItemStack(new TestItem("glasses")));
+        assertNotNull(glasses);
+        assertTrue(glasses.size() >= 2);
+        assertTrue(
+            glasses.get(0)
+                .contains("Glasses"));
+        assertTrue(
+            glasses.get(1)
+                .contains("glasses.widgetsEnabled"));
+        List<String> keyboard = provider.getPages(new ItemStack(new TestItem("wireless_keyboard")));
+        assertNotNull(keyboard);
+        assertTrue(keyboard.size() >= 2);
+        assertTrue(
+            keyboard.get(0)
+                .contains("Wireless Keyboard"));
+        assertTrue(
+            keyboard.get(1)
+                .contains("glasses.getCaptureControl"));
+    }
+
+    @Test
     void languageProviderUsesSpecificThenGenericKeys() {
         Item item = new TestItem();
         ItemStack stack = new ItemStack(item);
@@ -81,9 +104,25 @@ class NeiDocumentationTest {
 
     private static final class TestItem extends Item {
 
+        private final String name;
+
+        private TestItem() {
+            this("test");
+        }
+
+        private TestItem(String name) {
+            this.name = name;
+            setUnlocalizedName("fuzziperipherals." + name);
+        }
+
         @Override
         public String getUnlocalizedName() {
-            return "item.fuzziperipherals.test";
+            return "item.fuzziperipherals." + name;
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            return "item.fuzziperipherals." + name;
         }
     }
 }
