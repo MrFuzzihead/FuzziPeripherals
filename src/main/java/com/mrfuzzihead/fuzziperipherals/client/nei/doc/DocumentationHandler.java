@@ -5,7 +5,6 @@ import java.util.List;
 
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 
@@ -79,11 +78,16 @@ public class DocumentationHandler implements ICraftingHandler, IUsageHandler {
         if (pages == null || recipe < 0 || recipe >= pages.size()) {
             return;
         }
-        FontRenderer renderer = RenderManager.instance.getFontRenderer();
-        List<?> lines = renderer.listFormattedStringToWidth(pages.get(recipe), WIDTH - 8);
-        for (int i = 0; i < lines.size(); i++) {
-            String line = (String) lines.get(i);
-            GuiDraw.drawString(line, WIDTH / 2 - GuiDraw.getStringWidth(line) / 2, 18 + i * 8, -12566464, false);
+        FontRenderer renderer = GuiDraw.fontRenderer;
+        if (renderer == null) {
+            return;
+        }
+        List<?> lines = renderer.listFormattedStringToWidth(pages.get(recipe), WIDTH - 12);
+        int y = 18;
+        for (Object value : lines) {
+            String line = (String) value;
+            renderer.drawString(line, WIDTH / 2 - renderer.getStringWidth(line) / 2, y, -12566464, false);
+            y += renderer.FONT_HEIGHT + 1;
         }
     }
 

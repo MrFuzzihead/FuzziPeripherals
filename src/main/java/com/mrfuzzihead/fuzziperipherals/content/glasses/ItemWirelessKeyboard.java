@@ -17,7 +17,7 @@ public class ItemWirelessKeyboard extends Item {
 
     public ItemWirelessKeyboard() {
         setUnlocalizedName("fuzziperipherals.wireless_keyboard");
-        setTextureName("minecraft:lever");
+        setTextureName("fuzziperipherals:wireless_keyboard");
         setMaxStackSize(1);
         setCreativeTab(ContentRegistry.CREATIVE_TAB);
     }

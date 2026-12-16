@@ -35,7 +35,7 @@ class NeiDocumentationTest {
         List<String> pages = ResourceDocumentationProvider
             .parse("one ${**}bold${**} and ${*}italic${*}\n***\n\nsecond\nline\n");
         assertEquals(2, pages.size());
-        assertEquals("one \u00a7lbold\u00a7l and \u00a7oitalic\u00a7o", pages.get(0));
+        assertEquals("one \u00a7r\u00a7lbold\u00a7r and \u00a7r\u00a7oitalic\u00a7r", pages.get(0));
         assertEquals("second\nline", pages.get(1));
         assertTrue(
             ResourceDocumentationProvider.parse("")

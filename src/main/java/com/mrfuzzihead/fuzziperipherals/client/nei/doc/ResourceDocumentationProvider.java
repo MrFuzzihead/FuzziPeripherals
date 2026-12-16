@@ -144,8 +144,46 @@ public final class ResourceDocumentationProvider implements DocumentationProvide
     }
 
     static String format(String text) {
-        return text.replace("${**}", "\u00a7l")
-            .replace("${*}", "\u00a7o")
-            .replaceAll("\\$\\{[^}]*\\}", "");
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        boolean bold = false;
+        boolean italic = false;
+        for (int i = 0; i < text.length();) {
+            if (text.startsWith("${**}", i)) {
+                bold = !bold;
+                appendStyle(out, bold, italic);
+                i += 5;
+            } else if (text.startsWith("${*}", i)) {
+                italic = !italic;
+                appendStyle(out, bold, italic);
+                i += 4;
+            } else if (text.startsWith("${", i)) {
+                int end = text.indexOf('}', i + 2);
+                if (end < 0) {
+                    out.append(text.charAt(i++));
+                } else {
+                    i = end + 1;
+                }
+            } else {
+                out.append(text.charAt(i++));
+            }
+        }
+        return out.toString();
+    }
+
+    private static void appendStyle(StringBuilder out, boolean bold, boolean italic) {
+        if (!bold && !italic) {
+            out.append("\u00a7r");
+            return;
+        }
+        out.append("\u00a7r");
+        if (bold) {
+            out.append("\u00a7l");
+        }
+        if (italic) {
+            out.append("\u00a7o");
+        }
     }
 }
