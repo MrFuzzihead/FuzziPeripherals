@@ -117,6 +117,39 @@ class GlassesCaptureLayoutTest {
     }
 
     @Test
+    void pointerPriorityPrefersWidgetThenCloseThenBlurOrNone() {
+        float width = 320.0F;
+        float height = 180.0F;
+        GlassesCaptureLayout.Rect close = GlassesCaptureLayout.closeButton(width, height);
+        float closeX = close.left + 1.0F;
+        float closeY = close.top + 1.0F;
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.WIDGET,
+            GlassesCaptureLayout.pointerAction(true, true, closeX, closeY, width, height),
+            "a widget under the close button wins the click");
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.CLOSE,
+            GlassesCaptureLayout.pointerAction(true, false, closeX, closeY, width, height));
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.CLOSE,
+            GlassesCaptureLayout.pointerAction(false, true, closeX, closeY, width, height),
+            "widget hit is ignored when widgets are disabled and close still works");
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.BLUR,
+            GlassesCaptureLayout.pointerAction(true, false, 100.0F, 100.0F, width, height));
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.NONE,
+            GlassesCaptureLayout.pointerAction(false, false, 100.0F, 100.0F, width, height));
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.BLUR,
+            GlassesCaptureLayout.pointerAction(true, false, 100.0F, 100.0F, 0.0F, 0.0F),
+            "hidden close on degenerate screens cannot consume the click");
+        assertEquals(
+            GlassesCaptureLayout.PointerAction.NONE,
+            GlassesCaptureLayout.pointerAction(false, false, 100.0F, 100.0F, 0.0F, 0.0F));
+    }
+
+    @Test
     void rectContainsIsHalfOpen() {
         GlassesCaptureLayout.Rect rect = new GlassesCaptureLayout.Rect(1.0F, 2.0F, 5.0F, 6.0F);
         assertTrue(rect.contains(1.0F, 2.0F));

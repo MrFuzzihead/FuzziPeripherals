@@ -202,53 +202,56 @@ public final class GuiGlassesCapture extends GuiScreen {
         ClientGlassesWidgetRouter.Hit hit = Config.glassesWidgetsEnabled
             ? ClientGlassesWidgetRouter.findWidget(terminalId, global, privateSurface, width, height, x, y)
             : null;
-        if (hit != null) {
-            pressedWidget = new GlassesWidgetFocus(terminalId, hit.getSurfaceType(), hit.getWidgetId());
-            GlassesNetwork.sendWidgetInput(
-                terminalId,
-                GlassesWidgetInputMessage.CLICK,
-                hit.getSurfaceType(),
-                hit.getWidgetId(),
-                x,
-                y,
-                button,
-                "");
-            if (hit.isTextField()) {
+        GlassesCaptureLayout.PointerAction action = GlassesCaptureLayout
+            .pointerAction(Config.glassesWidgetsEnabled, hit != null, x, y, width, height);
+        switch (action) {
+            case WIDGET:
+                pressedWidget = new GlassesWidgetFocus(terminalId, hit.getSurfaceType(), hit.getWidgetId());
                 GlassesNetwork.sendWidgetInput(
                     terminalId,
-                    GlassesWidgetInputMessage.FOCUS,
+                    GlassesWidgetInputMessage.CLICK,
                     hit.getSurfaceType(),
                     hit.getWidgetId(),
                     x,
                     y,
                     button,
                     "");
-            }
-            return;
+                if (hit.isTextField()) {
+                    GlassesNetwork.sendWidgetInput(
+                        terminalId,
+                        GlassesWidgetInputMessage.FOCUS,
+                        hit.getSurfaceType(),
+                        hit.getWidgetId(),
+                        x,
+                        y,
+                        button,
+                        "");
+                }
+                return;
+            case CLOSE:
+                pressedWidget = null;
+                mc.displayGuiScreen(null);
+                return;
+            case BLUR:
+                GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
+                if (focus != null) {
+                    GlassesNetwork.sendWidgetInput(
+                        terminalId,
+                        GlassesWidgetInputMessage.BLUR,
+                        focus.getSurfaceType(),
+                        focus.getWidgetId(),
+                        x,
+                        y,
+                        button,
+                        "");
+                }
+                pressedWidget = null;
+                return;
+            case NONE:
+            default:
+                pressedWidget = null;
+                return;
         }
-        if (GlassesCaptureLayout.closeButton(width, height)
-            .contains(x, y)) {
-            pressedWidget = null;
-            mc.displayGuiScreen(null);
-            return;
-        }
-        if (!Config.glassesWidgetsEnabled) {
-            pressedWidget = null;
-            return;
-        }
-        GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
-        if (focus != null) {
-            GlassesNetwork.sendWidgetInput(
-                terminalId,
-                GlassesWidgetInputMessage.BLUR,
-                focus.getSurfaceType(),
-                focus.getWidgetId(),
-                x,
-                y,
-                button,
-                "");
-        }
-        pressedWidget = null;
     }
 
     private void routeWidgetMouseUp(int button, int x, int y) {

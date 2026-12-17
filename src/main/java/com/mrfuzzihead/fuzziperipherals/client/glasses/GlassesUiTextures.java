@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IResource;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 
 import cpw.mods.fml.relauncher.Side;
@@ -21,11 +23,15 @@ public final class GlassesUiTextures {
     private GlassesUiTextures() {}
 
     public static boolean isAvailable(Minecraft minecraft) {
+        return isAvailable(minecraft == null ? null : minecraft.getResourceManager());
+    }
+
+    static boolean isAvailable(IResourceManager resources) {
         Boolean cached = available;
         if (cached != null) {
             return cached;
         }
-        boolean found = resourceExists(minecraft);
+        boolean found = resourceExists(resources);
         available = found;
         return found;
     }
@@ -35,9 +41,15 @@ public final class GlassesUiTextures {
         if (minecraft == null || !isAvailable(minecraft)) {
             return false;
         }
+        return bind(minecraft.getTextureManager());
+    }
+
+    static boolean bind(TextureManager textures) {
+        if (textures == null || Boolean.FALSE.equals(available)) {
+            return false;
+        }
         try {
-            minecraft.getTextureManager()
-                .bindTexture(ATLAS);
+            textures.bindTexture(ATLAS);
             return true;
         } catch (RuntimeException missing) {
             available = Boolean.FALSE;
@@ -49,13 +61,15 @@ public final class GlassesUiTextures {
         available = null;
     }
 
-    private static boolean resourceExists(Minecraft minecraft) {
-        if (minecraft == null || minecraft.getResourceManager() == null) {
+    private static boolean resourceExists(IResourceManager resources) {
+        if (resources == null) {
             return false;
         }
         try {
-            IResource resource = minecraft.getResourceManager()
-                .getResource(ATLAS);
+            IResource resource = resources.getResource(ATLAS);
+            if (resource == null) {
+                return false;
+            }
             try (InputStream stream = resource.getInputStream()) {
                 return stream != null;
             }

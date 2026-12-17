@@ -664,7 +664,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1364 unit tests**, **2072/2072 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1369 unit tests**, **2072/2072 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
@@ -695,8 +695,8 @@ The client presentation now uses one bundled 128x128 RGBA atlas,
 - **Fallback/tests:** missing atlas resources fall back to the previous flat widget rendering; style
   geometry and colour helpers are pure/headless-testable. Unit coverage validates atlas pixels and
   gutters, 9-slice geometry/UVs, widget state precedence, capture layout and W4b part ordering/mapping;
-  the dedicated-server suite checks the atlas is bundled. Manual client validation is queued in
-  [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
+  the dedicated-server suite checks the atlas is bundled. Manual client validation is complete in
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md) (optional missing-atlas resource-pack fallback was not run).
 
 ### W5 — Computer-bound host
 

@@ -17,6 +17,14 @@ public final class GlassesCaptureLayout {
     public static final float CLOSE_MIN_SCREEN_WIDTH = 96.0F;
     public static final float CLOSE_TEXT_GAP = 4.0F;
 
+    /** Outcome of a left-button mouse-down decision, independent of GUI/OpenGL so it is unit-testable. */
+    public enum PointerAction {
+        WIDGET,
+        CLOSE,
+        BLUR,
+        NONE
+    }
+
     /** Half-open screen rectangle: contains(x, y) is true for left <= x < right and top <= y < bottom. */
     public static final class Rect {
 
@@ -94,6 +102,22 @@ public final class GlassesCaptureLayout {
         float buttonHeight = Math.min(CLOSE_HEIGHT, header.height());
         float top = header.top + Math.max(0.0F, (header.height() - buttonHeight) / 2.0F);
         return new Rect(left, top, right, Math.min(header.bottom, top + buttonHeight));
+    }
+
+    /**
+     * Decide the click target priority: an interactive widget always wins over the capture-close hit area, then the
+     * close button closes capture even when widgets are disabled, and finally a background click blurs the focused
+     * widget when widgets are enabled.
+     */
+    public static PointerAction pointerAction(boolean widgetsEnabled, boolean widgetHit, float x, float y, float width,
+        float height) {
+        if (widgetsEnabled && widgetHit) {
+            return PointerAction.WIDGET;
+        }
+        if (closeButton(width, height).contains(x, y)) {
+            return PointerAction.CLOSE;
+        }
+        return widgetsEnabled ? PointerAction.BLUR : PointerAction.NONE;
     }
 
     /** Right edge available for header text: before the close button, or before the screen margin when hidden. */
