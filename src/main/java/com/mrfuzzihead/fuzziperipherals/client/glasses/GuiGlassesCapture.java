@@ -173,6 +173,9 @@ public final class GuiGlassesCapture extends GuiScreen {
                 routeWidgetMouseUp(button, x, y);
             }
         }
+        if (mc.currentScreen != this) {
+            return;
+        }
         if (wheel != 0) {
             GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.MOUSE_SCROLL, 0, 0, x, y, wheel, 0);
         }
@@ -194,50 +197,60 @@ public final class GuiGlassesCapture extends GuiScreen {
         if (button != 0) {
             return;
         }
-        if (!Config.glassesWidgetsEnabled) {
-            pressedWidget = null;
-            return;
-        }
         GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
         GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
-        ClientGlassesWidgetRouter.Hit hit = ClientGlassesWidgetRouter
-            .findWidget(terminalId, global, privateSurface, width, height, x, y);
-        if (hit == null) {
-            GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
-            if (focus != null) {
+        ClientGlassesWidgetRouter.Hit hit = Config.glassesWidgetsEnabled
+            ? ClientGlassesWidgetRouter.findWidget(terminalId, global, privateSurface, width, height, x, y)
+            : null;
+        GlassesCaptureLayout.PointerAction action = GlassesCaptureLayout
+            .pointerAction(Config.glassesWidgetsEnabled, hit != null, x, y, width, height);
+        switch (action) {
+            case WIDGET:
+                pressedWidget = new GlassesWidgetFocus(terminalId, hit.getSurfaceType(), hit.getWidgetId());
                 GlassesNetwork.sendWidgetInput(
                     terminalId,
-                    GlassesWidgetInputMessage.BLUR,
-                    focus.getSurfaceType(),
-                    focus.getWidgetId(),
+                    GlassesWidgetInputMessage.CLICK,
+                    hit.getSurfaceType(),
+                    hit.getWidgetId(),
                     x,
                     y,
                     button,
                     "");
-            }
-            pressedWidget = null;
-            return;
-        }
-        pressedWidget = new GlassesWidgetFocus(terminalId, hit.getSurfaceType(), hit.getWidgetId());
-        GlassesNetwork.sendWidgetInput(
-            terminalId,
-            GlassesWidgetInputMessage.CLICK,
-            hit.getSurfaceType(),
-            hit.getWidgetId(),
-            x,
-            y,
-            button,
-            "");
-        if (hit.isTextField()) {
-            GlassesNetwork.sendWidgetInput(
-                terminalId,
-                GlassesWidgetInputMessage.FOCUS,
-                hit.getSurfaceType(),
-                hit.getWidgetId(),
-                x,
-                y,
-                button,
-                "");
+                if (hit.isTextField()) {
+                    GlassesNetwork.sendWidgetInput(
+                        terminalId,
+                        GlassesWidgetInputMessage.FOCUS,
+                        hit.getSurfaceType(),
+                        hit.getWidgetId(),
+                        x,
+                        y,
+                        button,
+                        "");
+                }
+                return;
+            case CLOSE:
+                pressedWidget = null;
+                mc.displayGuiScreen(null);
+                return;
+            case BLUR:
+                GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
+                if (focus != null) {
+                    GlassesNetwork.sendWidgetInput(
+                        terminalId,
+                        GlassesWidgetInputMessage.BLUR,
+                        focus.getSurfaceType(),
+                        focus.getWidgetId(),
+                        x,
+                        y,
+                        button,
+                        "");
+                }
+                pressedWidget = null;
+                return;
+            case NONE:
+            default:
+                pressedWidget = null;
+                return;
         }
     }
 
@@ -288,7 +301,30 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawRect(0, 0, width, height, ClientGlassesCaptureState.background);
-        GlassesOverlayRenderer.renderForCurrentPlayer();
-        drawCenteredString(fontRendererObj, "Glasses capture - Esc to close", width / 2, 10, 0xFFFFFF);
+        GlassesTypedSnapshot global = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.GLOBAL);
+        GlassesTypedSnapshot privateSurface = ClientGlassesState.getTyped(terminalId, GlassesSurfaceType.PRIVATE);
+        ClientGlassesWidgetRouter.Hit hoverHit = Config.glassesWidgetsEnabled
+            ? ClientGlassesWidgetRouter.findWidget(terminalId, global, privateSurface, width, height, mouseX, mouseY)
+            : null;
+        GlassesWidgetFocus hovered = hoverHit == null ? null
+            : new GlassesWidgetFocus(terminalId, hoverHit.getSurfaceType(), hoverHit.getWidgetId());
+        GlassesOverlayRenderer.renderForCurrentPlayer(hovered, pressedWidget);
+        boolean closeHovered = hoverHit == null && GlassesCaptureLayout.closeButton(width, height)
+            .contains(mouseX, mouseY);
+        GlassesCaptureChromeRenderer
+            .render(mc, fontRendererObj, width, height, isEditingWidget(), Config.glassesWidgetsEnabled, closeHovered);
+    }
+
+    private boolean isEditingWidget() {
+        if (!Config.glassesWidgetsEnabled) {
+            return false;
+        }
+        GlassesWidgetFocus focus = ClientGlassesWidgetState.getFocus(terminalId);
+        if (focus == null || focus.getTerminalId() != terminalId) {
+            return false;
+        }
+        GlassesTypedSnapshot snapshot = ClientGlassesState.getTyped(terminalId, focus.getSurfaceType());
+        GlassesObjectEntry entry = ClientGlassesWidgetRouter.findById(snapshot, focus.getWidgetId());
+        return entry != null && entry.type == GlassesObjectEntry.TEXT_FIELD && !entry.disabled;
     }
 }

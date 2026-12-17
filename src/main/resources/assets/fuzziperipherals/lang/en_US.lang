@@ -63,3 +63,12 @@ item.fuzziperipherals.wireless_keyboard.name=Wireless Keyboard
 item.fuzziperipherals.wireless_keyboard.tooltip=Captures keyboard and mouse inputs for glasses.
 
 slot.glasses=§aGlasses§7
+
+glasses.capture.title=Glasses Capture
+glasses.capture.close=Esc: Close
+glasses.capture.live=LIVE
+glasses.capture.edit=EDIT
+glasses.capture.hintEdit=Type to edit, Enter submits
+glasses.capture.hintWidgets=Click a widget or type to edit
+glasses.capture.hintPlain=Keyboard and mouse input active
+glasses.widget.placeholder=Type here...

@@ -16,6 +16,6 @@ The host API exposes ${*}getGlobalSurface()${*}, ${*}getPrivateSurface(player)${
 
 2D surfaces support text, boxes, lines, item icons, gradients, shapes, fluid icons, textures, groups, frames and ID-based updates. Widgets require ${*}glasses.widgetsEnabled${*} (default true); world-space roots, anchors, groups, boxes, lines and frames require ${*}glasses.worldEnabled${*} (default true). Either feature can be disabled in the glasses config.
 
-Widgets emit ${*}glasses_widget_click${*}, ${*}glasses_widget_focus${*}, ${*}glasses_widget_blur${*}, ${*}glasses_widget_text${*} and ${*}glasses_widget_submit${*} to the host computer. World-space objects are display-only and never participate in capture hit-testing or widget events.
+Widgets render with textured buttons and text fields with hover, pressed, focused and disabled states plus a placeholder in empty text fields; frame and text-backing styling is applied to world-space frames. Widgets emit ${*}glasses_widget_click${*}, ${*}glasses_widget_focus${*}, ${*}glasses_widget_blur${*}, ${*}glasses_widget_text${*} and ${*}glasses_widget_submit${*} to the host computer. World-space objects are display-only and never participate in capture hit-testing or widget events.
 
 The glasses item has no durability and provides no armor protection. See the ${**}Wireless Keyboard${**} documentation for input capture.

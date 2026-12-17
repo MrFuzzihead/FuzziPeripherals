@@ -43,6 +43,28 @@ public final class GlassesWorldAppearance {
         return (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b);
     }
 
+    /** Linearly mix two {@code 0xRRGGBB} colours; {@code t = 0} returns the first, {@code t = 1} the second. */
+    public static int mix(int firstRgb, int secondRgb, float t) {
+        float amount = clamp01(t);
+        int r = Math.round(((firstRgb >> 16) & 0xFF) * (1.0F - amount) + ((secondRgb >> 16) & 0xFF) * amount);
+        int g = Math.round(((firstRgb >> 8) & 0xFF) * (1.0F - amount) + ((secondRgb >> 8) & 0xFF) * amount);
+        int b = Math.round((firstRgb & 0xFF) * (1.0F - amount) + (secondRgb & 0xFF) * amount);
+        return (Math.min(255, r) << 16) | (Math.min(255, g) << 8) | Math.min(255, b);
+    }
+
+    /** Lighten a {@code 0xRRGGBB} colour by mixing it toward white. */
+    public static int lighten(int rgb, float amount) {
+        return mix(rgb, 0xFFFFFF, amount);
+    }
+
+    /** Perceptual luminance of a {@code 0xRRGGBB} colour in the range 0..1. */
+    public static float luminance(int rgb) {
+        float r = ((rgb >> 16) & 0xFF) / 255.0F;
+        float g = ((rgb >> 8) & 0xFF) / 255.0F;
+        float b = (rgb & 0xFF) / 255.0F;
+        return 0.2126F * r + 0.7152F * g + 0.0722F * b;
+    }
+
     /** Choose the render pass for a drawable given its effective opacity. */
     public static Batch batchFor(GlassesWorldEntry entry, float effectiveOpacity) {
         if (entry == null) {
@@ -92,6 +114,38 @@ public final class GlassesWorldAppearance {
             return 0;
         }
         return argb(frame.color2, opacity);
+    }
+
+    public static int framePanelTint(GlassesWorldEntry frame, float opacity) {
+        if (frame == null) {
+            return 0;
+        }
+        return argb(frame.color, opacity);
+    }
+
+    public static int frameBorderTint(GlassesWorldEntry frame, float opacity) {
+        if (frame == null) {
+            return 0;
+        }
+        return argb(lighten(frame.color, 0.4F), clamp01(opacity) * 0.9F);
+    }
+
+    public static int frameHeaderColor(GlassesWorldEntry frame, float opacity) {
+        if (frame == null) {
+            return 0;
+        }
+        return argb(lighten(frame.color, 0.55F), clamp01(opacity) * 0.55F);
+    }
+
+    /** Contrast-aware text chip: dark scrim behind light text, light scrim behind dark text. */
+    public static int frameTextBackingColor(GlassesWorldEntry frame, float opacity) {
+        if (frame == null) {
+            return 0;
+        }
+        boolean lightText = luminance(frame.color2) >= 0.55F;
+        int rgb = lightText ? 0x0B1016 : 0xF3F7FC;
+        float alphaFactor = lightText ? 0.58F : 0.68F;
+        return argb(rgb, clamp01(opacity) * alphaFactor);
     }
 
     /** Per-face brightness for the six box faces in renderer face order. */

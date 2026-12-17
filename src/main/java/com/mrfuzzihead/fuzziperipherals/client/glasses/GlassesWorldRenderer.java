@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -18,6 +19,9 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesUiGeometry.Quad;
+import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesWorldFrameStyle.Part;
+import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesWorldFrameStyle.Source;
 import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesWorldRenderPlanner.CameraContext;
 import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesWorldRenderPlanner.DrawItem;
 import com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesWorldRenderPlanner.RenderPlan;
@@ -162,7 +166,7 @@ public final class GlassesWorldRenderer {
             } else if (type == GlassesWorldEntry.WORLD_LINE) {
                 drawLine(item, cameraPosition);
             } else if (type == GlassesWorldEntry.WORLD_FRAME) {
-                drawFrame(minecraft, font, item, cameraPosition);
+                drawFrame(minecraft, font, item, cameraPosition, depthMask);
             }
         }
     }
@@ -203,23 +207,129 @@ public final class GlassesWorldRenderer {
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    private static void drawFrame(Minecraft minecraft, FontRenderer font, DrawItem item, Vec3 cameraPosition) {
+    private static void drawFrame(Minecraft minecraft, FontRenderer font, DrawItem item, Vec3 cameraPosition,
+        boolean depthMask) {
         GlassesWorldEntry entry = item.entry;
         Vec3[] corners = item.geometry;
         if (corners == null || corners.length < 4) {
             return;
         }
         drawSolidQuad(corners, cameraPosition, GlassesWorldAppearance.frameBackdropColor(entry, item.opacity));
-        if (entry.textureId != null && !entry.textureId.isEmpty()) {
+        boolean textured = entry.textureId != null && !entry.textureId.isEmpty();
+        if (textured) {
             if (!drawTexturedQuad(minecraft, entry, item, corners, cameraPosition)) {
                 drawSolidQuad(corners, cameraPosition, GlassesWorldAppearance.frameFallbackColor(entry, item.opacity));
             }
         }
-        if (entry.text != null && !entry.text.isEmpty()) {
-            drawFrameText(font, item, cameraPosition);
+        boolean hasText = entry.text != null && !entry.text.isEmpty();
+        int textWidth = hasText ? font.getStringWidth(entry.text) : 0;
+        boolean atlasBound = GlassesUiTextures.bind(minecraft);
+        List<Part> parts = atlasBound ? GlassesWorldFrameStyle.build(entry, item.opacity, textWidth, textured, true)
+            : Collections.emptyList();
+        if (!parts.isEmpty() || hasText) {
+            boolean polygonOffset = item.batch != GlassesWorldAppearance.Batch.DEPTH_DISABLED;
+            if (polygonOffset) {
+                GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+                GL11.glPolygonOffset(-1.0F, -1.0F);
+            }
+            GL11.glDepthMask(false);
+            try {
+                if (!parts.isEmpty()) {
+                    drawFrameStyle(parts, item, corners, cameraPosition);
+                }
+                if (hasText) {
+                    drawFrameText(font, item, cameraPosition);
+                }
+            } finally {
+                GL11.glDepthMask(depthMask);
+                if (polygonOffset) {
+                    GL11.glPolygonOffset(0.0F, 0.0F);
+                    GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+                }
+            }
         }
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void drawFrameStyle(List<Part> parts, DrawItem item, Vec3[] corners, Vec3 cameraPosition) {
+        GlassesWorldEntry entry = item.entry;
+        double frameWidth = entry.width;
+        double frameHeight = entry.height;
+        for (Part part : parts) {
+            if (part == null) {
+                continue;
+            }
+            setColor(part.argb);
+            if (part.source == Source.SOLID) {
+                GL11.glDisable(GL11.GL_TEXTURE_2D);
+                drawMappedSolidPart(part, corners, frameWidth, frameHeight, cameraPosition);
+            } else {
+                GL11.glEnable(GL11.GL_TEXTURE_2D);
+                List<Quad> quads = GlassesUiGeometry
+                    .nineSlice(part.left, part.top, part.width(), part.height(), part.region);
+                if (!quads.isEmpty()) {
+                    GL11.glBegin(GL11.GL_QUADS);
+                    for (Quad quad : quads) {
+                        emitMappedFrameVertex(
+                            corners,
+                            frameWidth,
+                            frameHeight,
+                            quad.x0,
+                            quad.y1,
+                            quad.u0,
+                            quad.v1,
+                            cameraPosition);
+                        emitMappedFrameVertex(
+                            corners,
+                            frameWidth,
+                            frameHeight,
+                            quad.x1,
+                            quad.y1,
+                            quad.u1,
+                            quad.v1,
+                            cameraPosition);
+                        emitMappedFrameVertex(
+                            corners,
+                            frameWidth,
+                            frameHeight,
+                            quad.x1,
+                            quad.y0,
+                            quad.u1,
+                            quad.v0,
+                            cameraPosition);
+                        emitMappedFrameVertex(
+                            corners,
+                            frameWidth,
+                            frameHeight,
+                            quad.x0,
+                            quad.y0,
+                            quad.u0,
+                            quad.v0,
+                            cameraPosition);
+                    }
+                    GL11.glEnd();
+                }
+            }
+        }
+    }
+
+    private static void drawMappedSolidPart(Part part, Vec3[] corners, double frameWidth, double frameHeight,
+        Vec3 cameraPosition) {
+        GL11.glBegin(GL11.GL_QUADS);
+        emitMappedFrameVertex(corners, frameWidth, frameHeight, part.left, part.bottom, 0.0F, 0.0F, cameraPosition);
+        emitMappedFrameVertex(corners, frameWidth, frameHeight, part.right, part.bottom, 0.0F, 0.0F, cameraPosition);
+        emitMappedFrameVertex(corners, frameWidth, frameHeight, part.right, part.top, 0.0F, 0.0F, cameraPosition);
+        emitMappedFrameVertex(corners, frameWidth, frameHeight, part.left, part.top, 0.0F, 0.0F, cameraPosition);
+        GL11.glEnd();
+    }
+
+    private static void emitMappedFrameVertex(Vec3[] corners, double frameWidth, double frameHeight, float pixelX,
+        float pixelY, float u, float v, Vec3 cameraPosition) {
+        Vec3 world = GlassesWorldFrameStyle.mapFramePoint(corners, frameWidth, frameHeight, pixelX, pixelY);
+        float[] relative = GlassesWorldGeometry.cameraRelativeFloat(world, cameraPosition);
+        GL11.glTexCoord2f(u, v);
+        GL11.glVertex3f(relative[0], relative[1], relative[2]);
     }
 
     private static void drawSolidQuad(Vec3[] corners, Vec3 cameraPosition, int argb) {

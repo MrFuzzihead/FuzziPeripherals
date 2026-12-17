@@ -450,10 +450,12 @@ clears active state without a script event. W2 capture events remain unchanged.
 The typed snapshot codec stays v2 for widget-free surfaces and uses v3 only when a surface
 contains widgets; decode accepts v2/v3 and rejects widget objects in v2. Widget entries carry
 geometry, disabled and text/maxLength fields while sharing z/visibility/color/opacity/anchors/
-rotation/parentId. Client rendering draws each widget through its entry geometry/anchor/
-rotation/group/frame transform and inherited opacity: background is the entry color/opacity,
-labels/text are white (dimmed when disabled), active widgets get a highlight, and focused text
-fields get a border plus cursor. Text-field state overrides come from `ClientGlassesWidgetState`.
+rotation/parentId. Client rendering resolves the visual state (disabled > focused > pressed/active
+> hover > normal) and draws a textured 9-slice skin through the entry's geometry/anchor/rotation/
+group/frame transform and inherited opacity. Labels are readable on dark chrome, focused text
+fields show a cyan rim/caret, and empty unfocused fields show a local placeholder without changing
+snapshot data. Flat colored rendering remains as the fallback when the atlas resource is missing.
+Text-field state overrides come from `ClientGlassesWidgetState`.
 
 **Implementation evidence:** **1246 unit tests**, **2001/2001 game checks**. The dedicated-server
 suite includes a real ComputerCraft computer using the fixed-computer `glasses` API with global,
@@ -662,13 +664,39 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1329 unit tests**, **2071/2071 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1369 unit tests**, **2072/2072 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
 host sync, 2D hit/widget/component isolation, detach/reattach/rebind/shutdown cleanup and client world
 state clearing. W0-W5c, W3b and W4a remain green. Manual W4b validation is complete in
 [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
+
+**Client UI polish (W3b/W4b)**
+
+The client presentation now uses one bundled 128x128 RGBA atlas,
+`assets/fuzziperipherals/textures/gui/glasses_ui.png`, with 16px cells and 4px 9-slice margins:
+
+- **W3b widgets:** beveled dark-slate buttons and recessed text fields have normal, hover, pressed,
+  focused and disabled cells; a derived accent wash/bar respects the authored colour, focused
+  buttons get a cyan focus ring, focused text fields get a caret, empty unfocused fields show a local
+  placeholder, and labels/disabled states remain readable. The client resolves hover and local
+  pressed state from the same router used for clicks; no snapshot, codec or Lua API field changed.
+- **Capture screen:** a compact 12px header keeps widgets at y=12 and bottom-left messages visible.
+  It provides an accent mark, glasses glyph, localized title, LIVE/EDIT status dot, contextual input
+  hint and a textured `Esc: Close` button. Widget hits retain priority beneath the header; closing by
+  the button mirrors Escape and raw W2 capture events and widget input routing remain unchanged.
+- **W4b frames:** solid frames gain a neutral 9-slice panel, top sheen and highlight/shadow border;
+  textured frames keep their authored texture and gain only border/text-backing overlays. Centered
+  text gets a contrast-aware rounded backing, and overlays use depth-mask-off/polygon-offset
+  rendering inside the existing frame batch so opaque depth writes, translucent sorting,
+  depth-disabled frames, billboards, anchors and interpolation are preserved. Boxes, lines, planner
+  geometry/batches and codec versions are untouched.
+- **Fallback/tests:** missing atlas resources fall back to the previous flat widget rendering; style
+  geometry and colour helpers are pure/headless-testable. Unit coverage validates atlas pixels and
+  gutters, 9-slice geometry/UVs, widget state precedence, capture layout and W4b part ordering/mapping;
+  the dedicated-server suite checks the atlas is bundled. Manual client validation is complete in
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md) (optional missing-atlas resource-pack fallback was not run).
 
 ### W5 — Computer-bound host
 
