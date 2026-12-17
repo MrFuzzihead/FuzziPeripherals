@@ -3,10 +3,13 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.MinecraftForge;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindingEvents;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesCaptureEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesHostAdapter;
@@ -40,6 +43,8 @@ public final class GlassesModule implements IModule {
     public void preInit(FMLPreInitializationEvent event) {
         com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat.registerSlot();
         ContentRegistry.registerGlasses();
+        HeldBindings.registerBindable(ContentRegistry.glasses);
+        MinecraftForge.EVENT_BUS.register(new HeldBindingEvents());
         AdapterRegistry.register(new GlassesPocketHostAdapter());
         AdapterRegistry.register(new GlassesHostAdapter());
         LuaEnvironment.instance.registerAPI(new GlassesComputerApiFactory());

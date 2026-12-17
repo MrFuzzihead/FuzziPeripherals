@@ -1,6 +1,6 @@
 The ${**}Glasses${**} are a helmet-slot terminal display for ComputerCraft computers.
 
-Equip them in the helmet slot. Right-click a fixed Computer or Turtle with the glasses to bind them. A Pocket Computer binds them from its terminal with ${*}glasses.bind()${*}. Sneak-right-click a fixed Computer to replace its binding. The terminal ID is stored in item NBT and survives rebinding and unbinding.
+Equip them in the helmet slot. Right-click a fixed Computer or Turtle with the glasses to bind them. Sneak-right-click a fixed Computer to replace its binding. With GTNH Backhand installed, glasses in either hand can also sneak-right-click a Computer/Turtle, or pair with a Pocket Computer held in the other hand (or while the glasses are worn) to bind without opening the Pocket Computer terminal. A Pocket Computer also binds them from its terminal with ${*}glasses.bind()${*}. The terminal ID is stored in item NBT and survives rebinding and unbinding.
 
 Each glasses item has one terminal identity. Copied or ambiguous glasses items are rejected so two hosts cannot share one terminal. A host only serves while its bound wearer is online and wearing the glasses.
 

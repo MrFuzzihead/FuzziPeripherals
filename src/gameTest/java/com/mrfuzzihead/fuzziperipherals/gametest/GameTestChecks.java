@@ -100,6 +100,9 @@ final class GameTestChecks {
         GlassesWidgetCoverageChecks.run(world);
         GlassesWorldChecks.run(world);
         GlassesWorldCoverageChecks.run(world);
+        if (world instanceof net.minecraft.world.WorldServer) {
+            GlassesOffhandBindingChecks.run((net.minecraft.world.WorldServer) world);
+        }
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);

@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — glasses UI polish validated** (optional missing-atlas resource-pack fallback not run).
+Current validation queue: **none — glasses UI polish and optional Backhand held binding validated** (optional missing-atlas resource-pack fallback not run).
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1369 unit tests**, **2072/2072 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1385 unit tests**, **2079/2079 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -283,7 +283,7 @@ Lifecycle checks:
   `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
   and events are unchanged and widgets/capture remain isolated from world objects.
 
-W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1369 unit tests**, **2072/2072 game checks**.
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
 
 ## Baubles glasses-slot integration
 
@@ -745,6 +745,23 @@ about 4 blocks in front at eye level) and check:
 - [x] Run `ui_cleanup` to clear the test surfaces/world objects. `/ui_cleanup_result` must report `OBJECTS=0`, `SYNC=clear`, `DONE=ui_cleanup`.
 
 UI polish manual result: widget/capture hover, focus, placeholder, disabled, private/framed/rotated, close/Esc and W4b panel/text/textured/rotated/tiny frame visuals passed on Computer 31. Latest `/ui_events_result` recorded 57 widget events, 236 raw input events, capture close/Esc with no trailing widget events, and `DONE=listen`; screenshots at large and small GUI scales confirmed layout/scaling. Config-off capture was observed opening and closing with no widget events (summary line not retained). Optional missing-atlas resource-pack fallback was not run.
+
+## Held binding via main/offhand (Backhand optional)
+
+With Backhand installed, right-click actions can originate from either hand; without it only the main hand is available.
+The generic binding service handles glasses block binding and Pocket Computer pairing.
+
+- [x] Without Backhand: hold Glasses and right-click a fixed Computer/Turtle; confirm the bind chat message and host API still work with no Backhand dependency.
+- [x] With Backhand: hold Glasses in the offhand and a non-computer item in the main hand, sneak-right-click a fixed Computer/Turtle; confirm the chat message says the Glasses bound to that computer and the main-hand item was not used.
+- [x] With Backhand: hold Glasses in one hand and a Pocket Computer in the other, sneak-right-click air; confirm the chat message says Glasses bound to Pocket Computer `<id>` and the normal Pocket Computer GUI does **not** open.
+- [x] Reverse the hands (main-hand Glasses with offhand Pocket Computer); confirm the same binding and that the Pocket Computer GUI does not open.
+- [x] Wear Glasses and hold a Pocket Computer in the main hand, sneak-right-click air; confirm the worn Glasses bind to the held Pocket Computer without opening its GUI.
+- [x] Right-click (without sneaking) the Pocket Computer; confirm the normal Pocket Computer GUI still opens.
+- [x] Bind Glasses to the Pocket Computer by held pairing, open its normal terminal and run `glasses.bind()`/`glasses.isBound()`/`glasses.unbind()`; confirm the state matches the chat binding and the terminal GUID is preserved.
+- [x] Hold Glasses in the offhand while sneaking and right-click a non-computer block with a harmless item in the main hand; confirm no binding message appears and the main-hand action still runs.
+- [x] Copy the Pocket Computer in creative and repeat held pairing; confirm the duplicate-holder rejection message appears and neither Glasses stack changes binding.
+
+Held binding manual result: confirmed in-game with Backhand main/offhand block binding, held and worn Pocket Computer pairing, duplicate-holder rejection and shared `glasses.bind()`/`unbind()` state. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
 
 ## Examples
 

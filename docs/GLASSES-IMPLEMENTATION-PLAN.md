@@ -281,8 +281,8 @@ The `glasses.crafting` boolean (default `true`) registers:
 | W4a | Structural 2D layer: groups/frames, fixed parent-child hierarchy, codec v2, relative/virtual-screen coordinates, negative edge anchors, `WithId`/`clearElement`; no 3D | ✅ implemented and manually validated |
 | W4b | Glasses 3D/world-space rendering, interpolation and world-space objects; no separate AR item | ✅ implemented and manually validated |
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
-| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; Backhand sneak-right-click is a stretch convenience only | ✅ implemented and manually validated |
-| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; Backhand remains stretch | ✅ implemented and manually validated |
+| W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; optional Backhand held pairing added | ✅ implemented and manually validated |
+| W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; optional Backhand offhand block binding added | ✅ implemented and manually validated |
 | W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
@@ -664,7 +664,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1369 unit tests**, **2072/2072 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1385 unit tests**, **2079/2079 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
@@ -820,11 +820,12 @@ device and does not replace the pocket terminal.
 - Ownership transfer must be explicit; no silent reassignment from a copied item.
 - No artificial Pocket Computer range check.
 
-**Backhand**
+**Held binding and Backhand (optional)**
 
-- Sneak-right-click binding through Backhand is a **stretch convenience**, not a requirement.
-- Do not add a hard Backhand dependency or mixin requirement.
-- If implemented later, it must call the same binding service as `glasses.bind()`.
+- `content.binding.BindableItem` is the generic item contract for block and held-item binding. `HeldHands` resolves main and offhand stacks through the direct Backhand API in `BackhandAccess`/`BackhandHands`, which are isolated and loaded only when Backhand is present; there is no reflection. `HeldBindings` dispatches block and held pairing interactions, and `HeldBindingEvents` handles server right-click events. Future keyboard or neural-interface items can implement `BindableItem` and call `HeldBindings.registerBindable`.
+- Sneak-right-click with glasses in either hand pairs them with a Pocket Computer in the other hand; wearing glasses and sneaking right-clicking a held Pocket Computer binds the worn glasses. Pairing goes through `GlassesBindingService.bindStack`, preserves the terminal id, validates Pocket holder ownership/copies and uses the same chat feedback path as block binding.
+- Block binding with glasses in either hand is routed through the same abstraction (active hand first, then the offhand). Backhand is a `devOnlyNonPublishable` compile/runtime development dependency using its API directly (current 1.9.0 dev artifact), not a published dependency and not reflection; without Backhand at runtime only the vanilla main hand is available.
+- The wireless keyboard remains dynamically linked to the worn glasses (`glasses.widgetsEnabled`); a keyboard-specific binding model remains deferred until direct-computer mode is designed.
 - No debug command is planned as the Pocket binding path.
 
 **Testing**
@@ -880,6 +881,14 @@ with computer id 32 for right-click binding, surface/messages/HUD/capture, `Turt
 host identity, chunk unload/reload, break/drop/re-place, duplicate labeled Turtle takeover, copied
 glasses denial and shutdown cleanup. Manual W5c validation is complete; no Backhand, W3b/W4b,
 production bridge, OpenModsLib, smart-helmet, kinetic, nano or item-hosted computer work was added.
+
+**Held-binding implementation evidence:** **1385 unit tests**, **2079/2079 game checks**. `BindableItem`,
+`HeldHands`, `HeldBindings` and `HeldBindingEvents` add main/offhand block binding and held/worn Pocket Computer
+pairing without a hard Backhand dependency. Server game checks cover real Backhand offhand resolution, both-hand
+pairing, worn-glasses pairing and a real Computer block binding through the event dispatcher; unit checks cover the
+hand abstraction, client consume prediction, shared binding-service validation, copies/ambiguous holders, event
+cancellation semantics and bindable registration/pairing edge cases. Manual client validation is complete in
+[`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ## 6. Decisions and remaining questions
 

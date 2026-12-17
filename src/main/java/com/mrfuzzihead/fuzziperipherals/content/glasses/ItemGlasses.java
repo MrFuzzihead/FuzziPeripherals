@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -16,13 +17,17 @@ import com.mrfuzzihead.fuzziperipherals.api.glasses.ComputerBinding;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.GlassesHostRegistry;
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.binding.BindableItem;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldStack;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
 import dan200.computercraft.shared.computer.core.ClientComputer;
+import dan200.computercraft.shared.pocket.items.ItemPocketComputer;
 
 /** Helmet-slot glasses item. The slot abstraction keeps the terminal key independent of the equipment slot. */
-public class ItemGlasses extends ItemArmor {
+public class ItemGlasses extends ItemArmor implements BindableItem {
 
     public ItemGlasses() {
         super(ArmorMaterial.CLOTH, 0, 0);
@@ -122,22 +127,41 @@ public class ItemGlasses extends ItemArmor {
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        if (stack == null || world == null || player == null) {
+            return stack;
+        }
+        if (world.isRemote) {
+            if (HeldBindings.shouldConsumeClientPair(player, stack)) {
+                // Returning a distinct stack makes the client use path consume the click so Backhand does not also
+                // trigger the item in the other hand (for example opening the Pocket Computer GUI). The server
+                // commits the actual binding and sends the updated NBT back.
+                return stack.copy();
+            }
+            return stack;
+        }
+        HeldBindings.tryPair(stack, player, world);
         return stack;
     }
 
-    /**
-     * Right-click a Computer or Turtle to bind this item to its computer id.
-     *
-     * <p>
-     * An unbound item binds. An item already bound to a different computer changes its binding only while the
-     * player is sneaking, which keeps an accidental right-click from stealing a terminal. Rebinding the same
-     * computer is a no-op. Invalid computer ids are rejected with a message and never stored. Right-clicking
-     * never clears an existing binding; use {@link #clearComputerBinding(ItemStack)} for that.
-     * </p>
-     */
     @Override
     public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
         float hitX, float hitY, float hitZ) {
+        if (world == null || stack == null || player == null) {
+            return false;
+        }
+        if (world.isRemote) {
+            return player.isSneaking() && HeldBindings.shouldConsumeClientBlock(player, stack, world, x, y, z);
+        }
+        return HeldBindings.tryBindBlock(stack, player, world, x, y, z);
+    }
+
+    @Override
+    public boolean canBindBlock(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
+        return world != null && world.getTileEntity(x, y, z) instanceof TileComputerBase;
+    }
+
+    @Override
+    public boolean bindBlock(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
         if (world == null || world.isRemote || stack == null || player == null) {
             return false;
         }
@@ -168,5 +192,81 @@ public class ItemGlasses extends ItemArmor {
             new ChatComponentText(
                 "Glasses bound to Computer " + computerId + " (terminal " + TerminalId.format(terminalId) + ")"));
         return true;
+    }
+
+    @Override
+    public boolean canBindHeld(ItemStack stack, EntityPlayer player, HeldStack target) {
+        return stack != null && target != null
+            && target.getStack() != null
+            && target.getStack()
+                .getItem() instanceof ItemPocketComputer;
+    }
+
+    @Override
+    public boolean bindHeld(ItemStack stack, EntityPlayer player, World world, HeldStack target) {
+        if (stack == null || player == null || target == null || target.getStack() == null) {
+            return false;
+        }
+        ItemStack pocketStack = target.getStack();
+        if (!(pocketStack.getItem() instanceof ItemPocketComputer)) {
+            return false;
+        }
+        int computerId = ((ItemPocketComputer) pocketStack.getItem()).getComputerID(pocketStack);
+        if (computerId <= 0) {
+            player.addChatMessage(new ChatComponentText("That Pocket Computer is not ready to bind yet."));
+            return true;
+        }
+        if (player instanceof EntityPlayerMP) {
+            PocketComputers.Resolution resolution = PocketComputers.resolve(computerId);
+            if (resolution.ambiguous) {
+                player.addChatMessage(
+                    new ChatComponentText(
+                        "Pocket Computer " + computerId
+                            + " is held in more than one place; remove the copies before binding"));
+                return true;
+            }
+            if (resolution.holder == null) {
+                player.addChatMessage(
+                    new ChatComponentText("Pocket Computer " + computerId + " is not held by an online player"));
+                return true;
+            }
+            if (!samePlayer(resolution.holder, player)) {
+                player.addChatMessage(
+                    new ChatComponentText("Pocket Computer " + computerId + " is held by another player"));
+                return true;
+            }
+        }
+        int existing = ComputerBinding.getComputerId(stack);
+        if (existing == computerId) {
+            player.addChatMessage(new ChatComponentText("These glasses are already bound to Computer " + computerId));
+            return true;
+        }
+        GlassesBindingService.bindStack(stack, computerId);
+        long terminalId = TerminalId.get(stack);
+        player.addChatMessage(
+            new ChatComponentText(
+                "Glasses bound to Pocket Computer " + computerId
+                    + " (terminal "
+                    + TerminalId.format(terminalId)
+                    + ")"));
+        return true;
+    }
+
+    @Override
+    public ItemStack wornStack(EntityPlayer player) {
+        ItemStack worn = GlassesSlots.worn(player);
+        return worn != null && worn.getItem() instanceof ItemGlasses ? worn : null;
+    }
+
+    private static boolean samePlayer(EntityPlayerMP left, EntityPlayer right) {
+        if (left == right) {
+            return true;
+        }
+        if (left == null || right == null) {
+            return false;
+        }
+        return left.getUniqueID() != null && right.getUniqueID() != null
+            && left.getUniqueID()
+                .equals(right.getUniqueID());
     }
 }

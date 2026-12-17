@@ -80,8 +80,25 @@ public final class GlassesBindingService {
         if (stack == null) {
             return null;
         }
+        BindResult result = bindStack(stack, computerId);
+        return new BindResult(result.stack, result.terminalId, worn != null);
+    }
+
+    /**
+     * Bind one specific glasses stack to a computer id. This is the shared commit path used by terminal calls, block
+     * right-click binding and held-item pairing; the terminal id is preserved (or created when missing).
+     *
+     * @return the bind result, or {@code null} when the stack is not glasses
+     */
+    public static BindResult bindStack(ItemStack stack, int computerId) {
+        if (stack == null || !(stack.getItem() instanceof ItemGlasses)) {
+            return null;
+        }
+        if (computerId <= 0) {
+            throw new IllegalArgumentException("Computer id must be positive");
+        }
         ((ItemGlasses) stack.getItem()).bindToComputer(stack, computerId);
-        return new BindResult(stack, TerminalId.get(stack), worn != null);
+        return new BindResult(stack, TerminalId.get(stack), false);
     }
 
     /**
