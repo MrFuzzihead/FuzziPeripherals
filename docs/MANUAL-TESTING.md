@@ -5,7 +5,7 @@
 
 Current validation queue: **W3b text editing and keyboard navigation**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1397 unit tests**, **2079/2079 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2079/2079 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -795,7 +795,7 @@ focus traversal and keyboard button activation. Test programs are on **Computer 
 9. Let the listener timer finish; `/ui_events_result` must contain the expected widget events, a
    `RAW_INPUT` summary and `DONE=listen`. Run `ui_cleanup` when finished.
 
-W3b input manual result: pending.
+W3b input manual result: passed on Computer 31. Tab/Shift+Tab traversal, caret movement, selection, clipboard, mouse caret placement, submit, keyboard button activation and visible Enter/Space pressed feedback for focused buttons were validated in-game.
 
 ## Held binding via main/offhand (Backhand optional)
 

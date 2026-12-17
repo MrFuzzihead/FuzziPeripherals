@@ -100,9 +100,7 @@ public final class GuiGlassesCapture extends GuiScreen {
             return;
         }
         if (entry.type == GlassesObjectEntry.BUTTON) {
-            if (keyCode == ClientGlassesWidgetRouter.KEY_ENTER || keyCode == ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER
-                || keyCode == ClientGlassesWidgetRouter.KEY_SPACE) {
-                keyboardPress.press(focus, keyCode, KEYBOARD_PRESS_MIN_TICKS);
+            if (keyboardPress.beginButtonActivation(focus, keyCode, KEYBOARD_PRESS_MIN_TICKS)) {
                 GlassesNetwork.sendWidgetInput(
                     terminalId,
                     GlassesWidgetInputMessage.ACTIVATE,
@@ -284,11 +282,6 @@ public final class GuiGlassesCapture extends GuiScreen {
             GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.KEY_UP, key, 0, 0, 0, 0, 0);
         }
         super.handleKeyboardInput();
-    }
-
-    private static boolean isActivationKey(int keyCode) {
-        return keyCode == ClientGlassesWidgetRouter.KEY_ENTER || keyCode == ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER
-            || keyCode == ClientGlassesWidgetRouter.KEY_SPACE;
     }
 
     @Override

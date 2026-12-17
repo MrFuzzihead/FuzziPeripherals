@@ -12,6 +12,20 @@ public final class GlassesKeyboardPressFeedback {
     private int keyCode = -1;
     private int remainingTicks;
 
+    /**
+     * Begin button activation feedback when the key is Enter, numpad Enter or Space. Returns whether the key should
+     * send an activation so the capture screen cannot emit activation without the matching pressed visual.
+     */
+    public boolean beginButtonActivation(GlassesWidgetFocus target, int activationKeyCode, int minimumTicks) {
+        if (activationKeyCode != ClientGlassesWidgetRouter.KEY_ENTER
+            && activationKeyCode != ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER
+            && activationKeyCode != ClientGlassesWidgetRouter.KEY_SPACE) {
+            return false;
+        }
+        press(target, activationKeyCode, minimumTicks);
+        return true;
+    }
+
     public void press(GlassesWidgetFocus target, int activationKeyCode, int minimumTicks) {
         if (target == null) {
             clear();

@@ -1,8 +1,10 @@
 package com.mrfuzzihead.fuzziperipherals.client.glasses;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +13,24 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.surface.GlassesSurfaceTy
 
 /** Keyboard activation pressed-feedback timing. */
 class GlassesKeyboardPressFeedbackTest {
+
+    @Test
+    void buttonActivationKeysBeginFeedbackAndOtherKeysDoNot() {
+        GlassesWidgetFocus button = new GlassesWidgetFocus(7L, GlassesSurfaceType.GLOBAL, 304);
+        GlassesKeyboardPressFeedback feedback = new GlassesKeyboardPressFeedback();
+
+        assertFalse(feedback.beginButtonActivation(button, ClientGlassesWidgetRouter.KEY_A, 5));
+        assertNull(feedback.current(), "non-activation keys must not show pressed feedback");
+
+        for (int key : new int[] { ClientGlassesWidgetRouter.KEY_ENTER, ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER,
+            ClientGlassesWidgetRouter.KEY_SPACE }) {
+            feedback.clear();
+            assertTrue(feedback.beginButtonActivation(button, key, 5));
+            assertSame(button, feedback.current());
+            assertEquals(key, feedback.getKeyCode());
+            assertEquals(5, feedback.getRemainingTicks());
+        }
+    }
 
     @Test
     void quickTapKeepsPressedStateForMinimumTicks() {
