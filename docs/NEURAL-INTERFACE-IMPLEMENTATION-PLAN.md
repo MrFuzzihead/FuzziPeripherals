@@ -1,10 +1,10 @@
 # Neural Interface Implementation Plan (Option 3)
 
 Status: design and read-only verification complete (`e3f5604` on `feature/neural-interface`);
-N1 implementation is complete and validated on `feature/neural-interface-n1` (N1 shell + tests;
-N2+ not started; merge into `feature/neural-interface` pending validation). This is the v1 contract
-for the item-hosted neural interface computer and Brain bauble, based on the merged terminal-glasses
-architecture.
+N1 merged into `feature/neural-interface` (`9f6f9e0`); N2 implementation is complete and validated
+on `feature/neural-interface-n2` (N3+ not started; merge pending validation). This is the v1
+contract for the item-hosted neural interface computer and Brain bauble, based on the merged
+terminal-glasses architecture.
 
 This plan records the user's decision to pursue Option 3 from
 [`NEURAL-INTERFACE-SPIKE.md`](NEURAL-INTERFACE-SPIKE.md), superseding the earlier recommendation
@@ -522,17 +522,31 @@ update `docs/CONFIG.md`):
   checks passed (`FUZZIPERIPHERALS_GAMETEST_OK`), including N1 neural module/item/adapter/Baubles
   brain-slot/recipe checks.
 
-### N2 — Item-hosted `NeuralComputer` and host manager lifecycle
-- Implement `NeuralComputer extends ServerComputer`, `NeuralHost`/`PlayerNeuralHost`,
-  `NeuralHostManager`, fresh CID allocation/validation, NBT identity/owner/hostId, duplicate
-  detection, server-tick worn-only activation/keepAlive/remove, dimension/death/logout/chunk/server
-  reset handling, label sync, `neural` API/peripheral adapter, owner-only packet/broadcast overrides.
-- Unit tests: fresh IDs, session/instance validation, stale/missing/corrupt NBT, copy/duplicate
-  refusal, registry reuse guards, lifecycle transitions, owner claim/denial, label dirty sync,
-  config-off/optional-mod isolation.
-- Game tests: real dedicated server + real CC computer registration/tick/removal, duplicate stack
-  refusal, logout/death/dimension cleanup, no client classes on dedicated server,
-  `/fuzziperipherals selftest` addition.
+### N2 — Item-hosted `NeuralComputer` and host manager lifecycle (implemented on `feature/neural-interface-n2`)
+- Implemented `NeuralComputer extends ServerComputer` (Advanced 39x13), `NeuralHosts` live registry
+  integration, `PlayerNeuralHost`, and server-thread `NeuralHostManager`.
+- `NeuralHostManager` scans online players on `ServerTickEvent.END`, activates only while worn,
+  claims owner/hostId on first wear, allocates/validates fresh persistent computer IDs (positive
+  allocation + save-dir mount + live-registry collision checks), registers `NeuralComputer` without
+  a block position, keeps alive while worn, and deterministically removes on unwear, death, logout,
+  dimension change, world unload, config disable, host replacement and server reset. Duplicate
+  stacks are detected across online holders' inventory/armor/Baubles and reject/deactivate without
+  sharing a computer ID. NBT session/instance reuse is validated against `NeuralComputer`
+  class/identity/owner/CID; foreign registry entries are never adopted.
+- `NeuralComputer` overrides packet handling and state/delete sends so only the active, worn owner
+  can mutate or receive neural terminal state; label changes sync back to item NBT and mark the
+  inventory dirty only on change; audit hooks honor `neuralAuditLog`. `PlayerNeuralHost` exposes
+  live owner/hostId/CID/label/worn/capabilities to the `neural` API; glasses status reports false /
+  no terminal until N4.
+- Unit tests: fresh IDs/allocation failure retry, session/instance reuse and foreign entry
+  guards, corrupt/missing/partial NBT, owner claim/mismatch, duplicate stack rejection, label
+  dirty sync, unwear/death/logout/dimension/world-unload/config-disable/reset cleanup, owner-only
+  packet/state/delete behavior, live API wiring and no-client-class safety. Game tests: N2
+  `NeuralChecks` real dedicated server registry/host lifecycle, duplicate refusal, unwear
+  cleanup and selftest neural checks.
+- Validation on `feature/neural-interface-n2`: `./gradlew check` green (1454 unit tests, coverage,
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2134/2134 checks
+  passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
 
 ### N3 — Terminal GUI + debug hotkey
 - Add `ContainerNeuralComputer` (`IContainerComputer`), `GuiNeuralComputer extends GuiComputer`

@@ -181,6 +181,10 @@ public final class BaublesNeuralCompat {
         return new int[0];
     }
 
+    static IInventory getInventoryForScan(EntityPlayer player) {
+        return player == null || !isExpandedAvailable() ? null : getInventory(player);
+    }
+
     private static IInventory getInventory(EntityPlayer player) {
         try {
             Class<?> api = Class.forName("baubles.api.BaublesApi");

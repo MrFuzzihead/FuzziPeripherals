@@ -33,6 +33,12 @@ public final class NeuralHosts {
         }
     }
 
+    public static void unregister(int computerId, NeuralHost expected) {
+        if (computerId > 0 && expected != null) {
+            HOSTS.remove(computerId, expected);
+        }
+    }
+
     public static int size() {
         return HOSTS.size();
     }

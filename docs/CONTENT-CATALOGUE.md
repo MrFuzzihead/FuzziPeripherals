@@ -697,7 +697,7 @@ The legacy type alias `openperipheral_ticketmachine` is accepted.
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
 | `motion_detector` | P3 | Pocket-upgrade crafting item; event-only motion detector. |
 | `glasses` / `keyboard` | P3 | Wearables (deferred). |
-| `neural_interface` | P3 | N1 implemented on `feature/neural-interface-n1`: Brain bauble item-hosted neural interface shell; Baubles `brain`/`head` slot only (no helmet fallback), owner-only player v1; live computer/terminal/glasses link are N2+. Global `neural` API stub and `docs/reference/neural.md`. |
+| `neural_interface` | P3 | N1 merged and N2 implemented on `feature/neural-interface-n2`: Brain bauble item-hosted neural interface shell plus live `NeuralComputer`/owner-only host lifecycle; Baubles `brain`/`head` slot only (no helmet fallback), owner-only player v1; terminal/hotkey and glasses link are N3/N4. Global `neural` API and `docs/reference/neural.md`. |
 | `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
 
 ---
