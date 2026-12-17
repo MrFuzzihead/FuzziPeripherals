@@ -567,13 +567,7 @@ final class GlassesTurtleChecks {
     }
 
     private static boolean unloadTurtleChunk() {
-        int chunkX = currentX >> 4;
-        int chunkZ = Z >> 4;
-        world.getChunkFromChunkCoords(chunkX, chunkZ)
-            .setChunkModified();
-        world.theChunkProviderServer.unloadAllChunks();
-        world.theChunkProviderServer.unloadQueuedChunks();
-        return true;
+        return IntegrationTestSupport.unloadChunk(world, currentX >> 4, Z >> 4);
     }
 
     private static boolean reloadTurtleChunk() {

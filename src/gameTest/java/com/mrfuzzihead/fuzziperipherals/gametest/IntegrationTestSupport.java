@@ -6,7 +6,9 @@ import java.util.Arrays;
 
 import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaObject;
@@ -136,4 +138,31 @@ final class IntegrationTestSupport {
         }
         return ((Number) result[index]).intValue();
     }
+
+    /** Force a single server chunk through the normal unload path regardless of world spawn or save state. */
+    static boolean unloadChunk(WorldServer world, int chunkX, int chunkZ) {
+        ChunkCoordinates spawn = world.getSpawnPoint();
+        int spawnX = spawn.posX;
+        int spawnY = spawn.posY;
+        int spawnZ = spawn.posZ;
+        boolean levelSaving = world.levelSaving;
+        try {
+            // Move the spawn far enough that vanilla's near-spawn guard queues the fixture chunk, and make sure
+            // a save-in-progress flag cannot suppress the unload queue.
+            world.setSpawnLocation((chunkX << 4) + 8 + 4096, spawnY, (chunkZ << 4) + 8 + 4096);
+            world.levelSaving = false;
+            world.getChunkFromChunkCoords(chunkX, chunkZ)
+                .setChunkModified();
+            world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
+            for (int attempt = 0; attempt < 500
+                && world.theChunkProviderServer.chunkExists(chunkX, chunkZ); attempt++) {
+                world.theChunkProviderServer.unloadQueuedChunks();
+            }
+            return !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
+        } finally {
+            world.setSpawnLocation(spawnX, spawnY, spawnZ);
+            world.levelSaving = levelSaving;
+        }
+    }
+
 }

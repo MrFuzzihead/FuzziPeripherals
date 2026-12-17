@@ -838,15 +838,8 @@ final class GlassesTurtleCoverageChecks {
         try {
             int chunkX = x >> 4;
             int chunkZ = Z >> 4;
-            world.getChunkFromChunkCoords(chunkX, chunkZ)
-                .setChunkModified();
             // Target only this fixture chunk so the later chunk-lifecycle checks keep their own queue empty.
-            world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
-            for (int attempt = 0; attempt < 200
-                && world.theChunkProviderServer.chunkExists(chunkX, chunkZ); attempt++) {
-                world.theChunkProviderServer.unloadQueuedChunks();
-            }
-            unloaded = !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
+            unloaded = IntegrationTestSupport.unloadChunk(world, chunkX, chunkZ);
             host.deactivate();
             GlassesServerEvents.drainTasksForTest();
         } catch (Throwable t) {
@@ -854,15 +847,6 @@ final class GlassesTurtleCoverageChecks {
             System.out.println(GameTestMod.PREFIX + " FAIL W5c chunk unload: " + t);
             return;
         }
-        System.out.println(
-            GameTestMod.PREFIX + " DEBUG W5c chunk unload unloaded="
-                + unloaded
-                + " comp="
-                + ComputerGlassesHosts.get(UNLOAD_ID)
-                + " reg="
-                + GlassesHostRegistry.get(TERM_UNLOAD)
-                + " session="
-                + host.isSessionActive());
         GameTestChecks.check(
             "W5c coverage Turtle chunk unload removes the tile and clears the host",
             unloaded && ComputerGlassesHosts.get(UNLOAD_ID) == null
