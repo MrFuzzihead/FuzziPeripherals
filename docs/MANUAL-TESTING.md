@@ -634,22 +634,113 @@ W5c manual result: Turtle right-click binding, surface/API, movement, chunk unlo
 
 ## W3b/W4b UI polish and capture screen
 
-The client UI now uses a bundled dark-slate atlas: beveled buttons, recessed text fields, 9-slice
-panels, focus rings, contrast-aware world-frame backing and a capture header/close button. No
-snapshot/codec/API fields changed; manual checks below validate the visual result and interactions.
+Test programs are installed on **Computer 31** (the linked Pocket Computer in the test world):
+`ui_widgets_show`, `ui_widgets_listen`, `ui_capture_overlap`, `ui_w4b_frames` and `ui_cleanup`.
+Run them from Computer 31's terminal/Pocket Computer GUI (type the program name and press Enter).
+They write result files under `/` on Computer 31. Keep the glasses linked and worn as in the other
+glasses tests. `ui_widgets_show`, `ui_capture_overlap` and `ui_w4b_frames` use explicit absolute
+GUI-point coordinates (and `ui_cleanup` clears both 2D and world scenes between checks).
 
-- [ ] At GUI scale 1, 2, 3 and auto, run `/w3b_show.lua` on a linked host and confirm buttons have beveled slate bodies and readable labels; text fields are recessed; authored button/field colors produce subtle accent bars rather than flat fills.
-- [ ] Hover the root button: confirm the hover body/accent lightens; press and hold: confirm the pressed state is visibly recessed; release: confirm hover returns and the click event still fires.
-- [ ] Focus the root text field: confirm the cyan rim, bright label and a steady 1px caret at the text end; click empty background: focus/caret clears; confirm the placeholder `Type here...` appears only while the field is empty, enabled and unfocused.
-- [ ] Click/focus the disabled button and disabled field: confirm disabled chrome is dimmed/desaturated, placeholder/caret/hover/pressed do not appear and input remains ignored.
-- [ ] Check the framed, rotated and private widgets at relative scales: confirm 9-slice corners/edges remain crisp, rotation affects the skin and labels identically, clipping still cuts the skin, and private widgets remain wearer-only.
-- [ ] Open the wireless keyboard capture screen: confirm the 12px dark header shows the glasses glyph, `Glasses Capture` title, green `LIVE` dot, concise input hint and a textured `Esc: Close` button. Focus a text field and confirm the status switches to cyan `EDIT` and the hint changes to `Type to edit, Enter submits`.
-- [ ] Confirm a widget placed at `y=12` is not covered by the header and the bottom-left message stack remains unobstructed.
-- [ ] Hover/click the `Esc: Close` button: confirm hover highlight, capture close, passive HUD restoration, focus/active state clearing and no widget CLICK/BLUR/SUBMIT event (matching Escape). Confirm a widget overlapping the header receives clicks before the close button.
-- [ ] With `B:widgetsEnabled=false` restarted, confirm the capture header/hint still render and the close button closes capture; raw W2 keyboard/mouse/scroll/drag/component capture events remain unchanged.
-- [ ] Run the W4b scene (`w4b_show`): confirm solid frames show a rounded panel/bevel, subtle top sheen and highlight/shadow border; textured frames keep their texture and gain a border; frame text has a readable dark or light chip depending on text color; tiny frames render safely.
-- [ ] Confirm W4b frames remain correctly oriented/placed while rotated, billboarded, group-scaled, interpolated, depth-disabled and faded at range; boxes/lines are unchanged and world objects remain non-interactive.
-- [ ] Optional resource-pack fallback: temporarily hide `assets/fuzziperipherals/textures/gui/glasses_ui.png` in a client resource pack; confirm widgets/capture chrome fall back to readable flat rendering without missing-magenta textures or crashes.
+### 1. Static widget chrome and layout
+
+Run `ui_widgets_show` (capture closed), then open `/ui_widgets_show_result`:
+
+```text
+HEADER_BUTTON=200
+HOVER_BUTTON=201
+AMBER_BUTTON=202
+PLACEHOLDER_FIELD=203
+TEXT_FIELD=204
+DISABLED_BUTTON=205
+DISABLED_FIELD=206
+FRAME=207
+FRAMED_BUTTON=<positive id>
+FRAMED_FIELD=<positive id>
+ROTATED_GROUP=<positive id>
+ROTATED_BUTTON=<positive id>
+PRIVATE_BUTTON=1
+PRIVATE_FIELD=2
+SYNC=widgets_ui
+DONE=ui_widgets_show
+```
+
+The scene is laid out at these top-left GUI coordinates:
+
+| Widget | ID | Bounds |
+|---|---:|---|
+| Header-safe button (`Header-safe y=12`) | 200 | x 8..148, y 12..34 |
+| Private button (`Private`) | 1 | x 170..270, y 12..34 |
+| Hover/press button (`Hover / Press`) | 201 | x 8..148, y 42..66 |
+| Private field (`private`) | 2 | x 170..270, y 42..66 |
+| Amber-accent button (`Amber accent`) | 202 | x 8..148, y 74..98 |
+| Disabled button (`Disabled`) | 205 | x 170..270, y 74..98 |
+| Placeholder field (empty) | 203 | x 8..148, y 106..130 |
+| Disabled field (`locked`) | 206 | x 170..270, y 106..130 |
+| Filled text field (`abc`) | 204 | x 8..148, y 138..162 |
+| Frame + framed button/field | 207 | frame x 170..300, y 138..194 |
+| Rotated group/button (`Rotated 8 deg`) | auto | x 10..140, y 176..200, rotated 8 degrees |
+
+- [ ] At GUI scale auto, 1, 2 and 3, confirm buttons have beveled slate bodies and readable labels; text fields are recessed; the amber button shows a warm accent bar while slate buttons show a cool accent; the empty field shows the dim placeholder `Type here...`; the filled field shows `abc`; the disabled button/field are dimmed and desaturated and show no placeholder; the private widgets are visible because the linked wearer is present.
+- [ ] Confirm the frame clips its framed button/field while the 9-slice skin corners/edges remain crisp; the rotated button rotates its textured skin and label together; the button at y=12 is fully visible when capture is closed.
+
+### 2. Capture header, hover/press/focus, widget events and close button
+
+Run `ui_widgets_listen 180` in Computer 31's terminal (or `ui_widgets_listen 60` for a shorter run),
+then open the wireless keyboard capture screen by right-clicking while holding the Wireless Keyboard
+with the linked glasses worn. The listener logs to `/ui_events_result`; event lines are flushed
+immediately, so you can inspect the file while the screen is open.
+
+- [ ] Confirm the 12px header shows the glasses glyph, `Glasses Capture` title, green `LIVE` dot, hint `Click a widget or type to edit` and the textured `Esc: Close` button. The button at y=12 remains visible below the header and the bottom-left message stack remains unobstructed.
+- [ ] Move the pointer to the hover/press button center `(78,54)`: hover lightens the body/accent; press and hold: pressed state is visibly recessed; release: hover returns and `/ui_events_result` gets `EVENT=glasses_widget_click` with `ARGS=...,201,global,button,...`. Click the amber button center `(78,86)` and confirm its warm accent and click event.
+- [ ] Click the empty placeholder field center `(78,118)`: expect `glasses_widget_click` then `glasses_widget_focus`; the field shows a cyan rim, the placeholder disappears, a steady 1px caret appears and the header status changes to cyan `EDIT` with hint `Type to edit, Enter submits`. Type `x`: expect `EVENT=glasses_widget_text` with `...203,global,text_field,x`. Click blank background around `(320,160)`: expect `glasses_widget_blur`, caret clears and placeholder returns; status returns to `LIVE`.
+- [ ] Click the filled field center `(78,150)`: focus/caret appears after `abc`; type `d` -> `abcd`; Backspace -> `abc`; Enter -> `EVENT=glasses_widget_submit`; blur by clicking blank background. Type beyond 16 characters and confirm updates stop at `maxLength=16`.
+- [ ] Hover/click the disabled button `(220,86)` and disabled field `(220,118)`: no hover/press/focus/caret/placeholder and no widget event.
+- [ ] Click the framed button `(235,154)` and framed field `(235,178)`, the private button `(220,23)` and private field `(220,54)`, and the rotated button around `(75,188)`: expect widget events with the IDs from `/ui_widgets_show_result`, private events reporting `private`, and no hit-testing/visual offset from the frame or rotation.
+- [ ] Hover the visible `Esc: Close` button: it highlights; click it. Capture closes, passive HUD/state clears and `/ui_events_result` records `CAPTURE=release` with **no** widget CLICK/BLUR/SUBMIT event for the close click. Reopen capture and press Esc; confirm the same `CAPTURE=release` and no widget event.
+- [ ] Let the listener timer finish (or inspect flushed lines): `/ui_events_result` ends with `WIDGET_EVENTS=<n>`, `RAW_INPUT=<n>` (greater than zero from the mouse/keyboard actions), `DONE=listen`.
+
+### 3. Header close-button/widget priority
+
+The normal scene deliberately leaves the close-button area clear. To prove a widget under the header
+still receives clicks before the header close button:
+
+1. Run `ui_cleanup`, then run `ui_capture_overlap`. Its result `/ui_capture_overlap_result` reports
+   `WIDTH`, `CLOSE_X`, `CLOSE_W`, `OVERLAP_BUTTON=301`, `HINT_BUTTON=302`, `DONE=ui_capture_overlap`.
+   The script places button id `301` exactly under the close-button hit rectangle.
+2. Run `ui_widgets_listen 120`, then open capture. Click the visible `Esc: Close` button area: capture
+   must **remain open** and `/ui_events_result` must log `EVENT=glasses_widget_click` for id `301`,
+   not `CAPTURE=release`.
+3. Press Esc to close capture; confirm `CAPTURE=release` is logged. Run `ui_cleanup` before returning
+   to the normal scene.
+
+### 4. Config-off capture chrome and raw input
+
+Set `B:widgetsEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` and restart the
+client. Run `ui_cleanup`, then `ui_widgets_listen 60`, and open capture with the Wireless Keyboard.
+
+- [ ] Confirm the capture header still renders with the glasses glyph, `Glasses Capture` title, green
+  `LIVE` dot, hint `Keyboard and mouse input active` and `Esc: Close` button, with no widgets visible.
+- [ ] Click the close button: capture closes, `/ui_events_result` records `CAPTURE=release` and
+  `RAW_INPUT` greater than zero, and `WIDGET_EVENTS=0`. Optionally run the existing `w2_capture`
+  procedure to confirm raw W2 events are unchanged. Re-enable `B:widgetsEnabled=true` afterward.
+
+### 5. W4b frame polish scene
+
+Run `ui_cleanup`, then `ui_w4b_frames`; `/ui_w4b_frames_result` should contain `ROOT=400`,
+`DARK_PANEL=401`, `LIGHT_PANEL=402`, `TEXTURED=403`, `ROTATED=404`, `TINY=405`, `SYNC=w4b_ui` and
+`DONE=ui_w4b_frames`. Stand in open space looking straight ahead (the wearer-relative root sits
+about 4 blocks in front at eye level) and check:
+
+- [ ] `401` dark slate panel has a rounded panel/bevel, subtle top sheen and highlight/shadow border; its light text `Light text / dark chip` has a dark rounded text chip.
+- [ ] `402` parchment panel has the same polished border/sheen; its dark text `Dark text / light chip` has a light rounded text chip.
+- [ ] `403` keeps the `w3a_test.png` texture visible (no opaque panel washing it out) with the polished border and a readable dark text chip for `Textured frame / border overlay`.
+- [ ] `404` is rotated 12 degrees while facing the camera, with intact border/text chip; `405` tiny 16x16 frame renders safely as a small orange panel with no garbage or crash.
+- [ ] Run the existing `w4b_show`, `w4b_anim`, `w4b_range` and `w4b_config_off` procedures to confirm boxes, lines, billboards, hierarchy, interpolation, range/fade and depth-disabled frames remain unchanged; world objects remain non-interactive.
+
+### 6. Optional atlas fallback and cleanup
+
+- [ ] Optional resource-pack fallback: temporarily hide `assets/fuzziperipherals/textures/gui/glasses_ui.png` in a client resource pack and restart; run `ui_widgets_show` and open capture. Widgets and capture chrome must fall back to readable flat shapes without magenta/missing-texture artifacts or crashes.
+- [ ] Run `ui_cleanup` to clear the test surfaces/world objects. `/ui_cleanup_result` must report `OBJECTS=0`, `SYNC=clear`, `DONE=ui_cleanup`.
 
 UI polish manual result: pending.
 
