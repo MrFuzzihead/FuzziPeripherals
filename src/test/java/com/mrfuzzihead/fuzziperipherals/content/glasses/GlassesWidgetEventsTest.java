@@ -308,6 +308,61 @@ class GlassesWidgetEventsTest {
     }
 
     @Test
+    void activateActionClicksFocusedButtonAndRejectsUnfocusedAndNonButtons() throws Exception {
+        WidgetHost host = new WidgetHost(99L);
+        ButtonObject button = host.getGlobalSurface()
+            .addButton(0, 0, 20, 10, "OK", null);
+        TextFieldObject field = host.getGlobalSurface()
+            .addTextField(30, 0, 20, 10, "text", 8, null);
+        GlassesHostRegistry.register(host);
+        EntityPlayerMP player = playerWithTerminal(99L);
+        startCapture(host, player, 99L);
+
+        enqueueAction(player, 99L, GlassesWidgetInputMessage.ACTIVATE, GlassesSurfaceType.GLOBAL, button.getId());
+        GlassesCaptureEvents.drainForTest();
+        assertTrue(host.events.isEmpty(), "unfocused keyboard activation is ignored");
+
+        enqueueAction(player, 99L, GlassesWidgetInputMessage.FOCUS, GlassesSurfaceType.GLOBAL, button.getId());
+        GlassesCaptureEvents.drainForTest();
+        host.events.clear();
+        host.argsList.clear();
+
+        GlassesWidgetEvents.enqueue(
+            player,
+            new GlassesWidgetInputMessage(
+                99L,
+                GlassesWidgetInputMessage.ACTIVATE,
+                GlassesSurfaceType.GLOBAL,
+                button.getId(),
+                0,
+                0,
+                -1,
+                ""));
+        GlassesCaptureEvents.drainForTest();
+        assertEquals(java.util.Arrays.asList("glasses_widget_click"), host.events);
+        Object[] args = host.lastArgs();
+        assertEquals(button.getId(), args[3]);
+        assertEquals("global", args[4]);
+        assertEquals("button", args[5]);
+        assertEquals(0, args[6]);
+        assertEquals(0, args[7]);
+        assertEquals(-1, args[8]);
+        assertEquals(
+            new GlassesWidgetFocus(99L, GlassesSurfaceType.GLOBAL, button.getId()),
+            host.getWidgetFocus(player),
+            "keyboard activation preserves focus");
+        assertNull(host.getActiveWidget(player), "keyboard activation does not leave a held active state");
+
+        enqueueAction(player, 99L, GlassesWidgetInputMessage.FOCUS, GlassesSurfaceType.GLOBAL, field.getId());
+        GlassesCaptureEvents.drainForTest();
+        host.events.clear();
+        host.argsList.clear();
+        enqueueAction(player, 99L, GlassesWidgetInputMessage.ACTIVATE, GlassesSurfaceType.GLOBAL, field.getId());
+        GlassesCaptureEvents.drainForTest();
+        assertTrue(host.events.isEmpty(), "text fields are submitted, not activated as buttons");
+    }
+
+    @Test
     void perPlayerPerSecondCapAndSharedTickLimiterBothApply() throws Exception {
         WidgetHost host = new WidgetHost(99L);
         host.getGlobalSurface()

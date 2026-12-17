@@ -77,6 +77,14 @@ public final class GlassesOverlayRenderer {
      * Render the current player's surface with capture-screen hover/pressed widget feedback. HUD callers pass nulls.
      */
     public static void renderForCurrentPlayer(GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        renderForCurrentPlayer(hovered, pressed, null, null);
+    }
+
+    /**
+     * Render the current player's surface with capture-screen hover/pressed and active text-editor feedback.
+     */
+    public static void renderForCurrentPlayer(GlassesWidgetFocus hovered, GlassesWidgetFocus pressed,
+        GlassesWidgetFocus editorFocus, GlassesTextEdit editor) {
         if (!Config.glassesEnabled) {
             return;
         }
@@ -111,7 +119,7 @@ public final class GlassesOverlayRenderer {
             for (GlassesSurfaceType surfaceType : GlassesDrawOrder.SURFACE_ORDER) {
                 GlassesTypedSnapshot snapshot = ClientGlassesState.getTyped(terminalId, surfaceType);
                 if (snapshot != null) {
-                    renderSurface(minecraft, font, snapshot, resolution, hovered, pressed);
+                    renderSurface(minecraft, font, snapshot, resolution, hovered, pressed, editorFocus, editor);
                 }
             }
         }
@@ -119,7 +127,8 @@ public final class GlassesOverlayRenderer {
     }
 
     private static void renderSurface(Minecraft minecraft, FontRenderer font, GlassesTypedSnapshot snapshot,
-        ScaledResolution resolution, GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        ScaledResolution resolution, GlassesWidgetFocus hovered, GlassesWidgetFocus pressed,
+        GlassesWidgetFocus editorFocus, GlassesTextEdit editor) {
         Set<Integer> ids = new HashSet<>();
         for (GlassesObjectEntry object : snapshot.objects) {
             ids.add(object.id);
@@ -160,7 +169,9 @@ public final class GlassesOverlayRenderer {
                 snapshot.terminalId,
                 snapshot.surfaceType,
                 hovered,
-                pressed);
+                pressed,
+                editorFocus,
+                editor);
         }
         if (scaled) {
             GL11.glPopMatrix();
@@ -170,7 +181,8 @@ public final class GlassesOverlayRenderer {
     private static void renderNode(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         Map<Integer, List<GlassesObjectEntry>> children, float inheritedOpacity, Transform transform,
         Rect inheritedClip, Viewport viewport, long terminalId, GlassesSurfaceType surfaceType,
-        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed, GlassesWidgetFocus editorFocus,
+        GlassesTextEdit editor) {
         if (!object.visible) {
             return;
         }
@@ -210,7 +222,9 @@ public final class GlassesOverlayRenderer {
                         terminalId,
                         surfaceType,
                         hovered,
-                        pressed);
+                        pressed,
+                        editorFocus,
+                        editor);
                 }
             }
             if (scissor) {
@@ -219,7 +233,17 @@ public final class GlassesOverlayRenderer {
             GL11.glPopMatrix();
             return;
         }
-        renderObject(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, hovered, pressed);
+        renderObject(
+            minecraft,
+            font,
+            object,
+            inheritedOpacity,
+            terminalId,
+            surfaceType,
+            hovered,
+            pressed,
+            editorFocus,
+            editor);
     }
 
     /**
@@ -381,7 +405,7 @@ public final class GlassesOverlayRenderer {
 
     private static void renderObject(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, GlassesWidgetFocus hovered,
-        GlassesWidgetFocus pressed) {
+        GlassesWidgetFocus pressed, GlassesWidgetFocus editorFocus, GlassesTextEdit editor) {
         if (object.type == GlassesObjectEntry.GROUP) {
             return;
         }
@@ -427,9 +451,31 @@ public final class GlassesOverlayRenderer {
         } else if (object.type == GlassesObjectEntry.TEXTURE) {
             drawTexture(minecraft, object, inheritedOpacity);
         } else if (object.type == GlassesObjectEntry.BUTTON) {
-            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, false, hovered, pressed);
+            drawWidget(
+                minecraft,
+                font,
+                object,
+                inheritedOpacity,
+                terminalId,
+                surfaceType,
+                false,
+                hovered,
+                pressed,
+                editorFocus,
+                editor);
         } else if (object.type == GlassesObjectEntry.TEXT_FIELD) {
-            drawWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, true, hovered, pressed);
+            drawWidget(
+                minecraft,
+                font,
+                object,
+                inheritedOpacity,
+                terminalId,
+                surfaceType,
+                true,
+                hovered,
+                pressed,
+                editorFocus,
+                editor);
         } else if (object.type == GlassesObjectEntry.TRIANGLE || object.type == GlassesObjectEntry.GRADIENT_TRIANGLE
             || object.type == GlassesObjectEntry.QUAD
             || object.type == GlassesObjectEntry.GRADIENT_QUAD
@@ -452,14 +498,28 @@ public final class GlassesOverlayRenderer {
 
     private static void drawWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         float inheritedOpacity, long terminalId, GlassesSurfaceType surfaceType, boolean textField,
-        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed) {
+        GlassesWidgetFocus hovered, GlassesWidgetFocus pressed, GlassesWidgetFocus editorFocus,
+        GlassesTextEdit editor) {
         GlassesUiTheme.WidgetState state = GlassesWidgetAppearance
             .resolveState(terminalId, surfaceType, object, hovered, pressed);
         boolean focused = GlassesWidgetAppearance.isFocused(terminalId, surfaceType, object);
         String displayText = GlassesWidgetAppearance.displayText(terminalId, surfaceType, object);
         boolean placeholderVisible = GlassesWidgetAppearance.showPlaceholder(object, state, displayText);
-        if (GlassesUiRenderer
-            .drawWidget(minecraft, font, object, inheritedOpacity, state, focused, displayText, placeholderVisible)) {
+        boolean activeEditor = textField && editor != null
+            && editorFocus != null
+            && editorFocus.matches(terminalId, surfaceType, object.id);
+        if (GlassesUiRenderer.drawWidget(
+            minecraft,
+            font,
+            object,
+            inheritedOpacity,
+            state,
+            focused,
+            displayText,
+            placeholderVisible,
+            activeEditor,
+            activeEditor ? editor.getCaret() : -1,
+            activeEditor ? editor.getAnchor() : -1)) {
             return;
         }
         drawFlatWidget(minecraft, font, object, inheritedOpacity, terminalId, surfaceType, textField);

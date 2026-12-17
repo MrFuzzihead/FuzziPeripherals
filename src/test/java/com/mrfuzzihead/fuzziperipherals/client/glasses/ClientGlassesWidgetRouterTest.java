@@ -173,6 +173,99 @@ class ClientGlassesWidgetRouterTest {
         assertTrue(byteRejected.isRejected());
     }
 
+    @Test
+    void focusTraversalOrdersVisibleEnabledWidgetsAndWrapsAcrossSurfaces() throws Exception {
+        GlassesSurface global = new GlassesSurface(7L, GlassesSurfaceType.GLOBAL, null);
+        global.addButtonWithId(10, 0, 0, 20, 10, "first", null);
+        global.addTextFieldWithId(11, 30, 0, 20, 10, "second", 8, null);
+        ButtonObject hidden = global.addButtonWithId(12, 60, 0, 20, 10, "hidden", null);
+        hidden.setVisible(false);
+        ButtonObject disabled = global.addButtonWithId(13, 90, 0, 20, 10, "off", null);
+        disabled.setDisabled(true);
+        GlassesSurface privateSurface = new GlassesSurface(7L, GlassesSurfaceType.PRIVATE, java.util.UUID.randomUUID());
+        privateSurface.addButtonWithId(1, 0, 20, 20, 10, "private", null);
+        TextFieldObject privateDisabled = privateSurface.addTextFieldWithId(2, 30, 20, 20, 10, "off", 8, null);
+        privateDisabled.setDisabled(true);
+
+        GlassesTypedSnapshot globalSnapshot = decode(global);
+        GlassesTypedSnapshot privateSnapshot = decode(privateSurface);
+        java.util.List<com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus> candidates = ClientGlassesWidgetRouter
+            .focusableWidgets(7L, globalSnapshot, privateSnapshot);
+        assertEquals(3, candidates.size());
+        assertEquals(
+            10,
+            candidates.get(0)
+                .getWidgetId());
+        assertEquals(
+            11,
+            candidates.get(1)
+                .getWidgetId());
+        assertEquals(
+            GlassesSurfaceType.PRIVATE,
+            candidates.get(2)
+                .getSurfaceType());
+        assertEquals(
+            1,
+            candidates.get(2)
+                .getWidgetId());
+
+        com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus first = candidates.get(0);
+        com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus second = candidates.get(1);
+        com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus third = candidates.get(2);
+        assertEquals(second, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, first, false));
+        assertEquals(third, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, second, false));
+        assertEquals(first, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, third, false));
+        assertEquals(third, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, first, true));
+        assertEquals(first, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, null, false));
+        assertEquals(third, ClientGlassesWidgetRouter.nextFocus(7L, globalSnapshot, privateSnapshot, null, true));
+        assertEquals(
+            first,
+            ClientGlassesWidgetRouter.nextFocus(
+                7L,
+                globalSnapshot,
+                privateSnapshot,
+                new com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesWidgetFocus(
+                    7L,
+                    GlassesSurfaceType.GLOBAL,
+                    999),
+                false));
+
+        GlassesSurface empty = new GlassesSurface(7L, GlassesSurfaceType.GLOBAL, null);
+        assertTrue(ClientGlassesWidgetRouter.nextFocus(7L, decode(empty), null, null, false) == null);
+        assertNull(ClientGlassesWidgetRouter.nextFocus(8L, globalSnapshot, privateSnapshot, null, false));
+    }
+
+    @Test
+    void hitCarriesWidgetLocalCoordinatesAcrossRelativeCanvasAndNestedGroups() throws Exception {
+        GlassesSurface surface = new GlassesSurface(7L, GlassesSurfaceType.GLOBAL, null);
+        surface.setRelativeMode(320, 180);
+        GroupObject group = surface.addGroup(20, 30);
+        ButtonObject child = group.addButton(5, 7, 40, 20, "child", null);
+        GlassesTypedSnapshot snapshot = decode(surface);
+
+        ClientGlassesWidgetRouter.Hit hit = ClientGlassesWidgetRouter.findWidget(7L, snapshot, null, 640, 360, 70, 80);
+        assertNotNull(hit);
+        assertEquals(child.getId(), hit.getWidgetId());
+        assertEquals(10.0F, hit.getLocalX(), 0.001F);
+        assertEquals(3.0F, hit.getLocalY(), 0.001F);
+    }
+
+    @Test
+    void caretIndexAtXUsesNearestBoundaryAndClampsToVisibleWidth() {
+        ClientGlassesWidgetRouter.TextWidth measure = text -> text.codePointCount(0, text.length()) * 6;
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX("abcd", -10.0F, 100.0F, measure));
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX("abcd", 0.0F, 100.0F, measure));
+        assertEquals(1, ClientGlassesWidgetRouter.caretIndexAtX("abcd", 7.0F, 100.0F, measure));
+        assertEquals(2, ClientGlassesWidgetRouter.caretIndexAtX("abcd", 10.0F, 100.0F, measure));
+        assertEquals(4, ClientGlassesWidgetRouter.caretIndexAtX("abcd", 1000.0F, 100.0F, measure));
+        assertEquals(3, ClientGlassesWidgetRouter.caretIndexAtX("a\uD83D\uDE00b", 10.0F, 100.0F, measure));
+        assertEquals(3, ClientGlassesWidgetRouter.caretIndexAtX("a\uD83D\uDE00b", 1000.0F, 12.0F, measure));
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX(null, 5.0F, 100.0F, measure));
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX("", 5.0F, 100.0F, measure));
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX("abc", 5.0F, 100.0F, null));
+        assertEquals(0, ClientGlassesWidgetRouter.caretIndexAtX("abc", 5.0F, -2.0F, measure));
+    }
+
     private static GlassesObjectEntry field(String text, int maxLength) {
         return field(text, maxLength, false);
     }

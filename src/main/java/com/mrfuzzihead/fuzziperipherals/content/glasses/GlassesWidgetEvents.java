@@ -184,6 +184,9 @@ public final class GlassesWidgetEvents {
             case GlassesWidgetInputMessage.RELEASE:
                 handleRelease(host, player, message);
                 break;
+            case GlassesWidgetInputMessage.ACTIVATE:
+                handleActivate(host, player, message);
+                break;
             default:
                 break;
         }
@@ -376,6 +379,35 @@ public final class GlassesWidgetEvents {
             message.getWidgetId(),
             message.getSurfaceType(),
             field.getText());
+    }
+
+    private static void handleActivate(DisplayHost host, EntityPlayerMP player, GlassesWidgetInputMessage message) {
+        if (requireFocus(host, player, message) == null) {
+            return;
+        }
+        WidgetObject widget = findWidget(host, player, message.getSurfaceType(), message.getWidgetId());
+        if (!(widget instanceof ButtonObject) || widget.isDisabled()) {
+            return;
+        }
+        long terminalId = message.getTerminalId();
+        GlassesSurfaceType surfaceType = message.getSurfaceType();
+        int widgetId = message.getWidgetId();
+        GlassesWidgetFocus target = new GlassesWidgetFocus(terminalId, surfaceType, widgetId);
+        host.setActiveWidget(player, target);
+        sendState(player, terminalId, GlassesWidgetStateMessage.ACTIVE, surfaceType, widgetId, true, "");
+        queueWidgetEvent(
+            host,
+            "glasses_widget_click",
+            player,
+            terminalId,
+            widgetId,
+            surfaceType,
+            "button",
+            message.getMouseX(),
+            message.getMouseY(),
+            message.getButton());
+        host.clearActiveWidget(player);
+        sendState(player, terminalId, GlassesWidgetStateMessage.ACTIVE, surfaceType, widgetId, false, "");
     }
 
     private static void handleRelease(DisplayHost host, EntityPlayerMP player, GlassesWidgetInputMessage message) {

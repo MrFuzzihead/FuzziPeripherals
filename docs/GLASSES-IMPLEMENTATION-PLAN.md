@@ -455,7 +455,7 @@ rotation/parentId. Client rendering resolves the visual state (disabled > focuse
 group/frame transform and inherited opacity. Labels are readable on dark chrome, focused text
 fields show a cyan rim/caret, and empty unfocused fields show a local placeholder without changing
 snapshot data. Flat colored rendering remains as the fallback when the atlas resource is missing.
-Text-field state overrides come from `ClientGlassesWidgetState`.
+Text-field state overrides come from `ClientGlassesWidgetState`. A local single-line editor tracks caret, selection and clipboard operations (Home/End, Left/Right, Shift selection, Ctrl+A/C/X/V, Delete/Backspace, mouse caret placement) and reports whole-text changes through the existing TEXT message. Tab/Shift+Tab traverses visible enabled widgets and Enter/Space activates a focused button through the ACTIVATE widget input action.
 
 **Implementation evidence:** **1246 unit tests**, **2001/2001 game checks**. The dedicated-server
 suite includes a real ComputerCraft computer using the fixed-computer `glasses` API with global,
@@ -664,7 +664,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1385 unit tests**, **2079/2079 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1398 unit tests**, **2079/2079 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
@@ -882,7 +882,7 @@ host identity, chunk unload/reload, break/drop/re-place, duplicate labeled Turtl
 glasses denial and shutdown cleanup. Manual W5c validation is complete; no Backhand, W3b/W4b,
 production bridge, OpenModsLib, smart-helmet, kinetic, nano or item-hosted computer work was added.
 
-**Held-binding implementation evidence:** **1385 unit tests**, **2079/2079 game checks**. `BindableItem`,
+**Held-binding implementation evidence:** **1398 unit tests**, **2079/2079 game checks**. `BindableItem`,
 `HeldHands`, `HeldBindings` and `HeldBindingEvents` add main/offhand block binding and held/worn Pocket Computer
 pairing without a hard Backhand dependency. Server game checks cover real Backhand offhand resolution, both-hand
 pairing, worn-glasses pairing and a real Computer block binding through the event dispatcher; unit checks cover the

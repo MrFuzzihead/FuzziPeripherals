@@ -51,6 +51,23 @@ public final class GlassesUiRenderer {
     public static boolean drawWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
         float inheritedOpacity, GlassesUiTheme.WidgetState state, boolean focused, String displayText,
         boolean placeholderVisible) {
+        return drawWidget(
+            minecraft,
+            font,
+            object,
+            inheritedOpacity,
+            state,
+            focused,
+            displayText,
+            placeholderVisible,
+            false,
+            -1,
+            -1);
+    }
+
+    public static boolean drawWidget(Minecraft minecraft, FontRenderer font, GlassesObjectEntry object,
+        float inheritedOpacity, GlassesUiTheme.WidgetState state, boolean focused, String displayText,
+        boolean placeholderVisible, boolean activeEditor, int caret, int selectionAnchor) {
         if (minecraft == null) {
             return false;
         }
@@ -121,9 +138,31 @@ public final class GlassesUiRenderer {
             float padding = GlassesUiGeometry.horizontalPadding(width);
             int maxTextWidth = Math.max(0, (int) Math.floor(GlassesUiGeometry.textMaxWidth(width, padding)));
             shown = font.trimStringToWidth(shown, maxTextWidth);
-            float textX = textField ? GlassesUiGeometry.textLeft(left, width, padding)
+            float textLeft = textField ? GlassesUiGeometry.textLeft(left, width, padding)
                 : left + (width - font.getStringWidth(shown)) / 2.0F;
+            float textX = textLeft;
             float textY = top + Math.max(0.0F, (height - font.FONT_HEIGHT) / 2.0F);
+
+            if (activeEditor && textField && !drawPlaceholder && !empty) {
+                int selStart = GlassesTextEdit.clampBoundary(text, Math.min(caret, selectionAnchor));
+                int selEnd = GlassesTextEdit.clampBoundary(text, Math.max(caret, selectionAnchor));
+                if (selEnd > selStart) {
+                    float x0 = textLeft
+                        + Math.min(maxTextWidth, (float) font.getStringWidth(text.substring(0, selStart)));
+                    float x1 = textLeft
+                        + Math.min(maxTextWidth, (float) font.getStringWidth(text.substring(0, selEnd)));
+                    if (x1 > x0) {
+                        float selTop = top + Math.max(1.0F, (height - 10.0F) / 2.0F);
+                        float selHeight = Math.min(height - 2.0F, 10.0F);
+                        drawSolidGeometry(
+                            x0,
+                            selTop,
+                            x1 - x0,
+                            selHeight,
+                            GlassesUiTheme.argb(GlassesUiTheme.FOCUS_COLOR, opacity * 0.35F));
+                    }
+                }
+            }
 
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
@@ -133,10 +172,18 @@ public final class GlassesUiRenderer {
             }
 
             if (focused && GlassesWidgetAppearance.showCaret(object, resolved)) {
-                String caretText = drawPlaceholder ? "" : shown;
-                float caretX = GlassesUiGeometry.textLeft(left, width, padding) + font.getStringWidth(caretText) + 1.0F;
                 float rightLimit = Math.max(left, left + width - padding - 1.0F);
-                caretX = Math.min(rightLimit, Math.max(left, caretX));
+                float caretX;
+                if (activeEditor && textField) {
+                    int safeCaret = GlassesTextEdit.clampBoundary(text, caret);
+                    caretX = textLeft
+                        + Math.min(maxTextWidth, (float) font.getStringWidth(text.substring(0, safeCaret)));
+                    caretX = Math.min(rightLimit, Math.max(textLeft, caretX));
+                } else {
+                    String caretText = drawPlaceholder ? "" : shown;
+                    caretX = textLeft + font.getStringWidth(caretText) + 1.0F;
+                    caretX = Math.min(rightLimit, Math.max(left, caretX));
+                }
                 drawSolidGeometry(
                     caretX,
                     GlassesUiGeometry.caretY(top, height),
