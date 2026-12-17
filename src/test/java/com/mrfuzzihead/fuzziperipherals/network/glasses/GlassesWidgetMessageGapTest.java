@@ -64,7 +64,7 @@ class GlassesWidgetMessageGapTest {
         Config.glassesMaxWidgetTextLength = 4;
         Config.glassesMaxWidgetInputBytes = 16;
         String emoji = "\uD83D\uDE00";
-        for (int action = 1; action <= 6; action++) {
+        for (int action = 1; action <= 7; action++) {
             GlassesWidgetInputMessage message = new GlassesWidgetInputMessage(
                 42L,
                 action,
@@ -123,7 +123,7 @@ class GlassesWidgetMessageGapTest {
         assertThrows(IllegalArgumentException.class, () -> decodeInput(0L, 1, 0, 0, 0, 0, 0, empty));
         assertThrows(IllegalArgumentException.class, () -> decodeInput(-1L, 1, 0, 0, 0, 0, 0, empty));
         assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 0, 0, 0, 0, 0, 0, empty));
-        assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 7, 0, 0, 0, 0, 0, empty));
+        assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 8, 0, 0, 0, 0, 0, empty));
         assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 1, -1, 0, 0, 0, 0, empty));
         assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 1, 2, 0, 0, 0, 0, empty));
         assertThrows(IllegalArgumentException.class, () -> decodeInput(1L, 1, 0, -1, 0, 0, 0, empty));

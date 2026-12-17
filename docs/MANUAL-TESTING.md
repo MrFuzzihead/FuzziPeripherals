@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none — glasses UI polish and optional Backhand held binding validated** (optional missing-atlas resource-pack fallback not run).
+Current validation queue: **W3b text editing and keyboard navigation**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1385 unit tests**, **2079/2079 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1394 unit tests**, **2079/2079 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -745,6 +745,55 @@ about 4 blocks in front at eye level) and check:
 - [x] Run `ui_cleanup` to clear the test surfaces/world objects. `/ui_cleanup_result` must report `OBJECTS=0`, `SYNC=clear`, `DONE=ui_cleanup`.
 
 UI polish manual result: widget/capture hover, focus, placeholder, disabled, private/framed/rotated, close/Esc and W4b panel/text/textured/rotated/tiny frame visuals passed on Computer 31. Latest `/ui_events_result` recorded 57 widget events, 236 raw input events, capture close/Esc with no trailing widget events, and `DONE=listen`; screenshots at large and small GUI scales confirmed layout/scaling. Config-off capture was observed opening and closing with no widget events (summary line not retained). Optional missing-atlas resource-pack fallback was not run.
+
+## W3b text editing and keyboard navigation
+
+The W3b editor adds single-line caret movement, selection, clipboard operations, mouse caret placement, Tab/Shift+Tab
+focus traversal and keyboard button activation. Test programs are on **Computer 31**:
+
+- `w3b_input_show` — creates the input test scene and writes `/w3b_input_show_result`.
+- `ui_widgets_listen [seconds]` — logs widget/capture events to `/ui_events_result` (from the UI section).
+- `ui_cleanup` — clears the test surface.
+
+1. Run `ui_cleanup`, then `w3b_input_show`. Expected `/w3b_input_show_result`:
+   `FIELD_A=301`, `FIELD_B=302`, `FIELD_C=303`, `BUTTON=304`, `DISABLED_BUTTON=305`, `FRAME=306`,
+   positive `FRAMED_BUTTON`, `PRIVATE_FIELD=1`, `SYNC=w3b_input`, `DONE=w3b_input_show`.
+2. Run `ui_widgets_listen 240` and open capture with the Wireless Keyboard. Widgets are at:
+   field A `(10,10,220,24)` = `hello world`; field B `(10,44,180,24)` = `second`; field C empty
+   maxLength 8 `(10,78,180,24)`; button `(10,112,140,24)`; disabled button `(160,112,140,24)`;
+   frame `(10,146,290,30)` containing a framed button; private field `(10,186,180,24)`.
+3. **Tab traversal:** with no initial focus press Tab repeatedly and confirm focus moves in this order:
+   field A `301` -> field B `302` -> field C `303` -> button `304` (focus ring, no text caret) ->
+   framed button -> private field `1` -> wraps to field A. Shift+Tab reverses the order. Disabled button
+   `305` is never focused. `/ui_events_result` should contain matching `glasses_widget_focus` and
+   `glasses_widget_blur` events with the expected IDs/surface.
+4. **Keyboard activation:** with button `304` focused press Enter and Space; each emits
+   `glasses_widget_click` for `304,global,button` with pointer args `0,0,-1`, leaves focus on the button and
+   does not emit text events. Tab to the framed button and repeat with Enter/Space; its click event uses
+   `global` and the reported framed-button ID. Pressing Space in a focused text field inserts a space
+   instead of activating a button.
+5. **Editing field A:** click inside field A around `(120,22)` and verify the caret moves to the nearest
+   character boundary. Press Home and type `>` -> `>hello world`; press End and type `<` -> `>hello world<`;
+   press Left twice and Backspace -> `>hello word<`; press Delete -> `>hello wor<`; press Home, hold Shift
+   and press Right four times to select `>hel` (selection highlight visible), then type `Z` -> `Zlo wor<`.
+   Check `/ui_events_result` receives `glasses_widget_text` events with those exact full values; movement,
+   selection and copy/cut keys alone do not emit text events.
+6. **Clipboard and focus transfer:** in field A press Ctrl+A then Ctrl+C; Tab twice to empty field C and
+   press Ctrl+V -> `Zlo wor<` (8 chars fits maxLength 8). Press Ctrl+A then Ctrl+X -> empty text event;
+   press Ctrl+V -> restores `Zlo wor<`. Copy a multiline string containing newlines/tabs from another
+   editor and Ctrl+V into field C; confirm control characters are stripped and the field remains single-line.
+   Pasting text longer than 8 characters truncates at the code-point cap.
+7. **Mouse caret and navigation:** click field B inside `second` around `(40,56)` and type `X`; confirm X is
+   inserted at the clicked character position (for example `secXond`), not at the end. Exercise Left/Right,
+   Home/End, Delete and Backspace at surrogate-safe boundaries; click blank background to blur and confirm
+   caret/selection clears and field C shows its placeholder again.
+8. **Submit and limits:** focus field C, type printable text up to the 8-character/UTF-8 byte caps, confirm
+   overflow input is rejected; press Enter or numpad Enter to emit `glasses_widget_submit` with the current
+   full text. Press Esc or click `Esc: Close` to close capture and restore HUD/focus state.
+9. Let the listener timer finish; `/ui_events_result` must contain the expected widget events, a
+   `RAW_INPUT` summary and `DONE=listen`. Run `ui_cleanup` when finished.
+
+W3b input manual result: pending.
 
 ## Held binding via main/offhand (Backhand optional)
 

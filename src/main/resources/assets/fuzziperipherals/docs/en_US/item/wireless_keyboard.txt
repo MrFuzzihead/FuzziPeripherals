@@ -2,7 +2,7 @@ The ${**}Wireless Keyboard${**} is a handheld input device for linked Glasses.
 
 Hold the keyboard and right-click while wearing linked glasses to open the capture screen. The keyboard does not replace the Computer, Pocket Computer or Turtle terminal; use the normal terminal to write and run programs.
 
-Capture sends authenticated keyboard, mouse, wheel, drag and component events to the linked computer. While capture is open, mouse clicks on 2D glasses objects can also dispatch ${*}glasses_component_mouse_*${*} events, and W3b widgets emit ${*}glasses_widget_*${*} events.
+Capture sends authenticated keyboard, mouse, wheel, drag and component events to the linked computer. While capture is open, mouse clicks on 2D glasses objects can also dispatch ${*}glasses_component_mouse_*${*} events, and W3b widgets emit ${*}glasses_widget_*${*} events. Tab/Shift+Tab traverses widget focus; Enter/Space activates a focused button; focused text fields support Home/End, arrow keys, Shift selection, Ctrl+A/C/X/V and mouse caret placement.
 
 The capture screen shows a styled header with title, LIVE/EDIT status, contextual input hint and an ${*}Esc: Close${*} button. Press Esc or click the close button to close capture. Capture does not install a global keyboard or mouse listener and input is only sent while the screen is open. Closing the screen clears focus and active widget state.
 ***

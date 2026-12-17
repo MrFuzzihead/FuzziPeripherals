@@ -20,6 +20,7 @@ public final class GlassesWidgetInputMessage implements IMessage {
     public static final int TEXT = 4;
     public static final int SUBMIT = 5;
     public static final int RELEASE = 6;
+    public static final int ACTIVATE = 7;
 
     private static final int FIXED_BYTES = 30;
 
@@ -95,7 +96,7 @@ public final class GlassesWidgetInputMessage implements IMessage {
         if (terminalId <= 0L) {
             throw new IllegalArgumentException("invalid glasses widget terminal");
         }
-        if (action < CLICK || action > RELEASE) {
+        if (action < CLICK || action > ACTIVATE) {
             throw new IllegalArgumentException("invalid glasses widget action " + action);
         }
         if (surfaceType != GlassesSurfaceType.GLOBAL.ordinal() && surfaceType != GlassesSurfaceType.PRIVATE.ordinal()) {
