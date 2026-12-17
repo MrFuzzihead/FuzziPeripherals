@@ -172,6 +172,11 @@ Resolve equipment through a new `NeuralSlot`/`NeuralSlots` abstraction (mirrorin
    use the same reflection isolation as glasses; render the Baubles model in the helmet model pass
    only when worn, using the reused Plethora MIT neural model/texture assets with NOTICE
    attribution (do not reuse the `Glasses` texture assets or P++ assets).
+   Explicit head-wear layering: neural runs first (`EventPriority.HIGHEST`) with a positive polygon
+   offset (biased behind); glasses run after (`EventPriority.HIGH`) with a negative polygon offset
+   (biased forward); both execute before the vanilla helmet pass. The existing glasses model/texture
+   currently reuses the Plethora neural-interface geometry/texture and is scheduled for replacement
+   later without changing this layer contract.
 
 ### 3.3 Item properties, tooltip, recipe, creative tab
 
@@ -509,8 +514,10 @@ update `docs/CONFIG.md`):
 - Unit tests: slot resolution/fallback-absence/glasses coexistence, NBT round-trip and invalid/
   partial tags, tooltip states, recipe fresh output/no ID, registration/module/config gating,
   creative tab, Baubles optional reflection/isolation, API adapter metadata/registry, bundled
-  assets. N1 game-test registration/recipe checks added in `NeuralChecks`.
-- Validation on `feature/neural-interface-n1`: `./gradlew check` green (1426 unit tests, coverage,
+  assets. N1 game-test registration/recipe checks added in `NeuralChecks`. Explicit head-wear
+  layering is locked by `HeadWearRenderLayerTest`: neural first/biased behind, glasses after/biased
+  forward; glasses model/texture replacement remains deferred.
+- Validation on `feature/neural-interface-n1`: `./gradlew check` green (1431 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2119/2119 game
   checks passed (`FUZZIPERIPHERALS_GAMETEST_OK`), including N1 neural module/item/adapter/Baubles
   brain-slot/recipe checks.

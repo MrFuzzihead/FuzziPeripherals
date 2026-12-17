@@ -11,17 +11,23 @@ import org.lwjgl.opengl.GL11;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralSlots;
 
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Renders the worn Brain bauble in the Baubles slot during the helmet armor pass. */
+/**
+ * Renders the worn Brain bauble in the Baubles slot during the helmet armor pass. This is the lower head-wear layer:
+ * it runs before the glasses renderer and biasses slightly behind it; both remain below the vanilla helmet pass.
+ */
 @SideOnly(Side.CLIENT)
 public final class BaublesNeuralRenderer {
 
     private static final float MODEL_SCALE = 0.0625F;
+    private static final float DEPTH_BIAS_FACTOR = 1.0F;
+    private static final float DEPTH_BIAS_UNITS = 1.0F;
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onSetArmorModel(RenderPlayerEvent.SetArmorModel event) {
         if (event == null || event.entityPlayer == null || event.slot != 3) {
             return;
@@ -38,9 +44,11 @@ public final class BaublesNeuralRenderer {
     }
 
     private static void render(EntityPlayer player, float partialTicks) {
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_POLYGON_BIT);
         GL11.glPushMatrix();
         try {
+            GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+            GL11.glPolygonOffset(DEPTH_BIAS_FACTOR, DEPTH_BIAS_UNITS);
             GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
             Minecraft.getMinecraft()
                 .getTextureManager()
