@@ -1010,3 +1010,33 @@ ephemeral surface is stable. Do not make the whole object tree persistent by def
 - Source reports: [`spikes/wearables/README.md`](spikes/wearables/README.md)
 - Phase status: [`ROADMAP.md`](ROADMAP.md) Phase 6
 - Feature decisions: [`FEATURE-MATRIX.md`](FEATURE-MATRIX.md) sections G/J
+
+## 9. Deferred and stretch work
+
+These items are intentionally outside the glasses completion scope. They are preserved here so later
+follow-up work has a clear starting point and does not get confused with missing release requirements.
+
+### 9.1 Keyboard and input leftovers
+
+| Item | Difficulty | Recommendation |
+|---|---|---|
+| **Plethora-style direct-computer terminal mode** | **High** | **Deferred optional stretch.** The wireless keyboard remains OPA glasses capture only. Direct mode would be a second binding mode of the same item, not a new item: bind to a fixed Computer/Turtle/neural host, open a remote CC terminal, and send `key`/`char`/`key_up` events directly to that computer. It needs keyboard-specific binding, terminal focus/session ownership, range and rate policy, capture conflict handling, and a clear security model. Only revisit if packs explicitly ask for remote ComputerCraft terminal control; the Pocket Computer remains the supported programming path. |
+| **OPA chat routing (`glasses_chat_command` / `glasses_chat_message`)** | **Medium** | **Do not add global chat sniffing by default.** HUD visibility controls are already implemented; only transparent chat interception/forwarding is deferred. CC-Legacy already provides the `chatbox` peripheral and pocket/turtle upgrades, whose `chat`/`command`/`death` events can be handled by a script on the linked computer and shown on glasses through `glasses.addMessage(...)` and `glasses.sync()`. That script-level route cannot cancel messages or reproduce `$$` interception automatically, so if true OPA chat routing is ever required, implement it as an explicit opt-in per-host policy with rate limits and spoofing review rather than default server chat interception. |
+
+### 9.2 W4b world-space stretch items
+
+W4b is complete for its declared scope: roots, anchors, groups, boxes, lines, textured/text frames,
+transforms, range/fade, sorting, interpolation and the v4 snapshot pipeline. The following are
+full-Plethora parity or separate subsystems, not release blockers.
+
+| Item | Difficulty | Recommendation |
+|---|---|---|
+| **FBO/frame-local 2D child panels or nested frame content** | **High** | **Skip.** Use the 2D capture surface for rich panels instead. This needs offscreen render targets or equivalent clipping/coordinate replay, nested clipping, resize/GL-state/resource cleanup, and snapshot/client model support. |
+| **World-space item sprites** | **Medium** for billboard icons; **High** for true item/block models | **Optional stretch only.** A billboard item-icon object needs a new world type, codec bump, Lua API/validation and tests; real 3D item models add substantially more renderer work. Not needed for core AR display. |
+| **World-space input, raycast, hit-testing and clickable objects** | **High** | **Leave out.** This is a separate gameplay/security subsystem: world-space raycast and hit-testing, occlusion/order rules, new events, ownership/auth/rate limits, and conflict handling with normal block attack/use. |
+| **World-space widgets and focus** | **High** | **Defer with world input.** It depends on world-space hit-testing and focus ownership, plus text editing and widget rendering in world/frame space. |
+| **World fade-out on object removal; fade-in for new objects** | **Small-Medium** | **Recommended optional polish.** Add client removal tombstones, short-lived last-known entries, fade timers and planner opacity scaling without changing the Lua or codec contract. Low architectural risk. |
+| **Geometry size/text/texture changes snapping** | **Medium** | **Skip.** Position, rotation, scale, opacity and color interpolation cover useful motion. Continuous size interpolation is possible, but text/texture morphing needs crossfades or delayed swaps for little gain. |
+| **Frustum/AABB occlusion culling and per-vertex fade** | **Small-Medium** | **Skip.** Caps of 64 world objects per surface and 128-block render range make culling value low; AABB occlusion is error-prone with translucency, and per-vertex fade is marginal visual polish. |
+| **OptiFine/ShadersMod compatibility validation** | **External matrix** | **Do not block release.** Document as untested until a concrete rendering issue is reported; validation requires testing against external versions and GL-state/depth behavior. |
+| **Dedicated 10 Hz world dirty-flush instead of `sync()`/heartbeat** | **Medium** | **Optional follow-up.** Useful for real-time world animation, but it changes the explicit `sync()` contract and adds scheduled network/CPU load. Prefer an opt-in, rate-limited dirty flush if pack demand appears. |
