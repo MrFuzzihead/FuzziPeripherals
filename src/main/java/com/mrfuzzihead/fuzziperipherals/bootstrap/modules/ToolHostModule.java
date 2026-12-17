@@ -4,9 +4,11 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.tool.ToolHostEvents;
 import com.mrfuzzihead.fuzziperipherals.content.tool.TurtleUpgradeToolHost;
@@ -48,19 +50,30 @@ public final class ToolHostModule implements IModule {
             return;
         }
         ItemStack host = new ItemStack(ContentRegistry.toolHost, 1, 0);
-        GameRegistry
-            .addRecipe(host, "GDG", "DOD", "GDG", 'G', Items.gold_ingot, 'D', Items.diamond, 'O', Blocks.obsidian);
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.toolHost, 1, 1),
-            "GDG",
-            "DOD",
-            "GDG",
-            'G',
-            Items.gold_ingot,
-            'D',
-            Items.diamond,
-            'O',
-            host);
+            new ShapedOreRecipe(
+                host,
+                "GDG",
+                "DOD",
+                "GDG",
+                'G',
+                RecipeIngredients.ore("ingotGold", Items.gold_ingot),
+                'D',
+                RecipeIngredients.ore("gemDiamond", Items.diamond),
+                'O',
+                RecipeIngredients.ore("obsidian", Blocks.obsidian)));
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.toolHost, 1, 1),
+                "GDG",
+                "DOD",
+                "GDG",
+                'G',
+                RecipeIngredients.ore("ingotGold", Items.gold_ingot),
+                'D',
+                RecipeIngredients.ore("gemDiamond", Items.diamond),
+                'O',
+                host));
     }
 
     @Override

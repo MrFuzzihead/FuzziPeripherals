@@ -1,11 +1,11 @@
 package com.mrfuzzihead.fuzziperipherals.client.nei.doc;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 
@@ -22,9 +22,11 @@ import codechicken.nei.recipe.IUsageHandler;
 public class DocumentationHandler implements ICraftingHandler, IUsageHandler {
 
     public static final int WIDTH = 166;
+    private static final int MAX_LINES_PER_PAGE = 20;
 
     private final List<String> pages;
     private final ItemStack stack;
+    private List<List<String>> displayPages;
 
     public DocumentationHandler() {
         this(null, null);
@@ -68,7 +70,7 @@ public class DocumentationHandler implements ICraftingHandler, IUsageHandler {
 
     @Override
     public int numRecipes() {
-        return pages == null ? 0 : pages.size();
+        return displayPages().size();
     }
 
     @Override
@@ -76,15 +78,51 @@ public class DocumentationHandler implements ICraftingHandler, IUsageHandler {
 
     @Override
     public void drawForeground(int recipe) {
-        if (pages == null || recipe < 0 || recipe >= pages.size()) {
+        FontRenderer renderer = GuiDraw.fontRenderer;
+        if (renderer == null) {
             return;
         }
-        FontRenderer renderer = RenderManager.instance.getFontRenderer();
-        List<?> lines = renderer.listFormattedStringToWidth(pages.get(recipe), WIDTH - 8);
-        for (int i = 0; i < lines.size(); i++) {
-            String line = (String) lines.get(i);
-            GuiDraw.drawString(line, WIDTH / 2 - GuiDraw.getStringWidth(line) / 2, 18 + i * 8, -12566464, false);
+        List<List<String>> display = displayPages();
+        if (recipe < 0 || recipe >= display.size()) {
+            return;
         }
+        int y = 18;
+        for (String line : display.get(recipe)) {
+            renderer.drawString(line, WIDTH / 2 - renderer.getStringWidth(line) / 2, y, -12566464, false);
+            y += renderer.FONT_HEIGHT + 1;
+        }
+    }
+
+    private List<List<String>> displayPages() {
+        if (displayPages != null) {
+            return displayPages;
+        }
+        List<List<String>> result = new ArrayList<>();
+        if (pages == null || pages.isEmpty()) {
+            displayPages = result;
+            return result;
+        }
+        FontRenderer renderer = GuiDraw.fontRenderer;
+        if (renderer == null) {
+            // Unit/test or early initialization: keep one logical page per source page.
+            for (String page : pages) {
+                result.add(Collections.singletonList(page));
+            }
+            displayPages = result;
+            return result;
+        }
+        for (String page : pages) {
+            List<String> wrapped = renderer.listFormattedStringToWidth(page, WIDTH - 12);
+            if (wrapped.isEmpty()) {
+                continue;
+            }
+            for (int start = 0; start < wrapped.size(); start += MAX_LINES_PER_PAGE) {
+                int end = Math.min(wrapped.size(), start + MAX_LINES_PER_PAGE);
+                result.add(new ArrayList<>(wrapped.subList(start, end)));
+            }
+        }
+        displayPages = result;
+        return result;
     }
 
     @Override

@@ -1,0 +1,21 @@
+The ${**}Glasses${**} are a helmet-slot terminal display for ComputerCraft computers.
+
+Equip them in the helmet slot. Right-click a fixed Computer or Turtle with the glasses to bind them. Sneak-right-click a fixed Computer to replace its binding. With GTNH Backhand installed, glasses in either hand can also sneak-right-click a Computer/Turtle, or pair with a Pocket Computer held in the other hand (or while the glasses are worn) to bind without opening the Pocket Computer terminal. A Pocket Computer also binds them from its terminal with ${*}glasses.bind()${*}. The terminal ID is stored in item NBT and survives rebinding and unbinding.
+
+Each glasses item has one terminal identity. Copied or ambiguous glasses items are rejected so two hosts cannot share one terminal. A host only serves while its bound wearer is online and wearing the glasses.
+
+While linked, the computer exposes a per-computer ${*}glasses${*} Lua API for global surfaces, per-player private surfaces, passive HUD messages, resolution queries, capture controls and the W3b widget and W4b world-object layers when their config flags are enabled.
+
+The computer remains the programming terminal. Open the normal Computer, Pocket Computer or Turtle terminal to run scripts; the glasses are the display and input surface.
+
+Surface objects are ephemeral. Scripts should listen for ${*}glasses_attach${*} and rebuild or resync their surfaces after a restart, reconnect or binding change. Use the Wireless Keyboard to send mouse and keyboard input to a linked glasses host.
+***
+${**}Glasses API and config${**}
+
+The host API exposes ${*}getGlobalSurface()${*}, ${*}getPrivateSurface(player)${*}, ${*}getSurfaceByName(name)${*}, ${*}getUsers()${*}, ${*}getGuid()${*}, ${*}sync()${*}, ${*}addMessage()${*}, ${*}getMessages()${*}, ${*}setHudBackground()${*}, ${*}setHudVisible()${*}, ${*}getResolution()${*}, ${*}waitForResolution()${*} and ${*}getCaptureControl(player)${*}.
+
+2D surfaces support text, boxes, lines, item icons, gradients, shapes, fluid icons, textures, groups, frames and ID-based updates. Widgets require ${*}glasses.widgetsEnabled${*} (default true); world-space roots, anchors, groups, boxes, lines and frames require ${*}glasses.worldEnabled${*} (default true). Either feature can be disabled in the glasses config.
+
+Widgets render with textured buttons and text fields with hover, pressed, focused and disabled states plus a placeholder in empty text fields; frame and text-backing styling is applied to world-space frames. Focused text fields support caret movement, selection, Ctrl+A/C/X/V clipboard editing and mouse caret placement; Tab/Shift+Tab moves focus between enabled widgets and Enter/Space activates a focused button. Widgets emit ${*}glasses_widget_click${*}, ${*}glasses_widget_focus${*}, ${*}glasses_widget_blur${*}, ${*}glasses_widget_text${*} and ${*}glasses_widget_submit${*} to the host computer. World-space objects are display-only and never participate in capture hit-testing or widget events.
+
+The glasses item has no durability and provides no armor protection. See the ${**}Wireless Keyboard${**} documentation for input capture.

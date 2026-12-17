@@ -93,7 +93,17 @@ final class GameTestChecks {
             return failures;
         }
 
+        prepareBaseArea(world);
         checkDebugBlockClaimed(world);
+        GlassesChecks.run(world);
+        GlassesHierarchyChecks.run(world);
+        GlassesWidgetChecks.run(world);
+        GlassesWidgetCoverageChecks.run(world);
+        GlassesWorldChecks.run(world);
+        GlassesWorldCoverageChecks.run(world);
+        if (world instanceof net.minecraft.world.WorldServer) {
+            GlassesOffhandBindingChecks.run((net.minecraft.world.WorldServer) world);
+        }
         checkChestDecorated(world);
         checkGenericProviderLastFallback(world);
         checkFurnaceGetsGenericMachineAndInventory(world);
@@ -146,6 +156,7 @@ final class GameTestChecks {
         checkToolHost(world);
         checkSelftest(world);
         checkToolHostRecipes(world);
+        RecipeChecks.run(world);
         return failures;
     }
 
@@ -155,6 +166,42 @@ final class GameTestChecks {
 
     static int failureCount() {
         return failures;
+    }
+
+    private static void prepareBaseArea(World world) {
+        int minX = BASE_X - 2;
+        int maxX = BASE_X + 72;
+        int minZ = BASE_Z - 8;
+        int maxZ = BASE_Z + 12;
+        for (int x = minX; x <= maxX; x += 16) {
+            for (int z = minZ; z <= maxZ; z += 16) {
+                world.getChunkFromBlockCoords(x, z);
+            }
+        }
+        for (int y = BASE_Y - 1; y <= BASE_Y + 4; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    world.setBlockToAir(x, y, z);
+                }
+            }
+        }
+        for (Object entry : world.loadedEntityList) {
+            if (!(entry instanceof net.minecraft.entity.Entity)) {
+                continue;
+            }
+            net.minecraft.entity.Entity entity = (net.minecraft.entity.Entity) entry;
+            if (entity instanceof EntityPlayer) {
+                continue;
+            }
+            if (entity.posX >= minX && entity.posX <= maxX + 1
+                && entity.posZ >= minZ
+                && entity.posZ <= maxZ + 1
+                && entity.posY >= BASE_Y - 1
+                && entity.posY <= BASE_Y + 5) {
+                entity.setDead();
+                world.removeEntity(entity);
+            }
+        }
     }
 
     /**

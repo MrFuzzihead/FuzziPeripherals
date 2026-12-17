@@ -833,6 +833,9 @@ getDurability()             -> { damage, maxDamage }
 /fuzzip/examples/
     computer_upgrade.lua
     environment_sensor.lua
+    glasses.lua             -- basic surface example
+    glasses_widgets.lua     -- W3b button/text-field/event example
+    glasses_world.lua       -- W4b world-space example
     item_selector.lua       -- deferred block; reports that it is unavailable
     player_interface.lua
     sensor.lua

@@ -35,7 +35,7 @@ class NeiDocumentationTest {
         List<String> pages = ResourceDocumentationProvider
             .parse("one ${**}bold${**} and ${*}italic${*}\n***\n\nsecond\nline\n");
         assertEquals(2, pages.size());
-        assertEquals("one \u00a7lbold\u00a7l and \u00a7oitalic\u00a7o", pages.get(0));
+        assertEquals("one \u00a7r\u00a7lbold\u00a7r and \u00a7r\u00a7oitalic\u00a7r", pages.get(0));
         assertEquals("second\nline", pages.get(1));
         assertTrue(
             ResourceDocumentationProvider.parse("")
@@ -51,6 +51,29 @@ class NeiDocumentationTest {
         assertTrue(
             pages.get(0)
                 .contains("Computer Upgrade"));
+    }
+
+    @Test
+    void resourceProviderReadsBundledGlassesAndKeyboardPages() {
+        ResourceDocumentationProvider provider = new ResourceDocumentationProvider("en_US");
+        List<String> glasses = provider.getPages(new ItemStack(new TestItem("glasses")));
+        assertNotNull(glasses);
+        assertTrue(glasses.size() >= 2);
+        assertTrue(
+            glasses.get(0)
+                .contains("Glasses"));
+        assertTrue(
+            glasses.get(1)
+                .contains("glasses.widgetsEnabled"));
+        List<String> keyboard = provider.getPages(new ItemStack(new TestItem("wireless_keyboard")));
+        assertNotNull(keyboard);
+        assertTrue(keyboard.size() >= 2);
+        assertTrue(
+            keyboard.get(0)
+                .contains("Wireless Keyboard"));
+        assertTrue(
+            keyboard.get(1)
+                .contains("glasses.getCaptureControl"));
     }
 
     @Test
@@ -81,9 +104,25 @@ class NeiDocumentationTest {
 
     private static final class TestItem extends Item {
 
+        private final String name;
+
+        private TestItem() {
+            this("test");
+        }
+
+        private TestItem(String name) {
+            this.name = name;
+            setUnlocalizedName("fuzziperipherals." + name);
+        }
+
         @Override
         public String getUnlocalizedName() {
-            return "item.fuzziperipherals.test";
+            return "item.fuzziperipherals." + name;
+        }
+
+        @Override
+        public String getUnlocalizedName(ItemStack stack) {
+            return "item.fuzziperipherals." + name;
         }
     }
 }

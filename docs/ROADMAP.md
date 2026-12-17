@@ -3,8 +3,9 @@
 Phased plan from the boilerplate to a first playable release. Each phase has a **definition of
 done** and a **vertical slice** so progress is testable, not just a pile of classes.
 
-**Current status:** Phases 0–4 are complete; Phase 5 is partially complete; Phase 6 is deferred;
-Phase 7 release hardening has not started. Full five-mod replacement is not yet release-ready.
+**Current status:** Phases 0–4 are complete; Phase 5 is partially complete; Phase 6 is active
+(W4b world-space validated); Phase 7 release
+hardening has not started. Full five-mod replacement is not yet release-ready.
 
 Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
 
@@ -185,15 +186,21 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | 🔎 design analysis complete; network/render spike next |
-| 6.2 | Wireless keyboard + GUI capture | L | 🔎 design analysis complete; OPI event contract preserved |
-| 6.3 | Glasses bridge block | L | 🔎 design analysis complete; OPI-compatible bridge target |
-| 6.4 | Smart helmet + HUD + input | XL | ⏳ |
-| 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏳ |
+| 6.1 | Terminal glasses + surfaces + drawables + sync | XL | ✅ W0-W5c, W3b and W4a validated; W4b world-space implemented and manually validated. See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md) |
+| 6.2 | Wireless keyboard + GUI capture | L | ✅ W2 implemented and manually validated; W3b widget input manually validated |
+| 6.3 | Glasses host (no production bridge) | L | ✅ W5a fixed-Computer host and W5b Pocket Computer binding validated; W5c Turtle binding/lifecycle validated |
+| 6.4 | Glasses HUD features (P++ lessons) | L | ✅ W3a passive HUD and W3b interactive widgets validated; W4b world-space validated |
+| 6.5 | Nano bots (entity control, avoid mixins) | XL | ⏸ Deferred spike; later partial lease/swarm in a separate entity-control track, no infection/mixins/remote OS input |
 | 6.6 | Ridable turtle | L | ✅ upgrade 421, mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed |
 | 6.7 | FuzziPeripherals villager profession + trades | M | ⏸ deferred — P++ Computer Villager and AP Computer Scientist remain references |
 | 6.8 | Motion-detector pocket upgrade | S | ✅ upgrade 21, item, recipe, movement/look/dimension/interaction events landed |
 | 6.9 | ProjectRed Exploration tool upgrades | M | ❌ dropped — 15 dedicated upgrades are not worth the maintenance; Tool Manipulator covers generic tool use |
+| 6.10 | Glasses surface persistence (opt-in sticky objects) | M | ⏸ later — surfaces remain ephemeral by default; versioned codec is ready for opt-in sticky objects |
+| 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a/W5b/W5c validated; Pocket, fixed Computer and Turtle hosts reuse the shared per-computer API |
+| 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b world-space validated |
+| 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ✅ Per-computer `glasses` API factory landed and is used by the host |
+| 6.13 | Future neural host: item-hosted always-on computer bound to glasses | XL | ⏸ deferred with the neural/entity-control track; requires keyboard |
+| 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Manually validated via shared fixed-Computer host and Turtle lifecycle coverage |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
 required (or the mixin is justified and documented).

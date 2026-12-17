@@ -3,17 +3,825 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **none** — the remaining material is optional Examples and external TTS/local-model helpers.
+Current validation queue: **W3b text editing and keyboard navigation**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **330 unit tests**, **1523/1523 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2110/2110 game checks**
+
+## W4b world-space objects, interpolation and rendering
+
+W4b is implemented behind `glasses.worldEnabled`, which defaults to **true** in production. It can be
+disabled for config-off testing in `config/fuzziperipherals.cfg` under the `glasses` category with
+`B:worldEnabled=false` (the exact generated key is `worldEnabled`; in the cfg file it appears as
+`B:worldEnabled=false`). For a development run, `-Dfuzziperipherals.debug=true` forces the debug host,
+widgets and world rendering on; **do not use the debug property while testing the config-off state**.
+World objects are available only on surfaces (`surface.addWorldRoot`, `surface.addWorldAnchor`,
+container `addGroup`/`addBox`/`addLine`/`addFrame` and `*WithId` variants). There is no separate AR
+item, no FBO and no world input: world objects never participate in 2D hit-testing, component events
+or `glasses_widget_*` events.
+
+Scripts below work on a linked fixed Computer/Pocket/Turtle through the `glasses` global or on the
+hidden `glasses_debug` host; they use `peripheral.find("glasses_debug") or glasses` so either host
+works. Each script opens its result file with `"w"` and flushes every line.
+
+### 1. Draw the W4b scene and inspect all object types
+
+Before running the script, stand at the overworld anchor test area so the absolute anchor is in view:
+`/tp @s 100 65 94 0 0` (feet at y=65, facing +Z). If you use different coordinates, edit `ax, ay,
+az, adim` in the script. Save as `/w4b_show.lua` and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+if #users == 0 then error("no linked wearer") end
+local player = users[1].name
+local out = fs.open("/w4b_show_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+
+local global = host.getGlobalSurface()
+local private = host.getPrivateSurface(player)
+global.clear()
+private.clear()
+global.setRelativeMode()
+
+-- Wearer-relative root: local coordinates are eye/head-relative offsets in blocks.
+local root = global.addWorldRootWithId(100, 0.0, -0.2, 4.0, 0x224466)
+root.setDepthTest(true)
+root.setInterpolation(10)
+
+local group = root.addGroupWithId(101, -0.6, 0.0, 0.0)
+group.setRotation(10, 0, 0)
+group.setScale(1.0)
+
+local box = group.addBoxWithId(102, 0.0, 0.0, 0.0, 0.45, 0.45, 0.45, 0x4488CC, 0.85)
+box.setAnchor(1, 1, 1)
+box.setRotation(15, 20, 10)
+box.setScale(1.0)
+box.setOpacity(0.85)
+box.setDepthTest(true)
+
+local line = root.addLineWithId(103, 0.6, 0.0, 0.0, 1.4, 0.4, 0.0, 0xFFCC44, 0.05)
+line.setThickness(0.05)
+
+local frame = root.addFrameWithId(104, -0.1, 0.35, 0.0, 160, 90, 0.012, 0x223344, 0.8)
+frame.setTexture("fuzziperipherals:textures/gui/w3a_test.png")
+frame.setText("W4b root frame")
+frame.setTextColor(0xFFFFFF)
+frame.setAnchor(1, 1, 0)
+frame.setBillboardMode(1)
+frame.setRotation(0, 0, 8)
+frame.setScale(0.012)
+frame.setOpacity(0.8)
+frame.setDepthTest(true)
+
+-- Absolute world anchor bound to dimension 0 (overworld).
+local ax, ay, az, adim = 100.5, 66.0, 100.5, 0
+local anchor = global.addWorldAnchorWithId(110, ax, ay, az, adim, 0x884422)
+anchor.setDimension(adim)
+anchor.setInterpolation(10)
+
+local abox = anchor.addBoxWithId(111, 0.0, 0.0, 0.0, 0.6, 0.6, 0.6, 0x8844CC, 1.0)
+abox.setAnchor(1, 1, 1)
+abox.setDepthTest(true)
+
+local aline = anchor.addLineWithId(112, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0x44CC88, 0.04)
+aline.setThickness(0.04)
+
+local aframe = anchor.addFrameWithId(113, 0.0, 0.9, 0.0, 160, 60, 0.014, 0x332211, 0.85)
+aframe.setText("Anchor dim " .. tostring(adim))
+aframe.setAnchor(1, 1, 0)
+aframe.setBillboardMode(1)
+
+-- Private world object visible only to the linked wearer.
+local panchor = private.addWorldAnchorWithId(120, ax, ay + 1.5, az, adim, 0x225522)
+local pbox = panchor.addBox(0.0, 0.0, 0.0, 0.35, 0.35, 0.35, 0x55CC55, 1.0)
+pbox.setAnchor(1, 1, 1)
+
+host.sync()
+emit("ROOT=" .. tostring(root.getId()))
+emit("ANCHOR=" .. tostring(anchor.getId()))
+emit("GROUP=" .. tostring(group.getId()))
+emit("BOX=" .. tostring(box.getId()))
+emit("LINE=" .. tostring(line.getId()))
+emit("FRAME=" .. tostring(frame.getId()))
+emit("PRIVATE=" .. tostring(panchor.getId()))
+emit("SYNC=show")
+emit("DONE=show")
+out.close()
+```
+
+Expected `/w4b_show_result`: `ROOT=100`, `ANCHOR=110`, `GROUP=101`, `BOX=102`, `LINE=103`,
+`FRAME=104`, `PRIVATE=120`, `SYNC=show`, `DONE=show`. With world rendering enabled (the default):
+- In front of you is the wearer-relative root: a semi-transparent blue box with a rotated group, an
+  orange line, and a camera-facing textured frame showing `W4b root frame` (fallback magenta only if
+  the texture path is unavailable). It stays anchored to your eye/head as you look and move.
+- Near `(100.5, 66, 100.5)` is the absolute anchor: a purple box, green line, and camera-facing frame
+  showing `Anchor dim 0`. It stays fixed in the world while you move/fly/look around.
+- The private green box/anchor is visible to you and not to another linked player.
+- Note: both `w4b_show` and `w3b_show` call `global.clear()`/`private.clear()` at the start, so running one
+  replaces the other's test surface; this is script setup, not an engine limitation. To test coexistence,
+  add W4b objects after `w3b_show` or remove the `clear()` calls from a combined script.
+- Confirm anchors (`setAnchor` centers/lower-left/right framing), rotation, scale, opacity, depth
+  testing against terrain (box hidden when behind a wall; `setDepthTest(false)` draws through terrain
+  when toggled in a test edit) and texture/text rendering. Record screenshots.
+
+### 2. Exercise interpolation, range and fade
+
+With the scene from step 1 active, save as `/w4b_anim.lua` and run it to verify smooth shortest-arc
+rotation, position, opacity and scale interpolation (`setInterpolation(10)` = 500 ms window):
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_anim_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local box = global.getWorldById(102)
+local frame = global.getWorldById(104)
+local anchor = global.getWorldById(110)
+local abox = global.getWorldById(111)
+if not (box and frame and anchor and abox) then error("run w4b_show first") end
+box.setInterpolation(10)
+frame.setInterpolation(10)
+anchor.setInterpolation(10)
+abox.setInterpolation(10)
+for i = 1, 12 do
+  local t = i / 12
+  box.setPosition(-0.25 + t * 0.5, 0.0, 0.0)
+  box.setRotation(i * 15, i * 10, i * 5)
+  frame.setOpacity(1.0 - t * 0.5)
+  anchor.setPosition(100.5 + t * 2.0, 66.0, 100.5)
+  abox.setPosition(0.0, t * 0.5, 0.0)
+  host.sync()
+  emit("STEP=" .. tostring(i))
+  sleep(0.2)
+end
+emit("DONE=anim")
+out.close()
+```
+
+Expected `/w4b_anim_result`: `STEP=1` through `STEP=12`, `DONE=anim`. Observe the box moving and
+rotating smoothly between syncs, the frame opacity easing down, and the anchor/child gliding smoothly
+(no jump/teleport snap or wild long-way rotation). Then save as `/w4b_range.lua` and run it with you
+still near `(100, 65, 94)`:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_range_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local anchor = global.getWorldById(110)
+if not anchor then error("run w4b_show first") end
+local baseX, baseY, baseZ = 100.5, 66.0, 100.5
+for _, d in ipairs({ 0, 96, 112, 120, 127, 129 }) do
+  anchor.setPosition(baseX, baseY, baseZ + d)
+  host.sync()
+  emit("DIST=" .. tostring(d))
+  sleep(0.4)
+end
+anchor.setPosition(baseX, baseY, baseZ)
+host.sync()
+emit("RESTORED=true")
+emit("DONE=range")
+out.close()
+```
+
+Expected `/w4b_range_result`: `DIST=0`, `DIST=96`, `DIST=112`, `DIST=120`, `DIST=127`, `DIST=129`,
+`RESTORED=true`, `DONE=range`. The anchor box/frame/line stay fully visible through `DIST=96`, fade
+progressively around `DIST=112`–`120`, nearly vanish at `DIST=127`, and are gone at `DIST=129`
+(default range 128, fade 16 blocks). Confirm `RESTORED=true` brings the anchor back.
+
+### 3. Third-person, water/fog/rain, GUI scale and W3b/capture isolation
+
+Using the scene from step 1:
+
+- Press **F5** repeatedly to cycle first-person, third-person back and third-person front. Confirm the
+  absolute anchor remains world-fixed, the wearer root follows the player's head/eye orientation (not
+  the camera orbit), and nothing clips or leaves stale GL state (no missing HUD/textures after
+  returning to first person). Record a third-person screenshot.
+- Stand in water so water fog/overlay covers the screen; go underwater and surface. Then run
+  `/weather rain` and wait through rain; also test normal distance fog at render distance and
+  `/effect @s blindness 10 0` if available. Confirm world boxes/lines/frames still render with their
+  own opacity/fog-independent color, 2D HUD text/widgets remain correct, and no fog/depth/color state
+  leaks into the vanilla HUD after the world pass.
+- Change GUI scale through Auto, 1, 2 and 3 and rerun `w4b_show`. World objects are in world blocks and
+  must not scale or shift with GUI scale; the 2D surface still uses the GUI scale. Run `w3b_show` while
+  the W4b scene is active: confirm 2D widgets and world objects coexist. With capture open
+  (`w3b_listen`), click the 2D button/widget and confirm `glasses_widget_click` still fires; click a
+  screen area covered only by a world object and confirm a raw `glasses_mouse_down` (not
+  `glasses_component_mouse_down` and not a widget event) — world objects are excluded from 2D
+  hit-testing, component and widget dispatch.
+- Record screenshots at GUI scale auto and 2 showing world scene plus 2D overlay.
+
+### 4. Config gate, cleanup and lifecycle
+
+Set `B:worldEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` (ordinary launch, **not**
+`-Dfuzziperipherals.debug=true`) and restart. Save as `/w4b_config_off.lua` and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local global = host.getGlobalSurface()
+local out = fs.open("/w4b_config_off_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+global.clear()
+local function attempt(name, fn)
+  local ok, err = pcall(fn)
+  emit(name .. "_OK=" .. tostring(ok))
+  emit(name .. "_ERR=" .. tostring(err))
+end
+attempt("ROOT", function() return global.addWorldRoot(0, 0, 0) end)
+attempt("ROOT_ID", function() return global.addWorldRootWithId(100, 0, 0, 0) end)
+attempt("ANCHOR", function() return global.addWorldAnchor(100, 66, 100, 0) end)
+attempt("ANCHOR_ID", function() return global.addWorldAnchorWithId(110, 100, 66, 100, 0) end)
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("DONE=config_off")
+out.close()
+```
+
+Expected `/w4b_config_off_result`: `ROOT_OK=false`, `ROOT_ERR=Glasses world objects are disabled`,
+`ROOT_ID_OK=false`, `ROOT_ID_ERR=Glasses world objects are disabled`, `ANCHOR_OK=false`,
+`ANCHOR_ERR=Glasses world objects are disabled`, `ANCHOR_ID_OK=false`,
+`ANCHOR_ID_ERR=Glasses world objects are disabled`, `OBJECTS=0`, `DONE=config_off`. Confirm existing
+2D/W2/W3a/W3b/W4a surfaces still render and capture normally, then re-enable `B:worldEnabled=true`.
+
+Save as `/w4b_cleanup.lua` and run it with the scene active:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+local out = fs.open("/w4b_clear_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+global.clear()
+if #users > 0 then
+  local private = host.getPrivateSurface(users[1].name)
+  if private then private.clear() end
+end
+global.setRelativeMode()
+host.sync()
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("SYNC=clear")
+emit("DONE=clear")
+out.close()
+```
+
+Expected `/w4b_clear_result`: `OBJECTS=0`, `SYNC=clear`, `DONE=clear`. Confirm all world boxes, lines,
+frames and anchors disappear and the 2D canvas returns to flat mode.
+
+Lifecycle checks:
+- Reconnect/relog with the scene active; confirm world objects clear and resynchronize when the host
+  heartbeats/syncs again.
+- Change dimension (for example Overworld to End dimension 1): confirm the client clears world state
+  and only anchors whose `dimension` matches render; dimension-0 anchors are hidden in the Nether
+  (-1), and an anchor created with `adim=-1` renders there. Return to the anchor dimension and confirm resync.
+- Unequip/reequip the glasses; confirm detach clears the client and reattach resends global/private
+  world snapshots.
+- Rebind a fixed Computer/Pocket/Turtle to a different host; confirm old world objects are gone,
+  new host starts empty, and `w4b_show` rebuilds them. Turn the host computer off/on or break/replace
+  it; confirm world state clears and reattaches with no stale objects.
+- Run W0-W3b/W4a regression scripts and procedures unchanged: `w2_drawables`, `w2_capture`,
+  `w2_control`, `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`,
+  `w3a_clear`, `w3b_show`, `w3b_listen`, `w3b_relative`, `w3b_config_off`, `w3b_cleanup`,
+  `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Confirm expected result files
+  and events are unchanged and widgets/capture remain isolated from world objects.
+
+W4b manual result: rendering, readable frame text, interpolation, range/fade, third-person, blindness/weather, W3b coexistence, cleanup, config gate and glasses unmount/remount resync passed. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
+
+## Baubles glasses-slot integration
+
+Requires **Baubles Expanded** installed. Defaults: `glasses.baublesEnabled=true`,
+`glasses.baublesOnly=false`. The dedicated Baubles slot is named `Glasses`; it is not the Baubles
+`head` slot.
+
+- [ ] Open the Baubles inventory and confirm a dedicated `Glasses` slot exists separately from the `Head` slot.
+- [ ] Confirm the Glasses item can be placed in the `Glasses` slot and is rejected by the Baubles `Head` slot (if a head slot is enabled through manual slot configuration).
+- [ ] Equip Glasses in the Baubles `Glasses` slot; confirm the glasses overlay and linked `glasses` host see the wearer and that binding via Pocket/Computer/Turtle still works.
+- [ ] Equip a vanilla helmet in the helmet slot with Glasses in the Baubles slot; confirm the glasses render **below** the vanilla helmet in first-person/third-person and while sneaking, with correct head rotation and no z-fighting.
+- [ ] Remove the Glasses from the Baubles slot; confirm the overlay/host clears. Re-equip them and confirm the existing W3b/W4b surface reattaches.
+- [ ] Remove the Baubles Glasses and equip Glasses in the vanilla helmet slot; with `baublesOnly=false`, confirm the helmet fallback renders and serves the host.
+- [ ] Set `glasses.baublesOnly=true`, restart, and confirm helmet-only Glasses no longer serve while the Baubles `Glasses` slot is empty; placing them in the Baubles slot works.
+- [ ] Set `glasses.baublesEnabled=false`, restart, and confirm the dedicated slot is not registered/used and helmet fallback still works.
+- [ ] Remove Baubles Expanded (or test a pack without it); confirm the helmet fallback remains functional.
+- [ ] Optional manual Baubles slot config: if `manualSlotSelection=true` omits `glasses`, confirm helmet fallback works with `baublesOnly=false` and no glasses host serves with `baublesOnly=true`.
+
+Baubles manual result: slot registration, slot priority, helmet fallback, `baublesOnly`, config gate, worn model and dedicated slot icon confirmed.
+
+## W3b interactive widgets
+
+W3b rendering/input is implemented behind `glasses.widgetsEnabled`, which defaults to **true** in
+production. To verify the off state, set `B:widgetsEnabled=false` in `config/fuzziperipherals.cfg`
+under the `glasses` category. For a development run, `-Dfuzziperipherals.debug=true` forces the debug
+host, widgets and world rendering on; do not use the debug property while testing the config-off
+state. Scripts
+below work on a linked fixed Computer/Pocket/Turtle through the `glasses` global or on the hidden
+`glasses_debug` host; they use `peripheral.find("glasses_debug") or glasses` so either host works.
+Each script opens its result file with `"w"` and flushes every line.
+
+### 1. Draw widgets and inspect the overlay
+
+Save as `/w3b_show.lua` on the host computer and run it:
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+if #users == 0 then error("no linked wearer") end
+local player = users[1].name
+local out = fs.open("/w3b_show_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+local private = host.getPrivateSurface(player)
+global.clear()
+private.clear()
+global.setRelativeMode()
+local root = global.addButtonWithId(50, 20, 20, 120, 26, "Click me", 0x336699)
+local field = global.addTextFieldWithId(51, 20, 58, 180, 24, "abc", 8, 0x224455)
+local disabledButton = global.addButtonWithId(52, 20, 96, 140, 24, "Disabled", 0x554433)
+disabledButton.setDisabled(true)
+local disabledField = global.addTextFieldWithId(53, 180, 96, 160, 24, "locked", 8, 0x443322)
+disabledField.setDisabled(true)
+local group = global.addGroup(250, 20)
+local frame = group.addFrame(10, 10, 220, 110)
+local framedButton = frame.addButton(10, 10, 150, 24, "Framed", 0x225588)
+local framedField = frame.addTextField(10, 50, 180, 22, "nested", 10, 0x225544)
+local rotated = global.addGroup(250, 170)
+rotated.setRotation(12)
+local rotatedButton = rotated.addButton(0, 0, 150, 24, "Rotated", 0x663399)
+local privateButton = private.addButtonWithId(1, 200, 20, 130, 26, "Private", 0x884466)
+local privateField = private.addTextFieldWithId(2, 200, 58, 170, 24, "private", 8, 0x664488)
+host.sync()
+emit("ROOT_BUTTON=" .. tostring(root.getId()))
+emit("ROOT_FIELD=" .. tostring(field.getId()))
+emit("DISABLED_BUTTON=" .. tostring(disabledButton.getId()))
+emit("DISABLED_FIELD=" .. tostring(disabledField.getId()))
+emit("GROUP=" .. tostring(group.getId()))
+emit("FRAME=" .. tostring(frame.getId()))
+emit("FRAMED_BUTTON=" .. tostring(framedButton.getId()))
+emit("FRAMED_FIELD=" .. tostring(framedField.getId()))
+emit("ROTATED_GROUP=" .. tostring(rotated.getId()))
+emit("ROTATED_BUTTON=" .. tostring(rotatedButton.getId()))
+emit("PRIVATE_BUTTON=" .. tostring(privateButton.getId()))
+emit("PRIVATE_FIELD=" .. tostring(privateField.getId()))
+emit("SYNC=show")
+emit("DONE=show")
+out.close()
+```
+
+Expected `/w3b_show_result`: `ROOT_BUTTON=50`, `ROOT_FIELD=51`, `DISABLED_BUTTON=52`,
+`DISABLED_FIELD=53`, positive ids for `GROUP`, `FRAME`, `FRAMED_BUTTON`, `FRAMED_FIELD`,
+`ROTATED_GROUP`, `ROTATED_BUTTON`, `PRIVATE_BUTTON=1`, `PRIVATE_FIELD=2`, `SYNC=show`, `DONE=show`.
+The keyboard-closed overlay shows the dark/blue buttons and text fields with white labels and
+text, disabled widgets dimmed, the clipped frame containing its button/field, the rotated group
+and rotated button, and the private widgets only for the linked wearer. Record a screenshot.
+
+### 2. Listen for exact widget events and exercise capture input
+
+Save as `/w3b_listen.lua` and run it on the host computer, then open the wireless keyboard
+capture screen (right-click while holding the keyboard with the glasses equipped):
+
+```lua
+local host = peripheral.find("glasses_debug") or glasses
+local out = fs.open("/w3b_events_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+emit("GUID=" .. host.getGuid())
+emit("LISTEN=1")
+local timer = os.startTimer(120)
+while true do
+  local args = { os.pullEvent() }
+  local event = args[1]
+  if event == "timer" and args[2] == timer then break end
+  if type(event) == "string" and event:sub(1, 15) == "glasses_widget_" then
+    local parts = {}
+    for i = 2, #args do parts[#parts + 1] = tostring(args[i]) end
+    emit("EVENT=" .. event)
+    emit("ARGS=" .. table.concat(parts, ","))
+  end
+end
+emit("DONE=listen")
+out.close()
+```
+
+Perform these actions while capture is open (expected event lines appear in `/w3b_events_result`
+as `EVENT=glasses_widget_*` plus `ARGS=<guid>,<player>,<uuid>,<id>,<surface>,...`):
+
+- Click the root button `(30,30)`: `EVENT=glasses_widget_click`,
+  `ARGS=<guid>,<player>,<uuid>,50,global,button,<x>,<y>,0`; confirm the button highlights while
+  the mouse is held and returns to normal on release. Click the framed button `(270,40)` and the
+  rotated button `(270,180)`: click events report `global` and the matching framed/rotated ids,
+  confirming nested/frame/rotation hit-testing.
+- Click the private button `(210,30)`: `EVENT=glasses_widget_click` with `private` and id `1`.
+- Click the disabled button `(30,105)` and disabled field `(190,105)`: no widget event and no
+  focus/cursor appears (disabled widgets ignore input).
+- Click the root text field `(30,68)`: expect `EVENT=glasses_widget_click` with type `text_field`
+  followed by `EVENT=glasses_widget_focus`; the field shows a focused border and cursor. Type `d`;
+  expect `EVENT=glasses_widget_text` with text `abcd` (full text is sent, not just the delta).
+  Press Backspace; expect `EVENT=glasses_widget_text` with `abc`. Type up to 9 characters to
+  confirm updates stop at the field `maxLength=8` (extra characters are ignored). Press Enter;
+  expect `EVENT=glasses_widget_submit` with the current text. Click empty background outside all
+  widgets; expect `EVENT=glasses_widget_blur` with the field id/surface/type and the cursor/border
+  clears. Press Esc to close capture; confirm capture closes, focus/cursor state clears and no
+  widget event is emitted for Esc.
+- Confirm W2 raw capture (key down/up, mouse down/up, scroll, drag, component events) still works
+  by running the W2 capture procedure/scripts below; assigning/disconnecting/unequipping the
+  glasses or changing dimension clears widget/focus state through the existing client clear path.
+
+### 3. Relative coordinates, config gate and cleanup
+
+Save and run as needed:
+
+```lua
+-- /w3b_relative.lua
+local host = peripheral.find("glasses_debug") or glasses
+local surface = host.getGlobalSurface()
+local out = fs.open("/w3b_relative_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+surface.clear()
+surface.setRelativeMode(320, 180)
+local rightButton = surface.addButtonWithId(70, -130, 12, 120, 24, "Right edge", 0x336699)
+local bottomField = surface.addTextFieldWithId(71, -180, -40, 170, 24, "bottom", 8, 0x224455)
+host.sync()
+emit("ENABLED=true")
+emit("CANVAS=320x180")
+emit("RIGHT_BUTTON=" .. tostring(rightButton.getId()))
+emit("BOTTOM_FIELD=" .. tostring(bottomField.getId()))
+emit("SYNC=relative")
+emit("DONE=relative")
+out.close()
+```
+
+```lua
+-- /w3b_config_off.lua (run with B:widgetsEnabled=false)
+local host = peripheral.find("glasses_debug") or glasses
+local surface = host.getGlobalSurface()
+local out = fs.open("/w3b_config_off_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local okButton, errButton = pcall(function() return surface.addButton(0, 0, 80, 20, "off", nil) end)
+local okField, errField = pcall(function() return surface.addTextField(0, 0, 80, 20, "off", 8, nil) end)
+emit("BUTTON_OK=" .. tostring(okButton))
+emit("BUTTON_ERR=" .. tostring(errButton))
+emit("FIELD_OK=" .. tostring(okField))
+emit("FIELD_ERR=" .. tostring(errField))
+emit("DONE=config_off")
+out.close()
+```
+
+```lua
+-- /w3b_cleanup.lua
+local host = peripheral.find("glasses_debug") or glasses
+local users = host.getUsers()
+local out = fs.open("/w3b_clear_result", "w")
+local function emit(line) print(line); out.write(line .. "\n"); out.flush() end
+local global = host.getGlobalSurface()
+global.clear()
+if #users > 0 then
+  local private = host.getPrivateSurface(users[1].name)
+  if private then private.clear() end
+  pcall(function() host.clearWidgetFocus(users[1].name) end)
+end
+global.setRelativeMode()
+host.sync()
+emit("OBJECTS=" .. tostring(#global.getAllIds()))
+emit("SYNC=clear")
+emit("DONE=clear")
+out.close()
+```
+
+- Run `w3b_relative`; expect `ENABLED=true`, `CANVAS=320x180`, button id `70`, field id `71`,
+  `SYNC=relative`, `DONE=relative`. Screenshot at GUI scale auto, 2 and 3; confirm the button
+  anchors to the right edge and the field to the bottom edge, and click/focus hit-testing matches
+  at each scale. Then run `w3b_show` again to restore the main widget layout.
+- Set `B:widgetsEnabled=false` in the config (ordinary launch, **not** the debug property) and
+  restart/reload. Run `w3b_config_off`; expect `BUTTON_OK=false`, `BUTTON_ERR=Glasses widgets are
+  disabled`, `FIELD_OK=false`, `FIELD_ERR=Glasses widgets are disabled`, `DONE=config_off`. Confirm
+  existing non-widget W2/W3a surfaces and capture still work, then re-enable the flag.
+- Run `w3b_cleanup`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`. Confirm global/private widgets
+  disappear, focus/cursor clears, and `setRelativeMode()` returns to the flat canvas. Then repeat
+  the existing disconnect, dimension-change, unequip/reequip and host break/unload checks and
+  confirm widget/focus/text state clears and resynchronizes with no stale cursor or highlight.
+- Regression: run `w2_drawables`, `w2_capture`, `w2_control` and the W3a `w3a_resolution`,
+  `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`, `w3a_clear` procedures. Expected result
+  files and events are unchanged; capture-over-HUD still shows passive HUD plus widgets, and W2
+  raw capture events remain intact alongside `glasses_widget_*` events.
+
+W3b manual result: widgets rendered at normal/relative GUI scales; clicks, focus, text, backspace, maxLength, submit, blur, private/framed/rotated/disabled widgets, config gate and cleanup passed. Automated suite at this milestone: **1246 unit tests**, **2001/2001 game checks**.
+
+## W0 glasses
+
+The block, adapter, item binding, NBT and snapshot codec are covered by unit/game tests. The overlay
+itself needs a client.
+
+- [x] Set `glasses.debugHost = true` (or launch with `-Dfuzziperipherals.debug=true`), place the hidden glasses debug host, and right-click it while holding the glasses item.
+- [x] On the host computer, run a script that calls `addText`, changes the text, and then `sync()`; confirm the text appears on the client overlay.
+- [x] Change the text position/color/visibility and `sync()` again; confirm the update appears.
+- [x] Remove the text with `delete()`/`clear()` and `sync()`; confirm it disappears.
+- [x] Disconnect and reconnect; confirm the overlay clears and resyncs.
+- [x] Remove the glasses while the host is loaded; confirm the overlay clears.
+- [x] Break or unload the debug host; confirm the overlay clears instead of showing stale text.
+- [x] Change dimension with the glasses equipped; confirm the overlay clears and resyncs after the host heartbeat.
 
 The CoFH RF, IC2 EU, vanilla note-block and teleporter checks were validated in-game and removed from this queue. The vanilla adapter batch and Shears/XP upgrades are covered by unit and real-block game tests; no manual validation is required.
+
+## W1 glasses typed surfaces
+
+W0 and W1 are validated in-game. W1 result files on computer 29: global IDS=4, private IDS=2, and detach/attach events fired with the matching terminal/player/UUID.
+
+- [x] Place the debug host, bind/equip glasses, and connect a computer.
+- [x] Run `getGlobalSurface()` and confirm the returned surface exposes `addText`, `addBox`, `addLine`, `addItemIcon`, `getById`, `getAllIds` and `clear`.
+- [x] Add a text, box, line and item icon to the global surface; set z, visibility, color, opacity and anchors; `sync()` and confirm all four render in the expected order and placement.
+- [x] Run `getPrivateSurface("<your name>")` and add private objects. If you use `setAnchor(1, 1)`, the text is centered around its x/y; use `x = 100` (or anchor `0, 0`) so it is not clipped at the left edge. Confirm private objects render for you and that another linked player does not receive them.
+- [x] Remove objects by id and `clear()`; confirm only the intended surface clears.
+- [x] Start an event listener before unequipping, then confirm `glasses_attach`/`glasses_detach` fire when the wearer becomes linked/unlinked. The session reset test now guards against server startup dropping the live host registry.
+- [x] Repeat the W0 disconnect, terminal removal, host invalidation and dimension cleanup checks with typed objects present.
+
+## W2 glasses drawables and capture
+
+Computer 29 scripts: `w2_drawables`, `w2_capture`, `w2_control`. Results are written to `w2_drawables_result`, `w2_capture_result`, `w2_control_result`.
+
+- [x] Add gradient box, triangle, quad, polygon, line strip and fluid icon to the global surface; confirm each renders with the expected color/gradient and z-order.
+- [x] Set rotation and clickable on text/box/shape objects; confirm rotation is visual and mouse hit-testing follows the rotated bounds.
+- [x] Set `userdata` on an object and confirm it never appears on the client.
+- [x] Bind/equip the glasses and right-click with the wireless keyboard; confirm the capture screen opens.
+- [x] Confirm key down/up, mouse down/up, wheel and drag events reach the host with `glasses_*` names.
+- [x] Click a visible/clickable object and confirm `glasses_component_mouse_*` includes the object id and surface type.
+- [x] Use `getCaptureControl(player)` to stop capture, change background, key repeat and drag parameters.
+- [x] Chat events remain deferred in W2; confirm `toggleGuiElements` hides and restores the vanilla HUD.
+
+W2 manual result: all seven drawables rendered with gradients; component hit returned object `7` on `global` at `(238,35)`; HUD hidden during capture and restored afterward. Automated `1597/1597` game checks now include a real ComputerCraft computer receiving `glasses_capture`, key, mouse, scroll, drag, component and release events.
+
+## W3a passive glasses HUD
+
+Computer 29 scripts: `w3a_resolution`, `w3a_messages`, `w3a_texture`, `w3a_hud`, `w3a_invalid`, `w3a_clear`. Results are written to `/w3a_*_result` on computer 29.
+
+- [x] Place the glasses debug host, connect computer 29, bind/equip the glasses, and confirm `host.getUsers()` is non-empty.
+- [x] Run `w3a_resolution`; expect `PLAYER=Developer`, `CACHED=nil` or a resolution, and `WAITED=<width>x<height>`. Change GUI scale and rerun; expect the cached/waited values to change. Send `/w3a_resolution_result`.
+- [x] Run `w3a_messages`; expect three message ids, `COUNT=3`, and three `MSG=` lines. Screenshot the bottom-left message stack while the keyboard is closed; send `/w3a_messages_result`.
+- [x] Run `w3a_texture`; expect `BOX_ID`, `TEX_ID`, `TEX_PATH=fuzziperipherals:textures/gui/w3a_test.png`, `TEX_SIZE=80x80`. Screenshot the centered, rotated, checker texture and its dark box; send `/w3a_texture_result`.
+- [x] Run `w3a_texture`, then `w3a_hud`; expect `BACKGROUND=112233`, `VISIBLE=true`, `MESSAGES=2`. Screenshot the passive dark background, messages and texture while the keyboard is closed.
+- [x] Run `w2_control` to hide the vanilla HUD, then run `w2_capture`. Right-click with the wireless keyboard. Confirm the capture title, passive background, messages and texture are visible; press keys, click, drag and scroll; close with Esc. Confirm capture events in `/w2_capture_result`, the passive HUD remains, and the vanilla HUD returns. Send `/w3a_hud_result`, `/w2_capture_result`, and both screenshots.
+- [x] Run `w3a_invalid`; expect `EXPECTED_ERROR=` for URL, registry name, traversal, namespace, oversized texture, long path, empty message and long message, followed by `MESSAGE_COUNT=16` and `DONE=invalid`. Send `/w3a_invalid_result`.
+- [x] Run `w3a_clear`; confirm the texture, messages and passive background disappear and `CLEARED=true`/`DONE=clear` are printed. Send `/w3a_clear_result`.
+- [x] Relog, change dimension, unequip/reequip the glasses, and break/replace the host; confirm passive HUD/messages/resolution cache clear and only the current terminal repopulates.
+- [x] Repeat at GUI scale auto, 2 and 3; confirm message stacking and texture alignment remain correct.
+
+
+W3a manual result: resolution matched at Large (`854x457`) and Small (`2560x1440`); messages, texture, passive HUD, invalid-input and clear checks passed. Capture-over-HUD produced 120 events including component input. Automated suite at that milestone: **780 unit tests**, **1612/1612 game checks**.
+
+## W4a groups, frames and relative coordinates
+
+Computer 29 scripts: `w4a_hierarchy`, `w4a_relative`, `w4a_ids`, `w4a_invalid`, `w4a_clear`. Results are written to `/w4a_*_result`.
+
+- [x] Run `w4a_hierarchy`; expect `GROUP`, `FRAME`, `TEXT`, `BOX`, `ROTATED`, `ROTATED_BOX`, `TEX`, `CHILDREN=1,2,2`, `SYNC=hierarchy`. Screenshot the clipped frame with nested text, and the separate rotated group with box/texture.
+- [x] Run `w4a_relative`; expect `ENABLED=true`, `CANVAS=320x180`, `LEFT`, `RIGHT`, `BOTTOM`, `SYNC=relative`. Screenshot at GUI scale auto, 1, 2 and 3; confirm left/right/bottom placement and component hit-testing.
+- [x] Run `w4a_ids`; expect `SAME=true`, the same id on update, `TYPE_CHANGE=false|<error>`, `CLEAR_CHILD=true`, `CHILD_GONE=true`, `CLEAR_UNKNOWN=false`, `SYNC=ids`.
+- [x] Run `w4a_invalid`; expect `EXPECTED_ERROR=` for relative zero/negative/oversize, clipped-frame rotation, frame under a rotated ancestor, id 0 and group type change, plus `CLEAR_UNKNOWN=false`, `DONE=invalid`.
+- [x] Run `w4a_clear`; expect `ENABLED=false`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm a frame under a rotated ancestor is rejected cleanly.
+- [x] Reconnect, change dimension, unequip/reequip and break/replace the host; confirm hierarchy/relative state clears and resynchronizes.
+- [x] Run the W2/W3a scripts and confirm flat surfaces still render and capture correctly.
+
+
+W4a manual result: hierarchy, clipping, rotated groups, relative coordinates, ID replacement, validation errors and cleanup passed. Automated suite at that milestone: **915 unit tests**, **1689/1689 game checks**.
+
+## W5a computer-bound host
+
+Computer 29 scripts: `w5a_api`, `w5a_clear`. Results are written to `/w5a_api_result` and `/w5a_clear_result`.
+
+- [x] Place a normal Computer, hold the glasses, and right-click the Computer; confirm the chat binding message includes a computer id and terminal GUID.
+- [x] Run `w5a_api` on that Computer; expect `GUID=<base36>`, `USERS=1`, a `BOX` id, a `TEXT` id, `SYNC=w5a`, `DONE=w5a`. Screenshot the overlay.
+- [x] Confirm `glasses.getGlobalSurface()`, `glasses.sync()`, `glasses.getMessages()`, `glasses.setHudVisible()` and `glasses.getCaptureControl()` work without the debug host.
+- [x] Turn the Computer off and on; confirm the host reattaches and the overlay resynchronizes.
+- [x] Unload the Computer chunk; confirm the host clears and does not serve stale surfaces. Return and confirm reattachment.
+- [x] Unequip/reequip the glasses and change dimension; confirm detach/attach and resynchronization.
+- [x] Sneak-right-click a different Computer to replace the binding, then run `w5a_api` there; confirm old state is gone.
+- [x] Remove the bound Computer and confirm the overlay clears; the debug host must remain disabled unless explicitly configured.
+- [x] Run `w5a_clear`; expect `GUID=...`, `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Pocket Computer pairing, dropped/stored/copied ownership and terminal path are W5b; do not claim them here.
+
+
+W5a manual result: binding, real-computer `glasses` API, clear, restart, wearer detach/reattach, dimension change, loaded-chunk availability, breaking the computer and debug-host absence all passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
+
+## W5b Pocket Computer binding
+
+Computer 31 scripts: `w5b_bind`, `w5b_surface`, `w5b_unbind`, `w5b_status`, `w5b_clear`. Results are written to `/w5b_*_result` on computer 31. Glasses tooltip shows the ComputerCraft computer label when known (`Bound to <name>`), falling back to `Bound to Computer <id>`, plus `Terminal: <guid>`.
+
+- [x] Hold/open the Pocket Computer (normal Pocket Computer GUI remains the programming path), wear the glasses, and run `w5b_bind`; expect `BEFORE=false`, `BIND=true|<GUID>`, `AFTER=true`, `DONE=bind`.
+- [x] Run `w5b_surface`; expect `BOX`, `TEXT`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the glasses overlay.
+- [x] Confirm the wireless keyboard continues to capture glasses input only; it does not replace the Pocket Computer terminal.
+- [x] Drop the Pocket Computer, store it in a chest, destroy it, and turn it off; confirm the glasses overlay clears and the host is unavailable.
+- [x] Return/turn on/rebind the Pocket Computer; confirm the host reattaches and resynchronizes.
+- [x] Copy the Pocket Computer/glasses in creative; confirm duplicate IDs cannot steal or duplicate terminal access. `w5b_bind`/`w5b_status` should report an unambiguous error or remain unavailable.
+- [x] Run `w5b_unbind`; expect `BEFORE=true`, `UNBIND=true|true`, `AFTER=false`, `DONE=unbind`.
+- [x] Run `w5b_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm `glasses.bind()` works with no Backhand dependency; Backhand sneak-right-click is a stretch convenience only.
+- [x] Turtle binding is W5c and remains rejected in W5b.
+
+
+W5b manual result: bind, surface, status, drop/store/reboot cleanup and reattach, unbind, clear, turtle rejection and the bound-computer tooltip all passed.
+
+## W5c Turtle binding
+
+Turtle computer ID for the test is **32**. Scripts: `w5c_status`, `w5c_surface`, `w5c_clear`. Results are written to `/w5c_*_result`.
+
+- [x] Equip the glasses and right-click the Turtle with computer ID 32; expect a binding chat message.
+- [x] Run `w5c_status`; expect `GUID`, `USERS=1`, `OBJECTS`, `DONE=status`.
+- [x] Run `w5c_surface`; expect `BOX`, `TEXT`, `GROUP`, `NESTED`, `GUID`, `USERS=1`, `SYNC=surface`, `DONE=surface`. Screenshot the overlay.
+- [x] Move/turn the Turtle and use any teleport/transport available; confirm the host/terminal remains and the surface is stable.
+- [x] Unload the Turtle chunk and return; confirm the overlay clears, then reattaches and resynchronizes.
+- [x] Break the labeled Turtle, pick it up, re-place it, turn it on, and run `w5c_status` then `w5c_surface`; confirm the same GUID/users reattach and the surface is recreated. The surface is ephemeral, so the old graphics do not return until the Turtle computer is running and the script rebuilds them. Then rebind to another Turtle/Computer and confirm the old host clears.
+- [x] Copy the Turtle item/glasses where possible; confirm duplicate computer/terminal IDs cannot duplicate access or leave stale hosts.
+- [x] Run `w5c_clear`; expect `OBJECTS=0`, `SYNC=clear`, `DONE=clear`.
+- [x] Confirm Backhand is not required and Turtle binding works without it.
+
+
+W5c manual result: Turtle right-click binding, surface/API, movement, chunk unload/reload, labeled break/re-place, rebinding and Backhand independence passed. Automated suite: **1156 unit tests**, **1950/1950 game checks**.
+
+## W3b/W4b UI polish and capture screen
+
+Test programs are installed on **Computer 31** (the linked Pocket Computer in the test world):
+`ui_widgets_show`, `ui_widgets_listen`, `ui_capture_overlap`, `ui_w4b_frames` and `ui_cleanup`.
+Run them from Computer 31's terminal/Pocket Computer GUI (type the program name and press Enter).
+They write result files under `/` on Computer 31. Keep the glasses linked and worn as in the other
+glasses tests. `ui_widgets_show`, `ui_capture_overlap` and `ui_w4b_frames` use explicit absolute
+GUI-point coordinates (and `ui_cleanup` clears both 2D and world scenes between checks).
+
+### 1. Static widget chrome and layout
+
+Run `ui_widgets_show` (capture closed), then open `/ui_widgets_show_result`:
+
+```text
+HEADER_BUTTON=200
+HOVER_BUTTON=201
+AMBER_BUTTON=202
+PLACEHOLDER_FIELD=203
+TEXT_FIELD=204
+DISABLED_BUTTON=205
+DISABLED_FIELD=206
+FRAME=207
+FRAMED_BUTTON=<positive id>
+FRAMED_FIELD=<positive id>
+ROTATED_GROUP=<positive id>
+ROTATED_BUTTON=<positive id>
+PRIVATE_BUTTON=1
+PRIVATE_FIELD=2
+SYNC=widgets_ui
+DONE=ui_widgets_show
+```
+
+The scene is laid out at these top-left GUI coordinates:
+
+| Widget | ID | Bounds |
+|---|---:|---|
+| Header-safe button (`Header-safe y=12`) | 200 | x 8..148, y 12..34 |
+| Private button (`Private`) | 1 | x 170..270, y 12..34 |
+| Hover/press button (`Hover / Press`) | 201 | x 8..148, y 42..66 |
+| Private field (`private`) | 2 | x 170..270, y 42..66 |
+| Amber-accent button (`Amber accent`) | 202 | x 8..148, y 74..98 |
+| Disabled button (`Disabled`) | 205 | x 170..270, y 74..98 |
+| Placeholder field (empty) | 203 | x 8..148, y 106..130 |
+| Disabled field (`locked`) | 206 | x 170..270, y 106..130 |
+| Filled text field (`abc`) | 204 | x 8..148, y 138..162 |
+| Frame + framed button/field | 207 | frame x 170..300, y 138..194 |
+| Rotated group/button (`Rotated 8 deg`) | auto | x 10..140, y 176..200, rotated 8 degrees |
+
+- [x] At GUI scale auto, 1, 2 and 3, confirm buttons have beveled slate bodies and readable labels; text fields are recessed; the amber button shows a warm accent bar while slate buttons show a cool accent; the empty field shows the dim placeholder `Type here...`; the filled field shows `abc`; the disabled button/field are dimmed and desaturated and show no placeholder; the private widgets are visible because the linked wearer is present.
+- [x] Confirm the frame clips its framed button/field while the 9-slice skin corners/edges remain crisp; the rotated button rotates its textured skin and label together; the button at y=12 is fully visible when capture is closed.
+
+### 2. Capture header, hover/press/focus, widget events and close button
+
+Run `ui_widgets_listen 180` in Computer 31's terminal (or `ui_widgets_listen 60` for a shorter run),
+then open the wireless keyboard capture screen by right-clicking while holding the Wireless Keyboard
+with the linked glasses worn. The listener logs to `/ui_events_result`; event lines are flushed
+immediately, so you can inspect the file while the screen is open.
+
+- [x] Confirm the 12px header shows the glasses glyph, `Glasses Capture` title, green `LIVE` dot, hint `Click a widget or type to edit` and the textured `Esc: Close` button. The button at y=12 remains visible below the header and the bottom-left message stack remains unobstructed.
+- [x] Move the pointer to the hover/press button center `(78,54)`: hover lightens the body/accent; press and hold: pressed state is visibly recessed; release: hover returns and `/ui_events_result` gets `EVENT=glasses_widget_click` with `ARGS=...,201,global,button,...`. Click the amber button center `(78,86)` and confirm its warm accent and click event.
+- [x] Click the empty placeholder field center `(78,118)`: expect `glasses_widget_click` then `glasses_widget_focus`; the field shows a cyan rim, the placeholder disappears, a steady 1px caret appears and the header status changes to cyan `EDIT` with hint `Type to edit, Enter submits`. Type `x`: expect `EVENT=glasses_widget_text` with `...203,global,text_field,x`. Click blank background around `(320,160)`: expect `glasses_widget_blur`, caret clears and placeholder returns; status returns to `LIVE`.
+- [x] Click the filled field center `(78,150)`: focus/caret appears after `abc`; type `d` -> `abcd`; Backspace -> `abc`; Enter -> `EVENT=glasses_widget_submit`; blur by clicking blank background. Type beyond 16 characters and confirm updates stop at `maxLength=16`.
+- [x] Hover/click the disabled button `(220,86)` and disabled field `(220,118)`: no hover/press/focus/caret/placeholder and no widget event.
+- [x] Click the framed button `(235,154)` and framed field `(235,178)`, the private button `(220,23)` and private field `(220,54)`, and the rotated button around `(75,188)`: expect widget events with the IDs from `/ui_widgets_show_result`, private events reporting `private`, and no hit-testing/visual offset from the frame or rotation.
+- [x] Hover the visible `Esc: Close` button: it highlights; click it. Capture closes, passive HUD/state clears and `/ui_events_result` records `CAPTURE=release` with **no** widget CLICK/BLUR/SUBMIT event for the close click. Reopen capture and press Esc; confirm the same `CAPTURE=release` and no widget event.
+- [x] Let the listener timer finish (or inspect flushed lines): `/ui_events_result` ends with `WIDGET_EVENTS=<n>`, `RAW_INPUT=<n>` (greater than zero from the mouse/keyboard actions), `DONE=listen`.
+
+### 3. Header close-button/widget priority
+
+The normal scene deliberately leaves the close-button area clear. To prove a widget under the header
+still receives clicks before the header close button:
+
+1. Run `ui_cleanup`, then run `ui_capture_overlap`. Its result `/ui_capture_overlap_result` reports
+   `WIDTH`, `CLOSE_X`, `CLOSE_W`, `OVERLAP_BUTTON=301`, `HINT_BUTTON=302`, `DONE=ui_capture_overlap`.
+   The script places button id `301` exactly under the close-button hit rectangle.
+2. Run `ui_widgets_listen 120`, then open capture. Click the visible `Esc: Close` button area: capture
+   must **remain open** and `/ui_events_result` must log `EVENT=glasses_widget_click` for id `301`,
+   not `CAPTURE=release`.
+3. Press Esc to close capture; confirm `CAPTURE=release` is logged. Run `ui_cleanup` before returning
+   to the normal scene.
+
+The pointer-priority decision is also covered automatically by `GlassesCaptureLayoutTest.pointerPriorityPrefersWidgetThenCloseThenBlurOrNone`; the latest manual event log did not retain an ID `301` click from this optional scene.
+
+### 4. Config-off capture chrome and raw input
+
+Set `B:widgetsEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` and restart the
+client. Run `ui_cleanup`, then `ui_widgets_listen 60`, and open capture with the Wireless Keyboard.
+
+- [ ] Confirm the capture header still renders with the glasses glyph, `Glasses Capture` title, green
+  `LIVE` dot, hint `Keyboard and mouse input active` and `Esc: Close` button, with no widgets visible.
+- [ ] Click the close button: capture closes, `/ui_events_result` records `CAPTURE=release` and
+  `RAW_INPUT` greater than zero, and `WIDGET_EVENTS=0`. Optionally run the existing `w2_capture`
+  procedure to confirm raw W2 events are unchanged. Re-enable `B:widgetsEnabled=true` afterward.
+
+### 5. W4b frame polish scene
+
+Run `ui_cleanup`, then `ui_w4b_frames`; `/ui_w4b_frames_result` should contain `ROOT=400`,
+`DARK_PANEL=401`, `LIGHT_PANEL=402`, `TEXTURED=403`, `ROTATED=404`, `TINY=405`, `SYNC=w4b_ui` and
+`DONE=ui_w4b_frames`. Stand in open space looking straight ahead (the wearer-relative root sits
+about 4 blocks in front at eye level) and check:
+
+- [x] `401` dark slate panel has a rounded panel/bevel, subtle top sheen and highlight/shadow border; its light text `Light text / dark chip` has a dark rounded text chip.
+- [x] `402` parchment panel has the same polished border/sheen; its dark text `Dark text / light chip` has a light rounded text chip.
+- [x] `403` keeps the `w3a_test.png` texture visible (no opaque panel washing it out) with the polished border and a readable dark text chip for `Textured frame / border overlay`.
+- [x] `404` is rotated 12 degrees while facing the camera, with intact border/text chip; `405` tiny 16x16 frame renders safely as a small orange panel with no garbage or crash.
+- [ ] Run the existing `w4b_show`, `w4b_anim`, `w4b_range` and `w4b_config_off` procedures to confirm boxes, lines, billboards, hierarchy, interpolation, range/fade and depth-disabled frames remain unchanged; world objects remain non-interactive.
+
+### 6. Optional atlas fallback and cleanup
+
+- [ ] Optional resource-pack fallback: temporarily hide `assets/fuzziperipherals/textures/gui/glasses_ui.png` in a client resource pack and restart; run `ui_widgets_show` and open capture. Widgets and capture chrome must fall back to readable flat shapes without magenta/missing-texture artifacts or crashes.
+- [x] Run `ui_cleanup` to clear the test surfaces/world objects. `/ui_cleanup_result` must report `OBJECTS=0`, `SYNC=clear`, `DONE=ui_cleanup`.
+
+UI polish manual result: widget/capture hover, focus, placeholder, disabled, private/framed/rotated, close/Esc and W4b panel/text/textured/rotated/tiny frame visuals passed on Computer 31. Latest `/ui_events_result` recorded 57 widget events, 236 raw input events, capture close/Esc with no trailing widget events, and `DONE=listen`; screenshots at large and small GUI scales confirmed layout/scaling. Config-off capture was observed opening and closing with no widget events (summary line not retained). Optional missing-atlas resource-pack fallback was not run.
+
+## W3b text editing and keyboard navigation
+
+The W3b editor adds single-line caret movement, selection, clipboard operations, mouse caret placement, Tab/Shift+Tab
+focus traversal and keyboard button activation. Test programs are on **Computer 31**:
+
+- `w3b_input_show` — creates the input test scene and writes `/w3b_input_show_result`.
+- `ui_widgets_listen [seconds]` — logs widget/capture events to `/ui_events_result` (from the UI section).
+- `ui_cleanup` — clears the test surface.
+
+1. Run `ui_cleanup`, then `w3b_input_show`. Expected `/w3b_input_show_result`:
+   `FIELD_A=301`, `FIELD_B=302`, `FIELD_C=303`, `BUTTON=304`, `DISABLED_BUTTON=305`, `FRAME=306`,
+   positive `FRAMED_BUTTON`, `PRIVATE_FIELD=1`, `SYNC=w3b_input`, `DONE=w3b_input_show`.
+2. Run `ui_widgets_listen 240` and open capture with the Wireless Keyboard. Widgets are at:
+   field A `(10,10,220,24)` = `hello world`; field B `(10,44,180,24)` = `second`; field C empty
+   maxLength 8 `(10,78,180,24)`; button `(10,112,140,24)`; disabled button `(160,112,140,24)`;
+   frame `(10,146,290,30)` containing a framed button; private field `(10,186,180,24)`.
+3. **Tab traversal:** with no initial focus press Tab repeatedly and confirm focus moves in this order:
+   field A `301` -> field B `302` -> field C `303` -> button `304` (focus ring, no text caret) ->
+   framed button -> private field `1` -> wraps to field A. Shift+Tab reverses the order. Disabled button
+   `305` is never focused. `/ui_events_result` should contain matching `glasses_widget_focus` and
+   `glasses_widget_blur` events with the expected IDs/surface.
+4. **Keyboard activation:** with button `304` focused press Enter and Space; each emits
+   `glasses_widget_click` for `304,global,button` with pointer args `0,0,-1`, leaves focus on the button and
+   does not emit text events. While Enter/Space is held the focused button must visibly show its pressed
+   texture (a quick tap also flashes for at least five client ticks), returning to the focused/hover look on release. Tab to the framed button and repeat with
+   Enter/Space; its click event uses `global` and the reported framed-button ID. Mouse-press a focused
+   button as well and confirm it shows the pressed texture while held. Pressing Space in a focused text
+   field inserts a space instead of activating a button.
+5. **Editing field A:** click inside field A around `(120,22)` and verify the caret moves to the nearest
+   character boundary. Press Home and type `>` -> `>hello world`; press End and type `<` -> `>hello world<`;
+   press Left twice and Backspace -> `>hello word<`; press Delete -> `>hello wor<`; press Home, hold Shift
+   and press Right four times to select `>hel` (selection highlight visible), then type `Z` -> `Zlo wor<`.
+   Check `/ui_events_result` receives `glasses_widget_text` events with those exact full values; movement,
+   selection and copy/cut keys alone do not emit text events.
+6. **Clipboard and focus transfer:** in field A press Ctrl+A then Ctrl+C; Tab twice to empty field C and
+   press Ctrl+V -> `Zlo wor<` (8 chars fits maxLength 8). Press Ctrl+A then Ctrl+X -> empty text event;
+   press Ctrl+V -> restores `Zlo wor<`. Copy a multiline string containing newlines/tabs from another
+   editor and Ctrl+V into field C; confirm control characters are stripped and the field remains single-line.
+   Pasting text longer than 8 characters truncates at the code-point cap.
+7. **Mouse caret and navigation:** click field B inside `second` around `(40,56)` and type `X`; confirm X is
+   inserted at the clicked character position (for example `secXond`), not at the end. Exercise Left/Right,
+   Home/End, Delete and Backspace at surrogate-safe boundaries; click blank background to blur and confirm
+   caret/selection clears and field C shows its placeholder again.
+8. **Submit and limits:** focus field C, type printable text up to the 8-character/UTF-8 byte caps, confirm
+   overflow input is rejected; press Enter or numpad Enter to emit `glasses_widget_submit` with the current
+   full text. Press Esc or click `Esc: Close` to close capture and restore HUD/focus state.
+9. Let the listener timer finish; `/ui_events_result` must contain the expected widget events, a
+   `RAW_INPUT` summary and `DONE=listen`. Run `ui_cleanup` when finished.
+
+W3b input manual result: passed on Computer 31. Tab/Shift+Tab traversal, caret movement, selection, clipboard, mouse caret placement, submit, keyboard button activation and visible Enter/Space pressed feedback for focused buttons were validated in-game.
+
+## Held binding via main/offhand (Backhand optional)
+
+With Backhand installed, right-click actions can originate from either hand; without it only the main hand is available.
+The generic binding service handles glasses block binding and Pocket Computer pairing.
+
+- [x] Without Backhand: hold Glasses and right-click a fixed Computer/Turtle; confirm the bind chat message and host API still work with no Backhand dependency.
+- [x] With Backhand: hold Glasses in the offhand and a non-computer item in the main hand, sneak-right-click a fixed Computer/Turtle; confirm the chat message says the Glasses bound to that computer and the main-hand item was not used.
+- [x] With Backhand: hold Glasses in one hand and a Pocket Computer in the other, sneak-right-click air; confirm the chat message says Glasses bound to Pocket Computer `<id>` and the normal Pocket Computer GUI does **not** open.
+- [x] Reverse the hands (main-hand Glasses with offhand Pocket Computer); confirm the same binding and that the Pocket Computer GUI does not open.
+- [x] Wear Glasses and hold a Pocket Computer in the main hand, sneak-right-click air; confirm the worn Glasses bind to the held Pocket Computer without opening its GUI.
+- [x] Right-click (without sneaking) the Pocket Computer; confirm the normal Pocket Computer GUI still opens.
+- [x] Bind Glasses to the Pocket Computer by held pairing, open its normal terminal and run `glasses.bind()`/`glasses.isBound()`/`glasses.unbind()`; confirm the state matches the chat binding and the terminal GUID is preserved.
+- [x] Hold Glasses in the offhand while sneaking and right-click a non-computer block with a harmless item in the main hand; confirm no binding message appears and the main-hand action still runs.
+- [x] Copy the Pocket Computer in creative and repeat held pairing; confirm the duplicate-holder rejection message appears and neither Glasses stack changes binding.
+
+Held binding manual result: confirmed in-game with Backhand main/offhand block binding, held and worn Pocket Computer pairing, duplicate-holder rejection and shared `glasses.bind()`/`unbind()` state. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
 
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
+- [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
+- [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
+- [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
 
 ## TTS and local-model Lua helpers

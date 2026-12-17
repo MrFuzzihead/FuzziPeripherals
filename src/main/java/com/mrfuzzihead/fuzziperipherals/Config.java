@@ -41,6 +41,7 @@ public final class Config {
     public static final String CATEGORY_TURTLE_UPGRADES = "turtle_upgrades";
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
+    public static final String CATEGORY_GLASSES = "glasses";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
@@ -57,6 +58,7 @@ public final class Config {
     public static String[] featureGroupBlacklist = new String[0];
 
     public static boolean sensorEnabled = true;
+    public static boolean sensorCrafting = true;
     public static int sensorRange = 5;
     public static int sensorStormRange = 5;
     public static int sensorMaxScanBlocks = 2048;
@@ -66,6 +68,7 @@ public final class Config {
     public static boolean sensorMetadata = true;
 
     public static boolean environmentSensorEnabled = true;
+    public static boolean environmentSensorCrafting = true;
 
     public static boolean itemSelectorEnabled = false;
     public static boolean itemSelectorCrafting = true;
@@ -185,6 +188,63 @@ public final class Config {
     public static boolean toolHostAllowEmptyHandEntityPlayers = false;
 
     public static boolean debugEnabled = false;
+    public static boolean glassesEnabled = true;
+    public static boolean glassesCrafting = true;
+    public static boolean glassesBaublesEnabled = true;
+    public static boolean glassesBaublesOnly = false;
+    public static boolean glassesDebugHostEnabled = false;
+    /** W3b interactive widgets are enabled by default; packs and tests may disable them. */
+    public static boolean glassesWidgetsEnabled = true;
+    /** W4b world-space objects are enabled by default; packs and tests may disable them. */
+    public static boolean glassesWorldEnabled = true;
+    public static int glassesMaxObjects = 256;
+    /** Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface. */
+    public static int glassesMaxWorldObjects = 64;
+    /** Maximum world hierarchy depth, counting a root or anchor as one level. */
+    public static int glassesMaxWorldDepth = 4;
+    /** Maximum local world coordinate, endpoint or drawable size in blocks. */
+    public static int glassesMaxWorldExtent = 256;
+    /** Maximum world frame width or height in pixels. */
+    public static int glassesMaxWorldFrameSize = 512;
+    public static int glassesWorldMaxRange = 128;
+    public static int glassesWorldFade = 16;
+    public static int glassesWorldDefaultInterpolationTicks = 2;
+    public static int glassesMaxWorldInterpolationTicks = 20;
+    public static int glassesMaxGroupDepth = 8;
+    public static int glassesMaxGroups = 64;
+    public static int glassesMaxChildrenPerGroup = 64;
+    public static int glassesMaxId = 1 << 20;
+    public static int glassesMaxRelativeDimension = 4096;
+    public static int glassesMaxComposedCoordinate = 32768;
+    public static int glassesMaxTextLength = 256;
+    public static int glassesMaxLines = 64;
+    public static int glassesMaxItemIcons = 64;
+    public static int glassesMaxPolygonPoints = 64;
+    public static int glassesMaxFluidIcons = 64;
+    public static int glassesMaxTextureObjects = 32;
+    public static int glassesMaxTexturePathLength = 128;
+    public static int glassesMaxTextureSize = 512;
+    public static String glassesTextureNamespaces = "minecraft,fuzziperipherals";
+    public static int glassesSnapshotChunkBytes = 24576;
+    public static int glassesMaxSnapshotChunks = 64;
+    public static int glassesMaxMessages = 16;
+    public static int glassesMaxMessageLength = 128;
+    public static int glassesMaxMessageBytes = 8192;
+    /** Maximum interactive widget objects (buttons and text fields) per glasses surface. */
+    public static int glassesMaxWidgets = 32;
+    /** Maximum Unicode code points in a button label. */
+    public static int glassesMaxWidgetLabelLength = 128;
+    /** Maximum Unicode code points in a text field or widget input payload. */
+    public static int glassesMaxWidgetTextLength = 128;
+    /** Maximum widget input actions accepted per player per second. */
+    public static int glassesMaxWidgetInputsPerSecond = 32;
+    /** Maximum UTF-8 bytes in one widget input or state text payload. */
+    public static int glassesMaxWidgetInputBytes = 1024;
+    public static int glassesInputEventsPerTick = 64;
+    public static int glassesDragEventsPerSecond = 20;
+    public static int glassesMaxResolutionRepliesPerSecond = 4;
+    public static int glassesMaxResolution = 8192;
+    public static int glassesResolutionTimeoutMillis = 10000;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -262,6 +322,8 @@ public final class Config {
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");
+        sensorCrafting = config
+            .getBoolean("crafting", CATEGORY_SENSOR, sensorCrafting, "Enable the sensor crafting recipe.");
         sensorRange = config.getInt("range", CATEGORY_SENSOR, sensorRange, 1, 64, "Normal sensor range in blocks.");
         sensorStormRange = config
             .getInt("stormRange", CATEGORY_SENSOR, sensorStormRange, 1, 64, "Sensor range during rain or thunder.");
@@ -299,6 +361,11 @@ public final class Config {
             CATEGORY_ENVIRONMENT,
             environmentSensorEnabled,
             "Enable the environment_sensor block and turtle upgrade.");
+        environmentSensorCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_ENVIRONMENT,
+            environmentSensorCrafting,
+            "Enable the environment_sensor crafting recipe.");
 
         itemSelectorEnabled = config.getBoolean(
             "enabled",
@@ -705,6 +772,313 @@ public final class Config {
             CATEGORY_DEBUG,
             debugEnabled,
             "Enable the debug_peripheral block and /fuzziperipherals dump. Intended for development.");
+
+        glassesEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_GLASSES,
+            glassesEnabled,
+            "Enable the glasses item and glasses surface engine.");
+        glassesCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_GLASSES,
+            glassesCrafting,
+            "Enable the Glasses and Wireless Keyboard crafting recipes.");
+        glassesBaublesEnabled = config.getBoolean(
+            "baublesEnabled",
+            CATEGORY_GLASSES,
+            glassesBaublesEnabled,
+            "Enable the dedicated Baubles glasses slot when Baubles Expanded is installed.");
+        glassesBaublesOnly = config.getBoolean(
+            "baublesOnly",
+            CATEGORY_GLASSES,
+            glassesBaublesOnly,
+            "Require the Baubles glasses slot when Baubles Expanded is installed; stop using the helmet fallback.");
+        glassesDebugHostEnabled = config.getBoolean(
+            "debugHost",
+            CATEGORY_GLASSES,
+            glassesDebugHostEnabled,
+            "Enable the hidden glasses debug host block. Development only; it has no recipe or creative-tab entry.");
+        glassesWidgetsEnabled = config.getBoolean(
+            "widgetsEnabled",
+            CATEGORY_GLASSES,
+            glassesWidgetsEnabled,
+            "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Enabled by default.");
+        glassesWorldEnabled = config.getBoolean(
+            "worldEnabled",
+            CATEGORY_GLASSES,
+            glassesWorldEnabled,
+            "Enable world-space glasses objects and rendering. Enabled by default.");
+        glassesMaxObjects = config.getInt(
+            "maxObjects",
+            CATEGORY_GLASSES,
+            glassesMaxObjects,
+            1,
+            4096,
+            "Maximum drawable objects per glasses surface.");
+        glassesMaxGroupDepth = config.getInt(
+            "maxGroupDepth",
+            CATEGORY_GLASSES,
+            glassesMaxGroupDepth,
+            1,
+            32,
+            "Maximum glasses group nesting depth, counting a root group as one level.");
+        glassesMaxGroups = config.getInt(
+            "maxGroups",
+            CATEGORY_GLASSES,
+            glassesMaxGroups,
+            0,
+            4096,
+            "Maximum group and frame objects per glasses surface.");
+        glassesMaxChildrenPerGroup = config.getInt(
+            "maxChildrenPerGroup",
+            CATEGORY_GLASSES,
+            glassesMaxChildrenPerGroup,
+            0,
+            4096,
+            "Maximum direct children per glasses group.");
+        glassesMaxId = config.getInt(
+            "maxId",
+            CATEGORY_GLASSES,
+            glassesMaxId,
+            1,
+            Integer.MAX_VALUE,
+            "Maximum automatic or explicit glasses object id.");
+        glassesMaxRelativeDimension = config.getInt(
+            "maxRelativeDimension",
+            CATEGORY_GLASSES,
+            glassesMaxRelativeDimension,
+            1,
+            65536,
+            "Maximum virtual canvas width or height used by relative coordinates.");
+        glassesMaxComposedCoordinate = config.getInt(
+            "maxComposedCoordinate",
+            CATEGORY_GLASSES,
+            glassesMaxComposedCoordinate,
+            1,
+            65536,
+            "Maximum absolute X, Y, width or height after composition.");
+        glassesMaxTextLength = config.getInt(
+            "maxTextLength",
+            CATEGORY_GLASSES,
+            glassesMaxTextLength,
+            1,
+            4096,
+            "Maximum text length for a glasses text object.");
+        glassesMaxLines = config.getInt(
+            "maxLines",
+            CATEGORY_GLASSES,
+            glassesMaxLines,
+            0,
+            4096,
+            "Maximum line objects per glasses surface.");
+        glassesMaxItemIcons = config.getInt(
+            "maxItemIcons",
+            CATEGORY_GLASSES,
+            glassesMaxItemIcons,
+            0,
+            4096,
+            "Maximum item-icon objects per glasses surface.");
+        glassesMaxPolygonPoints = config.getInt(
+            "maxPolygonPoints",
+            CATEGORY_GLASSES,
+            glassesMaxPolygonPoints,
+            3,
+            4096,
+            "Maximum points per polygon or line strip.");
+        glassesMaxFluidIcons = config.getInt(
+            "maxFluidIcons",
+            CATEGORY_GLASSES,
+            glassesMaxFluidIcons,
+            0,
+            4096,
+            "Maximum fluid icons per surface.");
+        glassesMaxTextureObjects = config.getInt(
+            "maxTextureObjects",
+            CATEGORY_GLASSES,
+            glassesMaxTextureObjects,
+            0,
+            4096,
+            "Maximum texture drawables per glasses surface.");
+        glassesMaxTexturePathLength = config.getInt(
+            "maxTexturePathLength",
+            CATEGORY_GLASSES,
+            glassesMaxTexturePathLength,
+            16,
+            1024,
+            "Maximum length of a texture ResourceLocation.");
+        glassesMaxTextureSize = config.getInt(
+            "maxTextureSize",
+            CATEGORY_GLASSES,
+            glassesMaxTextureSize,
+            1,
+            4096,
+            "Maximum width or height of a texture drawable.");
+        glassesTextureNamespaces = config.getString(
+            "textureNamespaces",
+            CATEGORY_GLASSES,
+            glassesTextureNamespaces,
+            "Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables.");
+        glassesSnapshotChunkBytes = config.getInt(
+            "snapshotChunkBytes",
+            CATEGORY_GLASSES,
+            glassesSnapshotChunkBytes,
+            1024,
+            32768,
+            "Maximum payload bytes per glasses snapshot chunk.");
+        glassesMaxSnapshotChunks = config.getInt(
+            "maxSnapshotChunks",
+            CATEGORY_GLASSES,
+            glassesMaxSnapshotChunks,
+            1,
+            1024,
+            "Maximum number of chunks accepted for one glasses snapshot.");
+        glassesMaxMessages = config.getInt(
+            "maxMessages",
+            CATEGORY_GLASSES,
+            glassesMaxMessages,
+            1,
+            256,
+            "Maximum number of queued passive HUD messages per glasses host.");
+        glassesMaxMessageLength = config.getInt(
+            "maxMessageLength",
+            CATEGORY_GLASSES,
+            glassesMaxMessageLength,
+            1,
+            1024,
+            "Maximum characters per passive HUD message.");
+        glassesMaxMessageBytes = config.getInt(
+            "maxMessageBytes",
+            CATEGORY_GLASSES,
+            glassesMaxMessageBytes,
+            256,
+            65536,
+            "Maximum UTF-8 payload bytes in one passive HUD message snapshot.");
+        glassesMaxWidgets = config.getInt(
+            "maxWidgets",
+            CATEGORY_GLASSES,
+            glassesMaxWidgets,
+            0,
+            4096,
+            "Maximum interactive widget objects (buttons and text fields) per glasses surface.");
+        glassesMaxWidgetLabelLength = config.getInt(
+            "maxWidgetLabelLength",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetLabelLength,
+            1,
+            4096,
+            "Maximum Unicode code points in a button label.");
+        glassesMaxWidgetTextLength = config.getInt(
+            "maxWidgetTextLength",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetTextLength,
+            1,
+            4096,
+            "Maximum Unicode code points in a text field or widget input payload.");
+        glassesMaxWidgetInputsPerSecond = config.getInt(
+            "maxWidgetInputsPerSecond",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetInputsPerSecond,
+            1,
+            1024,
+            "Maximum widget input actions accepted per player per second.");
+        glassesMaxWidgetInputBytes = config.getInt(
+            "maxWidgetInputBytes",
+            CATEGORY_GLASSES,
+            glassesMaxWidgetInputBytes,
+            16,
+            65536,
+            "Maximum UTF-8 bytes in one widget input or state text payload.");
+        glassesMaxWorldObjects = config.getInt(
+            "maxWorldObjects",
+            CATEGORY_GLASSES,
+            glassesMaxWorldObjects,
+            0,
+            4096,
+            "Maximum world-space objects per glasses surface.");
+        glassesMaxWorldDepth = config.getInt(
+            "maxWorldDepth",
+            CATEGORY_GLASSES,
+            glassesMaxWorldDepth,
+            1,
+            32,
+            "Maximum world-space object hierarchy depth, counting a root or anchor as one level.");
+        glassesMaxWorldExtent = config.getInt(
+            "maxWorldExtent",
+            CATEGORY_GLASSES,
+            glassesMaxWorldExtent,
+            1,
+            65536,
+            "Maximum local world coordinate, endpoint or drawable size in blocks.");
+        glassesMaxWorldFrameSize = config.getInt(
+            "maxWorldFrameSize",
+            CATEGORY_GLASSES,
+            glassesMaxWorldFrameSize,
+            1,
+            4096,
+            "Maximum world frame width or height in pixels.");
+        glassesWorldMaxRange = config.getInt(
+            "worldMaxRange",
+            CATEGORY_GLASSES,
+            glassesWorldMaxRange,
+            1,
+            65536,
+            "Maximum render range in blocks for world-space glasses objects.");
+        glassesWorldFade = config.getInt(
+            "worldFade",
+            CATEGORY_GLASSES,
+            glassesWorldFade,
+            0,
+            65536,
+            "Distance in blocks over which distant world-space glasses objects fade out.");
+        glassesWorldDefaultInterpolationTicks = config.getInt(
+            "worldDefaultInterpolationTicks",
+            CATEGORY_GLASSES,
+            glassesWorldDefaultInterpolationTicks,
+            0,
+            200,
+            "Default interpolation window in ticks for world-space glasses objects.");
+        glassesMaxWorldInterpolationTicks = config.getInt(
+            "maxWorldInterpolationTicks",
+            CATEGORY_GLASSES,
+            glassesMaxWorldInterpolationTicks,
+            0,
+            200,
+            "Maximum interpolation window in ticks accepted for a world-space glasses object.");
+        glassesInputEventsPerTick = config.getInt(
+            "inputEventsPerTick",
+            CATEGORY_GLASSES,
+            glassesInputEventsPerTick,
+            1,
+            1024,
+            "Reserved for future glasses keyboard capture; maximum input events processed per tick.");
+        glassesDragEventsPerSecond = config.getInt(
+            "dragEventsPerSecond",
+            CATEGORY_GLASSES,
+            glassesDragEventsPerSecond,
+            1,
+            256,
+            "Reserved for future glasses keyboard capture; maximum drag events per second.");
+        glassesMaxResolutionRepliesPerSecond = config.getInt(
+            "maxResolutionRepliesPerSecond",
+            CATEGORY_GLASSES,
+            glassesMaxResolutionRepliesPerSecond,
+            1,
+            64,
+            "Maximum client resolution replies accepted per player per second.");
+        glassesMaxResolution = config.getInt(
+            "maxResolution",
+            CATEGORY_GLASSES,
+            glassesMaxResolution,
+            1,
+            32768,
+            "Maximum accepted glasses HUD width or height.");
+        glassesResolutionTimeoutMillis = config.getInt(
+            "resolutionTimeoutMillis",
+            CATEGORY_GLASSES,
+            glassesResolutionTimeoutMillis,
+            100,
+            60000,
+            "Maximum age of a solicited resolution request before its reply is stale.");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
@@ -714,6 +1088,9 @@ public final class Config {
         // The game-test harness needs the debug block without editing the config of a reused dev world.
         if (Boolean.getBoolean("fuzziperipherals.debug")) {
             debugEnabled = true;
+            glassesDebugHostEnabled = true;
+            glassesWidgetsEnabled = true;
+            glassesWorldEnabled = true;
         }
 
         if (config.hasChanged()) {

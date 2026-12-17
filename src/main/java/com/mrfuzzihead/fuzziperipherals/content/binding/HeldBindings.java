@@ -1,0 +1,174 @@
+package com.mrfuzzihead.fuzziperipherals.content.binding;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+
+/**
+ * Generic held-item binding dispatcher.
+ *
+ * <p>
+ * Bindable items implement {@link BindableItem}; the dispatcher resolves main/offhand stacks through {@link HeldHands}
+ * and tries block binding first, then held pairing while sneaking, then worn-source pairing for a held target. It does
+ * not know what a computer, keyboard or neural interface is.
+ * </p>
+ */
+public final class HeldBindings {
+
+    private static final Set<Item> REGISTERED = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
+
+    private HeldBindings() {}
+
+    /** Register a bindable item and request Backhand offhand priority when available. */
+    public static void registerBindable(Item item) {
+        if (item == null || !(item instanceof BindableItem)) {
+            return;
+        }
+        boolean added;
+        synchronized (REGISTERED) {
+            added = REGISTERED.add(item);
+        }
+        if (added) {
+            HeldHands.registerOffhandPriority(item.getClass());
+        }
+    }
+
+    public static void resetForTest() {
+        synchronized (REGISTERED) {
+            REGISTERED.clear();
+        }
+        HeldHands.resetForTest();
+    }
+
+    public static boolean tryBindBlock(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
+        if (!isServerInteraction(player, world) || stack == null) {
+            return false;
+        }
+        return tryBindBlockStack(stack, player, world, x, y, z);
+    }
+
+    /** Try block binding with the active hand first and the other hand second. */
+    public static boolean tryBindBlockFromHands(EntityPlayer player, World world, int x, int y, int z) {
+        if (!isServerInteraction(player, world)) {
+            return false;
+        }
+        for (HeldStack held : HeldHands.heldStacks(player)) {
+            if (tryBindBlockStack(held.getStack(), player, world, x, y, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Try held pairing while sneaking, including a held target with a worn bindable source. */
+    public static boolean tryPair(EntityPlayer player, World world) {
+        if (!isServerInteraction(player, world) || !player.isSneaking()) {
+            return false;
+        }
+        List<HeldStack> held = HeldHands.heldStacks(player);
+        if (held.size() != 2) {
+            return false;
+        }
+        HeldStack first = held.get(0);
+        HeldStack second = held.get(1);
+        if (tryPairStack(first.getStack(), player, world, second)) {
+            return true;
+        }
+        if (tryPairStack(second.getStack(), player, world, first)) {
+            return true;
+        }
+        return tryPairWorn(player, world, held);
+    }
+
+    /** Direct item-callback pairing: pair this stack with the other hand while sneaking. */
+    public static boolean tryPair(ItemStack source, EntityPlayer player, World world) {
+        if (!isServerInteraction(player, world) || !player.isSneaking() || source == null) {
+            return false;
+        }
+        HeldStack target = HeldHands.opposite(player, source);
+        return tryPairStack(source, player, world, target);
+    }
+
+    /** Client-side prediction for a sneaking block right-click handled by {@link #canBindBlock} or held pairing. */
+    public static boolean shouldConsumeClientBlock(EntityPlayer player, ItemStack source, World world, int x, int y,
+        int z) {
+        if (player == null || world == null || source == null || !player.isSneaking()) {
+            return false;
+        }
+        if (!(source.getItem() instanceof BindableItem)) {
+            return false;
+        }
+        BindableItem bindable = (BindableItem) source.getItem();
+        if (bindable.canBindBlock(source, player, world, x, y, z)) {
+            return true;
+        }
+        HeldStack target = HeldHands.opposite(player, source);
+        return target != null && !target.isEmpty() && bindable.canBindHeld(source, player, target);
+    }
+
+    /** Client-side prediction for a sneaking right-click-air / pairing callback. */
+    public static boolean shouldConsumeClientPair(EntityPlayer player, ItemStack source) {
+        if (player == null || source == null || !player.isSneaking() || !(source.getItem() instanceof BindableItem)) {
+            return false;
+        }
+        HeldStack target = HeldHands.opposite(player, source);
+        return target != null && !target.isEmpty()
+            && ((BindableItem) source.getItem()).canBindHeld(source, player, target);
+    }
+
+    private static boolean tryBindBlockStack(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
+        if (stack == null || !(stack.getItem() instanceof BindableItem)) {
+            return false;
+        }
+        BindableItem bindable = (BindableItem) stack.getItem();
+        return bindable.canBindBlock(stack, player, world, x, y, z)
+            && bindable.bindBlock(stack, player, world, x, y, z);
+    }
+
+    private static boolean tryPairStack(ItemStack source, EntityPlayer player, World world, HeldStack target) {
+        if (source == null || target == null || target.isEmpty() || !(source.getItem() instanceof BindableItem)) {
+            return false;
+        }
+        BindableItem bindable = (BindableItem) source.getItem();
+        return bindable.canBindHeld(source, player, target) && bindable.bindHeld(source, player, world, target);
+    }
+
+    private static boolean tryPairWorn(EntityPlayer player, World world, List<HeldStack> held) {
+        List<BindableItem> bindables;
+        synchronized (REGISTERED) {
+            if (REGISTERED.isEmpty()) {
+                return false;
+            }
+            bindables = new ArrayList<>(REGISTERED.size());
+            for (Item item : REGISTERED) {
+                bindables.add((BindableItem) item);
+            }
+        }
+        for (BindableItem bindable : bindables) {
+            ItemStack worn = bindable.wornStack(player);
+            if (worn == null) {
+                continue;
+            }
+            for (HeldStack target : held) {
+                if (target.getStack() == null || target.getStack() == worn) {
+                    continue;
+                }
+                if (bindable.canBindHeld(worn, player, target)) {
+                    return bindable.bindHeld(worn, player, world, target);
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isServerInteraction(EntityPlayer player, World world) {
+        return player != null && world != null && !world.isRemote;
+    }
+}

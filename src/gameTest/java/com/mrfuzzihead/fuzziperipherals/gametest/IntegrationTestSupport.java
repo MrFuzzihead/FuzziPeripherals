@@ -6,9 +6,12 @@ import java.util.Arrays;
 
 import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.api.peripheral.PeripheralTypes;
 
@@ -83,10 +86,101 @@ final class IntegrationTestSupport {
         }
     }
 
+    static Object[] callObject(ILuaObject object, String method, Object... args) {
+        if (object == null) {
+            return null;
+        }
+        String[] names = object.getMethodNames();
+        int index = Arrays.asList(names)
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        try {
+            return object.callMethod(null, index, args);
+        } catch (Exception e) {
+            System.out.println(GameTestMod.PREFIX + " FAIL object." + method + " threw " + e);
+            return null;
+        }
+    }
+
+    /**
+     * Call a Lua object method that is expected to fail. Returns the Lua error message, or {@code null} when the call
+     * unexpectedly succeeded.
+     */
+    static String callObjectError(ILuaObject object, String method, Object... args) {
+        if (object == null) {
+            return "missing object";
+        }
+        String[] names = object.getMethodNames();
+        int index = Arrays.asList(names)
+            .indexOf(method);
+        if (index < 0) {
+            return "missing method " + method;
+        }
+        try {
+            object.callMethod(null, index, args);
+            return null;
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            return e.getMessage();
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                .interrupt();
+            return "interrupted";
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.toString() : e.getMessage();
+        }
+    }
+
     static Integer number(Object[] result, int index) {
         if (result == null || result.length <= index || !(result[index] instanceof Number)) {
             return null;
         }
         return ((Number) result[index]).intValue();
     }
+
+    /** Force a single server chunk through the normal unload path regardless of world spawn or save state. */
+    static boolean unloadChunk(WorldServer world, int chunkX, int chunkZ) {
+        ChunkCoordinates spawn = world.getSpawnPoint();
+        int spawnX = spawn.posX;
+        int spawnY = spawn.posY;
+        int spawnZ = spawn.posZ;
+        boolean levelSaving = world.levelSaving;
+        try {
+            // Move the spawn far enough that vanilla's near-spawn guard queues the fixture chunk, and make sure
+            // a save-in-progress flag cannot suppress the unload queue.
+            world.setSpawnLocation((chunkX << 4) + 8 + 4096, spawnY, (chunkZ << 4) + 8 + 4096);
+            world.levelSaving = false;
+            clearFastloadProtection(world, chunkX, chunkZ);
+            world.getChunkFromChunkCoords(chunkX, chunkZ)
+                .setChunkModified();
+            world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
+            for (int attempt = 0; attempt < 500
+                && world.theChunkProviderServer.chunkExists(chunkX, chunkZ); attempt++) {
+                world.theChunkProviderServer.unloadQueuedChunks();
+            }
+            return !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
+        } finally {
+            world.setSpawnLocation(spawnX, spawnY, spawnZ);
+            world.levelSaving = levelSaving;
+        }
+    }
+
+    private static void clearFastloadProtection(WorldServer world, int chunkX, int chunkZ) {
+        try {
+            Class<?> schedulerClass = Class.forName("com.mitchej123.hodgepodge.mixins.hooks.ChunkGenScheduler");
+            Object scheduler = schedulerClass.getMethod("forDimension", int.class)
+                .invoke(null, world.provider.dimensionId);
+            java.lang.reflect.Method onChunkUnload = schedulerClass.getMethod("onChunkUnload", long.class);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    long key = ((long) (chunkX + dx) & 0xFFFFFFFFL) | (((long) (chunkZ + dz) & 0xFFFFFFFFL) << 32);
+                    onChunkUnload.invoke(scheduler, key);
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Hodgepodge fastload is optional; without it there is no terrain protection to clear.
+        }
+    }
+
 }

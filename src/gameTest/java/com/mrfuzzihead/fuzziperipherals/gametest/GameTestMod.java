@@ -52,6 +52,13 @@ public class GameTestMod {
         if (event.phase == TickEvent.Phase.START) {
             ComputerChecks.keepAlive();
             SensorEventChecks.tick();
+            GlassesComputerChecks.tick();
+            GlassesComputerHostChecks.tick();
+            GlassesWidgetChecks.tick();
+            GlassesWidgetCoverageChecks.tick();
+            GlassesPocketComputerChecks.tick();
+            GlassesTurtleChecks.tick();
+            GlassesWorldChecks.tick();
         }
     }
 
@@ -81,7 +88,13 @@ public class GameTestMod {
                 .getCommandManager()
                 .executeCommand(MinecraftServer.getServer(), "fuzziperipherals selftest");
             GameTestChecks.check("/fuzziperipherals selftest runs", selftestResult > 0);
+            GlassesComputerHostCoverageChecks.run(overworld);
+            GlassesPocketCoverageChecks.run(overworld);
+            GlassesTurtleCoverageChecks.run(overworld);
             ComputerChecks.prepare(overworld);
+            GlassesComputerChecks.prepare(overworld);
+            GlassesComputerHostChecks.prepare(overworld);
+            GlassesTurtleChecks.prepareFixtures(overworld);
         } catch (Throwable t) {
             t.printStackTrace();
             System.out.println(FAIL_MARKER + ": " + t);
@@ -96,6 +109,13 @@ public class GameTestMod {
                 int[] result;
                 try {
                     result = ComputerChecks.run(COMPUTER_TIMEOUT_MILLIS);
+                    GlassesComputerChecks.await(30_000L);
+                    GlassesComputerHostChecks.await(30_000L);
+                    GlassesPocketComputerChecks.await(30_000L);
+                    GlassesTurtleChecks.await(30_000L);
+                    GlassesWidgetChecks.await(30_000L);
+                    GlassesWidgetCoverageChecks.await(45_000L);
+                    GlassesWorldChecks.await(30_000L);
                 } catch (Throwable t) {
                     t.printStackTrace();
                     System.out.println(FAIL_MARKER + ": " + t);

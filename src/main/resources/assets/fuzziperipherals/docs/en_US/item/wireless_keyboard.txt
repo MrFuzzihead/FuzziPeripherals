@@ -1,0 +1,15 @@
+The ${**}Wireless Keyboard${**} is a handheld input device for linked Glasses.
+
+Hold the keyboard and right-click while wearing linked glasses to open the capture screen. The keyboard does not replace the Computer, Pocket Computer or Turtle terminal; use the normal terminal to write and run programs.
+
+Capture sends authenticated keyboard, mouse, wheel, drag and component events to the linked computer. While capture is open, mouse clicks on 2D glasses objects can also dispatch ${*}glasses_component_mouse_*${*} events, and W3b widgets emit ${*}glasses_widget_*${*} events. Tab/Shift+Tab traverses widget focus; Enter/Space activates a focused button; focused text fields support Home/End, arrow keys, Shift selection, Ctrl+A/C/X/V and mouse caret placement.
+
+The capture screen shows a styled header with title, LIVE/EDIT status, contextual input hint and an ${*}Esc: Close${*} button. Press Esc or click the close button to close capture. Capture does not install a global keyboard or mouse listener and input is only sent while the screen is open. Closing the screen clears focus and active widget state.
+***
+${**}Capture events and controls${**}
+
+The host computer receives ${*}glasses_capture${*} when capture opens and ${*}glasses_release${*} when it closes. Input is delivered as ${*}glasses_key_down${*}, ${*}glasses_key_up${*}, ${*}glasses_mouse_down${*}, ${*}glasses_mouse_up${*}, ${*}glasses_mouse_scroll${*} and ${*}glasses_mouse_drag${*} events, plus component and widget events for interactive surfaces.
+
+Use ${*}glasses.getCaptureControl(player)${*} on the host computer to configure the capture background, key repeat, drag threshold, drag report period and vanilla HUD visibility. Input is authenticated against the wearer's current terminal and rate-limited by the glasses input caps.
+
+The keyboard does not provide a direct ComputerCraft terminal mode and does not require Backhand. World-space glasses objects are display-only and are not hit-tested by capture; screen-space objects and widgets are.

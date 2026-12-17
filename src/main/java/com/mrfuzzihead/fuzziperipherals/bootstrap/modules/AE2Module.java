@@ -2,9 +2,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.ae2.MEBridgeAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -57,15 +59,16 @@ public final class AE2Module implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.meBridge),
-            "FQF",
-            "QCQ",
-            "FQF",
-            'F',
-            fluix,
-            'Q',
-            Items.quartz,
-            'C',
-            processor);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.meBridge),
+                "FQF",
+                "QCQ",
+                "FQF",
+                'F',
+                fluix,
+                'Q',
+                RecipeIngredients.ore("gemQuartz", Items.quartz),
+                'C',
+                processor));
     }
 }

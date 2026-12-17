@@ -98,11 +98,11 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Computer Upgrade item | CCTweaks | ♻️ Rework | `computer_upgrade` | P0 | In-place normal → advanced; turtle 7 gold; pocket recipes; preserves ID/label/fuel/upgrades. |
 | Tool Host / Manipulator | CCTweaks | ♻️ Rework | `tool_manipulator` | P0 | Tool Host and Manipulator landed; fake player, drops, buckets, protection, policy and target probes. |
 | Portal Gun turtle interaction | CCTweaks | ✅ Port | Tool Manipulator | P3 | Optional PortalGun dependency; left click fires blue, right click fires orange. |
-| Terminal Glasses | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Design analysis complete; start with network/render spike. |
-| Wireless Keyboard | OpenPeripheral-Addons | ⏳ Next target | wearables | P3 | Depends on glasses; preserve OPI capture events. |
-| Glasses Bridge | OpenPeripheral-Addons | ⏳ Next target | `glasses_bridge` | P3 | OPI-compatible surfaces/drawables/capture; see terminal-glasses analysis. |
-| Smart Helmet | PPP | ❌ Drop/merge | terminal glasses track | P3 | Merged into the future OPA/Plethora glasses surface; no separate helmet port. See `TERMINAL-GLASSES-ANALYSIS.md`. |
-| Nano Bots | PPP | ❌ Drop/merge | future kinetic augment | P3 | Merged into the future Plethora-style kinetic augment; P++-unique features preserved in `KINETIC-AUGMENT-DELTA.md`. |
+| Terminal Glasses | OpenPeripheral-Addons | ✅ W0-W5c, W3b and W4a validated; W4b validated | wearables | P3 | W0-W5c, W3b, W4a and W4b world-space objects/interpolation/renderer are implemented; client UI polish adds a bundled textured skin for W3b widgets/capture and styled frames without protocol changes; manual UI validation is complete (optional missing-atlas fallback untested). No separate AR item, FBO or world input. See `MANUAL-TESTING.md`, `GLASSES-IMPLEMENTATION-PLAN.md`. |
+| Wireless Keyboard | OpenPeripheral-Addons | ✅ W2 validated; W3b input validated | wearables | P3 | OPA bridge capture implemented and manually validated; W3b widget click/focus/text/submit/blur input, caret/selection/clipboard editing, Tab/button activation and textured widget/capture UI are implemented; W3b input manual validation is queued. Optional Plethora-style direct-computer mode remains deferred. Preserve OPI capture events. |
+| Glasses Bridge | OpenPeripheral-Addons | ✅ W5a/W5b/W5c validated | computer-bound glasses host | P3 | W5a fixed-Computer host, W5b Pocket binding/lifecycle, W5c Turtle binding/lifecycle replace the bridge block. The old `openperipheral_bridge` block is dropped/superseded. Optional Backhand adds offhand block binding and held/main-hand Pocket Computer pairing through the generic `BindableItem` abstraction; debug bridge test-only. See implementation plan. |
+| Smart Helmet | PPP | ♻️ Merge | glasses HUD features | P3 | Feature-only merge: W3a resolution/messages/passive background and W3b interactive widgets are implemented and manually validated. No separate smart-helmet item or peripheral. |
+| Nano Bots | PPP | ♻️ Partial port | future entity-control track | P3 | Deferred spike; later partial lease/budget, mob target/navigation and visible swarm; no infection, mixins, remote OS input or chat injection. See `KINETIC-AUGMENT-DELTA.md`. |
 | Ridable Turtle | PPP | ✅ Port | turtle upgrade | P3 | Upgrade id 421; mount entity, renderer, input packet, passenger sync, fuel and Lua surface landed. |
 | Ticket Machine | OpenPeripheral-Addons | ✅ Port | `ticket_machine` | P3 | Railcraft-only; paper + black ink in, routing tickets out, owner stamped on tickets, real game coverage. |
 | Narcissistic turtle | OpenPeripheral-Addons | ❌ Drop | — | — | Base ComputerCraft turtle inventory/peripheral access covers the feature set. |
@@ -176,11 +176,12 @@ Full table in [INTEGRATIONS.md](INTEGRATIONS.md).
 
 | Feature | Source | Decision | Priority | Notes |
 |---|---|---|---|---|
-| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ⏳ Next target | P3 | Design analysis complete; needs networking, client rendering and capture. |
-| Wireless keyboard | OpenPeripheral-Addons | ⏳ Next target | P3 | Depends on glasses; preserve OPI capture events. |
-| Glasses bridge | OpenPeripheral-Addons | ⏳ Next target | P3 | OPI-compatible bridge and private/global surfaces. |
-| Smart helmet + HUD | PPP | Defer | P3 | HUD Lua object, GUI overlay, input packets. |
-| Nano bots | PPP | Defer | P3 | Entity control; avoid mixins. |
+| Terminal glasses + surfaces + drawables | OpenPeripheral-Addons | ✅ W0-W5c, W3b, W4a validated; W4b validated | P3 | OPA-first hybrid; W0-W5c, W3b and W4a validated; W4b world-space model, codec v4, interpolation, planner and renderer implemented and manually validated; W3b/W4b are enabled by default and config-gated (`B:widgetsEnabled`, `B:worldEnabled`); Baubles Expanded uses a dedicated glasses slot with helmet fallback; no FBO or world input. |
+| Wireless keyboard | OpenPeripheral-Addons | ✅ W2/W3b validated | P3 | OPA bridge capture validated; W3b widget input validated. Optional direct-computer mode later. Preserve OPI capture events. |
+| Glasses bridge | OpenPeripheral-Addons | ❌ Dropped/superseded | P3 | Per-computer `glasses` host replaces the old `openperipheral_bridge` block. |
+| OPA terminal API | OpenPeripheral-Addons | ⏸ Deferred indefinitely | P3 | Third-party `ITerminalIdAccess`/`ITerminalRegisterEvent` compatibility; not needed by shipped content. |
+| Smart helmet + HUD | PPP | 🚧 W3a/W3b validated | P3 | Feature-only merge into glasses HUD; W3a passive HUD and W3b widgets implemented and manually validated. No separate item. |
+| Nano bots | PPP | Defer | P3 | Deferred spike; later partial lease/swarm in the separate entity-control track; no mixins. |
 | Ridable turtle | PPP | Defer | P3 | Custom entity/input. |
 
 ## H. Deliberately dropped
@@ -215,10 +216,12 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Integration | MFR module | ✅ implemented | No gap |
 | OpenPeripheral-Integration | Mystcraft module | ✅ implemented | Requires Mystcraft v2; v1-only worlds still need the old integration |
 | OpenPeripheral-Integration | Tinkers' Mechworks | ✅ implemented | No gap |
-| OpenPeripheral-Addons | Glasses/keyboard/bridge | ⏸ deferred | Wearable/UI packs still need Addons |
+| OpenPeripheral-Addons | W3b/W4b glasses completion | ✅ W3b validated; W4b validated | W4b world-space objects/interpolation/renderer landed; only manual client validation remains |
+| OpenPeripheral-Addons | Glasses bridge block | ❌ dropped/superseded | Per-computer host replaces it |
+| OpenPeripheral-Addons | OPA terminal API | ⏸ deferred indefinitely | Third-party OPA API shims are not provided |
 | Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and future kinetic augment cover the tracks |
 | OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
-| OpenPeripheral-Addons | Item selector | ⏸ not ported | Disabled by default; not part of the supported surface |
+| OpenPeripheral-Addons | Item selector | ⏸ deferred | Disabled by default; not part of the supported surface |
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ❌ dropped | UniDict-Legacy + Forge Lexicon cover the conversion surface |

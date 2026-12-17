@@ -42,6 +42,139 @@ which CC version.
     commandsRequireOp = true
 ```
 
+## 1a. Glasses (W0)
+
+```ini
+[glasses]
+    # Enable the glasses item and surface engine
+    enabled = true
+
+    # Enable the Glasses and Wireless Keyboard crafting recipes
+    crafting = true
+
+    # Enable the dedicated Baubles glasses slot when Baubles Expanded is installed
+    baublesEnabled = true
+
+    # Require the Baubles glasses slot when Baubles Expanded is installed; disables the helmet fallback
+    baublesOnly = false
+
+    # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
+    debugHost = false
+
+    # Enable W3b interactive widgets (buttons, text fields, focus and widget events; default true)
+    widgetsEnabled = true
+
+    # Enable W4b world-space objects and rendering (config key: B:worldEnabled; default true)
+    worldEnabled = true
+
+    # Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface
+    maxWorldObjects = 64
+
+    # Maximum world-space hierarchy depth (a root or anchor counts as one level)
+    maxWorldDepth = 4
+
+    # Maximum local world coordinate, line endpoint, drawable size or scale in blocks
+    maxWorldExtent = 256
+
+    # Maximum world frame width or height in pixels
+    maxWorldFrameSize = 512
+
+    # Maximum render range in blocks for world-space glasses objects (<=0 disables range limiting)
+    worldMaxRange = 128
+
+    # Distance in blocks over which distant world-space glasses objects fade out
+    worldFade = 16
+
+    # Default interpolation window in ticks for world-space glasses objects
+    worldDefaultInterpolationTicks = 2
+
+    # Maximum interpolation window in ticks accepted for a world-space glasses object
+    maxWorldInterpolationTicks = 20
+
+    # Maximum interactive widget objects (buttons and text fields) per surface
+    maxWidgets = 32
+
+    # Maximum Unicode code points in a button label
+    maxWidgetLabelLength = 128
+
+    # Maximum Unicode code points in a text field or widget input payload
+    maxWidgetTextLength = 128
+
+    # Maximum widget input actions accepted per player per second
+    maxWidgetInputsPerSecond = 32
+
+    # Maximum UTF-8 bytes in one widget input or state text payload
+    maxWidgetInputBytes = 1024
+
+    # Maximum drawable objects per surface
+    maxObjects = 256
+
+    # Maximum text length for a text object
+    maxTextLength = 256
+
+    # Maximum line objects per surface
+    maxLines = 64
+
+    # Maximum item-icon objects per surface
+    maxItemIcons = 64
+
+    # Maximum points per polygon or line strip
+    maxPolygonPoints = 64
+
+    # Maximum fluid icons per surface
+    maxFluidIcons = 64
+
+    # Maximum texture drawables per glasses surface
+    maxTextureObjects = 32
+
+    # Maximum length of a texture ResourceLocation
+    maxTexturePathLength = 128
+
+    # Maximum width or height of a texture drawable
+    maxTextureSize = 512
+
+    # Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables
+    textureNamespaces = minecraft,fuzziperipherals
+
+    # Maximum payload bytes per snapshot chunk
+    snapshotChunkBytes = 24576
+
+    # Maximum chunks accepted for one snapshot
+    maxSnapshotChunks = 64
+
+    # Maximum queued passive HUD messages per host
+    maxMessages = 16
+
+    # Maximum characters per passive HUD message
+    maxMessageLength = 128
+
+    # Maximum UTF-8 bytes in one passive HUD message snapshot
+    maxMessageBytes = 8192
+
+    # Maximum client resolution replies accepted per player per second
+    maxResolutionRepliesPerSecond = 4
+
+    # Maximum accepted glasses HUD width or height
+    maxResolution = 8192
+
+    # Maximum age of a resolution request before its reply is stale
+    resolutionTimeoutMillis = 10000
+
+    # Reserved for future keyboard capture
+    inputEventsPerTick = 64
+    dragEventsPerSecond = 20
+```
+
+The debug host is enabled automatically by the game-test system property
+`-Dfuzziperipherals.debug=true`; it is not a release host. The release host is a computer-bound
+glasses host (Pocket Computer first, fixed Computer fallback). The debug property also forces
+`glasses.worldEnabled` and `glasses.widgetsEnabled` on for test worlds. In a normal run both W3b
+widgets and W4b world-space rendering are enabled by default; disable either with
+`B:widgetsEnabled=false` or `B:worldEnabled=false` under `[glasses]` in
+`config/fuzziperipherals.cfg`. The developer-only `debugHost` remains disabled by default.
+
+---
+
 ## 2. Compatibility
 
 ```ini
@@ -151,9 +284,15 @@ which CC version.
     # Enable the environment_sensor block and turtle upgrade
     enabled = true
 
+    # Enable the environment_sensor crafting recipe
+    crafting = true
+
 [sensor]
     # Enable the sensor block and peripheral
     enabled = true
+
+    # Enable the sensor crafting recipe
+    crafting = true
 
     # Normal range in blocks
     range = 5

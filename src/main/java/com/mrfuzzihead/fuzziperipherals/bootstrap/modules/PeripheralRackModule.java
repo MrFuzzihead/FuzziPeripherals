@@ -7,12 +7,14 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleHandle;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleProvider;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -53,18 +55,19 @@ public final class PeripheralRackModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.peripheralRack),
-            "IRI",
-            "RCR",
-            "IMI",
-            'I',
-            Items.iron_ingot,
-            'R',
-            Items.redstone,
-            'C',
-            Blocks.chest,
-            'M',
-            new ItemStack(ComputerCraft.Blocks.cable, 1, 1));
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.peripheralRack),
+                "IRI",
+                "RCR",
+                "IMI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'C',
+                RecipeIngredients.ore("chestWood", Blocks.chest),
+                'M',
+                new ItemStack(ComputerCraft.Blocks.cable, 1, 1)));
     }
 
     private static void registerModules() {

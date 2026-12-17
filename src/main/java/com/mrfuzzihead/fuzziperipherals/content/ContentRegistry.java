@@ -5,6 +5,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 
+import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.ae2.BlockMEBridge;
 import com.mrfuzzihead.fuzziperipherals.content.ae2.TileMEBridge;
@@ -12,6 +13,10 @@ import com.mrfuzzihead.fuzziperipherals.content.debug.BlockDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.debug.TileDebugPeripheral;
 import com.mrfuzzihead.fuzziperipherals.content.environment.BlockEnvironmentSensor;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.BlockGlassesDebugHost;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemWirelessKeyboard;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -43,6 +48,8 @@ public final class ContentRegistry {
     public static final String PERIPHERAL_RACK_NAME = "peripheral_rack";
     public static final String TELEPORTER_NAME = "teleporter";
     public static final String ME_BRIDGE_NAME = "me_bridge";
+    public static final String GLASSES_NAME = "glasses";
+    public static final String GLASSES_DEBUG_HOST_NAME = "glasses_debug_host";
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -57,8 +64,41 @@ public final class ContentRegistry {
     public static Item teleporterLinker;
     public static Item teleporterUpgrade;
     public static Block meBridge;
+    public static Item glasses;
+    public static Item wirelessKeyboard;
+    public static Block glassesDebugHost;
 
     private ContentRegistry() {}
+
+    public static void registerGlasses() {
+        if (glasses == null) {
+            glasses = createGlassesItem();
+            GameRegistry.registerItem(glasses, GLASSES_NAME);
+        }
+        if (wirelessKeyboard == null) {
+            wirelessKeyboard = new ItemWirelessKeyboard();
+            GameRegistry.registerItem(wirelessKeyboard, "wireless_keyboard");
+        }
+        if (Config.glassesDebugHostEnabled && glassesDebugHost == null) {
+            glassesDebugHost = new BlockGlassesDebugHost();
+            GameRegistry.registerBlock(glassesDebugHost, GLASSES_DEBUG_HOST_NAME);
+            GameRegistry
+                .registerTileEntity(TileGlassesDebugHost.class, FuzziPeripherals.MODID + ":" + GLASSES_DEBUG_HOST_NAME);
+        }
+    }
+
+    private static Item createGlassesItem() {
+        if (com.mrfuzzihead.fuzziperipherals.content.glasses.BaublesGlassesCompat.isExpandedAvailable()) {
+            try {
+                return (Item) Class.forName("com.mrfuzzihead.fuzziperipherals.content.glasses.ItemBaublesGlasses")
+                    .getConstructor()
+                    .newInstance();
+            } catch (ReflectiveOperationException | LinkageError | SecurityException ignored) {
+                // Fall back to the helmet-only item when the optional Baubles variant cannot be constructed.
+            }
+        }
+        return new ItemGlasses();
+    }
 
     public static void registerComputerUpgrade() {
         if (computerUpgrade != null) {

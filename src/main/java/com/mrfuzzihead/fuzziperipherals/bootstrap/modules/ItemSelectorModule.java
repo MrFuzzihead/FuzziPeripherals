@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.selector.ItemSelectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -38,15 +40,16 @@ public final class ItemSelectorModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.itemSelector),
-            "IGI",
-            "GSG",
-            "IGI",
-            'I',
-            Items.iron_ingot,
-            'G',
-            Blocks.glass_pane,
-            'S',
-            Items.redstone);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.itemSelector),
+                "IGI",
+                "GSG",
+                "IGI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'G',
+                RecipeIngredients.ore("paneGlass", Blocks.glass_pane),
+                'S',
+                RecipeIngredients.ore("dustRedstone", Items.redstone)));
     }
 }

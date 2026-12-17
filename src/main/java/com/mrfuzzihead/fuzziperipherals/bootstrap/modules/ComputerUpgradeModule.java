@@ -4,9 +4,11 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.oredict.RecipeSorter;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.CraftingComputerUpgrade;
 
@@ -41,14 +43,15 @@ public final class ComputerUpgradeModule implements IModule {
         }
 
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.computerUpgrade),
-            "GGG",
-            "GSG",
-            "GSG",
-            'G',
-            Items.gold_ingot,
-            'S',
-            Blocks.stone);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.computerUpgrade),
+                "GGG",
+                "GSG",
+                "GSG",
+                'G',
+                RecipeIngredients.ore("ingotGold", Items.gold_ingot),
+                'S',
+                RecipeIngredients.ore("stone", Blocks.stone)));
 
         RecipeSorter.register(
             "fuzziperipherals:computer_upgrade_crafting",
