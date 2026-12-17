@@ -57,6 +57,9 @@ final class RecipeChecks {
         if (ContentRegistry.meBridge != null) {
             checkOreBackedRecipe("me_bridge", ContentRegistry.meBridge, 0, ShapedOreRecipe.class);
         }
+        if (Config.neuralEnabled && ContentRegistry.neuralInterface != null) {
+            checkOreBackedRecipe("neural_interface", ContentRegistry.neuralInterface, 0, ShapedOreRecipe.class);
+        }
 
         check("sensor recipe uses obsidian ore dictionary", oreContains("obsidian", Blocks.obsidian));
         check("sensor recipe uses stickWood ore dictionary", oreContains("stickWood", Items.stick));

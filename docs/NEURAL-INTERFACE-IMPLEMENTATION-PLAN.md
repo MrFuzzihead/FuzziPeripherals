@@ -1,8 +1,10 @@
 # Neural Interface Implementation Plan (Option 3)
 
-Status: design and read-only verification complete; no production or prototype code has been
-written. This is the v1 contract for the item-hosted neural interface computer and Brain bauble
-on branch `feature/neural-interface`, based on the merged terminal-glasses architecture.
+Status: design and read-only verification complete (`e3f5604` on `feature/neural-interface`);
+N1 implementation is complete and validated on `feature/neural-interface-n1` (N1 shell + tests;
+N2+ not started; merge into `feature/neural-interface` pending validation). This is the v1 contract
+for the item-hosted neural interface computer and Brain bauble, based on the merged terminal-glasses
+architecture.
 
 This plan records the user's decision to pursue Option 3 from
 [`NEURAL-INTERFACE-SPIKE.md`](NEURAL-INTERFACE-SPIKE.md), superseding the earlier recommendation
@@ -40,8 +42,8 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Lua surface | The item-hosted computer is itself a CC computer: normal terminal/filesystem/CC APIs, against the existing global `glasses` API (for HUD/surfaces when glasses are linked), plus a small `neural` host API for identity/owner/status. No new HUD protocol and no entity-control methods in v1. |
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
-| Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or assets. |
-| Current step | Documentation plus read-only verification only. No production or prototype code in this goal. |
+| Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
+| Current step | N1 (Brain item, slot/config/module/registry/NBT/API/docs shell + tests) on `feature/neural-interface-n1`; N2-N5 lifecycle/terminal/glasses link and phase-2 kinetic remain out of scope. |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -131,8 +133,9 @@ A new `NeuralHostManager` runs on the server thread (global player scan on `Serv
 ### 3.1 Naming and registry
 
 - Working item registry ID: `fuzziperipherals:neural_interface`, class `ItemNeuralInterface` (the **Brain
-  bauble**; display name "Neural Interface"). Do not reuse P++/Plethora IDs, textures, models or
-  localized names.
+  bauble**; display name "Neural Interface"). Do not reuse P++/Plethora IDs or localized names.
+  For N1 the model/item textures are reused from Plethora's MIT neural_interface assets with
+  NOTICE attribution; no P++ GPL assets are used.
 - Optional Baubles-compatible subclass `ItemBaublesNeuralInterface` loaded reflectively when
   Baubles Expanded is available, mirroring the existing `ItemGlasses` / `ItemBaublesGlasses`
   reflective registration pattern (`REPO:src/main/java/com/mrfuzzihead/fuzziperipherals/content/ContentRegistry.java:73-101`,
@@ -167,7 +170,13 @@ Resolve equipment through a new `NeuralSlot`/`NeuralSlots` abstraction (mirrorin
 5. Equipment changes are detected by server-tick reconciliation; `onWornTick` is not the sole
    lifecycle driver because not every removal path calls `onUnequipped`. Client slot/render updates
    use the same reflection isolation as glasses; render the Baubles model in the helmet model pass
-   only when worn, with an original model/texture (do not reuse `Glasses` or Plethora/P++ assets).
+   only when worn, using the reused Plethora MIT neural model/texture assets with NOTICE
+   attribution (do not reuse the `Glasses` texture assets or P++ assets).
+   Explicit head-wear layering: neural runs first (`EventPriority.HIGHEST`) with a positive polygon
+   offset (biased behind); glasses run after (`EventPriority.HIGH`) with a negative polygon offset
+   (biased forward); both execute before the vanilla helmet pass. The existing glasses model/texture
+   currently reuses the Plethora neural-interface geometry/texture and is scheduled for replacement
+   later without changing this layer contract.
 
 ### 3.3 Item properties, tooltip, recipe, creative tab
 
@@ -244,8 +253,9 @@ Resolve equipment through a new `NeuralSlot`/`NeuralSlots` abstraction (mirrorin
 - **Explicit exclusions:** no `java.awt.Robot` or OS input synthesis; no always-on key/mouse
   logging or forwarding; no blind chat/whisper injection or spoofed chat identity; no
   client-authoritative gameplay state; no remote terminal opening for another player; no mixins
-  in this slice; no Plethora capability/ASM/context/cost framework or copied Plethora/P++ source,
-  models, textures or assets.
+  in this slice; no Plethora capability/ASM/context/cost framework or copied Plethora/P++ source.
+  Plethora's MIT neural item/model textures are reused for N1 with NOTICE attribution; P++ GPL
+  assets are never used.
 
 ## 5. Glasses, HUD, and terminal link contract
 
@@ -493,14 +503,24 @@ update `docs/CONFIG.md`):
 - Acceptance: this document is complete and cites verified CC-Legacy 3.5/3.7 and repository
   sources.
 
-### N1 — Brain item, slot, config, registry shell
-- Add `NeuralModule`/bootstrap entry, `Config [neural]` keys, `ContentRegistry.registerNeural()`,
-  `ItemNeuralInterface` + reflective Baubles variant, `NeuralSlots`/`BaublesNeuralCompat` (`brain`
-  preferred else `head`, no helmet fallback), tooltip/creative tab/recipe skeleton with no NBT
-  copying, generated `neural` API stub/docs.
-- Unit tests: slot resolution/fallback-absence, glasses coexistence matrix, NBT round-trip,
-  tooltip states, recipe output fresh/no ID, registration/module gating, Baubles optional
-  reflection.
+### N1 — Brain item, slot, config, registry shell (implemented on `feature/neural-interface-n1`)
+- Added `NeuralModule` after `GlassesModule`, `Config [neural]` keys defaulting
+  `neuralEnabled=false`, `ContentRegistry.registerNeural()`, `ItemNeuralInterface` plus the
+  reflective `ItemBaublesNeuralInterface`, `NeuralSlot`/`NeuralSlots`/`BaublesNeuralCompat`
+  (`brain` preferred else `head`, no helmet fallback), `NeuralNbt`, tooltip/creative-tab/recipe
+  skeleton (Advanced Computer item meta 16384, fresh output, no NBT copy), reused Plethora MIT
+  textures + NOTICE update, the `neural` `NeuralHostAdapter`/`NeuralComputerApi` stub and
+  generated `docs/reference/neural.md` + index row.
+- Unit tests: slot resolution/fallback-absence/glasses coexistence, NBT round-trip and invalid/
+  partial tags, tooltip states, recipe fresh output/no ID, registration/module/config gating,
+  creative tab, Baubles optional reflection/isolation, API adapter metadata/registry, bundled
+  assets. N1 game-test registration/recipe checks added in `NeuralChecks`. Explicit head-wear
+  layering is locked by `HeadWearRenderLayerTest`: neural first/biased behind, glasses after/biased
+  forward; glasses model/texture replacement remains deferred.
+- Validation on `feature/neural-interface-n1`: `./gradlew check` green (1431 unit tests, coverage,
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2119/2119 game
+  checks passed (`FUZZIPERIPHERALS_GAMETEST_OK`), including N1 neural module/item/adapter/Baubles
+  brain-slot/recipe checks.
 
 ### N2 — Item-hosted `NeuralComputer` and host manager lifecycle
 - Implement `NeuralComputer extends ServerComputer`, `NeuralHost`/`PlayerNeuralHost`,
@@ -572,7 +592,7 @@ update `docs/CONFIG.md`):
 | `docs/reference/index.md` + `docs/reference/neural.md` | Add `NeuralHostAdapter` import/page to `DocGenerator` (manual imports/page list and index row; note existing missing `glasses_debug` index row if encountered) and generate via `./gradlew generateDocs`; do not hand-edit generated pages. |
 | `docs/README.md` | Add this plan to the read-in-order/doc index table and update status summary. |
 | `docs/TERMINAL-GLASSES-ANALYSIS.md`, `docs/WEARABLES-SPIKE.md` | Historical references; add a pointer/note only if their decisions conflict, otherwise link from this plan. |
-| `NOTICE` / assets | No new copied code/assets. All new model/texture/lang/recipe assets are original; Plethora/P++ remain behavioral references only. Add a notice line only if a code/asset fragment is actually adapted. |
+| `NOTICE` / assets | Updated: Plethora MIT neural interface item/model textures are reused under their MIT license with NOTICE attribution; model geometry follows Plethora's neural interface model. No P++ GPL assets/code and no Plethora framework code is copied. |
 
 ## 12. Test strategy summary
 
@@ -600,12 +620,13 @@ update `docs/CONFIG.md`):
    declares minimum `3.5.0` (`FuzziPeripherals.java:21`) and README says `[3.5.0, )`
    (`README.md:56`). Decide before N1 whether to bump the declared minimum to 3.7.0 or validate
    against 3.5.0; keep API usage isolated in the neural host helper.
-2. **Working names:** confirm registry ID `fuzziperipherals:neural_interface` and display name
-   ("Neural Interface" / Brain bauble) before N1; no reuse of P++/Plethora IDs.
-3. **Recipe exact ingredients:** validate the proposed `G E G / E A E / G R G` Advanced Computer
-   ingredient helper against 1.7.10 CC item metadata in N1.
-4. **Default feature gate:** `neuralEnabled=false` is the proposed safe default while experimental;
-   confirm when implementation starts.
+2. **Working names (N1 implemented):** registry ID `fuzziperipherals:neural_interface`, display
+   name "Neural Interface" (Brain bauble); no P++/Plethora IDs reused.
+3. **Recipe ingredients (N1 implemented):** shaped `G E G / E A E / G R G` with Advanced Computer
+   block item metadata 16384, gold ingots, ender pearls and redstone; fresh unclaimed output, no
+   NBT/computer-ID copy.
+4. **Default feature gate (N1 implemented):** `neuralEnabled=false` by default while experimental;
+   `-Dfuzziperipherals.debug=true` enables it for game-test registration checks.
 5. **Owner claim/transfer:** first-wear claim with no transfer/unbind is locked for v1; admin
    recovery/transfer is not designed.
 6. **Worn-to-worn binding:** required generic extension in `HeldBindings` (§5.3); confirm whether

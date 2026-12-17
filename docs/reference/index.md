@@ -32,6 +32,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `sensor` | [sensor](sensor.md) | Entities, players and nearby blocks, with optional turtle reuse. |
 | `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |
 | `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle's selected item. |
+| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
 ## Wrapping and discovery

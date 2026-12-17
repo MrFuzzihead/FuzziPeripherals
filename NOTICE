@@ -46,7 +46,9 @@ Additional references:
   MIT licensed. Consulted for sensor/scanner contracts and metadata-provider ideas.
   The glasses item texture is adapted from Plethora's module_glasses texture, and the worn glasses
   model geometry/texture are adapted from Plethora's neural interface model, both under Plethora's MIT
-  license. Their copyright and permission notice applies to those adapted assets.
+  license. The neural interface item texture and worn neural model texture are reused from Plethora's
+  neural_interface textures, and the neural model geometry follows Plethora's neural interface model,
+  under Plethora's MIT license. Their copyright and permission notice applies to those adapted assets.
 
   AdvancedPeripherals
   Copyright (c) IntelligenceModding contributors
