@@ -61,12 +61,42 @@ class ItemNeuralInterfaceTest {
         UUID owner = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         NeuralNbt.setOwner(stack, owner);
         NeuralNbt.setComputerId(stack, 7);
-        List<String> bound = new ArrayList<>();
-        item.addInformation(stack, null, bound, false);
-        assertEquals(3, bound.size());
-        assertEquals(tooltipKey, bound.get(0));
-        assertEquals("\u00a7aBound to " + owner, bound.get(1));
-        assertEquals("\u00a7bComputer: 7", bound.get(2));
+        List<String> boundFallback = new ArrayList<>();
+        item.addInformation(stack, null, boundFallback, false);
+        assertEquals(3, boundFallback.size());
+        assertEquals(tooltipKey, boundFallback.get(0));
+        assertEquals("\u00a7aBound to " + owner, boundFallback.get(1));
+        assertEquals("\u00a7bComputer: 7", boundFallback.get(2));
+
+        NeuralNbt.setOwnerName(stack, "Alice");
+        NeuralNbt.setLabel(stack, "BrainLab");
+        List<String> boundNamed = new ArrayList<>();
+        item.addInformation(stack, null, boundNamed, false);
+        assertEquals(3, boundNamed.size());
+        assertEquals(tooltipKey, boundNamed.get(0));
+        assertEquals("\u00a7aBound to Alice", boundNamed.get(1));
+        assertEquals("\u00a7bComputer: BrainLab", boundNamed.get(2));
+    }
+
+    @Test
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void tooltipResolvesOwnerNameFromWearingPlayerAndComputerIdFallback() {
+        ItemNeuralInterface item = new ItemNeuralInterface();
+        ItemStack stack = new ItemStack(item);
+        NeuralSlots.setActive(slot(stack, "brain"));
+        UUID owner = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        NeuralNbt.setOwner(stack, owner);
+        NeuralNbt.setComputerId(stack, 42);
+        EntityPlayer player = org.mockito.Mockito.mock(EntityPlayer.class);
+        org.mockito.Mockito.when(player.getUniqueID())
+            .thenReturn(owner);
+        org.mockito.Mockito.when(player.getCommandSenderName())
+            .thenReturn("DevName");
+
+        List<String> tooltip = new ArrayList<>();
+        item.addInformation(stack, player, tooltip, false);
+        assertEquals("\u00a7aBound to DevName", tooltip.get(1));
+        assertEquals("\u00a7bComputer: 42", tooltip.get(2));
     }
 
     @Test

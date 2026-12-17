@@ -112,6 +112,7 @@ class NeuralHostManagerTest {
         assertEquals(1, allocationCalls.get());
 
         assertEquals(ALICE, NeuralNbt.getOwner(stack));
+        assertEquals("Alice", NeuralNbt.getOwnerName(stack));
         assertNotNull(NeuralNbt.getHostId(stack));
         assertEquals(1000, NeuralNbt.getComputerId(stack));
         assertTrue(NeuralNbt.hasSessionId(stack));
@@ -296,6 +297,7 @@ class NeuralHostManagerTest {
         assertFalse(NeuralHostManager.hasActiveHost(ALICE));
         assertEquals(0, NeuralHosts.size());
         assertEquals(ALICE, NeuralNbt.getOwner(stack));
+        assertEquals("Alice", NeuralNbt.getOwnerName(stack));
         assertNotNull(NeuralNbt.getHostId(stack));
         assertEquals(-1, NeuralNbt.getComputerId(stack));
         assertTrue(
@@ -327,6 +329,7 @@ class NeuralHostManagerTest {
 
         assertTrue(NeuralHostManager.hasActiveHost(ALICE));
         assertEquals(ALICE, NeuralNbt.getOwner(stack));
+        assertEquals("Alice", NeuralNbt.getOwnerName(stack));
         assertNotNull(NeuralNbt.getHostId(stack));
         assertEquals(1000, NeuralNbt.getComputerId(stack));
     }
@@ -570,6 +573,7 @@ class NeuralHostManagerTest {
     private static EntityPlayer player(UUID uuid, World world) {
         EntityPlayer player = mock(EntityPlayer.class);
         when(player.getUniqueID()).thenReturn(uuid);
+        when(player.getCommandSenderName()).thenReturn("Alice");
         player.worldObj = world;
         player.inventory = mock(InventoryPlayer.class);
         player.inventory.mainInventory = new ItemStack[36];

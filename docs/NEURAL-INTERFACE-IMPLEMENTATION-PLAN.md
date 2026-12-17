@@ -86,6 +86,7 @@ Use a single namespaced NBT compound on the neural item to avoid collision with 
 |---|---|---|
 | `hostId` | UUID string | Stable per-item identity assigned on first activation; used for copy detection and host-keyed manager state. Not a bearer token. |
 | `owner` | UUID string | Owning player UUID; claimed on first server-side wear; v1 owner-only, no transfer. |
+| `ownerName` | string | Optional cached owner username for tooltips when the owner is not resolvable online; refreshed while worn. |
 | `computerId` | int | Fresh persistent CC computer ID used for the save directory `computer/<computerId>` and `IComputerItem.getComputerID`. |
 | `instanceId` | int | Current server-run registry key; reused only when `sessionId` matches, the registry entry is the expected `NeuralComputer`, and host/owner/computer IDs match. |
 | `sessionId` | int | Session nonce from `serverComputerRegistry.getSessionID()` at creation. |
@@ -544,9 +545,11 @@ update `docs/CONFIG.md`):
   packet/state/delete behavior, live API wiring and no-client-class safety. Game tests: N2
   `NeuralChecks` real dedicated server registry/host lifecycle, duplicate refusal, unwear
   cleanup and selftest neural checks.
-- Validation on `feature/neural-interface-n2`: `./gradlew check` green (1454 unit tests, coverage,
+- Validation on `feature/neural-interface-n2`: `./gradlew check` green (1455 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2134/2134 checks
-  passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
+  passed (`FUZZIPERIPHERALS_GAMETEST_OK`). Tooltip polish: owner display uses cached ownerName or
+  online player name (UUID fallback); computer display uses the item/computer label or numeric id
+  fallback.
 
 ### N3 — Terminal GUI + debug hotkey
 - Add `ContainerNeuralComputer` (`IContainerComputer`), `GuiNeuralComputer extends GuiComputer`

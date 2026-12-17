@@ -326,6 +326,14 @@ public final class NeuralHostManager {
             auditDenied(ownerId, "owner-mismatch", owner.toString());
             return;
         }
+        String ownerName = playerName(player);
+        if (ownerName != null) {
+            String normalizedOwnerName = NeuralNbt.normalizeLabel(ownerName);
+            if (normalizedOwnerName != null && !Objects.equals(NeuralNbt.getOwnerName(worn), normalizedOwnerName)) {
+                NeuralNbt.setOwnerName(worn, normalizedOwnerName);
+                dirty = true;
+            }
+        }
 
         UUID hostId = NeuralNbt.getHostId(worn);
         if (hostId == null) {
@@ -726,6 +734,30 @@ public final class NeuralHostManager {
             if (player != null && ownerUuid.equals(player.getUniqueID())) {
                 return player;
             }
+        }
+        return null;
+    }
+
+    private static String playerName(EntityPlayer player) {
+        if (player == null) {
+            return null;
+        }
+        try {
+            String name = player.getCommandSenderName();
+            if (name != null && !name.trim()
+                .isEmpty()) {
+                return name;
+            }
+        } catch (RuntimeException ignored) {
+            // Fall through to the game profile name.
+        }
+        try {
+            if (player.getGameProfile() != null) {
+                return player.getGameProfile()
+                    .getName();
+            }
+        } catch (RuntimeException ignored) {
+            // No stable name is available; the tooltip falls back to the UUID.
         }
         return null;
     }

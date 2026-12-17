@@ -46,6 +46,8 @@ class NeuralNbtTest {
         NeuralNbt.setOwner(stack, OWNER);
         assertEquals(OWNER, NeuralNbt.getOwner(stack));
         assertEquals(HOST, NeuralNbt.getHostId(stack));
+        NeuralNbt.setOwnerName(stack, "  Alice  ");
+        assertEquals("Alice", NeuralNbt.getOwnerName(stack));
 
         NeuralNbt.setComputerId(stack, 42);
         assertTrue(NeuralNbt.hasComputerId(stack));
@@ -79,6 +81,7 @@ class NeuralNbtTest {
 
         assertNull(NeuralNbt.getHostId(stack));
         assertNull(NeuralNbt.getOwner(stack));
+        assertNull(NeuralNbt.getOwnerName(stack));
         assertEquals(-1, NeuralNbt.getComputerId(stack));
         assertFalse(NeuralNbt.hasComputerId(stack));
         assertEquals(-1, NeuralNbt.getInstanceId(stack));
@@ -136,6 +139,7 @@ class NeuralNbtTest {
         ItemStack stack = new ItemStack(new ItemNeuralInterface());
         NeuralNbt.setHostId(stack, HOST);
         NeuralNbt.setOwner(stack, OWNER);
+        NeuralNbt.setOwnerName(stack, "Alice");
         NeuralNbt.setComputerId(stack, 9);
         NeuralNbt.setInstanceId(stack, 4);
         NeuralNbt.setSessionId(stack, 77);
@@ -146,6 +150,7 @@ class NeuralNbtTest {
         NeuralNbt.clearRuntimeIds(stack);
         assertEquals(HOST, NeuralNbt.getHostId(stack));
         assertEquals(OWNER, NeuralNbt.getOwner(stack));
+        assertEquals("Alice", NeuralNbt.getOwnerName(stack));
         assertEquals(9, NeuralNbt.getComputerId(stack));
         assertEquals("brain", NeuralNbt.getLabel(stack));
         assertFalse(NeuralNbt.hasInstanceId(stack));
@@ -167,10 +172,12 @@ class NeuralNbtTest {
     void nullStacksAreTolerated() {
         assertNull(NeuralNbt.getRoot(null));
         assertNull(NeuralNbt.getHostId(null));
+        assertNull(NeuralNbt.getOwnerName(null));
         assertEquals(-1, NeuralNbt.getComputerId(null));
         assertEquals(-1, NeuralNbt.getInstanceId(null));
         assertNull(NeuralNbt.getLabel(null));
         NeuralNbt.setLabel(null, "ignored");
+        NeuralNbt.setOwnerName(null, "ignored");
         NeuralNbt.setComputerId(null, 3);
         NeuralNbt.clearRuntimeIds(null);
         NeuralNbt.clear(null);
