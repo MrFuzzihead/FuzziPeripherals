@@ -1,0 +1,6 @@
+Neural Interface (Brain bauble)
+
+A wearable neural computer that equips in a Baubles brain slot (or head slot when no brain slot is assigned).
+It never uses the vanilla helmet/armor slot and requires no helmet fallback.
+
+Owner-only in v1. Wear it to claim ownership before any future computer, terminal, or glasses-link feature is available.

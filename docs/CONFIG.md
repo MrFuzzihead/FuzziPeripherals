@@ -175,6 +175,35 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
+## 1b. Neural interface (N1 shell)
+
+```ini
+[neural]
+    # Enable the item-hosted neural interface computer and Brain bauble. Experimental; owner-only and player-only in v1.
+    enabled = false
+
+    # Enable the Neural Interface crafting recipe when the neural module is enabled.
+    crafting = true
+
+    # Enable the initial debug hotkey that opens the neural computer terminal. Later terminal-opening paths are deferred.
+    debugHotkeyEnabled = true
+
+    # Maximum neural terminal-open requests accepted per player per second (1-10).
+    openRequestsPerSecond = 2
+
+    # Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (rate-limited).
+    auditLog = true
+```
+
+N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
+brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
+item NBT contract, the recipe/config/module shell and the `neural` API/docs stub. The live
+item-hosted `ServerComputer`, terminal GUI, glasses link and kinetic features are later milestones.
+The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
+registration checks; normal runs default to disabled while N1 is experimental.
+
+---
+
 ## 2. Compatibility
 
 ```ini

@@ -72,3 +72,7 @@ glasses.capture.hintEdit=Type to edit, Enter submits
 glasses.capture.hintWidgets=Click a widget or type to edit
 glasses.capture.hintPlain=Keyboard and mouse input active
 glasses.widget.placeholder=Type here...
+
+item.fuzziperipherals.neural_interface.name=Neural Interface
+item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble; equips in a Baubles brain or head slot.
+slot.brain=§aBrain§7

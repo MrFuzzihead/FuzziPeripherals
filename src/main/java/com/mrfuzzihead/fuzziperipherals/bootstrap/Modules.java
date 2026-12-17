@@ -17,6 +17,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.IC2Module;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.ItemSelectorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.MfrModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.MystcraftModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.NeuralModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PeripheralRackModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PocketContainerModule;
@@ -46,6 +47,7 @@ public final class Modules {
         ModuleRegistry.register(new ComputerCraftMetadataModule());
         ModuleRegistry.register(new GenericModule());
         ModuleRegistry.register(new GlassesModule());
+        ModuleRegistry.register(new NeuralModule());
         ModuleRegistry.register(new IC2Module());
         ModuleRegistry.register(new RailcraftModule());
         ModuleRegistry.register(new TicketMachineModule());

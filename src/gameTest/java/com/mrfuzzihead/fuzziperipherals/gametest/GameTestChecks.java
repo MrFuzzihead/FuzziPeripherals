@@ -143,6 +143,7 @@ final class GameTestChecks {
         ItemSelectorChecks.run(world);
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);
+        NeuralChecks.run(world);
         TeleporterChecks.run(world);
         VanillaAdapterChecks.run(world);
         TurtleUtilityChecks.run(world);

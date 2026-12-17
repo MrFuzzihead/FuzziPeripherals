@@ -142,7 +142,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | Plethora introspection | Player interface, player/entity metadata | ✅ Covered |
 | Plethora clock/daylight/noteblock modules | Environment sensor, vanilla note-block adapter, CC time APIs | ✅ Covered or redundant |
 | Plethora chat capture/formatting | CC chat box and vanilla adapters | ⏸ Not necessary for initial release |
-| Plethora neural interface + kinetic augment | None | ⏸ Not necessary for initial release — top post-release candidate |
+| Plethora neural interface + kinetic augment | `neural_interface` N1 shell (item-hosted computer/Brain bauble plan) | 🚧 N1 implemented on `feature/neural-interface-n1`; N2+ lifecycle/terminal/glasses link and kinetic pending. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
 | Plethora manipulator/module framework | Tool Manipulator covers the tool surface; module composition does not | ⏸ Not necessary for initial release |
 | Plethora laser/glasses modules | Glasses analysis in `TERMINAL-GLASSES-ANALYSIS.md` | ⏳ Next target (glasses only) |
 | AP player detector core | `sensor` player range/cubic/position queries | ✅ Covered |
@@ -169,17 +169,22 @@ not commitments; they are the backlog to revisit once the replacement surface is
 
 ### Plethora neural interface + kinetic augment
 
-This is the highest-value post-release candidate and the main requested Plethora feature:
+Option 3 selected: an item-hosted neural interface computer plus a Brain bauble, locked in
+[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1 implements
+the player-only Brain item/slot/config/NBT/API/docs shell; N2+ covers the live item-hosted
+`ServerComputer`, terminal, glasses link and phase-2 kinetic/lease features. The original reference
+list remains:
 
 - Neural-interface wearable/computer, neural connector, helmet-slot or mob-host installation.
 - Direct access to the host entity’s nervous system.
 - Kinetic methods: `disableAI`, `enableAI`, `walk`, `launch`, `look`, `swing`, `use`, `explode`,
   `teleport`, `shoot`, `propel` and host-specific variants.
 - Module composition with other Plethora-style modules.
-- Requires new entity-control permissions, safety rules and likely a deliberate opt-in config.
+- Owner/consent rules, bounded budgets, cleanup and explicit opt-in config remain required.
 
-This is **not** part of the initial five-mod replacement plan. Target it only after release hardening,
-and treat it as a new wearable/entity-control subsystem rather than a direct port.
+This is **not** part of the initial five-mod replacement release. It remains a separate wearable/
+entity-control subsystem rather than a direct port; Plethora's MIT neural textures are reused for
+N1 with NOTICE attribution, and its capability/ASM/context/cost framework is not copied.
 
 ### Plethora
 

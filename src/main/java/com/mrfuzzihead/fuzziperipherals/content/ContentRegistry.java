@@ -17,6 +17,8 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.BlockGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemGlasses;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemWirelessKeyboard;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
+import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -50,6 +52,7 @@ public final class ContentRegistry {
     public static final String ME_BRIDGE_NAME = "me_bridge";
     public static final String GLASSES_NAME = "glasses";
     public static final String GLASSES_DEBUG_HOST_NAME = "glasses_debug_host";
+    public static final String NEURAL_INTERFACE_NAME = "neural_interface";
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -67,6 +70,7 @@ public final class ContentRegistry {
     public static Item glasses;
     public static Item wirelessKeyboard;
     public static Block glassesDebugHost;
+    public static Item neuralInterface;
 
     private ContentRegistry() {}
 
@@ -98,6 +102,27 @@ public final class ContentRegistry {
             }
         }
         return new ItemGlasses();
+    }
+
+    public static void registerNeural() {
+        if (neuralInterface == null) {
+            neuralInterface = createNeuralInterfaceItem();
+            GameRegistry.registerItem(neuralInterface, NEURAL_INTERFACE_NAME);
+        }
+    }
+
+    private static Item createNeuralInterfaceItem() {
+        if (BaublesNeuralCompat.isExpandedAvailable()) {
+            try {
+                return (Item) Class
+                    .forName("com.mrfuzzihead.fuzziperipherals.content.neural.ItemBaublesNeuralInterface")
+                    .getConstructor()
+                    .newInstance();
+            } catch (ReflectiveOperationException | LinkageError | SecurityException ignored) {
+                // Keep the base item registered inert when the optional Baubles variant cannot be constructed.
+            }
+        }
+        return new ItemNeuralInterface();
     }
 
     public static void registerComputerUpgrade() {
