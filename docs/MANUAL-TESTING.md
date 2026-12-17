@@ -769,9 +769,11 @@ focus traversal and keyboard button activation. Test programs are on **Computer 
    `glasses_widget_blur` events with the expected IDs/surface.
 4. **Keyboard activation:** with button `304` focused press Enter and Space; each emits
    `glasses_widget_click` for `304,global,button` with pointer args `0,0,-1`, leaves focus on the button and
-   does not emit text events. Tab to the framed button and repeat with Enter/Space; its click event uses
-   `global` and the reported framed-button ID. Pressing Space in a focused text field inserts a space
-   instead of activating a button.
+   does not emit text events. While Enter/Space is held the focused button must visibly show its pressed
+   texture, returning to the focused/hover look on release. Tab to the framed button and repeat with
+   Enter/Space; its click event uses `global` and the reported framed-button ID. Mouse-press a focused
+   button as well and confirm it shows the pressed texture while held. Pressing Space in a focused text
+   field inserts a space instead of activating a button.
 5. **Editing field A:** click inside field A around `(120,22)` and verify the caret moves to the nearest
    character boundary. Press Home and type `>` -> `>hello world`; press End and type `<` -> `>hello world<`;
    press Left twice and Backspace -> `>hello word<`; press Delete -> `>hello wor<`; press Home, hold Shift

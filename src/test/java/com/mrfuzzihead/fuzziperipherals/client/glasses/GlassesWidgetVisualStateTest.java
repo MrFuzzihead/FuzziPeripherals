@@ -114,9 +114,21 @@ class GlassesWidgetVisualStateTest {
                 false,
                 ""));
         assertEquals(
-            GlassesUiTheme.WidgetState.FOCUSED,
+            GlassesUiTheme.WidgetState.PRESSED,
             GlassesWidgetAppearance.resolveState(TERMINAL, GlassesSurfaceType.GLOBAL, button, hovered, pressed),
-            "focus wins over pressed and hover");
+            "focused buttons still show the pressed state while held or keyboard-activated");
+        ClientGlassesWidgetState.apply(
+            new GlassesWidgetStateMessage(
+                TERMINAL,
+                GlassesWidgetStateMessage.ACTIVE,
+                GlassesSurfaceType.GLOBAL,
+                4,
+                false,
+                ""));
+        assertEquals(
+            GlassesUiTheme.WidgetState.FOCUSED,
+            GlassesWidgetAppearance.resolveState(TERMINAL, GlassesSurfaceType.GLOBAL, button, hovered, null),
+            "focused buttons show focus after release");
         assertEquals(
             GlassesUiTheme.WidgetState.NORMAL,
             GlassesWidgetAppearance.resolveState(TERMINAL, GlassesSurfaceType.PRIVATE, button, null, null));
@@ -158,6 +170,15 @@ class GlassesWidgetVisualStateTest {
         assertEquals(
             GlassesUiTheme.WidgetState.FOCUSED,
             GlassesWidgetAppearance.resolveState(TERMINAL, GlassesSurfaceType.GLOBAL, field, null, null));
+        assertEquals(
+            GlassesUiTheme.WidgetState.FOCUSED,
+            GlassesWidgetAppearance.resolveState(
+                TERMINAL,
+                GlassesSurfaceType.GLOBAL,
+                field,
+                null,
+                new GlassesWidgetFocus(TERMINAL, GlassesSurfaceType.GLOBAL, 6)),
+            "focused text fields keep their rim and caret while clicked");
         ((TextFieldObject) surface.getById(6)).setDisabled(true);
         GlassesObjectEntry disabledField = surface.getById(6)
             .toEntry();

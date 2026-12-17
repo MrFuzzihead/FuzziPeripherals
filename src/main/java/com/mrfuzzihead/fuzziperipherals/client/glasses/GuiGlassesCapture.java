@@ -31,6 +31,7 @@ public final class GuiGlassesCapture extends GuiScreen {
     private int dragCooldown;
     private boolean previousRenderHealth;
     private GlassesWidgetFocus pressedWidget;
+    private GlassesWidgetFocus keyboardPressedWidget;
     private GlassesWidgetFocus editorFocus;
     private GlassesTextEdit editor;
     private String editSent = "";
@@ -45,6 +46,7 @@ public final class GuiGlassesCapture extends GuiScreen {
         ClientGlassesCaptureState.stopped = false;
         ClientGlassesWidgetState.clear(terminalId);
         pressedWidget = null;
+        keyboardPressedWidget = null;
         clearEditor();
         previousRenderHealth = GuiIngameForge.renderHealth;
         Keyboard.enableRepeatEvents(ClientGlassesCaptureState.keyRepeat);
@@ -58,6 +60,7 @@ public final class GuiGlassesCapture extends GuiScreen {
         GuiIngameForge.renderHealth = previousRenderHealth;
         GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.CAPTURE_STOP, 0, 0, 0, 0, 0, 0);
         pressedWidget = null;
+        keyboardPressedWidget = null;
         clearEditor();
         ClientGlassesWidgetState.clear(terminalId);
     }
@@ -178,6 +181,7 @@ public final class GuiGlassesCapture extends GuiScreen {
             0,
             -1,
             "");
+        keyboardPressedWidget = null;
         clearEditor();
         return true;
     }
@@ -272,10 +276,19 @@ public final class GuiGlassesCapture extends GuiScreen {
     @Override
     public void handleKeyboardInput() {
         int key = Keyboard.getEventKey();
-        if (key != Keyboard.KEY_ESCAPE && !Keyboard.getEventKeyState()) {
+        boolean keyDown = Keyboard.getEventKeyState();
+        if (isActivationKey(key) && !keyDown) {
+            keyboardPressedWidget = null;
+        }
+        if (key != Keyboard.KEY_ESCAPE && !keyDown) {
             GlassesNetwork.sendCapture(terminalId, GlassesCaptureMessage.KEY_UP, key, 0, 0, 0, 0, 0);
         }
         super.handleKeyboardInput();
+    }
+
+    private static boolean isActivationKey(int keyCode) {
+        return keyCode == ClientGlassesWidgetRouter.KEY_ENTER || keyCode == ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER
+            || keyCode == ClientGlassesWidgetRouter.KEY_SPACE;
     }
 
     @Override
@@ -467,7 +480,8 @@ public final class GuiGlassesCapture extends GuiScreen {
             : null;
         GlassesWidgetFocus hovered = hoverHit == null ? null
             : new GlassesWidgetFocus(terminalId, hoverHit.getSurfaceType(), hoverHit.getWidgetId());
-        GlassesOverlayRenderer.renderForCurrentPlayer(hovered, pressedWidget, editorFocus, editor);
+        GlassesWidgetFocus visualPressed = keyboardPressedWidget != null ? keyboardPressedWidget : pressedWidget;
+        GlassesOverlayRenderer.renderForCurrentPlayer(hovered, visualPressed, editorFocus, editor);
         boolean closeHovered = hoverHit == null && GlassesCaptureLayout.closeButton(width, height)
             .contains(mouseX, mouseY);
         GlassesCaptureChromeRenderer

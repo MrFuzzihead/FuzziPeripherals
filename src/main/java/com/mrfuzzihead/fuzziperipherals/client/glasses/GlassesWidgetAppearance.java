@@ -36,11 +36,17 @@ public final class GlassesWidgetAppearance {
         if (entry.disabled) {
             return GlassesUiTheme.WidgetState.DISABLED;
         }
-        if (isFocused(terminalId, surfaceType, entry)) {
+        boolean focused = isFocused(terminalId, surfaceType, entry);
+        boolean localPressed = pressed != null && pressed.matches(terminalId, surfaceType, entry.id);
+        boolean active = isActive(terminalId, surfaceType, entry);
+        if (entry.type == GlassesObjectEntry.BUTTON && (localPressed || active)) {
+            // A focused button must still look pressed while clicked or activated from the keyboard.
+            return GlassesUiTheme.WidgetState.PRESSED;
+        }
+        if (focused) {
             return GlassesUiTheme.WidgetState.FOCUSED;
         }
-        boolean localPressed = pressed != null && pressed.matches(terminalId, surfaceType, entry.id);
-        if (localPressed || isActive(terminalId, surfaceType, entry)) {
+        if (localPressed || active) {
             return GlassesUiTheme.WidgetState.PRESSED;
         }
         if (hovered != null && hovered.matches(terminalId, surfaceType, entry.id)) {
