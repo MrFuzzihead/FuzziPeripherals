@@ -155,6 +155,7 @@ final class GameTestChecks {
         checkToolHost(world);
         checkSelftest(world);
         checkToolHostRecipes(world);
+        RecipeChecks.run(world);
         return failures;
     }
 

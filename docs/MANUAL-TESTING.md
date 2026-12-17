@@ -5,7 +5,7 @@
 
 Current validation queue: **W3b text editing and keyboard navigation**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2079/2079 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2110/2110 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 

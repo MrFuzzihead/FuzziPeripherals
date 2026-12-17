@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.pocket.PocketMotionContent;
 import com.mrfuzzihead.fuzziperipherals.content.pocket.PocketMotionEvents;
 import com.mrfuzzihead.fuzziperipherals.content.pocket.PocketMotionUpgrade;
@@ -41,15 +43,16 @@ public final class PocketMotionModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(PocketMotionContent.motionDetector),
-            "SRS",
-            "RER",
-            "SRS",
-            'S',
-            Blocks.stone,
-            'R',
-            Items.redstone,
-            'E',
-            Items.ender_pearl);
+            new ShapedOreRecipe(
+                new ItemStack(PocketMotionContent.motionDetector),
+                "SRS",
+                "RER",
+                "SRS",
+                'S',
+                RecipeIngredients.ore("stone", Blocks.stone),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'E',
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl)));
     }
 }

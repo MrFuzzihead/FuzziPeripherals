@@ -1,12 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.content.upgrade;
 
-import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
+import net.minecraftforge.oredict.OreDictionary;
 
 import dan200.computercraft.api.turtle.TurtleSide;
 import dan200.computercraft.shared.computer.core.ComputerFamily;
@@ -105,10 +105,10 @@ public class CraftingComputerUpgrade implements IRecipe {
                 continue;
             }
             Item item = stack.getItem();
-            if (item == Items.gold_ingot) {
+            if (isOre(stack, "ingotGold")) {
                 // Count slots, not stack size: a vanilla crafting grid consumes one item per slot.
                 gold++;
-            } else if (item == Item.getItemFromBlock(net.minecraft.init.Blocks.gold_block)) {
+            } else if (isOre(stack, "blockGold")) {
                 hasGoldBlock = true;
             } else if (item instanceof IComputerItem) {
                 if (!(item instanceof ItemComputer) && !(item instanceof ItemTurtleBase)
@@ -141,6 +141,18 @@ public class CraftingComputerUpgrade implements IRecipe {
             return null;
         }
         return !turtle || hasGoldBlock ? computerStack : null;
+    }
+
+    private static boolean isOre(ItemStack stack, String oreName) {
+        if (stack == null) {
+            return false;
+        }
+        for (ItemStack ore : OreDictionary.getOres(oreName)) {
+            if (OreDictionary.itemMatches(ore, stack, false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

@@ -4,9 +4,12 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.oredict.ShapedOreRecipe;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindingEvents;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
@@ -61,29 +64,31 @@ public final class GlassesModule implements IModule {
         }
         ItemStack wirelessModem = new ItemStack(ComputerCraft.Blocks.peripheral, 1, 1);
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.glasses),
-            "IGI",
-            "WEI",
-            "PRP",
-            'I',
-            Items.iron_ingot,
-            'G',
-            Blocks.glowstone,
-            'W',
-            wirelessModem,
-            'E',
-            Items.ender_pearl,
-            'P',
-            Blocks.glass_pane,
-            'R',
-            Items.redstone);
-        GameRegistry.addShapelessRecipe(
-            new ItemStack(ContentRegistry.wirelessKeyboard),
-            wirelessModem.copy(),
-            Items.bone,
-            Items.redstone,
-            Items.ender_pearl,
-            Items.slime_ball);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.glasses),
+                "IGI",
+                "WEI",
+                "PRP",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'G',
+                RecipeIngredients.ore("glowstone", Blocks.glowstone),
+                'W',
+                wirelessModem,
+                'E',
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl),
+                'P',
+                RecipeIngredients.ore("paneGlass", Blocks.glass_pane),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone)));
+        GameRegistry.addRecipe(
+            new ShapelessOreRecipe(
+                new ItemStack(ContentRegistry.wirelessKeyboard),
+                wirelessModem.copy(),
+                RecipeIngredients.ore("bone", Items.bone),
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl),
+                RecipeIngredients.ore("slimeball", Items.slime_ball)));
     }
 
     @Override

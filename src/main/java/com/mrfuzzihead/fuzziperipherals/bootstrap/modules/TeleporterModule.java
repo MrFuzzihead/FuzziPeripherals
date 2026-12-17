@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.teleporter.TeleporterAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -39,37 +41,40 @@ public final class TeleporterModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.teleporter),
-            "PEP",
-            "EOE",
-            "PEP",
-            'P',
-            Items.ender_pearl,
-            'E',
-            Items.ender_eye,
-            'O',
-            Blocks.obsidian);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.teleporter),
+                "PEP",
+                "EOE",
+                "PEP",
+                'P',
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl),
+                'E',
+                Items.ender_eye,
+                'O',
+                RecipeIngredients.ore("obsidian", Blocks.obsidian)));
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.teleporterLinker),
-            "IRI",
-            "RER",
-            "IRI",
-            'I',
-            Items.iron_ingot,
-            'R',
-            Items.redstone,
-            'E',
-            Items.ender_pearl);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.teleporterLinker),
+                "IRI",
+                "RER",
+                "IRI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'E',
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl)));
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.teleporterUpgrade),
-            "ERE",
-            "RTR",
-            "ERE",
-            'E',
-            Items.ender_eye,
-            'R',
-            Items.redstone,
-            'T',
-            new ItemStack(ContentRegistry.teleporter));
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.teleporterUpgrade),
+                "ERE",
+                "RTR",
+                "ERE",
+                'E',
+                Items.ender_eye,
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'T',
+                new ItemStack(ContentRegistry.teleporter)));
     }
 }

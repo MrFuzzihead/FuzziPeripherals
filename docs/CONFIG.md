@@ -284,9 +284,15 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Enable the environment_sensor block and turtle upgrade
     enabled = true
 
+    # Enable the environment_sensor crafting recipe
+    crafting = true
+
 [sensor]
     # Enable the sensor block and peripheral
     enabled = true
+
+    # Enable the sensor crafting recipe
+    crafting = true
 
     # Normal range in blocks
     range = 5

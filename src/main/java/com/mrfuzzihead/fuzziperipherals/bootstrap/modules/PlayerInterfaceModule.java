@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -39,27 +41,29 @@ public final class PlayerInterfaceModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.playerInterface),
-            "IGI",
-            "GCG",
-            "IGI",
-            'I',
-            Items.iron_ingot,
-            'G',
-            Blocks.glass,
-            'C',
-            Items.comparator);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.playerInterface),
+                "IGI",
+                "GCG",
+                "IGI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'G',
+                RecipeIngredients.ore("blockGlass", Blocks.glass),
+                'C',
+                Items.comparator));
         GameRegistry.addRecipe(
-            new ItemStack(ContentRegistry.permissionCard),
-            "PIP",
-            "IRI",
-            "PIP",
-            'P',
-            Items.paper,
-            'I',
-            Items.iron_ingot,
-            'R',
-            Items.redstone);
+            new ShapedOreRecipe(
+                new ItemStack(ContentRegistry.permissionCard),
+                "PIP",
+                "IRI",
+                "PIP",
+                'P',
+                RecipeIngredients.ore("paper", Items.paper),
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone)));
 
         // A card in the crafting grid by itself returns a blank card. This is intentionally
         // shapeless and matches regardless of the card's NBT, so any bound/configured card can be reset.

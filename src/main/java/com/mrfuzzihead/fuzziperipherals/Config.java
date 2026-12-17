@@ -58,6 +58,7 @@ public final class Config {
     public static String[] featureGroupBlacklist = new String[0];
 
     public static boolean sensorEnabled = true;
+    public static boolean sensorCrafting = true;
     public static int sensorRange = 5;
     public static int sensorStormRange = 5;
     public static int sensorMaxScanBlocks = 2048;
@@ -67,6 +68,7 @@ public final class Config {
     public static boolean sensorMetadata = true;
 
     public static boolean environmentSensorEnabled = true;
+    public static boolean environmentSensorCrafting = true;
 
     public static boolean itemSelectorEnabled = false;
     public static boolean itemSelectorCrafting = true;
@@ -320,6 +322,8 @@ public final class Config {
 
         sensorEnabled = config
             .getBoolean("enabled", CATEGORY_SENSOR, sensorEnabled, "Enable the sensor block and its peripheral.");
+        sensorCrafting = config
+            .getBoolean("crafting", CATEGORY_SENSOR, sensorCrafting, "Enable the sensor crafting recipe.");
         sensorRange = config.getInt("range", CATEGORY_SENSOR, sensorRange, 1, 64, "Normal sensor range in blocks.");
         sensorStormRange = config
             .getInt("stormRange", CATEGORY_SENSOR, sensorStormRange, 1, 64, "Sensor range during rain or thunder.");
@@ -357,6 +361,11 @@ public final class Config {
             CATEGORY_ENVIRONMENT,
             environmentSensorEnabled,
             "Enable the environment_sensor block and turtle upgrade.");
+        environmentSensorCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_ENVIRONMENT,
+            environmentSensorCrafting,
+            "Enable the environment_sensor crafting recipe.");
 
         itemSelectorEnabled = config.getBoolean(
             "enabled",

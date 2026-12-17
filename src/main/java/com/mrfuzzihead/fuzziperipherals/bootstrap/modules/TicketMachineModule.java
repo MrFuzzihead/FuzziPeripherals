@@ -3,9 +3,11 @@ package com.mrfuzzihead.fuzziperipherals.bootstrap.modules;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.ticket.TicketMachineContent;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -42,13 +44,14 @@ public final class TicketMachineModule implements IModule {
             return;
         }
         GameRegistry.addRecipe(
-            new ItemStack(TicketMachineContent.ticketMachine),
-            "III",
-            "IGI",
-            "III",
-            'I',
-            Items.iron_ingot,
-            'G',
-            Blocks.glass_pane);
+            new ShapedOreRecipe(
+                new ItemStack(TicketMachineContent.ticketMachine),
+                "III",
+                "IGI",
+                "III",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'G',
+                RecipeIngredients.ore("paneGlass", Blocks.glass_pane)));
     }
 }
