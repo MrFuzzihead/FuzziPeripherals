@@ -11,6 +11,7 @@ public final class NeuralNbt {
     public static final String ROOT_TAG = "fuzziperipherals_neural";
     public static final String HOST_ID_TAG = "hostId";
     public static final String OWNER_TAG = "owner";
+    public static final String OWNER_NAME_TAG = "ownerName";
     public static final String COMPUTER_ID_TAG = "computerId";
     public static final String INSTANCE_ID_TAG = "instanceId";
     public static final String SESSION_ID_TAG = "sessionId";
@@ -62,6 +63,22 @@ public final class NeuralNbt {
 
     public static void setOwner(ItemStack stack, UUID owner) {
         setUuid(stack, OWNER_TAG, owner);
+    }
+
+    public static String getOwnerName(ItemStack stack) {
+        return normalizeLabel(getString(stack, OWNER_NAME_TAG));
+    }
+
+    public static void setOwnerName(ItemStack stack, String ownerName) {
+        String normalized = normalizeLabel(ownerName);
+        if (normalized == null) {
+            remove(stack, OWNER_NAME_TAG);
+            return;
+        }
+        NBTTagCompound root = getOrCreateRoot(stack);
+        if (root != null) {
+            root.setString(OWNER_NAME_TAG, normalized);
+        }
     }
 
     public static boolean hasComputerId(ItemStack stack) {

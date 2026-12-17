@@ -2,7 +2,7 @@
 
 # neural
 
-Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N1 is the API/docs stub; host lifecycle lands in N2.
+Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N2 wires live owner, worn state, label and capabilities; terminal/GUI and glasses linking follow in N3/N4.
 
 **Methods:** 9
 

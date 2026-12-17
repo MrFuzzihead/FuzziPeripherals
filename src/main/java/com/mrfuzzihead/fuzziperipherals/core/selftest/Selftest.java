@@ -122,6 +122,10 @@ public final class Selftest {
         if (Config.computerUpgradeEnabled) {
             check("computer upgrade module loaded", ModuleRegistry.isLoaded("computer_upgrade"));
         }
+        if (Config.neuralEnabled) {
+            check("neural module loaded", ModuleRegistry.isLoaded("neural"));
+            check("neural host adapter registered", AdapterRegistry.isRegistered("fuzziperipherals_neural_host"));
+        }
         check("sensor adapter registered", AdapterRegistry.isRegistered("fuzziperipherals_sensor"));
         check("environment adapter registered", AdapterRegistry.isRegistered("fuzziperipherals_environment"));
     }
@@ -131,6 +135,9 @@ public final class Selftest {
         check("environment sensor block exists", ContentRegistry.environmentSensor != null);
         check("computer upgrade item exists", ContentRegistry.computerUpgrade != null);
         check("tool host item exists", ContentRegistry.toolHost != null);
+        if (Config.neuralEnabled) {
+            check("neural interface item exists", ContentRegistry.neuralInterface != null);
+        }
         ITurtleUpgrade host = ComputerCraft.getTurtleUpgrade(400);
         ITurtleUpgrade manipulator = ComputerCraft.getTurtleUpgrade(401);
         ITurtleUpgrade sensor = ComputerCraft.getTurtleUpgrade(402);

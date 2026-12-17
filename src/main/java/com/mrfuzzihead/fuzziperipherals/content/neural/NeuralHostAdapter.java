@@ -10,7 +10,10 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 
-/** Adapter-backed Lua surface for the neural interface host. N1 provides the contract and docs stub. */
+/**
+ * Adapter-backed Lua surface for the active neural interface host. N2 wires live identity, label, status and
+ * capabilities.
+ */
 @Asynchronous
 @PeripheralTypeId("neural")
 @FeatureGroup("fuzziperipherals-neural")

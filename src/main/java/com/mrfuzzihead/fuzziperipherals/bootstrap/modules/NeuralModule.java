@@ -13,6 +13,7 @@ import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -21,7 +22,7 @@ import cpw.mods.fml.common.registry.GameRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.core.lua.lib.LuaEnvironment;
 
-/** Neural module: Brain bauble item, Baubles slot/binding shell, neural API adapter and recipe skeleton. */
+/** Neural module: Brain bauble item, Baubles slot/binding shell, neural API adapter, recipe and N2 host lifecycle. */
 public final class NeuralModule implements IModule {
 
     @Override
@@ -41,6 +42,7 @@ public final class NeuralModule implements IModule {
         HeldBindings.registerBindable(ContentRegistry.neuralInterface);
         AdapterRegistry.register(new NeuralHostAdapter());
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
+        NeuralHostManager.init();
     }
 
     @Override
@@ -67,6 +69,11 @@ public final class NeuralModule implements IModule {
                 advancedComputer,
                 'R',
                 RecipeIngredients.ore("dustRedstone", Items.redstone)));
+    }
+
+    @Override
+    public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
+        NeuralHostManager.reset();
     }
 
     /** Standard crafting must always produce a fresh unclaimed stack with no copied NBT/computer ID. */
