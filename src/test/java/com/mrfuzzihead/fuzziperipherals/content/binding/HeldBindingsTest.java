@@ -229,6 +229,89 @@ class HeldBindingsTest {
     }
 
     @Test
+    void registerBindableRegistersOffhandPriorityOnceAndIgnoresUnsupportedItems() {
+        FakeHands hands = new FakeHands(null, null, HeldHand.MAIN_HAND);
+        HeldHands.setAccessForTest(hands);
+        ItemGlasses bindable = new ItemGlasses();
+
+        HeldBindings.registerBindable(null);
+        HeldBindings.registerBindable(Items.stick);
+        assertNull(hands.registeredPriority);
+        assertEquals(0, hands.registrationCount);
+
+        HeldBindings.registerBindable(bindable);
+        HeldBindings.registerBindable(bindable);
+        assertSame(ItemGlasses.class, hands.registeredPriority);
+        assertEquals(1, hands.registrationCount, "duplicate registration is ignored");
+    }
+
+    @Test
+    void serverEventBlockPairingRespectsSneakingAndNonComputerBlocks() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack glasses = new ItemStack(item);
+        ItemStack pocket = pocketStack(42);
+        World world = mock(World.class);
+        EntityPlayer sneaking = player(true);
+        HeldHands.setAccessForTest(new FakeHands(glasses, pocket, HeldHand.MAIN_HAND));
+
+        PlayerInteractEvent pairBlock = event(sneaking, world, PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK, 4, 5, 6);
+        new HeldBindingEvents().onPlayerInteract(pairBlock);
+        assertTrue(pairBlock.isCanceled() || pairBlock.useItem == cpw.mods.fml.common.eventhandler.Event.Result.DENY);
+        assertEquals(42, ComputerBinding.getComputerId(glasses));
+
+        ItemStack notSneakingGlasses = new ItemStack(item);
+        HeldHands.setAccessForTest(new FakeHands(notSneakingGlasses, pocket, HeldHand.MAIN_HAND));
+        EntityPlayer notSneaking = player(false);
+        PlayerInteractEvent notSneakingBlock = event(
+            notSneaking,
+            world,
+            PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
+            4,
+            5,
+            6);
+        new HeldBindingEvents().onPlayerInteract(notSneakingBlock);
+        assertFalse(notSneakingBlock.isCanceled());
+        assertEquals(cpw.mods.fml.common.eventhandler.Event.Result.DEFAULT, notSneakingBlock.useItem);
+        assertEquals(0, ComputerBinding.getComputerId(notSneakingGlasses));
+
+        PlayerInteractEvent notSneakingAir = event(
+            notSneaking,
+            world,
+            PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
+            0,
+            0,
+            0);
+        new HeldBindingEvents().onPlayerInteract(notSneakingAir);
+        assertFalse(notSneakingAir.isCanceled());
+        assertEquals(0, ComputerBinding.getComputerId(notSneakingGlasses));
+    }
+
+    @Test
+    void pocketPairingSameComputerIsANoOpAndDirectRejectionsAreSafe() {
+        ItemGlasses item = new ItemGlasses();
+        ItemStack glasses = new ItemStack(item);
+        ItemStack pocket = pocketStack(42);
+        ComputerBinding.bind(glasses, 42);
+        TerminalId.set(glasses, 555L);
+        EntityPlayer player = player(true);
+        World world = mock(World.class);
+        HeldHands.setAccessForTest(new FakeHands(glasses, pocket, HeldHand.MAIN_HAND));
+
+        assertTrue(HeldBindings.tryPair(player, world));
+        assertEquals(42, ComputerBinding.getComputerId(glasses));
+        assertEquals(555L, TerminalId.get(glasses));
+        verify(player).addChatMessage(any(net.minecraft.util.IChatComponent.class));
+
+        HeldStack stick = new HeldStack(HeldHand.OFF_HAND, new ItemStack(Items.stick));
+        assertTrue(item.canBindHeld(glasses, player, new HeldStack(HeldHand.OFF_HAND, pocket)));
+        assertFalse(item.canBindHeld(glasses, player, stick));
+        assertFalse(item.canBindHeld(null, player, stick));
+        assertFalse(item.bindHeld(glasses, player, world, stick));
+        assertFalse(item.bindHeld(null, player, world, new HeldStack(HeldHand.OFF_HAND, pocket)));
+        assertNull(item.wornStack(null));
+    }
+
+    @Test
     void clientPredictionConsumesOnlyWhenBindingCanHandled() {
         ItemGlasses item = new ItemGlasses();
         ItemStack glasses = new ItemStack(item);

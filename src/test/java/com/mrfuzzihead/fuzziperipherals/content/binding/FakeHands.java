@@ -11,6 +11,7 @@ final class FakeHands implements HeldHands.Access {
     final ItemStack offStack;
     final HeldHand activeHand;
     Class<? extends Item> registeredPriority;
+    int registrationCount;
 
     FakeHands(ItemStack mainStack, ItemStack offStack, HeldHand activeHand) {
         this.mainStack = mainStack;
@@ -36,5 +37,6 @@ final class FakeHands implements HeldHands.Access {
     @Override
     public void registerOffhandPriority(Class<? extends Item> itemClass) {
         registeredPriority = itemClass;
+        registrationCount++;
     }
 }
