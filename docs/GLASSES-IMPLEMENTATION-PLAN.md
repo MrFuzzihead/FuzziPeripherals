@@ -664,7 +664,7 @@ content caps (`glassesMaxTextLength`, texture validation/namespace/size/path cap
   when present. Detach unregisters the live terminal for client clear while retaining server surface
   state for reattach; rebind and host shutdown/deactivate reset world state.
 
-**Implementation evidence:** **1394 unit tests**, **2079/2079 game checks**. Dedicated-server coverage
+**Implementation evidence:** **1397 unit tests**, **2079/2079 game checks**. Dedicated-server coverage
 includes gate-off rejection of every world creation path, real ComputerCraft computer coverage of
 roots/anchors/groups/boxes/lines/frames with `WithId` updates, anchors/rotation/scale/opacity/depthTest,
 validation errors, caps, remove/clear/cascade, v4 encode/decode for global/private/widget surfaces,
@@ -882,7 +882,7 @@ host identity, chunk unload/reload, break/drop/re-place, duplicate labeled Turtl
 glasses denial and shutdown cleanup. Manual W5c validation is complete; no Backhand, W3b/W4b,
 production bridge, OpenModsLib, smart-helmet, kinetic, nano or item-hosted computer work was added.
 
-**Held-binding implementation evidence:** **1394 unit tests**, **2079/2079 game checks**. `BindableItem`,
+**Held-binding implementation evidence:** **1397 unit tests**, **2079/2079 game checks**. `BindableItem`,
 `HeldHands`, `HeldBindings` and `HeldBindingEvents` add main/offhand block binding and held/worn Pocket Computer
 pairing without a hard Backhand dependency. Server game checks cover real Backhand offhand resolution, both-hand
 pairing, worn-glasses pairing and a real Computer block binding through the event dispatcher; unit checks cover the

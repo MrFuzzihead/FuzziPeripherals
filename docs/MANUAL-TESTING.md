@@ -5,7 +5,7 @@
 
 Current validation queue: **W3b text editing and keyboard navigation**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1394 unit tests**, **2079/2079 game checks**
+Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1397 unit tests**, **2079/2079 game checks**
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -770,7 +770,7 @@ focus traversal and keyboard button activation. Test programs are on **Computer 
 4. **Keyboard activation:** with button `304` focused press Enter and Space; each emits
    `glasses_widget_click` for `304,global,button` with pointer args `0,0,-1`, leaves focus on the button and
    does not emit text events. While Enter/Space is held the focused button must visibly show its pressed
-   texture, returning to the focused/hover look on release. Tab to the framed button and repeat with
+   texture (a quick tap also flashes for at least five client ticks), returning to the focused/hover look on release. Tab to the framed button and repeat with
    Enter/Space; its click event uses `global` and the reported framed-button ID. Mouse-press a focused
    button as well and confirm it shows the pressed texture while held. Pressing Space in a focused text
    field inserts a space instead of activating a button.
