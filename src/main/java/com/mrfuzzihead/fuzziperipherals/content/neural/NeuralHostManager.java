@@ -273,6 +273,18 @@ public final class NeuralHostManager {
         return ownerUuid != null && BY_OWNER.containsKey(ownerUuid);
     }
 
+    public static NeuralComputer ensureActiveComputer(EntityPlayer player) {
+        if (player == null || player.getUniqueID() == null || !isEnabled()) {
+            return null;
+        }
+        NeuralComputer computer = getActiveComputer(player.getUniqueID());
+        if (computer == null) {
+            scan(onlinePlayers());
+            computer = getActiveComputer(player.getUniqueID());
+        }
+        return computer;
+    }
+
     public static PlayerNeuralHost getActiveHost(UUID ownerUuid) {
         ActiveHost active = ownerUuid == null ? null : BY_OWNER.get(ownerUuid);
         return active == null ? null : active.host;

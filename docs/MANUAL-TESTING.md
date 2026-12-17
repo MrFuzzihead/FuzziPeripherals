@@ -814,6 +814,25 @@ The generic binding service handles glasses block binding and Pocket Computer pa
 
 Held binding manual result: confirmed in-game with Backhand main/offhand block binding, held and worn Pocket Computer pairing, duplicate-holder rejection and shared `glasses.bind()`/`unbind()` state. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
 
+## Neural interface N3 — terminal GUI and debug hotkey
+
+Use the existing neural interface bound to **Computer 34**. Enable `[neural] enabled=true` and
+`debugHotkeyEnabled=true`, restart, and set `auditLog=true` while validating.
+
+- [ ] Wear the Neural Interface in the Brain slot and confirm logs show `activate ... detail=34`.
+- [ ] In Controls, confirm `FuzziPeripherals -> Open Neural Terminal` exists and defaults to `N`; rebind it and confirm the new key works.
+- [ ] Press the hotkey with the neural item worn: the 39x13 Advanced neural terminal opens in front of the player, the cursor blinks, and keyboard input reaches the terminal.
+- [ ] In the terminal Lua shell run `print(neural.getComputerId())` and confirm it prints `34`; run `neural.setLabel("Neural 34")`, close/reopen the terminal, and confirm the tooltip shows `Computer: Neural 34`.
+- [ ] Close with Escape and reopen with the hotkey; confirm input/output works after reopen.
+- [ ] While the terminal is open, unequip the Neural Interface; confirm the terminal closes on the next server tick and logs show `deactivate ... detail=34`.
+- [ ] Re-equip, reopen the terminal, and die/respawn; confirm the terminal closes on death and reopens cleanly after re-equipping.
+- [ ] Reopen, teleport to another dimension, and confirm the terminal closes and a fresh instance can be opened after re-equip/activation with the same `detail=34`.
+- [ ] With `neuralDebugHotkeyEnabled=false` (restart/reload config), confirm the hotkey sends no open request and no terminal opens.
+- [ ] Confirm a non-owner/copied neural interface cannot open the owner's terminal (automated coverage); no request may target or force-open another player's GUI.
+- [ ] Confirm the terminal shows a clean error rather than crashing when the host is missing/unequipped at the moment of open.
+
+N3 manual validation uses Computer 34 for all neural Lua programs.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.

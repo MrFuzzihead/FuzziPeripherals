@@ -12,14 +12,17 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerNeuralComputer;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemBaublesNeuralInterface;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputer;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHosts;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.PlayerNeuralHost;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.gui.FuzziGuiHandler;
 
 import cpw.mods.fml.common.Loader;
 import dan200.computercraft.ComputerCraft;
@@ -89,6 +92,36 @@ final class NeuralChecks {
                     .equals(NeuralNbt.getOwner(stack)) && NeuralNbt.getHostId(stack) != null
                     && NeuralNbt.getComputerId(stack) > 0);
 
+            ContainerNeuralComputer container = null;
+            if (computer != null && computer.getID() > 0) {
+                FuzziGuiHandler handler = new FuzziGuiHandler();
+                Object serverGui = handler.getServerGuiElement(
+                    NeuralTerminalService.GUI_ID,
+                    fake,
+                    world,
+                    computer.getInstanceID(),
+                    computer.getID(),
+                    0);
+                GameTestChecks
+                    .check("N3 server GUI creates a neural container", serverGui instanceof ContainerNeuralComputer);
+                container = (ContainerNeuralComputer) serverGui;
+                GameTestChecks.check(
+                    "N3 neural container has live instance id",
+                    container != null && container.getInstanceID() == computer.getInstanceID());
+                GameTestChecks.check(
+                    "N3 neural container accepts active owner",
+                    container != null && container.canInteractWith(fake));
+                GameTestChecks.check(
+                    "N3 neural container rejects foreign instance",
+                    handler.getServerGuiElement(
+                        NeuralTerminalService.GUI_ID,
+                        fake,
+                        world,
+                        computer.getInstanceID() + 500000,
+                        computer.getID(),
+                        0) == null);
+            }
+
             if (computer != null && computer.getID() > 0) {
                 ItemStack copy = stack.copy();
                 fake.inventory.mainInventory[0] = copy;
@@ -125,6 +158,9 @@ final class NeuralChecks {
             GameTestChecks.check(
                 "N2 unwear clears runtime instance/session ids",
                 !NeuralNbt.hasInstanceId(stack) && !NeuralNbt.hasSessionId(stack));
+            GameTestChecks.check(
+                "N3 neural container rejects after unwear",
+                container != null && !container.canInteractWith(fake));
         } finally {
             fake.inventory.mainInventory[0] = null;
             BaublesNeuralCompat.setNeural(fake, null);

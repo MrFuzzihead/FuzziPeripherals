@@ -13,6 +13,9 @@ public class ClientProxy extends CommonProxy {
                 .setClientSink(new com.mrfuzzihead.fuzziperipherals.client.glasses.ClientGlassesSink());
             com.mrfuzzihead.fuzziperipherals.client.glasses.GlassesClientEvents.register();
         }
+        if (Config.neuralEnabled) {
+            com.mrfuzzihead.fuzziperipherals.client.neural.NeuralKeyHandler.register();
+        }
         if (Config.neuralEnabled
             && com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat.isExpandedAvailable()) {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS
