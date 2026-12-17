@@ -102,6 +102,7 @@ public final class GuiGlassesCapture extends GuiScreen {
         if (entry.type == GlassesObjectEntry.BUTTON) {
             if (keyCode == ClientGlassesWidgetRouter.KEY_ENTER || keyCode == ClientGlassesWidgetRouter.KEY_NUMPAD_ENTER
                 || keyCode == ClientGlassesWidgetRouter.KEY_SPACE) {
+                keyboardPress.press(focus, keyCode, KEYBOARD_PRESS_MIN_TICKS);
                 GlassesNetwork.sendWidgetInput(
                     terminalId,
                     GlassesWidgetInputMessage.ACTIVATE,
