@@ -151,6 +151,7 @@ final class IntegrationTestSupport {
             // a save-in-progress flag cannot suppress the unload queue.
             world.setSpawnLocation((chunkX << 4) + 8 + 4096, spawnY, (chunkZ << 4) + 8 + 4096);
             world.levelSaving = false;
+            clearFastloadProtection(world, chunkX, chunkZ);
             world.getChunkFromChunkCoords(chunkX, chunkZ)
                 .setChunkModified();
             world.theChunkProviderServer.unloadChunksIfNotNearSpawn(chunkX, chunkZ);
@@ -162,6 +163,23 @@ final class IntegrationTestSupport {
         } finally {
             world.setSpawnLocation(spawnX, spawnY, spawnZ);
             world.levelSaving = levelSaving;
+        }
+    }
+
+    private static void clearFastloadProtection(WorldServer world, int chunkX, int chunkZ) {
+        try {
+            Class<?> schedulerClass = Class.forName("com.mitchej123.hodgepodge.mixins.hooks.ChunkGenScheduler");
+            Object scheduler = schedulerClass.getMethod("forDimension", int.class)
+                .invoke(null, world.provider.dimensionId);
+            java.lang.reflect.Method onChunkUnload = schedulerClass.getMethod("onChunkUnload", long.class);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    long key = ((long) (chunkX + dx) & 0xFFFFFFFFL) | (((long) (chunkZ + dz) & 0xFFFFFFFFL) << 32);
+                    onChunkUnload.invoke(scheduler, key);
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Hodgepodge fastload is optional; without it there is no terrain protection to clear.
         }
     }
 

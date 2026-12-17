@@ -144,6 +144,7 @@ final class GlassesOffhandBindingChecks {
     }
 
     private static ServerComputer placeComputer(WorldServer world) {
+        world.getChunkFromBlockCoords(BLOCK_X, BLOCK_Z);
         world.setBlock(BLOCK_X, BLOCK_Y - 1, BLOCK_Z, Blocks.stone);
         world.setBlockToAir(BLOCK_X, BLOCK_Y, BLOCK_Z);
         world.setBlock(BLOCK_X, BLOCK_Y, BLOCK_Z, ComputerCraft.Blocks.computer, 0, 3);
@@ -152,6 +153,7 @@ final class GlassesOffhandBindingChecks {
             return null;
         }
         TileComputerBase computerTile = (TileComputerBase) tile;
+        computerTile.setComputerID(704001);
         ServerComputer computer = computerTile.createServerComputer();
         if (computer != null) {
             computerTile.updateInput();
