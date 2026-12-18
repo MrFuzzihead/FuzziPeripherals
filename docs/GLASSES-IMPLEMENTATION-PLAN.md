@@ -31,8 +31,10 @@ the other implementations:
 - **W0 uses a temporary debug peripheral bridge.** It is a hidden development host for the
   surface/network/renderer path and is not a release feature. The core must stay host-agnostic so
   the computer-bound host can replace it.
-- **Neural interface, kinetic augment and nano bots are deferred.** They are a separate
-  entity-control track; do not spike or implement them as part of the glasses work.
+- **Neural interface, kinetic augment and nano bots were deferred from the glasses release.**
+  They are a separate entity-control track. Later work selected Option 3 for the neural interface
+  (item-hosted computer + Brain bauble), implemented as N1-N4 on `feature/neural-interface-n4`;
+  kinetic augment and nano bots remain deferred.
 - **Avoid OpenModsLib.** Even though it will be installed, do not depend on its structures,
   network events or class transformation.
 
@@ -40,8 +42,9 @@ The first implementation is the **W0 vertical slice** in §5, not a full glasses
 
 Equipment direction: the default equipment slot is the vanilla helmet slot. When Baubles Expanded is
 installed, a dedicated `glasses` Baubles slot is registered and used first; the vanilla helmet slot
-remains the fallback. The Baubles `head` slot is not used for glasses (reserved for a future neural
-interface); the slot abstraction keeps the terminal/session model independent of the equipment slot.
+remains the fallback. The Baubles `head` slot is not used for glasses. The later neural interface
+uses a Baubles `brain` slot when available, falling back to `head`, with no vanilla helmet fallback;
+the slot abstraction keeps the terminal/session model independent of the equipment slot.
 Baubles rendering uses the `SetArmorModel` helmet pass so the glasses draw below a vanilla helmet.
 
 ## 2. What the OPA bridge is and why we need it
@@ -187,6 +190,13 @@ This is not part of the glasses release. It belongs to the deferred neural/entit
 The glasses host abstraction should allow it as a future `DisplayHost`, but we should not build the
 item-hosted computer now.
 
+> **Later resolution:** Option 3 was chosen and recorded in
+> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1-N4 are
+> implemented/validated on `feature/neural-interface-n4`: the Brain bauble hosts a real
+> `ServerComputer`, and linked Glasses reuse the existing `glasses` API/HUD through
+> `NeuralComputerGlassesHost`, selected by `ComputerHostResolver` only for expected neural computer
+> IDs. The original deferral above is retained as history.
+
 ## 3. Keyboard decision
 
 ### OPA keyboard
@@ -227,7 +237,7 @@ These are **not the same thing as the glasses**, and they are not the same as ea
 
 | Feature | What it is | Relationship |
 |---|---|---|
-| Neural interface | A wearable/computer host or, in our adaptation, a wearable interface item linked to a block peripheral | Host/control platform |
+| Neural interface | Item-hosted neural computer + Brain bauble (Option 3, N1-N4 on `feature/neural-interface-n4`); linked Glasses reuse the existing `glasses` API/HUD | Host/control platform |
 | Kinetic augment | A module/action set that controls the host entity (walk, look, use, swing, launch, host-specific actions) | A control feature on a neural host |
 | Nano bots | A swarm projectile/remote-control system that infects or leases an entity, with a per-entity budget, player input and mob targeting | A different delivery/control model for entities |
 
@@ -240,12 +250,15 @@ The overlap is **entity control**. The difference is the host and the delivery:
 
 Recommendation:
 
-- **Defer spiking and implementing all three for now.**
-- When the glasses track is stable, use an **external-computer `neural_link` block** for a future
-  kinetic subsystem. Do not port Plethora's item-hosted `ServerComputer`; it is a separate
-  architecture and a helmet-slot conflict.
-- If nano bots return, port **part** of the swarm as a control-lease/cosmetic feature in that
-  entity-control track: visible swarm, per-entity budget/lease, mob target/navigation. Do not port
+- **Neural interface resolved as Option 3:** an item-hosted neural computer + Brain bauble, with
+  glasses linked through the shared binding model and existing `glasses` API/HUD. N1-N4 are
+  implemented/validated on `feature/neural-interface-n4`; see
+  [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). This
+  supersedes the earlier external-computer `neural_link` block recommendation; no `neural_link`
+  block is planned.
+- **Kinetic augment and nano bots remain deferred** in the separate entity-control track after the
+  neural host foundation. If nano bots return, port **part** of the swarm as a control-lease/
+  cosmetic feature: visible swarm, per-entity budget/lease, mob target/navigation. Do not port
   infection persistence, mixins, remote `java.awt.Robot` input, blind chat injection or permanent
   control.
 - Treat remote player input as a separate opt-in permissioned feature, not part of the first nano
@@ -283,7 +296,7 @@ The `glasses.crafting` boolean (default `true`) registers:
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; optional Backhand held pairing added | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; optional Backhand offhand block binding added | ✅ implemented and manually validated |
-| W6 | Deferred entity-control track: `neural_link` block + interface item, kinetic action set, partial nano lease/swarm; permissions and cleanup; later neural host can be always-on computer | Deferred |
+| W6 | Deferred entity-control track: kinetic action set, partial nano lease/swarm; permissions and cleanup. The neural interface + glasses link/HUD portion was split out as Option 3 and implemented as N1-N4 on `feature/neural-interface-n4`; the earlier external `neural_link` block recommendation is superseded | ⏸ kinetic/nano phase deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,

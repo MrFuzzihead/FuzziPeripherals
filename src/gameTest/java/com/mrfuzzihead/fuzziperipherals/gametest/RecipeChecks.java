@@ -57,6 +57,9 @@ final class RecipeChecks {
         if (ContentRegistry.meBridge != null) {
             checkOreBackedRecipe("me_bridge", ContentRegistry.meBridge, 0, ShapedOreRecipe.class);
         }
+        if (Config.neuralEnabled && ContentRegistry.neuralInterface != null) {
+            checkOreBackedRecipe("neural_interface", ContentRegistry.neuralInterface, 0, ShapedOreRecipe.class);
+        }
 
         check("sensor recipe uses obsidian ore dictionary", oreContains("obsidian", Blocks.obsidian));
         check("sensor recipe uses stickWood ore dictionary", oreContains("stickWood", Items.stick));
@@ -126,6 +129,33 @@ final class RecipeChecks {
                 "item selector recipe accepts ore dictionary stained glass panes",
                 crafts(paneGrid, world, Item.getItemFromBlock(ContentRegistry.itemSelector)));
         }
+        if (Config.neuralEnabled && Config.neuralCrafting && ContentRegistry.neuralInterface != null) {
+            check("neural_interface recipe uses ingotGold ore dictionary", oreContains("ingotGold", Items.gold_ingot));
+            check(
+                "neural_interface recipe uses enderPearl ore dictionary",
+                oreContains("enderPearl", Items.ender_pearl));
+            check(
+                "neural_interface recipe uses dustRedstone ore dictionary",
+                oreContains("dustRedstone", Items.redstone));
+            InventoryCrafting neuralGrid = grid(
+                new ItemStack(Items.gold_ingot),
+                new ItemStack(Items.ender_pearl),
+                new ItemStack(Items.gold_ingot),
+                new ItemStack(Items.ender_pearl),
+                new ItemStack(Item.getItemFromBlock(ComputerCraft.Blocks.computer), 1, 16384),
+                new ItemStack(Items.ender_pearl),
+                new ItemStack(Items.gold_ingot),
+                new ItemStack(Items.redstone),
+                new ItemStack(Items.gold_ingot));
+            ItemStack neuralResult = CraftingManager.getInstance()
+                .findMatchingRecipe(neuralGrid, world);
+            check(
+                "neural_interface recipe crafts a fresh plain item",
+                neuralResult != null && neuralResult.getItem() == ContentRegistry.neuralInterface
+                    && neuralResult.stackSize == 1
+                    && neuralResult.getTagCompound() == null);
+        }
+
         if (Config.glassesCrafting && ContentRegistry.glasses != null) {
             InventoryCrafting glassesGrid = grid(
                 new ItemStack(Items.iron_ingot),

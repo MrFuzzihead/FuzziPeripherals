@@ -61,10 +61,15 @@ public final class GlassesCaptureEvents {
         drain();
     }
 
-    static void resetForTest() {
+    /** Clear queued input, limiter state and widget capture state; used on server stop/restart and by tests. */
+    public static void reset() {
         PENDING.clear();
         LIMITER.beginTick(0);
         GlassesWidgetEvents.resetForTest();
+    }
+
+    static void resetForTest() {
+        reset();
     }
 
     private static void drain() {

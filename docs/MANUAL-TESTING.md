@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W3b text editing and keyboard navigation**.
+Current validation queue: **Neural interface N5 — release hardening and examples**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2110/2110 game checks**
+Automated baseline: `./gradlew check` - **1506 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -814,12 +814,110 @@ The generic binding service handles glasses block binding and Pocket Computer pa
 
 Held binding manual result: confirmed in-game with Backhand main/offhand block binding, held and worn Pocket Computer pairing, duplicate-holder rejection and shared `glasses.bind()`/`unbind()` state. Automated suite at this milestone: **1385 unit tests**, **2079/2079 game checks**.
 
+## Neural interface N3 — terminal GUI and debug hotkey
+
+Use the existing neural interface bound to **Computer 34**. Enable `[neural] enabled=true` and
+`debugHotkeyEnabled=true`, restart, and set `auditLog=true` while validating.
+
+- [ ] Wear the Neural Interface in the Brain slot and confirm logs show `activate ... detail=34`.
+- [ ] In Controls, confirm `FuzziPeripherals -> Open Neural Terminal` exists and defaults to `N`; rebind it and confirm the new key works.
+- [ ] Press the hotkey with the neural item worn: the 39x13 Advanced neural terminal opens in front of the player, the cursor blinks, and keyboard input reaches the terminal.
+- [ ] In the terminal Lua shell run `print(neural.getComputerId())` and confirm it prints `34`; run `neural.setLabel("Neural 34")`, close/reopen the terminal, and confirm the tooltip shows `Computer: Neural 34`.
+- [ ] Close with Escape and reopen with the hotkey; confirm input/output works after reopen.
+- [ ] Hold `Ctrl+T` in the terminal to shut it down; close with Escape, press the hotkey, and confirm the terminal turns back on and opens without unequipping/re-equipping.
+- [ ] While the terminal is open, unequip the Neural Interface; confirm the terminal closes on the next server tick and logs show `deactivate ... detail=34`.
+- [ ] Re-equip, reopen the terminal, and die/respawn; confirm the terminal closes on death and reopens cleanly after re-equipping.
+- [ ] Reopen, teleport to another dimension, and confirm the terminal closes and a fresh instance can be opened after re-equip/activation with the same `detail=34`.
+- [ ] With `neuralDebugHotkeyEnabled=false` (restart/reload config), confirm the hotkey sends no open request and no terminal opens.
+- [ ] Confirm a non-owner/copied neural interface cannot open the owner's terminal (automated coverage); no request may target or force-open another player's GUI.
+- [ ] Confirm the terminal shows a clean error rather than crashing when the host is missing/unequipped at the moment of open.
+
+N3 manual validation uses Computer 34 for all neural Lua programs.
+
+## Neural interface N4 — glasses link and HUD
+
+Use the existing neural computer ID **34** for all neural Lua programs. Enable
+`[neural] enabled=true`, `debugHotkeyEnabled=true`, and `auditLog=true`, restart, and wear the
+Neural Interface in the Brain slot so computer 34 is claimed/active. Open its terminal with the
+debug hotkey (default `N`) for the console checks below.
+
+- [ ] **Held glasses + held neural (Backhand optional):** with Backhand installed, hold Glasses in one hand and the claimed Neural Interface in the other hand, sneak-right-click air; confirm the exact feedback `Glasses bound to Neural Interface 34 (terminal <formatted>)` and that neither item is consumed. Reverse the hands and confirm the same result. Without Backhand installed, skip this two-handed case and confirm the worn + held and worn-to-worn paths below still work with no Backhand dependency.
+- [ ] **Worn neural + held glasses:** wear the claimed Neural Interface in the Brain slot, hold Glasses in the main hand, and sneak-right-click air; confirm the same binding message.
+- [ ] **Worn glasses + held neural:** wear Glasses, hold the claimed Neural Interface in the main hand, and sneak-right-click air; confirm the same binding message.
+- [ ] **Worn-to-worn:** wear both the Neural Interface and Glasses and sneak-right-click a solid block with empty hands (or hold a harmless non-bindable item such as a stick and sneak-right-click air); confirm the same binding message and that the block/held item was not otherwise used.
+- [ ] **Repeat bind:** repeat any path against the same neural computer; confirm `These glasses are already bound to Neural Interface 34` and no duplicate terminal is created.
+- [ ] **Terminal identity preserved:** on Neural Computer 34's terminal run `print(glasses.getGuid())`; confirm a non-empty terminal GUID is printed and remains stable across a repeat bind or a bind to another target then back.
+- [ ] **API status and capabilities:** on Neural Computer 34 run:
+  ```lua
+  print(neural.isBoundToGlasses(), neural.getBoundGlassesTerminal())
+  local caps = neural.getCapabilities()
+  print(caps.host, caps.computer, caps.glasses, caps.modules)
+  ```
+  Confirm `true` and a terminal ID equal to `glasses.getGuid()`; confirm capabilities print `player true true false`.
+- [ ] **Linked glasses API/HUD:** run `/fuzzip/examples/glasses.lua` on Neural Computer 34 (or in the console run `glasses.addText(2, 3, "N4 HUD", 0xFFFFFF); glasses.setHudBackground(0x123456, 0.5); glasses.setHudVisible(true); glasses.sync()`); confirm text/background/HUD render on the linked worn Glasses.
+- [ ] **Link events while running:** queue a listener on Neural Computer 34 that prints `neural_link_changed` args. Bind the Glasses to neural computer 34 and confirm `true, <terminalId>, 34`; then rebind the same Glasses to another Computer/Pocket Computer/Turtle (for example sneak-right-click a fixed Computer block) and confirm neural computer 34 receives `false, nil, 34` and clears its session; rebind the Glasses back to neural computer 34 and confirm `true, <terminalId>, 34`. Restart the neural computer while bound and confirm no spurious link event is emitted at startup.
+- [ ] **Unwear glasses:** unequip the bound Glasses; confirm the HUD/session clears and the `glasses` host stops serving the wearer. `neural.isBoundToGlasses()` remains true while the bound Glasses are carried in the inventory, and becomes false after dropping/rebinding them away from neural computer 34.
+- [ ] **Neural unwear/death/logout/dimension/config-off:** unequip the Neural Interface, die/respawn, log out/in, change dimension, and disable `neural.enabled` (restart); confirm the neural computer unregisters, the HUD/session clears, and re-equipping/re-enabling starts cleanly on ID 34.
+- [ ] **Duplicate/copy denial:** copy the Neural Interface in creative while it is worn and try binding Glasses; confirm duplicate/conflicting-host chat feedback and no Glasses NBT mutation. Copy the bound Glasses onto another player (or a second wearer) and confirm the non-owner cannot claim the owner's terminal/HUD and the owner remains the only `glasses.getUsers()` entry.
+- [ ] **Standalone glasses regression:** bind a separate Glasses item to a fixed Computer, Pocket Computer, or Turtle and confirm its existing standalone `glasses` host/HUD still works unchanged.
+- [ ] **No Backhand requirement:** without Backhand installed, confirm held/worn binding paths that use the main hand and worn-to-worn pairing still work.
+
+N4 automated verification: `./gradlew check` green (1499 unit tests, coverage, checkstyle, spotless,
+docs verification) and `./gradlew gameTestServer` green at 2161/2161 checks, including real glasses
++ neural binding, HUD, link event, copy denial, and cleanup checks.
+
+## Neural interface N5 — release hardening and examples
+
+Use the existing neural computer ID **34** for all neural Lua programs. Defaults are now
+`[neural] enabled=true`, `debugHotkeyEnabled=true`, `crafting=true`, and `auditLog=false`; set
+`auditLog=true` while validating audit logs, restart if changed, and wear the Neural Interface in
+the Brain slot so computer 34 is claimed/active. Open its terminal with the debug hotkey (default
+`N`) for the checks below.
+
+- [ ] **Bundled examples and mount:** open the computer's `/fuzzip` mount directory and confirm the
+  listing includes `examples/neural.lua` and `examples/neural_glasses.lua`. Run
+  `/fuzzip/examples/neural.lua` on Neural Computer 34 and confirm it prints computer/host/owner/
+  label/worn/glasses/capability fields without error; at the shell prompt run
+  `/fuzzip/examples/neural.lua setlabel N5` (or open the `lua` prompt and run
+  `shell.run("/fuzzip/examples/neural.lua", "setlabel", "N5")`) and confirm the label updates.
+  Bind Glasses to computer 34 and run `/fuzzip/examples/neural_glasses.lua`; confirm it reports the
+  bound terminal/users, draws the sample HUD on the linked worn Glasses, and prints the surface
+  count.
+- [ ] **Config category/GUI:** open Mods -> FuzziPeripherals -> Config and confirm the `neural`
+  category appears with all five keys: `enabled`, `crafting`, `debugHotkeyEnabled`,
+  `openRequestsPerSecond`, and `auditLog`, with readable labels/tooltips.
+- [ ] **Commands:** run `/fuzziperipherals modules` and confirm the neural module is listed when
+  enabled; run `/fuzziperipherals selftest` and confirm the neural module/adapter/item/
+  `BindableItem`/packaged-example/recipe checks pass with no `FAIL`; run
+  `/fuzziperipherals docs neural` from server chat/console and confirm the `neural` API docs lines
+  are printed.
+- [ ] **No Baubles path:** in a run without Baubles (or with neural Baubles compat unavailable),
+  confirm the Neural Interface cannot be worn and stays inert in a vanilla helmet slot, while
+  Glasses still work through their existing path; confirm no crash or stale neural host appears.
+- [ ] **No Backhand path:** in a run without Backhand, confirm main-hand neural/glasses pairing,
+  worn neural + held glasses, worn glasses + held neural, and worn-to-worn binding (sneak-right-
+  click with empty hands) all work, with offhand/Backhand-specific two-handed path unavailable but
+  not required.
+- [ ] **Server stop/restart cleanup:** bind Glasses, open Neural Computer 34's terminal, then stop
+  and restart the server. Confirm no stale neural host or terminal remains after stop, the restart
+  logs show a clean reset, and re-wearing/reopening reactivates neural computer ID 34 cleanly with
+  the previous label/binding behavior intact.
+- [ ] **Smoke marker:** run `./gradlew runServer25 -PsmokeTest` and confirm the log contains
+  `FUZZIPERIPHERALS_SMOKE_TEST_OK` with no FuzziPeripherals errors and a clean shutdown.
+
+N5 automated verification: `./gradlew check` green (1506 unit tests, coverage, checkstyle,
+spotless, docs verification); `./gradlew gameTestServer` green at 2171/2171 checks including the
+extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural
+Lua programs.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
+- [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.

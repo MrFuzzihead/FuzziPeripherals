@@ -4,6 +4,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 
 /**
  * One independently loadable part of the mod. Modules are called in registration order, once per phase.
@@ -24,4 +25,7 @@ public interface IModule {
     default void postInit(FMLPostInitializationEvent event) {}
 
     default void serverStarting(FMLServerStartingEvent event) {}
+
+    /** Called once when the integrated/dedicated server is stopping. */
+    default void serverStopping(FMLServerStoppingEvent event) {}
 }

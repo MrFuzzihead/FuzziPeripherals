@@ -12,7 +12,10 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 > implemented. The release gate is now migration/overlap hardening plus explicit decisions on
 > deferred P++/Addons features. See [FEATURE-MATRIX.md](FEATURE-MATRIX.md),
 > [ROADMAP.md](ROADMAP.md) and [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). The mod remains a
-> standalone ComputerCraft add-on, not a GTNH-dependent mod.
+> standalone ComputerCraft add-on, not a GTNH-dependent mod. The Option 3 neural interface
+> release track is implemented through N5 on `feature/neural-interface-n5` (N1–N4 merged; N5
+> release hardening; release/manual validation pending); see
+> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md).
 
 ## Read in this order
 
@@ -39,6 +42,8 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
 | [WEARABLES-SPIKE.md](WEARABLES-SPIKE.md) | Consolidated wearable/AR spike across Plethora, OPA, P++ and Advanced Peripherals, with options and recommendation |
 | [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) | Canonical tracker for the OPA-first glasses implementation, keyboard/neural/nano decisions and phases |
+| [NEURAL-INTERFACE-SPIKE.md](NEURAL-INTERFACE-SPIKE.md) | Source-level analysis and options for the Plethora-style neural interface and kinetic track |
+| [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) | Locked Option 3 v1 contract and N1–N5 implementation/validation record for the item-hosted neural interface computer, Brain bauble and glasses link |
 | [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot features that go beyond Plethora’s kinetic augment |
 | [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review, FuzziTTS assessment and recommended self-hosted direction |
 

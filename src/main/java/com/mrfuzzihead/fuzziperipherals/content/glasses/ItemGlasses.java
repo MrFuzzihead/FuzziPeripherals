@@ -20,6 +20,7 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.binding.BindableItem;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldStack;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
@@ -196,10 +197,12 @@ public class ItemGlasses extends ItemArmor implements BindableItem {
 
     @Override
     public boolean canBindHeld(ItemStack stack, EntityPlayer player, HeldStack target) {
-        return stack != null && target != null
-            && target.getStack() != null
-            && target.getStack()
-                .getItem() instanceof ItemPocketComputer;
+        if (stack == null || target == null || target.getStack() == null) {
+            return false;
+        }
+        Object targetItem = target.getStack()
+            .getItem();
+        return targetItem instanceof ItemPocketComputer || targetItem instanceof ItemNeuralInterface;
     }
 
     @Override
@@ -208,6 +211,9 @@ public class ItemGlasses extends ItemArmor implements BindableItem {
             return false;
         }
         ItemStack pocketStack = target.getStack();
+        if (pocketStack.getItem() instanceof ItemNeuralInterface) {
+            return NeuralGlassesBinding.tryBind(player, world, stack, pocketStack);
+        }
         if (!(pocketStack.getItem() instanceof ItemPocketComputer)) {
             return false;
         }

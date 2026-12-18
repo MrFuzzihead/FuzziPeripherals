@@ -84,7 +84,12 @@ public final class HeldBindings {
         if (tryPairStack(second.getStack(), player, world, first)) {
             return true;
         }
-        return tryPairWorn(player, world, held);
+        if (tryPairWorn(player, world, held)) {
+            return true;
+        }
+        // Server-side right-click-air events are skipped by vanilla when the main hand is empty, so worn-to-worn
+        // pairing also falls back when a harmless non-bindable item is held (or when right-clicking a block).
+        return tryPairWornToWorn(player, world);
     }
 
     /** Direct item-callback pairing: pair this stack with the other hand while sneaking. */
@@ -141,15 +146,9 @@ public final class HeldBindings {
     }
 
     private static boolean tryPairWorn(EntityPlayer player, World world, List<HeldStack> held) {
-        List<BindableItem> bindables;
-        synchronized (REGISTERED) {
-            if (REGISTERED.isEmpty()) {
-                return false;
-            }
-            bindables = new ArrayList<>(REGISTERED.size());
-            for (Item item : REGISTERED) {
-                bindables.add((BindableItem) item);
-            }
+        List<BindableItem> bindables = registeredBindables();
+        if (bindables.isEmpty()) {
+            return false;
         }
         for (BindableItem bindable : bindables) {
             ItemStack worn = bindable.wornStack(player);
@@ -166,6 +165,49 @@ public final class HeldBindings {
             }
         }
         return false;
+    }
+
+    /** Sneak-right-click with empty hands pairs one worn bindable source with another worn bindable target. */
+    private static boolean tryPairWornToWorn(EntityPlayer player, World world) {
+        List<BindableItem> bindables = registeredBindables();
+        if (bindables.size() < 2) {
+            return false;
+        }
+        for (int sourceIndex = 0; sourceIndex < bindables.size(); sourceIndex++) {
+            BindableItem source = bindables.get(sourceIndex);
+            ItemStack sourceWorn = source.wornStack(player);
+            if (sourceWorn == null) {
+                continue;
+            }
+            for (int targetIndex = 0; targetIndex < bindables.size(); targetIndex++) {
+                if (sourceIndex == targetIndex) {
+                    continue;
+                }
+                BindableItem target = bindables.get(targetIndex);
+                ItemStack targetWorn = target.wornStack(player);
+                if (targetWorn == null || targetWorn == sourceWorn) {
+                    continue;
+                }
+                HeldStack targetStack = new HeldStack(HeldHand.MAIN_HAND, targetWorn);
+                if (source.canBindHeld(sourceWorn, player, targetStack)) {
+                    return source.bindHeld(sourceWorn, player, world, targetStack);
+                }
+            }
+        }
+        return false;
+    }
+
+    private static List<BindableItem> registeredBindables() {
+        synchronized (REGISTERED) {
+            if (REGISTERED.isEmpty()) {
+                return Collections.emptyList();
+            }
+            List<BindableItem> bindables = new ArrayList<>(REGISTERED.size());
+            for (Item item : REGISTERED) {
+                bindables.add((BindableItem) item);
+            }
+            return bindables;
+        }
     }
 
     private static boolean isServerInteraction(EntityPlayer player, World world) {

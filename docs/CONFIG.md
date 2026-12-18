@@ -175,6 +175,41 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
+## 1b. Neural interface (N1-N5)
+
+```ini
+[neural]
+    # Enable the item-hosted neural interface computer and Brain bauble. Owner-only and player-only in v1.
+    enabled = true
+
+    # Enable the Neural Interface crafting recipe when the neural module is enabled.
+    crafting = true
+
+    # Enable the initial debug hotkey (Controls: FuzziPeripherals -> Open Neural Terminal, default N).
+    debugHotkeyEnabled = true
+
+    # Maximum neural terminal-open requests accepted per player per second (1-10).
+    openRequestsPerSecond = 2
+
+    # Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).
+    auditLog = false
+```
+
+N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
+brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
+item NBT contract, the recipe/config/module shell and the `neural` API. N2 adds the live
+item-hosted `ServerComputer`/host lifecycle; N3 adds the owner-only debug hotkey and 39x13 terminal
+GUI; N4 adds owner-only glasses linking and HUD rendering through the existing `glasses` API. N5
+adds bundled `neural.lua`/`neural_glasses.lua` examples, extended selftest/recipe checks,
+server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, with no new config
+keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
+`feature/neural-interface-n5` (release/manual validation pending). Kinetic features remain later
+milestones.
+The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
+registration checks; normal runs now default to enabled, with audit logging off by default.
+
+---
+
 ## 2. Compatibility
 
 ```ini

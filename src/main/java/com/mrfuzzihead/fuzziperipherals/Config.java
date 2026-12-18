@@ -42,6 +42,7 @@ public final class Config {
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
     public static final String CATEGORY_GLASSES = "glasses";
+    public static final String CATEGORY_NEURAL = "neural";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
@@ -245,6 +246,12 @@ public final class Config {
     public static int glassesMaxResolutionRepliesPerSecond = 4;
     public static int glassesMaxResolution = 8192;
     public static int glassesResolutionTimeoutMillis = 10000;
+    /** Item-hosted neural interface computer and Brain bauble. */
+    public static boolean neuralEnabled = true;
+    public static boolean neuralCrafting = true;
+    public static boolean neuralDebugHotkeyEnabled = true;
+    public static int neuralOpenRequestsPerSecond = 2;
+    public static boolean neuralAuditLog = false;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1079,6 +1086,33 @@ public final class Config {
             100,
             60000,
             "Maximum age of a solicited resolution request before its reply is stale.");
+        neuralEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_NEURAL,
+            neuralEnabled,
+            "Enable the item-hosted neural interface computer and Brain bauble. Owner-only and player-only in v1.");
+        neuralCrafting = config.getBoolean(
+            "crafting",
+            CATEGORY_NEURAL,
+            neuralCrafting,
+            "Enable the Neural Interface crafting recipe when the neural module is enabled.");
+        neuralDebugHotkeyEnabled = config.getBoolean(
+            "debugHotkeyEnabled",
+            CATEGORY_NEURAL,
+            neuralDebugHotkeyEnabled,
+            "Enable the initial debug hotkey that opens the neural computer terminal. Later terminal-opening paths are deferred.");
+        neuralOpenRequestsPerSecond = config.getInt(
+            "openRequestsPerSecond",
+            CATEGORY_NEURAL,
+            neuralOpenRequestsPerSecond,
+            1,
+            10,
+            "Maximum neural terminal-open requests accepted per player per second. Bounded server rate limit.");
+        neuralAuditLog = config.getBoolean(
+            "auditLog",
+            CATEGORY_NEURAL,
+            neuralAuditLog,
+            "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
@@ -1091,6 +1125,7 @@ public final class Config {
             glassesDebugHostEnabled = true;
             glassesWidgetsEnabled = true;
             glassesWorldEnabled = true;
+            neuralEnabled = true;
         }
 
         if (config.hasChanged()) {

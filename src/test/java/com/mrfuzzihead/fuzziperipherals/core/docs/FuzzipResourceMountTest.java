@@ -31,6 +31,8 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/glasses.lua"));
         assertTrue(mount.exists("examples/glasses_widgets.lua"));
         assertTrue(mount.exists("examples/glasses_world.lua"));
+        assertTrue(mount.exists("examples/neural.lua"));
+        assertTrue(mount.exists("examples/neural_glasses.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
         assertFalse(mount.exists("missing"));
@@ -55,6 +57,8 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("glasses.lua"));
         assertTrue(examples.contains("glasses_widgets.lua"));
         assertTrue(examples.contains("glasses_world.lua"));
+        assertTrue(examples.contains("neural.lua"));
+        assertTrue(examples.contains("neural_glasses.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -65,6 +69,28 @@ class FuzzipResourceMountTest {
             }
             String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
             assertTrue(text.contains("FuzziPeripherals"));
+        }
+
+        String neural = readAll(mount, "examples/neural.lua");
+        assertTrue(neural.contains("neural."));
+
+        String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");
+        assertTrue(neuralGlasses.contains("neural."));
+        assertTrue(neuralGlasses.contains("glasses."));
+
+        String docs = readAll(mount, "docs");
+        assertTrue(docs.contains("local args = { ... }"));
+    }
+
+    private static String readAll(FuzzipResourceMount mount, String path) throws Exception {
+        try (InputStream stream = mount.openForRead(path)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[128];
+            int read;
+            while ((read = stream.read(buffer)) >= 0) {
+                out.write(buffer, 0, read);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 }

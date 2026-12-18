@@ -8,6 +8,12 @@ computer-bound with Pocket Computer first, and W0 uses a hidden debug bridge onl
 OpenModsLib. The historical options below are retained for rationale; the implementation
 tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
+> Pointer note: the Option 3 neural host was later implemented in N1–N5 on
+> `feature/neural-interface-n5` (N1–N4 merged; release/manual validation pending), see
+> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). It
+> supersedes the earlier no-neural-port and `neural_link` block recommendation wording where
+> they conflict; the historical analysis below is retained.
+
 Branch: `spike/wearables-parity` (cut from current `main`, which already contains the OPCore
 `@ScriptObject` runtime from PR #11).
 

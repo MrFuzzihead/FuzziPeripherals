@@ -64,6 +64,7 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
@@ -710,6 +711,19 @@ public final class DocGenerator {
                         + "host.sync()")));
 
         pages.put(
+            "neural.md",
+            renderPage(
+                "neural",
+                "Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N4 wires live owner, worn state, label, glasses link status and capabilities; linked neural computers expose the existing `glasses` API/HUD.",
+                null,
+                Collections.singletonList(compose(new NeuralHostAdapter())),
+                Arrays.asList(
+                    "print(neural.getComputerId(), neural.getOwner())\n" + "neural.setLabel(\"home\")\n"
+                        + "print(neural.isBoundToGlasses(), neural.getBoundGlassesTerminal())\n"
+                        + "local caps = neural.getCapabilities()\n"
+                        + "print(caps.host, caps.computer, caps.glasses, caps.modules)")));
+
+        pages.put(
             "environment_sensor.md",
             renderPage(
                 "environment_sensor",
@@ -1257,6 +1271,8 @@ public final class DocGenerator {
             "| `environment_sensor` | [environment_sensor](environment_sensor.md) | Biome, weather, light, dimension, moon and sleep checks. |\n");
         out.append(
             "| `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle\'s selected item. |\n");
+        out.append(
+            "| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");
