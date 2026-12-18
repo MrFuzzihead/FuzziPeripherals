@@ -6,8 +6,9 @@ scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
 The neural-interface v1 foundation (N1-N5) is complete: the item-hosted `NeuralComputer`, owner-scoped
 terminal, glasses link and stable `neural`/`glasses` Lua APIs. This plan covers how augment modules
-(kinetic first) attach to that host, how module data is stored, and how existing ComputerCraft
-peripherals will fit in later.
+(kinetic first) attach to that host, how physical module items are installed and removed, how
+module data is stored, and how existing ComputerCraft peripherals fit in through a neural Peripheral
+Bay / Neural Rack module.
 
 ## 1. Locked decisions
 
@@ -17,9 +18,11 @@ peripherals will fit in later.
 | Long-term shape | **Option 7 - hybrid.** The stable module object surface remains primary. Peripheral-shaped modules may later also provide an `IPeripheral` and optionally occupy a CC side. |
 | Global Lua APIs | Keep **`neural` and `glasses` only**. Do not add per-module global APIs such as `kinetic` or `scanner`. |
 | Kinetic attachment | Kinetic is the first registered module, exposed as a fixed-method Lua object from `neural.getModule("fuzziperipherals:kinetic")`. Kinetic does **not** expose a CC side peripheral or a global API. |
-| Existing CC peripherals | Existing peripherals such as ender/wireless modems and sensors must be usable with the neural interface in a later phase. Follow the explicit opt-in, detached-handle `list`/`wrap` surface established by [`PERIPHERAL-RACK.md`](PERIPHERAL-RACK.md). This is **not part of K0**. |
-| Peripheral item shape | Defer whether peripherals are chip/item variants or existing block items inserted into the neural interface. Do not make monitors, printers or other display/live-block/GUI peripherals wearable candidates. |
-| Module storage | Store installed modules and bounded per-module data in the neural item's existing `fuzziperipherals_neural.modules` NBT compound. The item, not the CC computer save directory, is the source of truth. |
+| Existing CC peripherals | Existing peripherals such as ender/wireless modems and sensors must be usable with the neural interface. Expose them through a **Neural Rack / Peripheral Bay** neural module that owns bounded peripheral hardware slots and recreates the explicit opt-in, detached-handle `list`/`wrap` surface in [`PERIPHERAL-RACK.md`](PERIPHERAL-RACK.md). This is **not part of K0**, but is high priority in K2. |
+| Neural Rack shape | Add one neural module, working ID `fuzziperipherals:peripheral_bay`, as the pseudo-peripheral rack. Modem, sensor and environment-sensor hardware are peripheral entries inside that bay, not separate neural modules. A dedicated chip-style bridge module can be added later without changing the bay contract. |
+| Peripheral item shape | Still defer whether peripheral hardware uses chip/item variants or existing block items inserted into the Neural Rack. Do not make monitors, printers or other display/live-block/GUI peripherals wearable candidates. |
+| Module installation | Installation and removal are player/container actions only, never Lua actions. Module items are stored as bounded physical stacks in the neural interface item's NBT; removal returns the exact module stack. Only the owner may modify the item. |
+| Module storage | Store installed physical module entries (module ID, optional module item stack, bounded per-module data) in the neural item's `fuzziperipherals_neural.modules` NBT compound. The item, not the CC computer save directory, is the source of truth. |
 | Host scope | **Player hosts first.** Keep module context host-neutral so mob hosts can be added later without changing the Lua contract or storage schema. |
 | Kinetic safety model | Explicit owner/permission checks, attach/lease state, bounded action budget or cooldowns, safe actions first, config-gated advanced actions, deterministic cleanup. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
 
@@ -94,45 +97,105 @@ framework:
 
 ### 3.4 Module storage
 
-The neural item owns module state in `fuzziperipherals_neural.modules`. Initial proposed schema
-(final field names to be locked during K0 implementation):
+The neural item owns module state in `fuzziperipherals_neural.modules`. Because modules will be
+physical item stacks, the K0 schema must reserve the item payload from the start rather than storing
+only module IDs. Initial proposed schema (exact field names to be locked during K0 implementation):
 
 ```text
 fuzziperipherals_neural:
   modules:
     schema: 1
-    installed:
-      "fuzziperipherals:kinetic": { ...bounded module data... }
+    slots:
+      - id: "fuzziperipherals:kinetic"
+        stack: { ...optional installation item stack NBT... }
+        data: { ...optional bounded module data... }
+      - ...
 ```
 
 Rules:
 
 - `schema` versions the module container; unknown newer schemas are treated as inert rather than
   guessed at.
-- `installed` is a bounded map keyed by stable module ID, not a free-form list of arbitrary
-  objects.
+- `slots` is a bounded ordered list of at most `neuralMaxModules` entries. An entry must have a
+  stable module ID and may carry an installation item stack and/or bounded module data.
+- K0 test modules and early config-gated modules may omit `stack`; physical module items in K2
+  populate it. A physical installation entry must match the registered ID for its item stack.
 - Enforce a maximum installed module count (`neuralMaxModules`, proposed default 5), maximum module
   ID length (64 characters), and maximum serialized data per module (`neuralMaxModuleDataBytes`,
   proposed default 4096 bytes).
-- Reject null/empty/duplicate IDs and malformed data without mutating existing valid entries.
-- Removing a module prunes its entry and data. Disabled or missing modules remain inert and cannot
-  execute; decide during K2 whether to preserve their data across config toggles or prune on load.
-- Module data survives unwearing, item drops, world restart and CC computer recreation because it is
-  item NBT, not `ServerComputer` state.
-- Never copy module data from another item automatically. Duplicate/ambiguous neural item identity
+- Reject null/empty/duplicate IDs, duplicate module item IDs where uniqueness is required, and
+  malformed/oversized data without mutating existing valid entries.
+- Removing a module prunes its entry, data and item reference in one atomic item-NBT update. Disabled
+  or missing modules remain inert and cannot execute; decide during K2 whether to preserve their
+  data across config toggles or prune on load.
+- Module entries survive unwearing, item drops, world restart and CC computer recreation because
+  they live in item NBT, not `ServerComputer` state. The installed item stack remains the payload
+  returned on removal, including its own NBT.
+- Never copy modules from another item automatically. Duplicate/ambiguous neural item identity
   rules from the neural plan still apply first.
-- This NBT map is the initial storage contract. Adding module item inventories/GUI slots later must
-  migrate or wrap this schema rather than creating a second source of truth.
+- Do not create a second module inventory elsewhere. When K2 adds physical installation, it writes
+  this same schema rather than maintaining parallel ID and slot stores.
 
-## 4. Peripheral strategy (later phase, not K0)
+### 3.5 Adding and removing modules
 
-The hybrid target keeps typed neural modules primary while allowing existing peripherals to become
-neural augment hardware later.
+Module installation is a hardware/player action, not a Lua action. Do not expose
+`neural.installModule` or any script-driven item transfer.
+
+- The owner opens a bounded **Neural Module Bay** container/GUI for the neural interface item and sees
+  its top-level module slots.
+- Module slots accept only registered module items. Inserting a module atomically moves the item stack
+  from the player inventory into the neural item entry.
+- Removing a module returns the exact stored item stack, preserving its NBT, and prunes its entry and
+  data. If the player has no inventory space, reject removal rather than deleting the item.
+- Only the owning player may modify module slots on that neural item; other players cannot remove
+  modules from someone else's worn or carried interface. Server-side validation is authoritative.
+- Invalid, unknown, disabled, oversized, non-module or duplicate entries are rejected without
+  mutating existing valid entries.
+- Module changes are applied on the server thread to the live host snapshot. The computer does not
+  need to reboot.
+- Removed/disabled modules immediately invalidate their typed Lua handles. Existing handles throw a
+  clear `LuaException` on the next call; they must not keep host/player/item references alive.
+- Removal synchronously triggers module cleanup. Kinetic releases leases/control state and restores
+  affected AI/navigation state; removing the Neural Rack invalidates all of its wrapped peripheral
+  handles and detaches contained peripherals.
+- New `neural.listModules`/`hasModule`/`getModule` queries reflect the updated snapshot without
+  changing any existing module object's method list.
+- Errors during insertion/removal roll back both sides of the transfer; no item duplication or loss.
+
+### 3.6 Neural Rack / Peripheral Bay
+
+The pseudo-peripheral rack is a **neural module**, not a hidden host feature and not a CC peripheral
+itself. Working ID: `fuzziperipherals:peripheral_bay`.
+
+- It occupies one top-level neural module slot and owns a separate bounded list of peripheral
+  hardware slots (`neuralRackSlots`, proposed range 1-6, default 3 matching the rack's configurable
+  capacity pattern).
+- Modem, sensor and environment-sensor hardware are peripheral entries inside the bay; they are not
+  separate neural modules. This avoids creating one neural module type per supported ComputerCraft
+  peripheral.
+- Through `neural.getModule("fuzziperipherals:peripheral_bay")`, scripts get a rack-style surface:
+  - `list()` returns bounded peripheral entries with index, peripheral type and display name.
+  - `wrap(indexOrType)` returns a Lua wrapper object for the selected peripheral.
+- The bay reuses the explicit opt-in `RackModules`/Peripheral Rack registry semantics where safe:
+  no generic inventory/fluid/machine adapter fallback, detached handles save tile NBT where
+  applicable, attach is deduplicated per computer, wrappers go stale on removal, and contained
+  modules tick only while the bay is installed and the neural host is active.
+- Removing the bay module or removing a contained peripheral invalidates all affected wrappers.
+  Unwearing the neural interface deactivates wrappers and ticking until worn again.
+- The bay covers existing detached-safe peripherals first: debug peripheral, sensor, environment
+  sensor, player interface and wireless/ender modems, subject to the item-shape decision below.
+- A dedicated chip-style bridge module for one specific peripheral can be added later using the same
+  core peripheral registration; the generic bay remains the primary path.
+
+## 4. Peripheral strategy and hybrid stretch
+
+The primary target keeps typed neural modules and the Neural Rack's rack-style wrappers. Option 7
+adds optional standard CC peripheral exposure later without changing the primary contract.
 
 ### 4.1 Desired behavior
 
-- Existing peripherals such as ender/wireless modems and sensors should eventually be usable from a
-  worn neural interface.
+- Existing peripherals such as ender/wireless modems and sensors should be usable from a worn neural
+  interface through the Neural Rack.
 - An ender modem is expected to be required for a neural augment to communicate beyond its local
   host; sensors and similar detached-safe peripherals are also sensible neural hardware.
 - Recreate the useful surface from [`PERIPHERAL-RACK.md`](PERIPHERAL-RACK.md):
@@ -150,18 +213,19 @@ neural augment hardware later.
 
 ### 4.2 Exposure and item shape
 
-Deferred decisions for the peripheral phase:
+Deferred decisions for the Neural Rack hardware:
 
 1. **Item shape:** dedicated tiny chip/item variants for modem/sensor functionality versus allowing
-   existing block items to be inserted. Item variants fit the wearable fiction but require recipes,
-   textures, models and bridging; block insertion is easier but reads poorly (“a block in my brain”).
-2. **Exposure surface:** a neural `listPeripherals`/`wrapPeripheral`-style typed wrapper is the
-   natural rack-style surface. Option 7 additionally allows a peripheral module to provide a stable
-   `IPeripheral`, optionally mapped to one of CC's six fixed sides.
+   existing block items to be inserted into the Neural Rack. Item variants fit the wearable fiction
+   but require recipes, textures, models and bridging; block insertion is easier but reads poorly
+   (“a block in my brain”). This should be decided before K2 rack implementation.
+2. **Hybrid CC sides:** under Option 7, a peripheral entry may optionally provide a stable
+   `IPeripheral`, mapped to one of CC's six fixed sides. The rack-style `list`/`wrap` surface remains
+   available and primary.
 3. **Side mapping:** if CC sides are used, each side holds at most one peripheral, mapping is fixed
    and documented, and dynamic aggregated method lists are not allowed.
-4. **Kinetic separation:** kinetic never becomes a side peripheral. Peripheral modules are additive
-   hardware/capability modules, not the kinetic attachment mechanism.
+4. **Kinetic separation:** kinetic never becomes a side peripheral. Peripheral hardware is additive
+   to the Neural Rack and is not the kinetic attachment mechanism.
 
 None of this is required for K0 or for the first kinetic runtime slice.
 
@@ -195,11 +259,13 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
 
 Scope:
 - Add the internal module registry and host-neutral module context contract.
-- Add bounded `modules` NBT schema, validation, persistence and prune-on-removal.
+- Add bounded `modules` NBT schema with slot entries, optional installation stack/data payload,
+  validation, persistence and prune-on-removal.
 - Extend `neural` with `listModules`, `hasModule`, `getModule` and typed stale-safe module objects.
 - Add unit/game tests for schema bounds, malformed/duplicate IDs, stale handles, unwear/restart
   persistence, config gating and absent module behavior.
-- Keep kinetic actions, module items/GUI and peripheral bridging out of K0.
+- Keep kinetic actions, physical module items/GUI, Neural Rack hardware and peripheral bridging out of
+  K0.
 
 Acceptance: a test module can be registered, listed, retrieved and invoked through `neural`, then
 cleanly invalidated on removal/unwear without touching CC side peripherals or dynamic adapter
@@ -218,12 +284,23 @@ For early validation, kinetic may be enabled as a built-in/config-gated module b
 module items exist; the Lua contract and storage schema must remain the same when item installation
 is added.
 
-### K2 - Install/removal UX
+### K2 - Physical module installation and Neural Rack (high priority)
 
-- Decide and implement the player-facing way to install kinetic (and later modules): item variants
-  and/or module slots/GUI.
-- Keep the item NBT schema as the source of truth or migrate it explicitly.
-- Add removal/return behavior, tooltip/tab/recipe coverage and persistence tests.
+This milestone combines the physical module UX with the Neural Rack because the bay needs the same
+module-item installation path as kinetic.
+
+- Implement the owner-only Neural Module Bay container/GUI and physical module item stacks in the
+  bounded `modules` slots.
+- Add atomic insert/remove, exact-stack return, inventory-full rejection, server-side validation,
+  tooltip/tab/recipe coverage and persistence tests.
+- Add the `fuzziperipherals:peripheral_bay` neural module with bounded hardware slots and rack-style
+  `list`/`wrap` methods.
+- Reuse the explicit opt-in peripheral registration and detached-handle/NBT/stale-wrapper semantics
+  from Peripheral Rack. Support the existing detached-safe set first: debug peripheral, sensor,
+  environment sensor, player interface and wireless/ender modems.
+- Ensure module removal synchronously cleans up active module state/wrappers without reboot.
+- Resolve the peripheral hardware item-shape decision (chip variants versus block-item insertion)
+  before implementing the bay's accepted items.
 
 ### K3 - Kinetic expansion and mob hosts
 
@@ -232,28 +309,26 @@ is added.
 - Extend the host-neutral module context to mob hosts once the player contract is stable.
 - Cover AI/navigation restoration and host-change cleanup.
 
-### K4 - Peripheral modules (hybrid stretch)
+### K4 - Hybrid CC peripheral exposure (stretch)
 
-- Add explicit opt-in peripheral module registry using the rack-style detached handle, saved tile
-  NBT, `list`/`wrap` and stale-handle semantics.
-- Implement ender/wireless modem and sensor support in the chosen item shape (chip variants,
-  block-item insertion or both).
-- Optionally expose stable `IPeripheral` modules on fixed CC sides; never aggregate dynamic module
-  methods onto one peripheral.
-- Keep peripheral support out of K0 and independent of the kinetic Lua contract.
+- Optionally expose a Neural Rack peripheral entry or bridge module as a stable `IPeripheral` on a
+  fixed CC side; never aggregate dynamic module methods onto one peripheral.
+- Add dedicated chip-style bridge modules if they provide clear UX over the generic bay.
+- Keep all peripheral support out of K0 and independent of the kinetic Lua contract.
 
 ## 7. Open decisions for later phases
 
 - Exact kinetic safe/advanced action list, numeric ranges, budget/cooldown defaults and server
   config keys.
-- Whether the first kinetic UX is a module item, a module slot/GUI, or config-gated built-in
-  activation.
-- Peripheral item shape: tiny item variants versus existing block insertion.
-- Whether peripheral modules are exposed only through neural wrappers, or also through optional CC
-  side peripherals.
+- Exact player UX for opening the Neural Module Bay container while the neural interface is held or
+  worn.
+- Whether kinetic ships as a physical module item, a module-slot/GUI entry, or config-gated built-in
+  activation during K1 before K2 items land.
+- Neural Rack peripheral hardware item shape: tiny item/chip variants versus existing block-item
+  insertion.
 - Whether disabled/missing module data is preserved inertly or pruned on load.
-- Exact config defaults for `neuralMaxModules`/`neuralMaxModuleDataBytes` and module allow/deny
-  lists.
+- Exact config defaults for `neuralMaxModules`, `neuralMaxModuleDataBytes`, `neuralRackSlots` and
+  module allow/deny lists.
 
 ## 8. References
 
