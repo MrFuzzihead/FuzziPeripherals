@@ -28,7 +28,7 @@ public final class GlassesComputerApi implements ILuaAPI {
     private boolean started;
 
     public GlassesComputerApi(IComputerAccess computer) {
-        this(computer, PocketComputers.isPocketComputer(computer == null ? -1 : computer.getID()));
+        this(computer, ComputerHostResolver.createHost(computer == null ? -1 : computer.getID()));
     }
 
     /**
@@ -36,9 +36,15 @@ public final class GlassesComputerApi implements ILuaAPI {
      * binding calls while a fixed Computer or Turtle keeps the W5a surface only.
      */
     public GlassesComputerApi(IComputerAccess computer, boolean pocketComputer) {
+        this(
+            computer,
+            pocketComputer ? new PocketComputerGlassesHost(computer == null ? -1 : computer.getID())
+                : new ComputerGlassesHost(computer == null ? -1 : computer.getID()));
+    }
+
+    private GlassesComputerApi(IComputerAccess computer, ComputerGlassesHost host) {
         this.computer = computer;
-        int computerId = computer == null ? -1 : computer.getID();
-        this.host = pocketComputer ? new PocketComputerGlassesHost(computerId) : new ComputerGlassesHost(computerId);
+        this.host = host;
         // The Lua machine wraps this object before startup(), so the adapter-backed method set must exist now.
         this.peripheral = AdapterRegistry.peripheralFor(host, 2);
     }

@@ -137,8 +137,9 @@ class NeuralHostManagerTest {
             Boolean.TRUE,
             adapter.getCapabilities(host)
                 .get("computer"));
+        assertTrue(NeuralComputers.isExpected(1000));
         assertEquals(
-            Boolean.FALSE,
+            Boolean.TRUE,
             adapter.getCapabilities(host)
                 .get("glasses"));
         assertEquals(
@@ -228,6 +229,8 @@ class NeuralHostManagerTest {
         assertEquals(1000, NeuralNbt.getComputerId(stack));
         assertFalse(NeuralNbt.hasInstanceId(stack));
         assertFalse(NeuralNbt.hasSessionId(stack));
+        assertFalse(NeuralComputers.isExpected(1000));
+        assertNull(NeuralHostManager.activeWornOwnerForComputer(1000));
     }
 
     @Test

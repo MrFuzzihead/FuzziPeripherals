@@ -714,11 +714,12 @@ public final class DocGenerator {
             "neural.md",
             renderPage(
                 "neural",
-                "Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N2 wires live owner, worn state, label and capabilities; terminal/GUI and glasses linking follow in N3/N4.",
+                "Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N4 wires live owner, worn state, label, glasses link status and capabilities; linked neural computers expose the existing `glasses` API/HUD.",
                 null,
                 Collections.singletonList(compose(new NeuralHostAdapter())),
                 Arrays.asList(
                     "print(neural.getComputerId(), neural.getOwner())\n" + "neural.setLabel(\"home\")\n"
+                        + "print(neural.isBoundToGlasses(), neural.getBoundGlassesTerminal())\n"
                         + "local caps = neural.getCapabilities()\n"
                         + "print(caps.host, caps.computer, caps.glasses, caps.modules)")));
 

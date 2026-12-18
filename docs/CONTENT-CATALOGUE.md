@@ -82,6 +82,7 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `slot_click` | item selector | `slot` (1-based) |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
+| `neural_link_changed` | neural interface computer | `bound:boolean, terminalId:string\|nil, computerId:number` |
 
 Event generation is config-gated where it costs a scan per tick.
 
@@ -697,7 +698,7 @@ The legacy type alias `openperipheral_ticketmachine` is accepted.
 | `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
 | `motion_detector` | P3 | Pocket-upgrade crafting item; event-only motion detector. |
 | `glasses` / `keyboard` | P3 | Wearables (deferred). |
-| `neural_interface` | P3 | N1/N2 merged and N3 implemented on `feature/neural-interface-n3`: Brain bauble item-hosted neural interface shell plus live `NeuralComputer`/owner-only host lifecycle and 39x13 terminal opened by the config-gated debug hotkey (default N); Baubles `brain`/`head` slot only (no helmet fallback), owner-only player v1; glasses link/HUD are N4. Global `neural` API and `docs/reference/neural.md`. |
+| `neural_interface` | P3 | N1-N3 merged and N4 implemented/validated on `feature/neural-interface-n4`: Brain bauble item-hosted neural interface computer with live `NeuralComputer`, owner-only host lifecycle, 39x13 terminal opened by the config-gated debug hotkey (default N), and owner-only glasses linking/HUD; Baubles `brain`/`head` slot only (no helmet fallback), owner-only player v1; no new block or protocol. Binding paths: held glasses + held neural (main/offhand, Backhand optional), worn neural + held glasses, worn glasses + held neural, and worn-to-worn while sneaking with empty hands; preserves `openp.guid` and `fuzziperipherals_bound_computer`. The existing `glasses` global API/HUD is available on linked neural computers; `neural_link_changed` event args are `bound:boolean`, `terminalId:string|nil`, `computerId:number` (unbound sends nil; no startup event). `neural` capabilities report `host=player`, `computer=true`, `glasses=true`, `modules=false`. Global `neural` API and `docs/reference/neural.md`. |
 | `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
 
 ---

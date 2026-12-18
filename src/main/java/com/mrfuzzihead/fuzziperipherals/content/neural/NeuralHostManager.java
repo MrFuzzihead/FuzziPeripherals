@@ -23,6 +23,9 @@ import net.minecraftforge.event.world.WorldEvent;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerGlassesHost;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerGlassesHosts;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.NeuralComputerGlassesHost;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -118,6 +121,7 @@ public final class NeuralHostManager {
         BY_COMPUTER_ID.clear();
         DENIED_LOGGED.clear();
         NeuralHosts.clear();
+        NeuralComputers.reset();
         ticks = 0;
     }
 
@@ -255,7 +259,7 @@ public final class NeuralHostManager {
         }
     }
 
-    static void auditDenied(UUID ownerUuid, String reason, String detail) {
+    public static void auditDenied(UUID ownerUuid, String reason, String detail) {
         if (!Config.neuralAuditLog) {
             return;
         }
@@ -302,6 +306,89 @@ public final class NeuralHostManager {
     public static int getActiveComputerId(UUID ownerUuid) {
         ActiveHost active = ownerUuid == null ? null : BY_OWNER.get(ownerUuid);
         return active == null ? -1 : active.computerId;
+    }
+
+    /**
+     * Resolve the online owner only while the neural computer is active, alive, in the matching world/dimension and
+     * still wearing the matching neural interface stack. Glasses hosts use this to refuse to serve from glasses
+     * alone or for a non-owner/copied glasses item.
+     */
+    public static EntityPlayerMP activeWornOwnerForComputer(int computerId) {
+        if (computerId <= 0) {
+            return null;
+        }
+        ActiveHost active = BY_COMPUTER_ID.get(computerId);
+        if (active == null || active.computer == null || !active.host.isActive() || !isRegistryEntryValid(active)) {
+            return null;
+        }
+        EntityPlayerMP owner = activeOwnerFor(active.computer);
+        if (owner == null || owner.isDead
+            || owner.worldObj == null
+            || active.world != owner.worldObj
+            || active.dimension != dimensionOf(owner)) {
+            return null;
+        }
+        return owner;
+    }
+
+    /**
+     * Whether the given neural stack has another matching stack (same hostId or computerId) in any online player's
+     * worn/inventory/Baubles slots. Used by glasses binding to refuse copies without allocating anything.
+     */
+    public static boolean isIdentityDuplicated(EntityPlayer actor, ItemStack target) {
+        if (target == null || !(target.getItem() instanceof ItemNeuralInterface)) {
+            return false;
+        }
+        UUID hostId = NeuralNbt.getHostId(target);
+        int computerId = NeuralNbt.getComputerId(target);
+        if (hostId == null && computerId <= 0) {
+            return false;
+        }
+        Set<ItemStack> seen = Collections.newSetFromMap(new IdentityHashMap<ItemStack, Boolean>());
+        seen.add(target);
+        List<EntityPlayer> players = new ArrayList<>(onlinePlayers());
+        if (actor != null && !players.contains(actor)) {
+            players.add(actor);
+        }
+        for (EntityPlayer player : players) {
+            if (player == null) {
+                continue;
+            }
+            countIdentity(NeuralSlots.worn(player), hostId, computerId, seen);
+            countArray(player.inventory == null ? null : player.inventory.mainInventory, hostId, computerId, seen);
+            countArray(player.inventory == null ? null : player.inventory.armorInventory, hostId, computerId, seen);
+            IInventory baubles = BaublesNeuralCompat.getInventoryForScan(player);
+            if (baubles != null) {
+                for (int slot = 0; slot < baubles.getSizeInventory(); slot++) {
+                    countIdentity(baubles.getStackInSlot(slot), hostId, computerId, seen);
+                }
+            }
+        }
+        return seen.size() > 1;
+    }
+
+    /** Whether an active host with this computer id conflicts with the actor's target stack identity. */
+    public static boolean hasConflictingActiveHost(EntityPlayer actor, UUID hostId, int computerId) {
+        if (computerId <= 0) {
+            return false;
+        }
+        ActiveHost active = BY_COMPUTER_ID.get(computerId);
+        if (active == null) {
+            return false;
+        }
+        if (hostId == null || !hostId.equals(active.hostId)) {
+            return true;
+        }
+        return actor == null || actor.getUniqueID() == null || !active.ownerUuid.equals(actor.getUniqueID());
+    }
+
+    /** Structured audit hook for glasses link changes. */
+    public static void auditLink(String event, UUID ownerUuid, String detail) {
+        if (!Config.neuralAuditLog) {
+            return;
+        }
+        FuzziPeripherals.LOG
+            .info("[neural] {} owner={} detail={}", event, ownerUuid == null ? "null" : ownerUuid.toString(), detail);
     }
 
     private static void processPlayer(EntityPlayer player, Collection<? extends EntityPlayer> players) {
@@ -420,6 +507,7 @@ public final class NeuralHostManager {
 
         int dimension = dimensionOf(player);
         if (reusable != null) {
+            NeuralComputers.expect(computerId);
             PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
             host.attachComputer(reusable);
             NeuralHosts.register(computerId, host);
@@ -452,6 +540,7 @@ public final class NeuralHostManager {
         markDirty(player);
 
         PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
+        NeuralComputers.expect(computerId);
         NeuralHosts.register(computerId, host);
         NeuralComputer computer = null;
         try {
@@ -473,6 +562,7 @@ public final class NeuralHostManager {
             audit("activate", ownerId, String.valueOf(computerId));
         } catch (RuntimeException e) {
             NeuralHosts.unregister(computerId, host);
+            NeuralComputers.clear(computerId);
             ActiveHost partial = BY_COMPUTER_ID.get(computerId);
             if (partial != null) {
                 unregisterActive(partial);
@@ -508,7 +598,12 @@ public final class NeuralHostManager {
         }
         unregisterActive(active);
         NeuralHosts.unregister(active.computerId, active.host);
+        NeuralComputers.clear(active.computerId);
         active.host.markInactive();
+        ComputerGlassesHost glassesHost = ComputerGlassesHosts.get(active.computerId);
+        if (glassesHost instanceof NeuralComputerGlassesHost) {
+            ((NeuralComputerGlassesHost) glassesHost).onNeuralHostLost();
+        }
         ServerComputerRegistry registry = ComputerCraft.serverComputerRegistry;
         if (registry != null && active.computer != null && registry.get(active.instanceId) == active.computer) {
             try {

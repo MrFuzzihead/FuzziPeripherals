@@ -156,7 +156,7 @@ class NeuralComputerSecurityTest {
         assertFalse(host.isBoundToGlasses());
         assertNull(host.getBoundGlassesTerminal());
         assertEquals(
-            Boolean.FALSE,
+            Boolean.TRUE,
             host.getCapabilities()
                 .get("glasses"));
         assertEquals("OwnerOnly", host.setLabel("OwnerOnly"));

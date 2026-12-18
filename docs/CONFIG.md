@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N3)
+## 1b. Neural interface (N1-N4)
 
 ```ini
 [neural]
@@ -199,9 +199,10 @@ N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Ba
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
 item NBT contract, the recipe/config/module shell and the `neural` API. N2 adds the live
 item-hosted `ServerComputer`/host lifecycle; N3 adds the owner-only debug hotkey and 39x13 terminal
-GUI. Glasses link/HUD and kinetic features remain later milestones. The game-test debug property
-`-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for registration checks; normal
-runs default to disabled while the feature is experimental.
+GUI; N4 adds owner-only glasses linking and HUD rendering through the existing `glasses` API, with
+no new config keys, HUD protocol, or network protocol. Kinetic features remain later milestones.
+The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
+registration checks; normal runs default to disabled while the feature is experimental.
 
 ---
 

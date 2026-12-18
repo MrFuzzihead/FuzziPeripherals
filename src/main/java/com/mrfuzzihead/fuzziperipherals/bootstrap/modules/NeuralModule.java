@@ -10,8 +10,10 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.IModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerHostResolver;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
@@ -44,6 +46,7 @@ public final class NeuralModule implements IModule {
         HeldBindings.registerBindable(ContentRegistry.neuralInterface);
         AdapterRegistry.register(new NeuralHostAdapter());
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
+        ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         NeuralHostManager.init();
         NeuralNetwork.init();
     }

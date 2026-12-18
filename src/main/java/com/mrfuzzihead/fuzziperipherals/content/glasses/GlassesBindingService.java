@@ -130,20 +130,29 @@ public final class GlassesBindingService {
 
     /** @return whether the player wears or carries glasses bound to this computer id */
     public static boolean isBound(EntityPlayerMP player, int computerId) {
+        return resolveBoundGlasses(player, computerId) != null;
+    }
+
+    /**
+     * Resolve the deterministic glasses stack bound to a computer id: worn first, then the lowest main-inventory
+     * slot. Returns {@code null} when no bound glasses with a terminal identity are available.
+     */
+    public static ItemStack resolveBoundGlasses(EntityPlayerMP player, int computerId) {
         if (player == null || computerId <= 0) {
-            return false;
+            return null;
         }
-        if (isBoundTo(wornGlasses(player), computerId)) {
-            return true;
+        ItemStack worn = wornGlasses(player);
+        if (isBoundTo(worn, computerId)) {
+            return worn;
         }
         if (player.inventory != null && player.inventory.mainInventory != null) {
             for (ItemStack stack : player.inventory.mainInventory) {
                 if (isBoundTo(stack, computerId)) {
-                    return true;
+                    return stack;
                 }
             }
         }
-        return false;
+        return null;
     }
 
     private static boolean isBoundTo(ItemStack stack, int computerId) {

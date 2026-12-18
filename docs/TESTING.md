@@ -52,6 +52,7 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Rack | Module add/remove, invalid module rejection, wrapper dispatch, GUI container, NBT round-trip and capacity |
 | Pocket container | Recipe install/add/dedup, contained peripheral creation, wrapper dispatch, namespaced NBT |
 | Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |
+| Neural interface (N1-N4) | Baubles `brain`/`head` slot and no helmet fallback, namespaced NBT/tooltip/recipe/config gating; host identity/claim/duplicate/session reuse and unwear/death/logout/dimension/config-off cleanup; owner-only terminal/container/packet checks; glasses host selection (neural vs pocket/fixed), owner-only `acceptsUser`, copied-glasses denial, shared neural binding validation/feedback, held/offhand/worn-worn pairing, `neural` API/link status/capabilities and `neural_link_changed` event bounds |
 
 ### 1.3 Headless traps (learned from CCTweaks)
 
@@ -113,6 +114,7 @@ peripheral.
 | Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
 | Integrations | Per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH/TE/TD and Baubles. A cross-module matrix asserts every optional module is either loaded with a representative adapter or recorded as disabled when its mod is absent. Tests compile against optional APIs but skip cleanly when runtime mods are absent. |
 | Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
+| Neural interface (N1-N4) | Real dedicated-server `NeuralComputer` registration/keepAlive/lifecycle, hotkey terminal open/close flow, real glasses + neural binding via held/offhand and worn/worn-to-worn paths, linked `glasses` HUD/surfaces and snapshot delivery, `neural_link_changed` bind/unbind args, copied glasses/neural denial, unwear/death/dimension/config-off cleanup, standalone fixed-host regression and no Backhand requirement |
 
 ### 2.3 Lua script validation
 
