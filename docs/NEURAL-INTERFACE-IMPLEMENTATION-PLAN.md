@@ -1,10 +1,11 @@
 # Neural Interface Implementation Plan (Option 3)
 
 Status: design and read-only verification complete (`e3f5604` on `feature/neural-interface`);
-N1 merged (`9f6f9e0`) and N2 merged (`a827ca1`) into `feature/neural-interface`; N3 implementation
-is complete and validated on `feature/neural-interface-n3` (N4+ not started; merge pending
-validation). This is the v1 contract for the item-hosted neural interface computer and Brain
-bauble, based on the merged terminal-glasses architecture.
+N1 merged (`9f6f9e0`), N2 merged (`a827ca1`), and N3 merged (`891c91a`) into
+`feature/neural-interface`; N4 implementation and automated validation are complete on
+`feature/neural-interface-n4` (manual validation/merge pending; N5 hardening/release pending).
+This is the v1 contract for the item-hosted neural interface computer and Brain bauble, based on
+the merged terminal-glasses architecture.
 
 This plan records the user's decision to pursue Option 3 from
 [`NEURAL-INTERFACE-SPIKE.md`](NEURAL-INTERFACE-SPIKE.md), superseding the earlier recommendation
@@ -43,7 +44,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N3 (owner-only terminal open request, debug hotkey, server container/GUI dispatch and client terminal) on `feature/neural-interface-n3`; N4-N5 glasses link/hardening and phase-2 kinetic remain out of scope. |
+| Current step | N4 (glasses link and HUD) implemented and automated-validated on `feature/neural-interface-n4`; manual validation, merge, N5 hardening/release and phase-2 kinetic remain pending. |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -538,7 +539,7 @@ update `docs/CONFIG.md`):
   can mutate or receive neural terminal state; label changes sync back to item NBT and mark the
   inventory dirty only on change; audit hooks honor `neuralAuditLog`. `PlayerNeuralHost` exposes
   live owner/hostId/CID/label/worn/capabilities to the `neural` API; glasses status reports false /
-  no terminal until N4.
+  no terminal until N4 (superseded by the N4 link/HUD implementation below).
 - Unit tests: fresh IDs/allocation failure retry, session/instance reuse and foreign entry
   guards, corrupt/missing/partial NBT, owner claim/mismatch, duplicate stack rejection, label
   dirty sync, unwear/death/logout/dimension/world-unload/config-disable/reset cleanup, owner-only
@@ -571,18 +572,39 @@ update `docs/CONFIG.md`):
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2139/2139 checks
   passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
 
-### N4 — Glasses link and HUD
-- Add neural host resolver hook in glasses API (`NeuralComputers` expected-ID ordering,
-  `NeuralComputerGlassesHost`), `NeuralComputerGlassesHost` owner/worn lifecycle overrides, binding
-  branches in `ItemGlasses` and `ItemNeuralInterface implements BindableItem`, worn-to-worn pairing
-  extension in `HeldBindings`, `neural_link_changed` event if binding changes while running.
-- Reuse existing `glasses` API/surfaces/HUD/network/renderer/capture without new protocol.
-- Unit tests: host selection for neural vs pocket/fixed, owner-only `acceptsUser`, unworn/detach
-  clear, terminal ownership refusal/takeover, binding main/offhand/worn paths and Backhand
-  isolation, ambiguous copies, `glasses` API availability on neural computer, event bounds.
-- Game/manual tests: real glasses item + neural item + real CC host, bind via held/offhand and
-  worn paths, HUD surface renders on linked glasses, unlink/unwear clears, copied glasses/neural
-  denied, no Backhand requirement, glasses still work standalone.
+### N4 — Glasses link and HUD (implemented on `feature/neural-interface-n4`)
+- Added `NeuralComputers` expected computer-ID registry (marked before `NeuralComputer`
+  construction), the `ComputerHostResolver` hook, `NeuralComputerGlassesHost` owner/worn lifecycle,
+  and `GlassesComputerApi` selection of `NeuralComputerGlassesHost` only for expected neural IDs
+  while fixed, pocket, and debug hosts remain unchanged.
+- `NeuralComputerGlassesHost` requires an active worn neural owner matching owner/hostId/computerId;
+  `acceptsUser` is owner-only, copied glasses/non-owners are denied, terminal takeover is refused,
+  and the session/surfaces/caches/client clear on neural unwear, death, logout, dimension change,
+  duplicate detection, config disable, or host loss. No new HUD/network protocol was added and
+  surfaces remain ephemeral.
+- Binding: `ItemGlasses` neural branch, `ItemNeuralInterface implements BindableItem` registered
+  in `NeuralModule`, shared `NeuralGlassesBinding` validation/binding path, and `HeldBindings`
+  worn-to-worn pairing while sneaking with empty hands. Supported paths: held glasses + held neural
+  (main/offhand, Backhand optional), worn neural + held glasses, worn glasses + held neural, and
+  worn-to-worn. Existing `openp.guid` terminal and `fuzziperipherals_bound_computer` keys are
+  preserved. Disabled module, no Baubles slot, unclaimed/non-owner/not activated, duplicate, or
+  conflicting active host rejections send chat feedback and do not mutate NBT. Success feedback is
+  `Glasses bound to Neural Interface <computerId> (terminal <formatted>)`; same-computer repeat
+  feedback is `These glasses are already bound to Neural Interface <computerId>`.
+- `neural_link_changed` is queued to the attached neural computer when the binding changes while
+  running: args `bound:boolean`, `terminalId:string|nil`, `computerId:number`; unbound sends
+  `terminalId` nil. Initial computer startup does not emit a spurious link event.
+- `PlayerNeuralHost.isBoundToGlasses()`/`getBoundGlassesTerminal()` now reflect worn-or-carried
+  bound glasses; `getCapabilities().glasses` is now `true` (`host=player`, `computer=true`,
+  `glasses=true`, `modules=false`).
+- The Lua `glasses` global API is available on neural computers through the existing
+  `GlassesComputerApiFactory`/adapter/HUD/network/renderer/capture path; there is no new protocol
+  and it remains dedicated-server safe.
+- Validation on `feature/neural-interface-n4`: `./gradlew check` green (1499 unit tests, coverage,
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2161/2161 checks
+  passed, including N4 real glasses + neural binding, HUD, link event, copy denial, and cleanup
+  checks. Manual validation must use the existing neural computer ID 34 for all neural Lua
+  programs.
 
 ### N5 — Docs, hardening, smoke, and release
 - Run `generateDocs`/`verifyDocs`, add generated neural reference page and example scripts,

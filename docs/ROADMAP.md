@@ -199,7 +199,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a/W5b/W5c validated; Pocket, fixed Computer and Turtle hosts reuse the shared per-computer API |
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b world-space validated |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ✅ Per-computer `glasses` API factory landed and is used by the host |
-| 6.13 | Neural host: item-hosted computer + Brain bauble bound to glasses (Option 3) | XL | 🚧 N1/N2 merged; N3 owner-only terminal request/hotkey, container/GUI dispatch and client terminal implemented and validated on `feature/neural-interface-n3` (N4 glasses link/HUD and later milestones pending). See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
+| 6.13 | Neural host: item-hosted computer + Brain bauble bound to glasses (Option 3) | XL | 🚧 N1-N3 merged; N4 glasses link/HUD implemented and validated on `feature/neural-interface-n4` (N5 hardening/release pending). See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
 | 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Manually validated via shared fixed-Computer host and Turtle lifecycle coverage |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are

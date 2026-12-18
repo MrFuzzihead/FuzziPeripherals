@@ -834,6 +834,38 @@ Use the existing neural interface bound to **Computer 34**. Enable `[neural] ena
 
 N3 manual validation uses Computer 34 for all neural Lua programs.
 
+## Neural interface N4 — glasses link and HUD
+
+Use the existing neural computer ID **34** for all neural Lua programs. Enable
+`[neural] enabled=true`, `debugHotkeyEnabled=true`, and `auditLog=true`, restart, and wear the
+Neural Interface in the Brain slot so computer 34 is claimed/active. Open its terminal with the
+debug hotkey (default `N`) for the console checks below.
+
+- [ ] **Held glasses + held neural (Backhand optional):** with Backhand installed, hold Glasses in one hand and the claimed Neural Interface in the other hand, sneak-right-click air; confirm the exact feedback `Glasses bound to Neural Interface 34 (terminal <formatted>)` and that neither item is consumed. Reverse the hands and confirm the same result. Without Backhand installed, skip this two-handed case and confirm the worn + held and worn-to-worn paths below still work with no Backhand dependency.
+- [ ] **Worn neural + held glasses:** wear the claimed Neural Interface in the Brain slot, hold Glasses in the main hand, and sneak-right-click air; confirm the same binding message.
+- [ ] **Worn glasses + held neural:** wear Glasses, hold the claimed Neural Interface in the main hand, and sneak-right-click air; confirm the same binding message.
+- [ ] **Worn-to-worn:** wear both the Neural Interface and Glasses and sneak-right-click a solid block with empty hands (or hold a harmless non-bindable item such as a stick and sneak-right-click air); confirm the same binding message and that the block/held item was not otherwise used.
+- [ ] **Repeat bind:** repeat any path against the same neural computer; confirm `These glasses are already bound to Neural Interface 34` and no duplicate terminal is created.
+- [ ] **Terminal identity preserved:** on Neural Computer 34's terminal run `print(glasses.getGuid())`; confirm a non-empty terminal GUID is printed and remains stable across a repeat bind or a bind to another target then back.
+- [ ] **API status and capabilities:** on Neural Computer 34 run:
+  ```lua
+  print(neural.isBoundToGlasses(), neural.getBoundGlassesTerminal())
+  local caps = neural.getCapabilities()
+  print(caps.host, caps.computer, caps.glasses, caps.modules)
+  ```
+  Confirm `true` and a terminal ID equal to `glasses.getGuid()`; confirm capabilities print `player true true false`.
+- [ ] **Linked glasses API/HUD:** run `/fuzzip/examples/glasses.lua` on Neural Computer 34 (or in the console run `glasses.addText(2, 3, "N4 HUD", 0xFFFFFF); glasses.setHudBackground(0x123456, 0.5); glasses.setHudVisible(true); glasses.sync()`); confirm text/background/HUD render on the linked worn Glasses.
+- [ ] **Link events while running:** queue a listener on Neural Computer 34 that prints `neural_link_changed` args. Bind the Glasses to neural computer 34 and confirm `true, <terminalId>, 34`; then rebind the same Glasses to another Computer/Pocket Computer/Turtle (for example sneak-right-click a fixed Computer block) and confirm neural computer 34 receives `false, nil, 34` and clears its session; rebind the Glasses back to neural computer 34 and confirm `true, <terminalId>, 34`. Restart the neural computer while bound and confirm no spurious link event is emitted at startup.
+- [ ] **Unwear glasses:** unequip the bound Glasses; confirm the HUD/session clears and the `glasses` host stops serving the wearer. `neural.isBoundToGlasses()` remains true while the bound Glasses are carried in the inventory, and becomes false after dropping/rebinding them away from neural computer 34.
+- [ ] **Neural unwear/death/logout/dimension/config-off:** unequip the Neural Interface, die/respawn, log out/in, change dimension, and disable `neural.enabled` (restart); confirm the neural computer unregisters, the HUD/session clears, and re-equipping/re-enabling starts cleanly on ID 34.
+- [ ] **Duplicate/copy denial:** copy the Neural Interface in creative while it is worn and try binding Glasses; confirm duplicate/conflicting-host chat feedback and no Glasses NBT mutation. Copy the bound Glasses onto another player (or a second wearer) and confirm the non-owner cannot claim the owner's terminal/HUD and the owner remains the only `glasses.getUsers()` entry.
+- [ ] **Standalone glasses regression:** bind a separate Glasses item to a fixed Computer, Pocket Computer, or Turtle and confirm its existing standalone `glasses` host/HUD still works unchanged.
+- [ ] **No Backhand requirement:** without Backhand installed, confirm held/worn binding paths that use the main hand and worn-to-worn pairing still work.
+
+N4 automated verification: `./gradlew check` green (1499 unit tests, coverage, checkstyle, spotless,
+docs verification) and `./gradlew gameTestServer` green at 2161/2161 checks, including real glasses
++ neural binding, HUD, link event, copy denial, and cleanup checks.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.

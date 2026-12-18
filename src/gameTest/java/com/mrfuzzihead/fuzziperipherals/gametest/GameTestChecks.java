@@ -144,6 +144,9 @@ final class GameTestChecks {
         PlayerInterfaceChecks.run(world);
         BaublesIntegrationChecks.run(world);
         NeuralChecks.run(world);
+        if (world instanceof net.minecraft.world.WorldServer) {
+            NeuralGlassesChecks.run((net.minecraft.world.WorldServer) world);
+        }
         TeleporterChecks.run(world);
         VanillaAdapterChecks.run(world);
         TurtleUtilityChecks.run(world);

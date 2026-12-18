@@ -4,6 +4,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+
+import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesBindingService;
+
 /**
  * Player-hosted NeuralHost implementation for v1. It owns the item identity/owner mapping and exposes the live
  * NeuralComputer through the shared NeuralHost contract; future mob hosts implement NeuralHost separately.
@@ -96,12 +102,28 @@ public final class PlayerNeuralHost implements NeuralHost {
 
     @Override
     public boolean isBoundToGlasses() {
-        return false;
+        return resolveBoundGlasses() != null;
     }
 
     @Override
     public String getBoundGlassesTerminal() {
-        return null;
+        ItemStack glasses = resolveBoundGlasses();
+        if (glasses == null) {
+            return null;
+        }
+        long terminalId = TerminalId.get(glasses);
+        return terminalId > 0L ? TerminalId.format(terminalId) : null;
+    }
+
+    private ItemStack resolveBoundGlasses() {
+        if (!isActive()) {
+            return null;
+        }
+        EntityPlayerMP owner = NeuralHostManager.onlineOwner(ownerUuid);
+        if (owner == null) {
+            return null;
+        }
+        return GlassesBindingService.resolveBoundGlasses(owner, computerId);
     }
 
     @Override
@@ -109,7 +131,7 @@ public final class PlayerNeuralHost implements NeuralHost {
         Map<String, Object> capabilities = new LinkedHashMap<>();
         capabilities.put("host", "player");
         capabilities.put("computer", true);
-        capabilities.put("glasses", false);
+        capabilities.put("glasses", true);
         capabilities.put("modules", false);
         return capabilities;
     }

@@ -2,7 +2,7 @@
 
 # neural
 
-Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N2 wires live owner, worn state, label and capabilities; terminal/GUI and glasses linking follow in N3/N4.
+Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N4 wires live owner, worn state, label, glasses link status and capabilities; linked neural computers expose the existing `glasses` API/HUD.
 
 **Methods:** 10
 
@@ -79,6 +79,7 @@ Returns: `string`
 ```lua
 print(neural.getComputerId(), neural.getOwner())
 neural.setLabel("home")
+print(neural.isBoundToGlasses(), neural.getBoundGlassesTerminal())
 local caps = neural.getCapabilities()
 print(caps.host, caps.computer, caps.glasses, caps.modules)
 ```
