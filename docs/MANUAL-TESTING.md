@@ -876,10 +876,11 @@ with the debug hotkey (default `N`) for the checks below.
 - [ ] **Bundled examples and mount:** open the computer's `/fuzzip` mount directory and confirm the
   listing includes `examples/neural.lua` and `examples/neural_glasses.lua`. Run
   `/fuzzip/examples/neural.lua` on Neural Computer 34 and confirm it prints computer/host/owner/
-  label/worn/glasses/capability fields without error; try
-  `shell.run("/fuzzip/examples/neural.lua", "setlabel", "N5")` and confirm the label updates. Bind
-  Glasses to computer 34 and run `/fuzzip/examples/neural_glasses.lua`; confirm it reports the bound
-  terminal/users, draws the sample HUD on the linked worn Glasses, and prints the surface count.
+  label/worn/glasses/capability fields without error; run `neural.setLabel("N5")` directly (or
+  `shell.execute("/fuzzip/examples/neural.lua", "setlabel", "N5")`) and confirm the label updates.
+  Bind Glasses to computer 34 and run `/fuzzip/examples/neural_glasses.lua`; confirm it reports the
+  bound terminal/users, draws the sample HUD on the linked worn Glasses, and prints the surface
+  count.
 - [ ] **Config category/GUI:** open Mods -> FuzziPeripherals -> Config and confirm the `neural`
   category appears with all five keys: `enabled`, `crafting`, `debugHotkeyEnabled`,
   `openRequestsPerSecond`, and `auditLog`, with readable labels/tooltips.
