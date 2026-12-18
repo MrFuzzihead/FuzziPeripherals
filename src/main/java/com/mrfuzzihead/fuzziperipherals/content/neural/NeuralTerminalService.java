@@ -81,6 +81,8 @@ public final class NeuralTerminalService {
             NeuralHostManager.auditDenied(player.getUniqueID(), "open-denied", "dimension-mismatch");
             return false;
         }
+        // The hotkey is the recovery path after a terminal is shut down with Ctrl+T; turn it back on before opening.
+        computer.turnOn();
         computer.sendState(player);
         player
             .openGui(FuzziPeripherals.instance, GUI_ID, player.worldObj, computer.getInstanceID(), computer.getID(), 0);

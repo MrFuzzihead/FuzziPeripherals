@@ -128,6 +128,28 @@ class NeuralTerminalServiceTest {
     }
 
     @Test
+    void openRequestTurnsAnOffTerminalBackOn() throws Exception {
+        World world = world(0);
+        EntityPlayerMP alice = player(ALICE, "Alice", world);
+        slot.setStack(new ItemStack(new ItemNeuralInterface()));
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        NeuralComputer computer = NeuralHostManager.getActiveComputer(ALICE);
+        assertNotNull(computer);
+
+        Class<?> stateClass = Class.forName("dan200.computercraft.core.computer.Computer$State");
+        Object off = Enum.valueOf(stateClass.asSubclass(Enum.class), "Off");
+        Field stateField = dan200.computercraft.core.computer.Computer.class.getDeclaredField("m_state");
+        stateField.setAccessible(true);
+        stateField.set(computer.getComputer(), off);
+
+        assertTrue(NeuralTerminalService.handleOpenRequest(alice));
+        Field startField = dan200.computercraft.core.computer.Computer.class.getDeclaredField("m_startRequested");
+        startField.setAccessible(true);
+        assertTrue(startField.getBoolean(computer.getComputer()));
+    }
+
+    @Test
     void openRequestRequiresEnabledConfigWornOwnedLiveHost() {
         World world = world(0);
         EntityPlayerMP alice = player(ALICE, "Alice", world);

@@ -824,6 +824,7 @@ Use the existing neural interface bound to **Computer 34**. Enable `[neural] ena
 - [ ] Press the hotkey with the neural item worn: the 39x13 Advanced neural terminal opens in front of the player, the cursor blinks, and keyboard input reaches the terminal.
 - [ ] In the terminal Lua shell run `print(neural.getComputerId())` and confirm it prints `34`; run `neural.setLabel("Neural 34")`, close/reopen the terminal, and confirm the tooltip shows `Computer: Neural 34`.
 - [ ] Close with Escape and reopen with the hotkey; confirm input/output works after reopen.
+- [ ] Hold `Ctrl+T` in the terminal to shut it down; close with Escape, press the hotkey, and confirm the terminal turns back on and opens without unequipping/re-equipping.
 - [ ] While the terminal is open, unequip the Neural Interface; confirm the terminal closes on the next server tick and logs show `deactivate ... detail=34`.
 - [ ] Re-equip, reopen the terminal, and die/respawn; confirm the terminal closes on death and reopens cleanly after re-equipping.
 - [ ] Reopen, teleport to another dimension, and confirm the terminal closes and a fresh instance can be opened after re-equip/activation with the same `detail=34`.

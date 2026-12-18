@@ -561,11 +561,13 @@ update `docs/CONFIG.md`):
   GUI ID branch, `GuiNeuralComputer extends GuiComputer` at 39x13 Advanced with `IComputerGui`,
   `NeuralTerminalClient` ClientComputer resolution/state request, and the config-gated client debug
   key binding (`Open Neural Terminal`, default `N`, rebindable, no direct client-side displayGuiScreen).
+  The open request also turns an off neural computer back on, so the hotkey is the recovery path after
+  `Ctrl+T` shutdowns.
 - Unit tests cover packet codec/bounds, open flow GUI args, owner/worn/config/dimension denial,
   rate limiting, container validation, server GUI factory and network handler; game tests cover
   dedicated-server container creation/rejection and unwear cleanup. Manual validation uses the
   existing neural computer ID 34 for Lua programs.
-- Validation on `feature/neural-interface-n3`: `./gradlew check` green (1467 unit tests, coverage,
+- Validation on `feature/neural-interface-n3`: `./gradlew check` green (1468 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2139/2139 checks
   passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
 
