@@ -381,7 +381,7 @@ The adapter engine wraps every world-touching method in a main-thread task by de
 | **T2 Signature blocks** | Sensor, tool manipulator, selector, proxy, rack, player interface, sorter, teleporter, charger | The unique content worth installing the mod for |
 | **T3 Turtle/pocket** | Compass, XP, tank, barrel, ore dictionary, shears, feeder, gardener, sign reader, dispenser, chunk loader, chat, speaker, note block, environment, player sensor | The "turtle upgrades" promise |
 | **T4 Integrations** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE, BuildCraft, MFR, EnderStorage, Mystcraft, TMechanics, vanilla | The standalone modpack value; GTNH gets these for free |
-| **T5 Wearables** | Terminal glasses, wireless keyboard, bridge and merged smart-helmet HUD; nano bots merged into the later kinetic augment | High effort, high novelty; later |
+| **T5 Wearables** | Terminal glasses, wireless keyboard, bridge and merged smart-helmet HUD; neural interface wearable/glasses link implemented in N1–N5; nano bots merged into the phase-2 kinetic augment (deferred) | High effort, high novelty; neural v1 implemented, kinetic phase 2 later |
 | **T6 Polish** | NEI docs, config GUI, examples, migration converter | Quality of life |
 
 ### 7.2 What "generic" means in practice
@@ -561,5 +561,6 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-09 | Merge the P++ smart helmet into the terminal-glasses track | The helmet/HUD is a surface mode, not a separate wearable stack; preserve its GUI-widget and resolution lessons in the terminal-glasses analysis. | Accepted |
 | 2026-12-09 | Merge P++ nano bots into the future kinetic augment | Do not port the infection/mixin subsystem; preserve its unique instruction-budget, player-input and mob-target/navigation requirements for the kinetic-augment design. | Accepted |
 | 2026-12-09 | Treat `Defer`/`Drop` labels without an explicit user decision as planning proposals | The earlier matrix used those labels as defaults; only confirmed scope decisions should be treated as settled. | Accepted |
+| 2026-12-17 | Select Option 3 for the neural interface: player-only v1 item-hosted neural computer/Brain bauble; Baubles `brain` or `head` slot with no helmet fallback; fresh persistent computer ID allocated while worn and runs only while worn; owner-only access; config-gated debug hotkey terminal; owner-only glasses link through the shared binding model; N1–N5 cover the v1 scope with kinetic/addon modules deferred to phase 2 | Preserves the Plethora-style item-hosted model while keeping v1 consent/ownership/lifecycle bounded; N5 completes docs/hardening/examples without new config/protocol | Accepted |
 
 Update this table whenever a decision is made or reversed.

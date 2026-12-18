@@ -1,9 +1,9 @@
 # Neural Interface Implementation Plan (Option 3)
 
 Status: design and read-only verification complete (`e3f5604` on `feature/neural-interface`);
-N1 merged (`9f6f9e0`), N2 merged (`a827ca1`), and N3 merged (`891c91a`) into
-`feature/neural-interface`; N4 implementation and automated validation are complete on
-`feature/neural-interface-n4` (manual validation/merge pending; N5 hardening/release pending).
+N1 merged (`9f6f9e0`), N2 merged (`a827ca1`), N3 merged (`891c91a`), and N4 merged (`7addb5d`;
+N4 validation `d1860f9`) into `feature/neural-interface`. N5 implementation and automated
+validation are complete on `feature/neural-interface-n5` (manual validation/merge pending).
 This is the v1 contract for the item-hosted neural interface computer and Brain bauble, based on
 the merged terminal-glasses architecture.
 
@@ -44,7 +44,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 (glasses link and HUD) implemented and automated-validated on `feature/neural-interface-n4`; manual validation, merge, N5 hardening/release and phase-2 kinetic remain pending. |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; manual validation/merge and phase-2 kinetic remain pending. |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -606,10 +606,24 @@ update `docs/CONFIG.md`):
   checks. Manual validation must use the existing neural computer ID 34 for all neural Lua
   programs.
 
-### N5 — Docs, hardening, smoke, and release
-- Run `generateDocs`/`verifyDocs`, add generated neural reference page and example scripts,
-  update all docs in §11, add selftest/smoke/manual checks, verify config GUI and no-Baubles/no-
-  Backhand paths, coverage and CI green.
+### N5 — Docs, hardening, smoke, and release (implemented on `feature/neural-interface-n5`)
+- Bundled `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua`, mounted through
+  `FuzzipResourceMount` and listed in the bundled Lua README; fixed the existing `/fuzzip/docs`
+  no-argument handling and added shell-resolution checks for the bundled examples.
+- Extended `/fuzziperipherals selftest` neural checks (module, adapter, item, `BindableItem`, and
+  packaged examples) and neural recipe checks.
+- Added the `IModule.serverStopping` lifecycle hook and `ModulePhase`/`ModuleRegistry` dispatch via
+  `CommonProxy`/`FuzziPeripherals`: `NeuralModule.serverStopping` resets `NeuralHostManager`,
+  `NeuralTerminalService`, and `GlassesServerEvents`; `GlassesModule.serverStopping` resets glasses
+  events.
+- Added unit tests for server-stopping cleanup, config category/GUI presence, no-Baubles and
+  no-Backhand isolation, and neural recipe ore dictionary/crafting/no-NBT output.
+- Updated all §11 documentation; no new config keys, HUD protocol, or network protocol was added.
+- Validation on `feature/neural-interface-n5`: `./gradlew check` green (1505 unit tests, coverage,
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2171/2171 checks
+  passed (selftest 40 passed/0 failed, including neural recipe/selftest checks); `./gradlew
+  runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation must use
+  neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
 ### Phase 2 (next goal, out of current scope)

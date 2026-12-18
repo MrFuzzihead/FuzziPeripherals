@@ -39,9 +39,14 @@ public final class GlassesResolutionEvents {
         }
     }
 
-    static void resetForTest() {
+    /** Clear queued resolution replies and the resolution cache; used on server stop/restart and by tests. */
+    public static void reset() {
         PENDING.clear();
         GlassesResolutionCache.clearAll();
+    }
+
+    static void resetForTest() {
+        reset();
     }
 
     static int drainForTest() {

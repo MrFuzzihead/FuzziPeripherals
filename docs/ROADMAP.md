@@ -199,7 +199,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a/W5b/W5c validated; Pocket, fixed Computer and Turtle hosts reuse the shared per-computer API |
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b world-space validated |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ✅ Per-computer `glasses` API factory landed and is used by the host |
-| 6.13 | Neural host: item-hosted computer + Brain bauble bound to glasses (Option 3) | XL | 🚧 N1-N3 merged; N4 glasses link/HUD implemented and validated on `feature/neural-interface-n4` (N5 hardening/release pending). See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
+| 6.13 | Neural host: item-hosted computer + Brain bauble bound to glasses (Option 3) | XL | 🚧 N1–N4 merged; N5 release hardening implemented/validated on `feature/neural-interface-n5` (final validation/release and manual validation pending); phase-2 kinetic deferred. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
 | 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Manually validated via shared fixed-Computer host and Turtle lifecycle coverage |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
@@ -230,7 +230,7 @@ the coexistence path is documented.
 
 These are tracked in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) and are **not necessary for initial release**:
 
-- Plethora neural interface + kinetic augment (the main requested post-release feature)
+- Plethora kinetic augment (phase 2; v1 neural interface N1–N5 implemented on `feature/neural-interface-n5`)
 - Plethora module composition, laser and chat-capture modules
 - AdvancedPeripherals player stats/events/privacy extras
 - AdvancedPeripherals inventory-manager, NBT storage, distance/geo/redstone/smart-rail and Automata turtles

@@ -27,6 +27,7 @@ class HeldHandsTest {
 
     @Test
     void defaultBackendUsesMainHandAndToleratesMissingOffhand() {
+        assertFalse(HeldHands.backhandAvailable());
         ItemStack stack = new ItemStack(new ItemGlasses());
         EntityPlayer player = mock(EntityPlayer.class);
         when(player.getCurrentEquippedItem()).thenReturn(stack);

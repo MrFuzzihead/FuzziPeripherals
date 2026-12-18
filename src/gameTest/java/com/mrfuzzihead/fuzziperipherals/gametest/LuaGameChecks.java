@@ -95,7 +95,18 @@ final class LuaGameChecks {
         GameTestChecks.check("Lua multiperipheral dispatches", result.contains("fuzzipMultiResults="));
 
         GameTestChecks.check("Lua multiperipheral safe mode", result.contains("fuzzipMultiSafe=true"));
-        GameTestChecks.check("Lua docs program runs", result.contains("fuzzipDocsRun=true"));
+        GameTestChecks.check("Lua docs program runs with no arguments", result.contains("fuzzipDocsNoArg=true"));
+        GameTestChecks.check("Lua docs program runs with a side argument", result.contains("fuzzipDocsRun=true"));
+        GameTestChecks
+            .check("Lua neural example resolves and runs with arguments", result.contains("fuzzipNeuralRun=true"));
+        GameTestChecks.check(
+            "Lua shell.run resolves neural example with arguments",
+            result.contains("fuzzipNeuralShellRun=true"));
+        GameTestChecks.check(
+            "Lua shell line resolves neural example with arguments",
+            result.contains("fuzzipNeuralShellLine=true"));
+        GameTestChecks.check("Lua neural example loads", result.contains("fuzzipNeuralLoad=true"));
+        GameTestChecks.check("Lua neural example chunk runs", result.contains("fuzzipNeuralDofile=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -149,10 +160,29 @@ final class LuaGameChecks {
             "    out.write(\"fuzzipMultiSafe=\" .. tostring(safeIds[1] ~= nil and safeIds[1].ok == true) .. \"\\n\")",
             "  end)", "  out.write(\"fuzzipMultiOk=\" .. tostring(multiOk) .. \"\\n\")",
             "  if not multiOk then out.write(\"fuzzipMultiError=\" .. tostring(multiErr) .. \"\\n\") end",
-            "  local docsOk = pcall(function() shell.run(\"/fuzzip/docs\", sensorName) end)",
-            "  out.write(\"fuzzipDocsRun=\" .. tostring(docsOk) .. \"\\n\")", "  local types = s.getEntityTypes()",
-            "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")", "end", "local environmentName",
-            "for _, n in ipairs(peripheral.getNames()) do",
+            "  local docsNoArgOk, docsNoArgErr = shell.execute(\"/fuzzip/docs\")",
+            "  out.write(\"fuzzipDocsNoArg=\" .. tostring(docsNoArgOk) .. \"\\n\")",
+            "  if not docsNoArgOk then out.write(\"fuzzipDocsNoArgErr=\" .. tostring(docsNoArgErr) .. \"\\n\") end",
+            "  local docsOk, docsErr = shell.execute(\"/fuzzip/docs\", sensorName)",
+            "  out.write(\"fuzzipDocsRun=\" .. tostring(docsOk) .. \"\\n\")",
+            "  if not docsOk then out.write(\"fuzzipDocsErr=\" .. tostring(docsErr) .. \"\\n\") end",
+            "  local neuralOk, neuralErr = shell.execute(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
+            "  out.write(\"fuzzipNeuralRun=\" .. tostring(neuralOk) .. \"\\n\")",
+            "  if not neuralOk then out.write(\"fuzzipNeuralErr=\" .. tostring(neuralErr) .. \"\\n\") end",
+            "  local neuralShellRunOk = shell.run(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
+            "  out.write(\"fuzzipNeuralShellRun=\" .. tostring(neuralShellRunOk) .. \"\\n\")",
+            "  local neuralShellLineOk = shell.run(\"/fuzzip/examples/neural.lua setlabel N5\")",
+            "  out.write(\"fuzzipNeuralShellLine=\" .. tostring(neuralShellLineOk) .. \"\\n\")",
+            "  local nf = fs.open(\"/fuzzip/examples/neural.lua\", \"r\")",
+            "  local nsrc = nf and nf.readAll() or \"\"", "  if nf then nf.close() end",
+            "  local nfn, nlerr = load(nsrc, \"@/fuzzip/examples/neural.lua\")",
+            "  out.write(\"fuzzipNeuralLoad=\" .. tostring(nfn ~= nil) .. \"\\n\")", "  if nfn then",
+            "    local ndok, nderr = xpcall(nfn, function(e) return tostring(e) end)",
+            "    out.write(\"fuzzipNeuralDofile=\" .. tostring(ndok) .. \"\\n\")",
+            "    if not ndok then out.write(\"fuzzipNeuralDofileErr=\" .. tostring(nderr) .. \"\\n\") end", "  else",
+            "    out.write(\"fuzzipNeuralLoadErr=\" .. tostring(nlerr) .. \"\\n\")", "  end",
+            "  local types = s.getEntityTypes()", "  out.write(\"sensorHasMob=\" .. tostring(types[1]) .. \"\\n\")",
+            "end", "local environmentName", "for _, n in ipairs(peripheral.getNames()) do",
             "  if peripheral.hasType(n, \"environment_sensor\") then environmentName = n end", "end",
             "if environmentName then", "  local e = peripheral.wrap(environmentName)",
             "  out.write(\"environmentType=\" .. tostring(peripheral.getType(e)) .. \"\\n\")",

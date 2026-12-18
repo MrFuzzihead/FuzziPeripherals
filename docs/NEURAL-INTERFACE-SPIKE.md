@@ -1,6 +1,6 @@
 # Spike summary
 
-> Historical analysis: the decision is recorded in [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) (Option 3 selected; N1 implemented on `feature/neural-interface-n1`).
+> Historical analysis: the decision is recorded in [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) (Option 3 selected; N1–N4 merged and N5 release hardening implemented/validated on `feature/neural-interface-n5`, with release/manual validation pending).
 
 The four Plan subagents completed read-only audits of Peripherals++, Plethora, and FuzziPeripherals (`main` and `feature/glasses`). No source files were changed.
 

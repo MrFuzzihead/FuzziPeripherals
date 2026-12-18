@@ -35,6 +35,8 @@ class BaublesNeuralCompatTest {
         assertNull(BaublesNeuralCompat.getNeural(player()));
         BaublesNeuralCompat.setNeural(null, new ItemStack(new ItemNeuralInterface()));
         BaublesNeuralCompat.setNeural(player(), new ItemStack(new ItemNeuralInterface()));
+        assertFalse(NeuralSlots.hasAvailableSlot());
+        assertNull(NeuralSlots.worn(player()));
     }
 
     @Test

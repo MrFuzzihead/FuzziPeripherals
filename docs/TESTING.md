@@ -52,7 +52,7 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Rack | Module add/remove, invalid module rejection, wrapper dispatch, GUI container, NBT round-trip and capacity |
 | Pocket container | Recipe install/add/dedup, contained peripheral creation, wrapper dispatch, namespaced NBT |
 | Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |
-| Neural interface (N1-N4) | Baubles `brain`/`head` slot and no helmet fallback, namespaced NBT/tooltip/recipe/config gating; host identity/claim/duplicate/session reuse and unwear/death/logout/dimension/config-off cleanup; owner-only terminal/container/packet checks; glasses host selection (neural vs pocket/fixed), owner-only `acceptsUser`, copied-glasses denial, shared neural binding validation/feedback, held/offhand/worn-worn pairing, `neural` API/link status/capabilities and `neural_link_changed` event bounds |
+| Neural interface (N1-N5) | Baubles `brain`/`head` slot and no helmet fallback, namespaced NBT/tooltip/recipe/config gating; server-stopping lifecycle cleanup, config category/GUI presence, no-Baubles/no-Backhand isolation, recipe ore dictionary/crafting/no-NBT output; host identity/claim/duplicate/session reuse and unwear/death/logout/dimension/config-off cleanup; owner-only terminal/container/packet checks; glasses host selection (neural vs pocket/fixed), owner-only `acceptsUser`, copied-glasses denial, shared neural binding validation/feedback, held/offhand/worn-worn pairing, `neural` API/link status/capabilities and `neural_link_changed` event bounds |
 
 ### 1.3 Headless traps (learned from CCTweaks)
 
@@ -114,7 +114,7 @@ peripheral.
 | Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
 | Integrations | Per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH/TE/TD and Baubles. A cross-module matrix asserts every optional module is either loaded with a representative adapter or recorded as disabled when its mod is absent. Tests compile against optional APIs but skip cleanly when runtime mods are absent. |
 | Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
-| Neural interface (N1-N4) | Real dedicated-server `NeuralComputer` registration/keepAlive/lifecycle, hotkey terminal open/close flow, real glasses + neural binding via held/offhand and worn/worn-to-worn paths, linked `glasses` HUD/surfaces and snapshot delivery, `neural_link_changed` bind/unbind args, copied glasses/neural denial, unwear/death/dimension/config-off cleanup, standalone fixed-host regression and no Backhand requirement |
+| Neural interface (N1-N5) | Real dedicated-server `NeuralComputer` registration/keepAlive/lifecycle, hotkey terminal open/close flow, real glasses + neural binding via held/offhand and worn/worn-to-worn paths, linked `glasses` HUD/surfaces and snapshot delivery, `neural_link_changed` bind/unbind args, copied glasses/neural denial, unwear/death/dimension/config-off cleanup, standalone fixed-host regression, extended selftest neural checks (module/adapter/item/`BindableItem`/packaged examples), neural recipe checks, and no-Baubles/no-Backhand environment |
 
 ### 2.3 Lua script validation
 
@@ -137,6 +137,10 @@ and examples.
 - A client smoke test (Xvfb on Linux) checks the config GUI and a TESR render; non-blocking at
   first.
 - CI runs the server smoke on every PR; the client smoke can be nightly.
+- N5 release hardening expects `./gradlew runServer25 -PsmokeTest` to print
+  `FUZZIPERIPHERALS_SMOKE_TEST_OK`, with bundled `/fuzzip/examples/neural.lua` and
+  `neural_glasses.lua` mounted, selftest clean, and clean server stop/restart cleanup (no stale host
+  or terminal).
 
 ---
 
@@ -157,6 +161,8 @@ Checks:
 - Every registered peripheral: `getMethodNames()` non-empty, docs table matches, no duplicate
   names.
 - Every integration module: report loaded/skipped; if loaded, call a safe read-only method.
+- Neural interface (N5): module/adapter/item/`BindableItem` checks, packaged example scripts, and
+  neural recipe checks.
 
 Output: one `FUZZIPERIPHERALS-SELFTEST PASS|FAIL <name>` line per check plus a
 `RESULT n passed, m failed` summary. The smoke script fails on any `FAIL` or a missing `RESULT`.

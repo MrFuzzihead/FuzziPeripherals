@@ -39,7 +39,9 @@ final class FuzzipResourceMount implements IMount {
         "examples/localai.lua",
         "examples/glasses.lua",
         "examples/glasses_widgets.lua",
-        "examples/glasses_world.lua");
+        "examples/glasses_world.lua",
+        "examples/neural.lua",
+        "examples/neural_glasses.lua");
     private static final List<String> DIRECTORIES = Arrays.asList("", "examples");
 
     private final Map<String, byte[]> contents = new HashMap<>();

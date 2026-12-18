@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **W3b text editing and keyboard navigation**.
+Current validation queue: **Neural interface N5 — release hardening and examples**.
 
-Automated baseline: `./gradlew check`, `./gradlew gameTestServer` — **1398 unit tests**, **2110/2110 game checks**
+Automated baseline: `./gradlew check` - **1505 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -866,12 +866,57 @@ N4 automated verification: `./gradlew check` green (1499 unit tests, coverage, c
 docs verification) and `./gradlew gameTestServer` green at 2161/2161 checks, including real glasses
 + neural binding, HUD, link event, copy denial, and cleanup checks.
 
+## Neural interface N5 — release hardening and examples
+
+Use the existing neural computer ID **34** for all neural Lua programs. Enable
+`[neural] enabled=true`, `debugHotkeyEnabled=true`, `crafting=true`, and `auditLog=true`, restart,
+and wear the Neural Interface in the Brain slot so computer 34 is claimed/active. Open its terminal
+with the debug hotkey (default `N`) for the checks below.
+
+- [ ] **Bundled examples and mount:** open the computer's `/fuzzip` mount directory and confirm the
+  listing includes `examples/neural.lua` and `examples/neural_glasses.lua`. Run
+  `/fuzzip/examples/neural.lua` on Neural Computer 34 and confirm it prints computer/host/owner/
+  label/worn/glasses/capability fields without error; at the shell prompt run
+  `/fuzzip/examples/neural.lua setlabel N5` (or open the `lua` prompt and run
+  `shell.run("/fuzzip/examples/neural.lua", "setlabel", "N5")`) and confirm the label updates.
+  Bind Glasses to computer 34 and run `/fuzzip/examples/neural_glasses.lua`; confirm it reports the
+  bound terminal/users, draws the sample HUD on the linked worn Glasses, and prints the surface
+  count.
+- [ ] **Config category/GUI:** open Mods -> FuzziPeripherals -> Config and confirm the `neural`
+  category appears with all five keys: `enabled`, `crafting`, `debugHotkeyEnabled`,
+  `openRequestsPerSecond`, and `auditLog`, with readable labels/tooltips.
+- [ ] **Commands:** run `/fuzziperipherals modules` and confirm the neural module is listed when
+  enabled; run `/fuzziperipherals selftest` and confirm the neural module/adapter/item/
+  `BindableItem`/packaged-example/recipe checks pass with no `FAIL`; run
+  `/fuzziperipherals docs neural` from server chat/console and confirm the `neural` API docs lines
+  are printed.
+- [ ] **No Baubles path:** in a run without Baubles (or with neural Baubles compat unavailable),
+  confirm the Neural Interface cannot be worn and stays inert in a vanilla helmet slot, while
+  Glasses still work through their existing path; confirm no crash or stale neural host appears.
+- [ ] **No Backhand path:** in a run without Backhand, confirm main-hand neural/glasses pairing,
+  worn neural + held glasses, worn glasses + held neural, and worn-to-worn binding (sneak-right-
+  click with empty hands) all work, with offhand/Backhand-specific two-handed path unavailable but
+  not required.
+- [ ] **Server stop/restart cleanup:** bind Glasses, open Neural Computer 34's terminal, then stop
+  and restart the server. Confirm no stale neural host or terminal remains after stop, the restart
+  logs show a clean reset, and re-wearing/reopening reactivates neural computer ID 34 cleanly with
+  the previous label/binding behavior intact.
+- [ ] **Smoke marker:** run `./gradlew runServer25 -PsmokeTest` and confirm the log contains
+  `FUZZIPERIPHERALS_SMOKE_TEST_OK` with no FuzziPeripherals errors and a clean shutdown.
+
+N5 automated verification: `./gradlew check` green (1505 unit tests, coverage, checkstyle,
+spotless, docs verification); `./gradlew gameTestServer` green at 2171/2171 checks including the
+extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural
+Lua programs.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
+- [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
