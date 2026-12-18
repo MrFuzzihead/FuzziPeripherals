@@ -4,6 +4,9 @@ Status: design and read-only verification complete (`e3f5604` on `feature/neural
 N1 merged (`9f6f9e0`), N2 merged (`a827ca1`), N3 merged (`891c91a`), and N4 merged (`7addb5d`;
 N4 validation `d1860f9`) into `feature/neural-interface`. N5 implementation and automated
 validation are complete on `feature/neural-interface-n5` (manual validation/merge pending).
+Phase-2 K0 neural module seam and storage are implemented and automated-validated on
+`feature/neural-modules-k0` (manual validation pending on computer 34); K1-K4 remain deferred. See
+[`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 This is the v1 contract for the item-hosted neural interface computer and Brain bauble, based on
 the merged terminal-glasses architecture.
 
@@ -44,7 +47,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; manual validation/merge and phase-2 kinetic remain pending. |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented/automated-validated on `feature/neural-modules-k0` (manual validation pending on computer 34); kinetic runtime and later modules remain deferred per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -494,8 +497,10 @@ update `docs/CONFIG.md`):
 - `neuralBaublesEnabled` is not needed: Baubles integration is optional/reflection-only and
   mandatory for the item to function; no helmet fallback. If a toggle is desired later, mirror
   `glasses.baublesEnabled`; do not add silent armor fallback.
-- Deferred module/addon config keys (not registered in v1): `neuralMaxModules`,
-  `neuralMaxModuleDataBytes`, module allowlist/blacklist; document only in the addon section.
+- Deferred in v1 but registered by K0: `maxModules` (`neuralMaxModules`, default 5, range 1-32),
+  `maxModuleDataBytes` (`neuralMaxModuleDataBytes`, default 4096, range 256-65536),
+  `moduleAllowlist` and `moduleDenylist`; see [`CONFIG.md`](CONFIG.md) and the K0 status in
+  [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 
 ## 10. Phased milestones and acceptance criteria
 
@@ -627,7 +632,11 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (next goal, out of current scope)
+### Phase 2 (K0 complete; later milestones out of current scope)
+- K0 neural module seam and storage are implemented and automated-validated on
+  `feature/neural-modules-k0` (manual validation pending on computer 34); see
+  [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). No kinetic
+  actions, physical module items/GUI, Neural Rack hardware or peripheral bridges ship in K0.
 - Kinetic augment/entity-control/lease features (walk/look/launch/use/swing/AI/lease/budget/
   host-specific actions) built on `NeuralHost`; owner-only consent config, per-action opt-in,
   budgets/cooldowns, range/LOS/protection checks, AI restoration, cleanup, audit; no

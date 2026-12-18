@@ -4,7 +4,7 @@
 
 Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N4 wires live owner, worn state, label, glasses link status and capabilities; linked neural computers expose the existing `glasses` API/HUD.
 
-**Methods:** 10
+**Methods:** 13
 
 ## FuzziPeripherals methods
 
@@ -40,6 +40,16 @@ Get the neural computer label.
 
 Returns: `string`
 
+### `getModule(id)`
+
+Get the typed Lua object for an installed, enabled and supported module, or nil when unavailable.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `id` | `string` | no | Exact stable namespaced module ID. |
+
+Returns: `object`
+
 ### `getOwner()`
 
 Get the owning player's display name, falling back to the UUID when unavailable.
@@ -52,6 +62,16 @@ Get the owning player's stable UUID string.
 
 Returns: `string`
 
+### `hasModule(id)`
+
+Whether the exact stable neural module ID is installed, enabled and supported.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `id` | `string` | no | Exact stable namespaced module ID, for example fuzziperipherals:kinetic. |
+
+Returns: `boolean`
+
 ### `isBoundToGlasses()`
 
 Whether glasses are currently bound to this neural computer.
@@ -63,6 +83,12 @@ Returns: `boolean`
 Whether this neural interface is currently worn by its owner.
 
 Returns: `boolean`
+
+### `listModules()`
+
+List installed, enabled and supported neural module IDs in deterministic slot order.
+
+Returns: `table`
 
 ### `setLabel(label)`
 

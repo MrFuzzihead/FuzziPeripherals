@@ -65,6 +65,7 @@ class FuzzipMountApiTest {
         assertTrue(mount.getSize("missing") == 0L);
         assertThrows(IOException.class, () -> mount.openForRead("missing"));
         assertTrue(mount.exists("examples/neural.lua"));
+        assertTrue(mount.exists("examples/neural_modules.lua"));
         assertTrue(mount.exists("examples/neural_glasses.lua"));
     }
 }

@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5)
+## 1b. Neural interface (N1-N5 and K0)
 
 ```ini
 [neural]
@@ -193,7 +193,25 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
     # Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).
     auditLog = false
+
+    # Maximum installed neural module slots stored on one neural interface item (1-32).
+    maxModules = 5
+
+    # Maximum serialized NBT bytes of bounded data stored for one neural module (256-65536).
+    maxModuleDataBytes = 4096
+
+    # Comma-separated exact stable namespaced module IDs allowed when nonempty; empty allows all registered modules.
+    moduleAllowlist = ""
+
+    # Comma-separated exact stable namespaced module IDs always denied; the denylist wins over the allowlist.
+    moduleDenylist = ""
 ```
+
+K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
+`moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
+registered module, and the denylist always wins. Module state lives in the neural item NBT under
+`fuzziperipherals_neural.modules` (schema 1); K0 registers no kinetic modules and ships no physical
+module items, module GUI, Neural Rack hardware or kinetic actions.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
