@@ -416,7 +416,7 @@ running on it use:
    behavior). Proposed v1 methods:
    - `getComputerId()` -> number
    - `getHostId()` -> string (owner-only diagnostic; not for binding)
-   - `getOwner()` -> string (owner UUID/name; exact representation fixed in N1)
+   - `getOwner()` -> string (friendly owner display name; UUID fallback) and `getOwnerId()` -> string (stable owner UUID)
    - `getLabel()` -> string / `setLabel(label)` -> string (bounded length, server-side sync)
    - `isWorn()` -> boolean (host active state)
    - `isBoundToGlasses()` -> boolean

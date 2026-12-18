@@ -420,7 +420,7 @@ public final class NeuralHostManager {
 
         int dimension = dimensionOf(player);
         if (reusable != null) {
-            PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId);
+            PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
             host.attachComputer(reusable);
             NeuralHosts.register(computerId, host);
             ActiveHost adopted = new ActiveHost(
@@ -451,7 +451,7 @@ public final class NeuralHostManager {
         NeuralNbt.setSessionId(worn, sessionId);
         markDirty(player);
 
-        PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId);
+        PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
         NeuralHosts.register(computerId, host);
         NeuralComputer computer = null;
         try {

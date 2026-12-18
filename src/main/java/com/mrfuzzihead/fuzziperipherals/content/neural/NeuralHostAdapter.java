@@ -47,10 +47,18 @@ public final class NeuralHostAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "getOwner",
-        description = "Get the owning player's UUID string.",
+        description = "Get the owning player's display name, falling back to the UUID when unavailable.",
         returnTypes = { ReturnType.STRING })
     public String getOwner(NeuralHost host) {
         return host.getOwner();
+    }
+
+    @ScriptCallable(
+        name = "getOwnerId",
+        description = "Get the owning player's stable UUID string.",
+        returnTypes = { ReturnType.STRING })
+    public String getOwnerId(NeuralHost host) {
+        return host.getOwnerId();
     }
 
     @ScriptCallable(
