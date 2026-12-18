@@ -242,6 +242,25 @@ class NeuralTerminalServiceTest {
     }
 
     @Test
+    void networkOpenRequestHandlerRejectsMalformedUnsupportedAndIncompleteRequests() throws Exception {
+        NeuralNetwork.OpenRequestHandler handler = new NeuralNetwork.OpenRequestHandler();
+        NeuralOpenRequestMessage message = new NeuralOpenRequestMessage();
+
+        assertNull(handler.onMessage(null, context(null, Side.SERVER)));
+        assertNull(handler.onMessage(message, null));
+        assertNull(handler.onMessage(message, context(null, Side.CLIENT)));
+        assertNull(handler.onMessage(message, context(null, Side.SERVER)));
+
+        NetHandlerPlayServer net = mock(NetHandlerPlayServer.class);
+        assertNull(handler.onMessage(message, context(net, Side.SERVER)));
+
+        Field versionField = NeuralOpenRequestMessage.class.getDeclaredField("version");
+        versionField.setAccessible(true);
+        versionField.setInt(message, NeuralOpenRequestMessage.PROTOCOL_VERSION + 1);
+        assertNull(handler.onMessage(message, context(net, Side.SERVER)));
+    }
+
+    @Test
     void networkOpenRequestHandlerUsesServerHandlerPlayerIdentity() {
         World world = world(0);
         EntityPlayerMP alice = player(ALICE, "Alice", world);

@@ -567,7 +567,7 @@ update `docs/CONFIG.md`):
   rate limiting, container validation, server GUI factory and network handler; game tests cover
   dedicated-server container creation/rejection and unwear cleanup. Manual validation uses the
   existing neural computer ID 34 for Lua programs.
-- Validation on `feature/neural-interface-n3`: `./gradlew check` green (1468 unit tests, coverage,
+- Validation on `feature/neural-interface-n3`: `./gradlew check` green (1469 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2139/2139 checks
   passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
 
