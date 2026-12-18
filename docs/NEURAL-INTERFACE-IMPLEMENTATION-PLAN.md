@@ -620,7 +620,7 @@ update `docs/CONFIG.md`):
   no-Backhand isolation, and neural recipe ore dictionary/crafting/no-NBT output.
 - Updated all §11 documentation; no new config keys, HUD protocol, or network protocol was added.
 - Validation on `feature/neural-interface-n5`: `./gradlew check` green (1502 unit tests, coverage,
-  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2170/2170 checks
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2171/2171 checks
   passed (selftest 40 passed/0 failed, including neural recipe/selftest checks); `./gradlew
   runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation must use
   neural computer ID 34 for all neural Lua programs.

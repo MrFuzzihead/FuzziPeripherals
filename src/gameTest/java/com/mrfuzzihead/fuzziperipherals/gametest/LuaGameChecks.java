@@ -102,6 +102,9 @@ final class LuaGameChecks {
         GameTestChecks.check(
             "Lua shell.run resolves neural example with arguments",
             result.contains("fuzzipNeuralShellRun=true"));
+        GameTestChecks.check(
+            "Lua shell line resolves neural example with arguments",
+            result.contains("fuzzipNeuralShellLine=true"));
         GameTestChecks.check("Lua neural example loads", result.contains("fuzzipNeuralLoad=true"));
         GameTestChecks.check("Lua neural example chunk runs", result.contains("fuzzipNeuralDofile=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
@@ -168,6 +171,8 @@ final class LuaGameChecks {
             "  if not neuralOk then out.write(\"fuzzipNeuralErr=\" .. tostring(neuralErr) .. \"\\n\") end",
             "  local neuralShellRunOk = shell.run(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
             "  out.write(\"fuzzipNeuralShellRun=\" .. tostring(neuralShellRunOk) .. \"\\n\")",
+            "  local neuralShellLineOk = shell.run(\"/fuzzip/examples/neural.lua setlabel N5\")",
+            "  out.write(\"fuzzipNeuralShellLine=\" .. tostring(neuralShellLineOk) .. \"\\n\")",
             "  local nf = fs.open(\"/fuzzip/examples/neural.lua\", \"r\")",
             "  local nsrc = nf and nf.readAll() or \"\"", "  if nf then nf.close() end",
             "  local nfn, nlerr = load(nsrc, \"@/fuzzip/examples/neural.lua\")",

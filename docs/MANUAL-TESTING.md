@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**.
 
-Automated baseline: `./gradlew check` - **1502 unit tests**; `./gradlew gameTestServer` - **2170/2170 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline: `./gradlew check` - **1502 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -876,8 +876,9 @@ with the debug hotkey (default `N`) for the checks below.
 - [ ] **Bundled examples and mount:** open the computer's `/fuzzip` mount directory and confirm the
   listing includes `examples/neural.lua` and `examples/neural_glasses.lua`. Run
   `/fuzzip/examples/neural.lua` on Neural Computer 34 and confirm it prints computer/host/owner/
-  label/worn/glasses/capability fields without error; run `neural.setLabel("N5")` directly (or
-  `shell.execute("/fuzzip/examples/neural.lua", "setlabel", "N5")`) and confirm the label updates.
+  label/worn/glasses/capability fields without error; at the shell prompt run
+  `/fuzzip/examples/neural.lua setlabel N5` (or open the `lua` prompt and run
+  `shell.run("/fuzzip/examples/neural.lua", "setlabel", "N5")`) and confirm the label updates.
   Bind Glasses to computer 34 and run `/fuzzip/examples/neural_glasses.lua`; confirm it reports the
   bound terminal/users, draws the sample HUD on the linked worn Glasses, and prints the surface
   count.
@@ -904,7 +905,7 @@ with the debug hotkey (default `N`) for the checks below.
   `FUZZIPERIPHERALS_SMOKE_TEST_OK` with no FuzziPeripherals errors and a clean shutdown.
 
 N5 automated verification: `./gradlew check` green (1502 unit tests, coverage, checkstyle,
-spotless, docs verification); `./gradlew gameTestServer` green at 2170/2170 checks including the
+spotless, docs verification); `./gradlew gameTestServer` green at 2171/2171 checks including the
 extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew runServer25 -PsmokeTest`
 green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural
 Lua programs.
