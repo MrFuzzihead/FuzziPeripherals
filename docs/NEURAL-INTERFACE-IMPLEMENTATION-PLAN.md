@@ -1,10 +1,10 @@
 # Neural Interface Implementation Plan (Option 3)
 
 Status: design and read-only verification complete (`e3f5604` on `feature/neural-interface`);
-N1 merged into `feature/neural-interface` (`9f6f9e0`); N2 implementation is complete and validated
-on `feature/neural-interface-n2` (N3+ not started; merge pending validation). This is the v1
-contract for the item-hosted neural interface computer and Brain bauble, based on the merged
-terminal-glasses architecture.
+N1 merged (`9f6f9e0`) and N2 merged (`a827ca1`) into `feature/neural-interface`; N3 implementation
+is complete and validated on `feature/neural-interface-n3` (N4+ not started; merge pending
+validation). This is the v1 contract for the item-hosted neural interface computer and Brain
+bauble, based on the merged terminal-glasses architecture.
 
 This plan records the user's decision to pursue Option 3 from
 [`NEURAL-INTERFACE-SPIKE.md`](NEURAL-INTERFACE-SPIKE.md), superseding the earlier recommendation
@@ -43,7 +43,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N1 (Brain item, slot/config/module/registry/NBT/API/docs shell + tests) on `feature/neural-interface-n1`; N2-N5 lifecycle/terminal/glasses link and phase-2 kinetic remain out of scope. |
+| Current step | N3 (owner-only terminal open request, debug hotkey, server container/GUI dispatch and client terminal) on `feature/neural-interface-n3`; N4-N5 glasses link/hardening and phase-2 kinetic remain out of scope. |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -416,7 +416,7 @@ running on it use:
    behavior). Proposed v1 methods:
    - `getComputerId()` -> number
    - `getHostId()` -> string (owner-only diagnostic; not for binding)
-   - `getOwner()` -> string (owner UUID/name; exact representation fixed in N1)
+   - `getOwner()` -> string (friendly owner display name; UUID fallback) and `getOwnerId()` -> string (stable owner UUID)
    - `getLabel()` -> string / `setLabel(label)` -> string (bounded length, server-side sync)
    - `isWorn()` -> boolean (host active state)
    - `isBoundToGlasses()` -> boolean
@@ -551,16 +551,25 @@ update `docs/CONFIG.md`):
   online player name (UUID fallback); computer display uses the item/computer label or numeric id
   fallback.
 
-### N3 — Terminal GUI + debug hotkey
-- Add `ContainerNeuralComputer` (`IContainerComputer`), `GuiNeuralComputer extends GuiComputer`
-  (`IComputerGui`, 39x13), `FuzziGuiHandler` neural ID branch, client key binding/input listener,
-  new `fuzzip_neural` open request packet + rate limiter, server openGui flow with instance ID in
-  args, client `ClientComputer` resolution/request.
-- Unit tests: packet encode/decode/bounds, sender/owner/rate-limit denial, container validation on
-  unequip/death/dimension/copy, GUI args, terminal upload container auth, state broadcast
-  owner-only overrides.
-- Game/manual tests: hotkey opens terminal in front, terminal input/output, close on unequip/death,
-  non-owner/copy cannot open, no forced GUI, upload path, config-off.
+### N3 — Terminal GUI + debug hotkey (implemented on `feature/neural-interface-n3`)
+- Added the `fuzzip_neural` C2S `NeuralOpenRequestMessage` (fixed one-byte protocol version, no target id)
+  and `NeuralNetwork` server handler; server-side `NeuralTerminalService` validates enabled config,
+  online/alive/worn owner + active host + dimension, enforces per-player `neuralOpenRequestsPerSecond`
+  rate limiting, sends owner-only state, and opens the live instance id through `openGui`.
+- Added `ContainerNeuralComputer implements IContainerComputer` (slotless, revalidated every tick by
+  Forge; closes on unequip/death/dimension/copy/config-off/reset), the unique `FuzziGuiHandler` neural
+  GUI ID branch, `GuiNeuralComputer extends GuiComputer` at 39x13 Advanced with `IComputerGui`,
+  `NeuralTerminalClient` ClientComputer resolution/state request, and the config-gated client debug
+  key binding (`Open Neural Terminal`, default `N`, rebindable, no direct client-side displayGuiScreen).
+  The open request also turns an off neural computer back on, so the hotkey is the recovery path after
+  `Ctrl+T` shutdowns.
+- Unit tests cover packet codec/bounds, open flow GUI args, owner/worn/config/dimension denial,
+  rate limiting, container validation, server GUI factory and network handler; game tests cover
+  dedicated-server container creation/rejection and unwear cleanup. Manual validation uses the
+  existing neural computer ID 34 for Lua programs.
+- Validation on `feature/neural-interface-n3`: `./gradlew check` green (1469 unit tests, coverage,
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2139/2139 checks
+  passed (`FUZZIPERIPHERALS_GAMETEST_OK`).
 
 ### N4 — Glasses link and HUD
 - Add neural host resolver hook in glasses API (`NeuralComputers` expected-ID ordering,

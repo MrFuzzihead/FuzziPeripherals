@@ -11,12 +11,13 @@ import java.util.UUID;
 public final class PlayerNeuralHost implements NeuralHost {
 
     private final UUID ownerUuid;
+    private final String ownerName;
     private final UUID hostId;
     private final int computerId;
     private NeuralComputer computer;
     private volatile boolean active = true;
 
-    PlayerNeuralHost(UUID ownerUuid, UUID hostId, int computerId) {
+    PlayerNeuralHost(UUID ownerUuid, UUID hostId, int computerId, String ownerName) {
         if (ownerUuid == null || hostId == null) {
             throw new IllegalArgumentException("Neural owner and host identity are required");
         }
@@ -24,6 +25,7 @@ public final class PlayerNeuralHost implements NeuralHost {
             throw new IllegalArgumentException("Neural computer id must be positive");
         }
         this.ownerUuid = ownerUuid;
+        this.ownerName = ownerName == null ? null : ownerName.trim();
         this.hostId = hostId;
         this.computerId = computerId;
     }
@@ -64,6 +66,11 @@ public final class PlayerNeuralHost implements NeuralHost {
 
     @Override
     public String getOwner() {
+        return ownerName == null || ownerName.isEmpty() ? ownerUuid.toString() : ownerName;
+    }
+
+    @Override
+    public String getOwnerId() {
         return ownerUuid.toString();
     }
 

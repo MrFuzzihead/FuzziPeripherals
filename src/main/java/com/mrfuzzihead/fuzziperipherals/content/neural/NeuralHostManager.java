@@ -273,6 +273,18 @@ public final class NeuralHostManager {
         return ownerUuid != null && BY_OWNER.containsKey(ownerUuid);
     }
 
+    public static NeuralComputer ensureActiveComputer(EntityPlayer player) {
+        if (player == null || player.getUniqueID() == null || !isEnabled()) {
+            return null;
+        }
+        NeuralComputer computer = getActiveComputer(player.getUniqueID());
+        if (computer == null) {
+            scan(onlinePlayers());
+            computer = getActiveComputer(player.getUniqueID());
+        }
+        return computer;
+    }
+
     public static PlayerNeuralHost getActiveHost(UUID ownerUuid) {
         ActiveHost active = ownerUuid == null ? null : BY_OWNER.get(ownerUuid);
         return active == null ? null : active.host;
@@ -408,7 +420,7 @@ public final class NeuralHostManager {
 
         int dimension = dimensionOf(player);
         if (reusable != null) {
-            PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId);
+            PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
             host.attachComputer(reusable);
             NeuralHosts.register(computerId, host);
             ActiveHost adopted = new ActiveHost(
@@ -439,7 +451,7 @@ public final class NeuralHostManager {
         NeuralNbt.setSessionId(worn, sessionId);
         markDirty(player);
 
-        PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId);
+        PlayerNeuralHost host = new PlayerNeuralHost(ownerId, hostId, computerId, playerName(player));
         NeuralHosts.register(computerId, host);
         NeuralComputer computer = null;
         try {

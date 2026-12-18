@@ -4,7 +4,7 @@
 
 Neural interface host API exposed as the per-computer `neural` global on an active item-hosted neural computer. N2 wires live owner, worn state, label and capabilities; terminal/GUI and glasses linking follow in N3/N4.
 
-**Methods:** 9
+**Methods:** 10
 
 ## FuzziPeripherals methods
 
@@ -42,7 +42,13 @@ Returns: `string`
 
 ### `getOwner()`
 
-Get the owning player's UUID string.
+Get the owning player's display name, falling back to the UUID when unavailable.
+
+Returns: `string`
+
+### `getOwnerId()`
+
+Get the owning player's stable UUID string.
 
 Returns: `string`
 

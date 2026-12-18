@@ -14,7 +14,9 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -43,6 +45,7 @@ public final class NeuralModule implements IModule {
         AdapterRegistry.register(new NeuralHostAdapter());
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         NeuralHostManager.init();
+        NeuralNetwork.init();
     }
 
     @Override
@@ -74,6 +77,7 @@ public final class NeuralModule implements IModule {
     @Override
     public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
         NeuralHostManager.reset();
+        NeuralTerminalService.reset();
     }
 
     /** Standard crafting must always produce a fresh unclaimed stack with no copied NBT/computer ID. */

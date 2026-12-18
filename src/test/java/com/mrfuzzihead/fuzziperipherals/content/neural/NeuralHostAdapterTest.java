@@ -44,11 +44,11 @@ class NeuralHostAdapterTest {
         assertEquals("fuzziperipherals_neural_host", composed.getSourceId());
         assertEquals("neural", composed.getType());
         assertEquals(
-            9,
+            10,
             composed.getDocs()
                 .size());
-        for (String name : new String[] { "getComputerId", "getHostId", "getOwner", "getLabel", "setLabel", "isWorn",
-            "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
+        for (String name : new String[] { "getComputerId", "getHostId", "getOwner", "getOwnerId", "getLabel",
+            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
             assertTrue(
                 composed.getDocs()
                     .stream()
@@ -82,6 +82,7 @@ class NeuralHostAdapterTest {
         assertEquals(12, adapter.getComputerId(host));
         assertEquals("host-1", adapter.getHostId(host));
         assertEquals("owner-1", adapter.getOwner(host));
+        assertEquals("owner-id-1", adapter.getOwnerId(host));
         assertEquals("before", adapter.getLabel(host));
         assertEquals("after", adapter.setLabel(host, "after"));
         assertTrue(adapter.isWorn(host));
@@ -119,8 +120,8 @@ class NeuralHostAdapterTest {
         NeuralHosts.register(12, new StubHost());
         NeuralComputerApi api = new NeuralComputerApi(computer(12));
 
-        for (String method : new String[] { "getComputerId", "getHostId", "getOwner", "getLabel", "setLabel", "isWorn",
-            "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
+        for (String method : new String[] { "getComputerId", "getHostId", "getOwner", "getOwnerId", "getLabel",
+            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
             assertTrue(
                 Arrays.asList(api.getMethodNames())
                     .contains(method),
@@ -164,6 +165,11 @@ class NeuralHostAdapterTest {
         @Override
         public String getOwner() {
             return "owner-1";
+        }
+
+        @Override
+        public String getOwnerId() {
+            return "owner-id-1";
         }
 
         @Override

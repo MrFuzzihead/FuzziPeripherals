@@ -142,7 +142,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | Plethora introspection | Player interface, player/entity metadata | ✅ Covered |
 | Plethora clock/daylight/noteblock modules | Environment sensor, vanilla note-block adapter, CC time APIs | ✅ Covered or redundant |
 | Plethora chat capture/formatting | CC chat box and vanilla adapters | ⏸ Not necessary for initial release |
-| Plethora neural interface + kinetic augment | `neural_interface` N1 shell (item-hosted computer/Brain bauble plan) | 🚧 N1 merged; N2 live item-hosted computer/host lifecycle validated on `feature/neural-interface-n2`; terminal/glasses link and kinetic pending. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
+| Plethora neural interface + kinetic augment | `neural_interface` N1 shell (item-hosted computer/Brain bauble plan) | 🚧 N1/N2 merged; N3 owner-only terminal/GUI hotkey validated on `feature/neural-interface-n3`; glasses link/HUD and kinetic pending. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
 | Plethora manipulator/module framework | Tool Manipulator covers the tool surface; module composition does not | ⏸ Not necessary for initial release |
 | Plethora laser/glasses modules | Glasses analysis in `TERMINAL-GLASSES-ANALYSIS.md` | ⏳ Next target (glasses only) |
 | AP player detector core | `sensor` player range/cubic/position queries | ✅ Covered |

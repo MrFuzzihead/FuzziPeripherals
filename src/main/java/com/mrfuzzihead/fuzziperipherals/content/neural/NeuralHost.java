@@ -13,7 +13,11 @@ public interface NeuralHost {
 
     String getHostId();
 
+    /** Friendly owner display name, with a stable id fallback when no name is available. */
     String getOwner();
+
+    /** Stable owner UUID string used for identity and authorization. */
+    String getOwnerId();
 
     String getLabel();
 

@@ -124,7 +124,8 @@ class NeuralHostManagerTest {
         NeuralHostAdapter adapter = new NeuralHostAdapter();
         assertEquals(1000, adapter.getComputerId(host));
         assertEquals(host.getHostId(), adapter.getHostId(host));
-        assertEquals(ALICE.toString(), adapter.getOwner(host));
+        assertEquals("Alice", adapter.getOwner(host));
+        assertEquals(ALICE.toString(), adapter.getOwnerId(host));
         assertTrue(adapter.isWorn(host));
         assertFalse(adapter.isBoundToGlasses(host));
         assertNull(adapter.getBoundGlassesTerminal(host));

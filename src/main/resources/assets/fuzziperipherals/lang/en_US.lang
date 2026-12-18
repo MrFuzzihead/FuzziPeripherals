@@ -76,3 +76,6 @@ glasses.widget.placeholder=Type here...
 item.fuzziperipherals.neural_interface.name=Neural Interface
 item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble; equips in a Baubles brain or head slot.
 slot.brain=§aBrain§7
+
+key.categories.fuzziperipherals=FuzziPeripherals
+key.fuzziperipherals.neural_open=Open Neural Terminal
