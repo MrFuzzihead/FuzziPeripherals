@@ -1,9 +1,11 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: deferred. This is a design note for a later, separate entity-control track, not part of the
-current glasses implementation. If it returns, it is a partial merge: visible swarm, lease/budget,
-mob target/navigation; infection persistence, mixins, remote OS input and chat injection are
-excluded.
+Status: deferred. This is a design note for a later, separate entity-control track (phase 2 in
+[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md)), not part of
+the current glasses implementation. N5 completes the v1 neural-interface foundation (item-hosted
+computer, terminal, and glasses link), but kinetic actions and nano/swarm remain deferred. If
+kinetic returns, it is a partial merge: visible swarm, lease/budget, mob target/navigation;
+infection persistence, mixins, remote OS input and chat injection are excluded.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

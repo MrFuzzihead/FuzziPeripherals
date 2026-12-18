@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import net.minecraft.item.ItemStack;
 
@@ -16,8 +17,12 @@ import org.junit.jupiter.api.Test;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.Modules;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
 
 class NeuralModuleTest {
 
@@ -38,6 +43,9 @@ class NeuralModuleTest {
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
         ModuleRegistry.reset();
+        NeuralHostManager.resetForTest();
+        NeuralTerminalService.resetForTest();
+        GlassesServerEvents.reset();
     }
 
     @Test
@@ -72,6 +80,23 @@ class NeuralModuleTest {
         int neural = ids.indexOf("neural");
         assertTrue(glasses >= 0, "glasses module must be registered");
         assertTrue(neural > glasses, "neural module must be registered after glasses");
+    }
+
+    @Test
+    void serverStoppingResetsNeuralAndGlassesRuntimeState() {
+        NeuralHostManager.resetForTest();
+        NeuralTerminalService.resetForTest();
+        GlassesServerEvents.reset();
+        NeuralComputers.expect(34);
+        AtomicBoolean taskRan = new AtomicBoolean();
+        GlassesServerEvents.enqueueTask(() -> taskRan.set(true));
+
+        new NeuralModule().serverStopping(null);
+
+        assertFalse(NeuralComputers.isExpected(34));
+        assertEquals(0, NeuralHostManager.getActiveHostCount());
+        GlassesServerEvents.drainTasksForTest();
+        assertFalse(taskRan.get(), "queued glasses tasks are cleared on server stop");
     }
 
     @Test

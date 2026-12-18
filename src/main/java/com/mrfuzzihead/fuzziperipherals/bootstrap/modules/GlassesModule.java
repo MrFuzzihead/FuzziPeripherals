@@ -25,6 +25,7 @@ import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.registry.GameRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.core.lua.lib.LuaEnvironment;
@@ -97,5 +98,14 @@ public final class GlassesModule implements IModule {
         GlassesCaptureEvents.init();
         GlassesResolutionEvents.init();
         GlassesServerEvents.reset();
+        GlassesCaptureEvents.reset();
+        GlassesResolutionEvents.reset();
+    }
+
+    @Override
+    public void serverStopping(FMLServerStoppingEvent event) {
+        GlassesServerEvents.reset();
+        GlassesCaptureEvents.reset();
+        GlassesResolutionEvents.reset();
     }
 }

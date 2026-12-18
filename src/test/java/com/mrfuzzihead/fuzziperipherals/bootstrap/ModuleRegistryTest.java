@@ -15,6 +15,7 @@ class ModuleRegistryTest {
         private final String id;
         private final boolean loadable;
         private int preInits;
+        private int serverStoppings;
 
         private TestModule(String id, boolean loadable) {
             this.id = id;
@@ -34,6 +35,11 @@ class ModuleRegistryTest {
         @Override
         public void preInit(cpw.mods.fml.common.event.FMLPreInitializationEvent event) {
             preInits++;
+        }
+
+        @Override
+        public void serverStopping(cpw.mods.fml.common.event.FMLServerStoppingEvent event) {
+            serverStoppings++;
         }
     }
 
@@ -70,6 +76,20 @@ class ModuleRegistryTest {
             ModuleRegistry.getDisabledModules()
                 .size());
         assertEquals(0, disabled.preInits);
+    }
+
+    @Test
+    void serverStoppingRunsOnlyForLoadedModules() {
+        TestModule loaded = new TestModule("loaded", true);
+        TestModule disabled = new TestModule("disabled", false);
+        ModuleRegistry.register(loaded);
+        ModuleRegistry.register(disabled);
+        ModuleRegistry.load(ModulePhase.PRE_INIT, null);
+
+        ModuleRegistry.load(ModulePhase.SERVER_STOPPING, null);
+
+        assertEquals(1, loaded.serverStoppings);
+        assertEquals(0, disabled.serverStoppings);
     }
 
     @Test

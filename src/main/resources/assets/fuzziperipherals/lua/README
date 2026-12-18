@@ -34,5 +34,7 @@ This mount is read-only.
       glasses.lua
       glasses_widgets.lua
       glasses_world.lua
+      neural.lua
+      neural_glasses.lua
 
 The generated static reference is under docs/reference in the mod sources.

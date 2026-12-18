@@ -13,6 +13,7 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 
 /**
  * Phased, duplicate-safe module registry. Modules are loaded in registration order; a module that returns false from
@@ -79,6 +80,9 @@ public final class ModuleRegistry {
                         break;
                     case SERVER_STARTING:
                         module.serverStarting((FMLServerStartingEvent) event);
+                        break;
+                    case SERVER_STOPPING:
+                        module.serverStopping((FMLServerStoppingEvent) event);
                         break;
                     default:
                         throw new IllegalStateException("Unknown phase " + phase);

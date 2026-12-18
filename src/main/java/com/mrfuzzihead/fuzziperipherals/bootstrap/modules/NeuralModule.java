@@ -11,6 +11,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.RecipeIngredients;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerHostResolver;
+import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
@@ -22,6 +23,7 @@ import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.registry.GameRegistry;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.core.lua.lib.LuaEnvironment;
@@ -81,6 +83,13 @@ public final class NeuralModule implements IModule {
     public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
         NeuralHostManager.reset();
         NeuralTerminalService.reset();
+    }
+
+    @Override
+    public void serverStopping(FMLServerStoppingEvent event) {
+        NeuralHostManager.reset();
+        NeuralTerminalService.reset();
+        GlassesServerEvents.reset();
     }
 
     /** Standard crafting must always produce a fresh unclaimed stack with no copied NBT/computer ID. */

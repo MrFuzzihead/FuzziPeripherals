@@ -21,6 +21,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.ModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.binding.BindableItem;
 import com.mrfuzzihead.fuzziperipherals.content.upgrade.ItemComputerUpgrade;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
@@ -137,6 +138,11 @@ public final class Selftest {
         check("tool host item exists", ContentRegistry.toolHost != null);
         if (Config.neuralEnabled) {
             check("neural interface item exists", ContentRegistry.neuralInterface != null);
+            check("neural interface item is bindable", ContentRegistry.neuralInterface instanceof BindableItem);
+            check(
+                "neural interface recipe registered",
+                !Config.neuralCrafting || ContentRegistry.neuralInterface == null
+                    || recipeExists(ContentRegistry.neuralInterface));
         }
         ITurtleUpgrade host = ComputerCraft.getTurtleUpgrade(400);
         ITurtleUpgrade manipulator = ComputerCraft.getTurtleUpgrade(401);
@@ -239,6 +245,23 @@ public final class Selftest {
         check("fuzzip README packaged", resourceExists("README"));
         check("fuzzip docs packaged", resourceExists("docs"));
         check("fuzzip multiperipheral packaged", resourceExists("multiperipheral"));
+        if (Config.neuralEnabled) {
+            check("fuzzip neural example packaged", resourceExists("examples/neural.lua"));
+            check("fuzzip neural glasses example packaged", resourceExists("examples/neural_glasses.lua"));
+        }
+    }
+
+    private static boolean recipeExists(net.minecraft.item.Item item) {
+        for (Object entry : net.minecraft.item.crafting.CraftingManager.getInstance()
+            .getRecipeList()) {
+            if (entry instanceof net.minecraft.item.crafting.IRecipe) {
+                ItemStack output = ((net.minecraft.item.crafting.IRecipe) entry).getRecipeOutput();
+                if (output != null && output.getItem() == item) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean resourceExists(String name) {

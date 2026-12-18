@@ -3,6 +3,12 @@
 Status: direction confirmed for an OPA-first hybrid. This is the detailed design and contract
 reference; the implementation tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
+> Pointer note: the Option 3 neural host was later implemented in N1–N5 on
+> `feature/neural-interface-n5` (N1–N4 merged; release/manual validation pending), see
+> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). It
+> supersedes the earlier no-neural-interface wording and deferred `neural_link` recommendation
+> where they conflict; the historical analysis below is retained.
+
 Scope: the OpenPeripheral-Addons terminal-glasses subsystem, compared with Plethora's
 overlay glasses and AdvancedPeripherals' smart glasses/keyboard modules.
 

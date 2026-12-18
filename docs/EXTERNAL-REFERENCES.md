@@ -142,7 +142,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | Plethora introspection | Player interface, player/entity metadata | ✅ Covered |
 | Plethora clock/daylight/noteblock modules | Environment sensor, vanilla note-block adapter, CC time APIs | ✅ Covered or redundant |
 | Plethora chat capture/formatting | CC chat box and vanilla adapters | ⏸ Not necessary for initial release |
-| Plethora neural interface + kinetic augment | `neural_interface` N1 shell (item-hosted computer/Brain bauble plan) | 🚧 N1/N2 merged; N3 owner-only terminal/GUI hotkey validated on `feature/neural-interface-n3`; glasses link/HUD and kinetic pending. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
+| Plethora neural interface + kinetic augment | `neural_interface` v1 neural interface (item-hosted computer/Brain bauble + glasses link) | 🚧 N1–N4 merged; N5 release hardening implemented/validated on `feature/neural-interface-n5` (release/manual pending); kinetic phase 2 deferred. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
 | Plethora manipulator/module framework | Tool Manipulator covers the tool surface; module composition does not | ⏸ Not necessary for initial release |
 | Plethora laser/glasses modules | Glasses analysis in `TERMINAL-GLASSES-ANALYSIS.md` | ⏳ Next target (glasses only) |
 | AP player detector core | `sensor` player range/cubic/position queries | ✅ Covered |
@@ -170,10 +170,12 @@ not commitments; they are the backlog to revisit once the replacement surface is
 ### Plethora neural interface + kinetic augment
 
 Option 3 selected: an item-hosted neural interface computer plus a Brain bauble, locked in
-[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1 implements
-the player-only Brain item/slot/config/NBT/API/docs shell; N2+ covers the live item-hosted
-`ServerComputer`, terminal, glasses link and phase-2 kinetic/lease features. The original reference
-list remains:
+[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1–N4 are
+merged and N5 release hardening is implemented/validated on `feature/neural-interface-n5` (release/
+manual validation pending): the v1 player-only Brain item/slot/config/NBT/API/docs shell, live
+item-hosted `ServerComputer`, owner-only terminal, and owner-only glasses link/HUD are complete.
+N5 adds bundled `neural.lua`/`neural_glasses.lua` examples, selftest/server-stop hardening, and no
+new config/protocol. Kinetic phase 2 and nano remain deferred. The original reference list remains:
 
 - Neural-interface wearable/computer, neural connector, helmet-slot or mob-host installation.
 - Direct access to the host entity’s nervous system.
