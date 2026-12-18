@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K0 — manual validation pending on computer 34**.
 
-Automated baseline: `./gradlew check` - **1534 unit tests**; `./gradlew gameTestServer` - **2226/2226 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline: `./gradlew check` - **1546 unit tests**; `./gradlew gameTestServer` - **2226/2226 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -944,7 +944,7 @@ Neural Rack hardware, peripheral bridges or kinetic actions, and registers no ki
   `maxModuleDataBytes=4096`, empty `moduleAllowlist` and empty `moduleDenylist`; leave the defaults
   for the K0 run (no modules are registered, so allow/deny changes only gate future modules).
 
-K0 automated verification: `./gradlew check` green (1534 unit tests, coverage, checkstyle, spotless,
+K0 automated verification: `./gradlew check` green (1546 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2226/2226 checks including the K0 checks in
 `NeuralModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest` green with
 `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 manual validation uses Neural Computer 34 for the bundled

@@ -297,7 +297,7 @@ Implemented K0 details:
   are preserved.
 - Config keys/defaults are in §3.3 and documented in [`CONFIG.md`](CONFIG.md). No physical module
   items/GUI, Neural Rack hardware, peripheral bridging or kinetic actions are included.
-- Automated validation: `./gradlew check` passed (1534 unit tests plus coverage, checkstyle,
+- Automated validation: `./gradlew check` passed (1546 unit tests plus coverage, checkstyle,
   spotless and docs verification); `./gradlew gameTestServer` passed (2226/2226 checks, including
   the K0 game coverage in `NeuralModuleChecks`); `./gradlew runServer25 -PsmokeTest` passed with
   `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 unit coverage includes storage bounds/schema/malformed data,
