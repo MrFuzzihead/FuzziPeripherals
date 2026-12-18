@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**.
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K0 — manual validation pending on computer 34**.
 
-Automated baseline: `./gradlew check` - **1506 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline: `./gradlew check` - **1534 unit tests**; `./gradlew gameTestServer` - **2226/2226 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -910,6 +910,45 @@ spotless, docs verification); `./gradlew gameTestServer` green at 2171/2171 chec
 extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew runServer25 -PsmokeTest`
 green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural
 Lua programs.
+
+## Neural modules K0 — module seam and storage
+
+Manual validation pending on **Neural Computer 34** using the bundled example
+`/fuzzip/examples/neural_modules.lua` (source `examples/neural_modules.lua`). Defaults for the new
+`[neural]` keys are `maxModules=5`, `maxModuleDataBytes=4096`, empty `moduleAllowlist` (allows all
+registered modules) and empty `moduleDenylist` (always wins). K0 ships no physical module items/GUI,
+Neural Rack hardware, peripheral bridges or kinetic actions, and registers no kinetic module.
+
+- [ ] Enable `[neural] enabled=true` (default), wear the claimed Neural Interface in the Brain slot so
+  computer 34 is claimed/active, and open its terminal with the debug hotkey (default `N`).
+- [ ] Confirm `/fuzzip/examples/neural_modules.lua` is listed in the `/fuzzip/examples` mount, then
+  run it on Neural Computer 34 with `/fuzzip/examples/neural_modules.lua` (or
+  `shell.run("/fuzzip/examples/neural_modules.lua")`).
+- [ ] Confirm the program checks the K0 surface without error: `neural.listModules`, `hasModule`,
+  `getModule`, `getComputerId`, `getOwner` and `getCapabilities` are functions; existing host methods
+  (`getHostId`, `getOwnerId`, `getLabel`, `setLabel`, `isWorn`, `isBoundToGlasses`,
+  `getBoundGlassesTerminal`) remain available and work; `getCapabilities().modules` is `true`;
+  `listModules()` returns a table/array and, with no modules installed in K0, its count is `0`;
+  `hasModule("fuzziperipherals:k0_missing")` and other unknown IDs are `false`;
+  `getModule("fuzziperipherals:k0_missing")` is `nil`.
+- [ ] Confirm the program prints per-check `PASS` lines and the clear success marker
+  `K0_NEURAL_MODULES_OK modules=0` (on failure it prints
+  `K0_NEURAL_MODULES_FAILED failures=<n>` after the failing checks). Expected K0 result: module count
+  `0`, unknown module `false`/`nil`, and existing host methods still work.
+- [ ] Repeat from a fresh shell after `Ctrl+T` shutdown/restart and after unequip/re-equip; confirm the
+  same `K0_NEURAL_MODULES_OK modules=0` marker and 0-module result with no stale handles or errors.
+- [ ] Optional future-module check (not run on K0, which has no registered modules): the example
+  accepts `neural_modules.lua expect <module-id>` to verify that a listed module reports `true` and
+  returns a typed handle.
+- [ ] Config sanity check: confirm the `neural` config category lists `maxModules=5`,
+  `maxModuleDataBytes=4096`, empty `moduleAllowlist` and empty `moduleDenylist`; leave the defaults
+  for the K0 run (no modules are registered, so allow/deny changes only gate future modules).
+
+K0 automated verification: `./gradlew check` green (1534 unit tests, coverage, checkstyle, spotless,
+docs verification); `./gradlew gameTestServer` green at 2226/2226 checks including the K0 checks in
+`NeuralModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest` green with
+`FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 manual validation uses Neural Computer 34 for the bundled
+example.
 
 ## Examples
 

@@ -1,14 +1,17 @@
 # Kinetic Augment and Neural Modules Implementation Plan
 
-Status: design decisions recorded; K0 not yet implemented. This is the phase-2 plan for
-[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on the
-scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
+Status: **K0 implementation complete (automated validation); manual validation pending on computer
+34.** K1-K4 remain planned/deferred, and the open decisions in §7 are preserved. This is the phase-2
+plan for [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and
+builds on the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
 The neural-interface v1 foundation (N1-N5) is complete: the item-hosted `NeuralComputer`, owner-scoped
-terminal, glasses link and stable `neural`/`glasses` Lua APIs. This plan covers how augment modules
-(kinetic first) attach to that host, how physical module items are installed and removed, how
-module data is stored, and how existing ComputerCraft peripherals fit in through a neural Peripheral
-Bay / Neural Rack module.
+terminal, glasses link and stable `neural`/`glasses` Lua APIs. K0 adds the internal module seam,
+bounded item-NBT module storage and `neural` module-discovery methods; it still ships no physical
+module items/GUI, Neural Rack hardware, peripheral bridges or kinetic actions. This plan covers how
+augment modules (kinetic first) attach to that host, how physical module items are installed and
+removed, how module data is stored, and how existing ComputerCraft peripherals fit in through a
+neural Peripheral Bay / Neural Rack module.
 
 ## 1. Locked decisions
 
@@ -62,7 +65,9 @@ end
 ```
 
 `getCapabilities()` may report module capability groups and module IDs, but it does not replace
-`listModules`/`hasModule`/`getModule`.
+`listModules`/`hasModule`/`getModule`. In K0, `getCapabilities().modules` reports `true`; unknown,
+disabled, unsupported or malformed module IDs return `false` from `hasModule` and `nil` from
+`getModule`.
 
 ### 3.2 Typed module objects
 
@@ -91,15 +96,20 @@ framework:
 - Explicit lifecycle hooks for module activation, invalidation on removal/unwear/death/logout/
   dimension change/server stop, and data persistence only when changed.
 - Module method registration through existing adapter/object patterns; no per-instance dynamic
-  method composition on `NeuralHostAdapter`.
+  method composition on `NeuralHostAdapter`. K0 implements this seam internally as
+  `NeuralModuleRegistry`, `NeuralModuleDefinition`, `NeuralModuleContext`,
+  `NeuralModuleLifecycle`, `NeuralModuleInvalidationReason` and adapter-backed fixed-method
+  `NeuralModuleHandle` objects; none of these are a stable addon API.
 - Config gates for module allow/deny lists, maximum installed modules, per-module data limits and
-  future advanced kinetic capabilities.
+  future advanced kinetic capabilities. K0 registers `[neural] maxModules` (default 5, range 1-32),
+  `maxModuleDataBytes` (default 4096, range 256-65536), `moduleAllowlist` (default empty: allow all
+  registered modules; nonempty exact IDs only) and `moduleDenylist` (default empty; always wins).
 
 ### 3.4 Module storage
 
-The neural item owns module state in `fuzziperipherals_neural.modules`. Because modules will be
-physical item stacks, the K0 schema must reserve the item payload from the start rather than storing
-only module IDs. Initial proposed schema (exact field names to be locked during K0 implementation):
+The neural item owns module state in `fuzziperipherals_neural.modules`, and item NBT is the sole
+source of truth. Because modules will be physical item stacks, the K0 schema reserves the item payload
+rather than storing only module IDs. K0 schema (locked):
 
 ```text
 fuzziperipherals_neural:
@@ -120,14 +130,16 @@ Rules:
   stable module ID and may carry an installation item stack and/or bounded module data.
 - K0 test modules and early config-gated modules may omit `stack`; physical module items in K2
   populate it. A physical installation entry must match the registered ID for its item stack.
-- Enforce a maximum installed module count (`neuralMaxModules`, proposed default 5), maximum module
-  ID length (64 characters), and maximum serialized data per module (`neuralMaxModuleDataBytes`,
-  proposed default 4096 bytes).
+- Enforce a maximum installed module count (`neuralMaxModules`, default 5, range 1-32), maximum
+  module ID length (64 characters), and maximum serialized data per module (`neuralMaxModuleDataBytes`,
+  default 4096 bytes, range 256-65536). Module IDs are exact stable namespaced strings; blank,
+  malformed, whitespace/control-character and duplicate entries are rejected.
 - Reject null/empty/duplicate IDs, duplicate module item IDs where uniqueness is required, and
-  malformed/oversized data without mutating existing valid entries.
+  malformed/oversized data without mutating existing valid entries. Unknown/unsupported newer schema
+  containers are treated as inert and preserved.
 - Removing a module prunes its entry, data and item reference in one atomic item-NBT update. Disabled
-  or missing modules remain inert and cannot execute; decide during K2 whether to preserve their
-  data across config toggles or prune on load.
+  or missing modules remain inert and cannot execute; K0 preserves their stored NBT entries inertly
+  and leaves whether to prune on load to K2.
 - Module entries survive unwearing, item drops, world restart and CC computer recreation because
   they live in item NBT, not `ServerComputer` state. The installed item stack remains the payload
   returned on removal, including its own NBT.
@@ -255,7 +267,7 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
 
 ## 6. Milestones
 
-### K0 - Module seam and storage
+### K0 - Module seam and storage (✅ implementation complete; manual validation pending on computer 34)
 
 Scope:
 - Add the internal module registry and host-neutral module context contract.
@@ -266,6 +278,36 @@ Scope:
   persistence, config gating and absent module behavior.
 - Keep kinetic actions, physical module items/GUI, Neural Rack hardware and peripheral bridging out of
   K0.
+
+Implemented K0 details:
+- Internal seam: `NeuralModuleRegistry`/`NeuralModuleDefinition`/`NeuralModuleContext`/`NeuralModuleLifecycle`/
+  `NeuralModuleInvalidationReason`, adapter-backed fixed-method `NeuralModuleHandle`, and
+  `NeuralModuleStorage` for the `fuzziperipherals_neural.modules` schema-1 container. Host contexts
+  expose the active host, owner identity, world, computer, module ID and bounded module data.
+- Stable Lua API additions on `neural`: `listModules()` returns the deterministic slot-order ID
+  array/table; `hasModule(id)` returns a boolean for the exact ID; `getModule(id)` returns the typed
+  fixed-method object or `nil`. All existing host methods are preserved, only `neural` and `glasses`
+  remain global APIs, and `getCapabilities().modules` is `true`.
+- Unknown/disabled/unsupported modules return `false`/`nil`. Stale handles throw a clear
+  `LuaException` after removal, unwear, config disable, owner change, dimension change, duplicate
+  identity, logout, death, world unload or server stop; reinstallation yields a fresh handle.
+- Deterministic cleanup runs through unwear, owner transitions, death, logout, dimension change,
+  duplicate/config disable and server stop. Storage rejects excess entries, malformed/duplicate IDs
+  and oversized data atomically without mutating valid entries; unknown newer schemas stay inert and
+  are preserved.
+- Config keys/defaults are in §3.3 and documented in [`CONFIG.md`](CONFIG.md). No physical module
+  items/GUI, Neural Rack hardware, peripheral bridging or kinetic actions are included.
+- Automated validation: `./gradlew check` passed (1534 unit tests plus coverage, checkstyle,
+  spotless and docs verification); `./gradlew gameTestServer` passed (2226/2226 checks, including
+  the K0 game coverage in `NeuralModuleChecks`); `./gradlew runServer25 -PsmokeTest` passed with
+  `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 unit coverage includes storage bounds/schema/malformed data,
+  registry allow/deny precedence, runtime activation/lifecycle/stale handles, data persistence and
+  adapter method metadata.
+- Manual validation pending on neural computer 34: run `/fuzzip/examples/neural_modules.lua`
+  (source `examples/neural_modules.lua`) and confirm `K0_NEURAL_MODULES_OK modules=0`; see
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md). In K0 no modules are registered, so `listModules()` has
+  count 0, unknown `hasModule("fuzziperipherals:k0_missing")` is `false`, unknown `getModule(...)` is
+  `nil`, and existing host methods still work.
 
 Acceptance: a test module can be registered, listed, retrieved and invoked through `neural`, then
 cleanly invalidated on removal/unwear without touching CC side peripherals or dynamic adapter
@@ -326,9 +368,11 @@ module-item installation path as kinetic.
   activation during K1 before K2 items land.
 - Neural Rack peripheral hardware item shape: tiny item/chip variants versus existing block-item
   insertion.
-- Whether disabled/missing module data is preserved inertly or pruned on load.
-- Exact config defaults for `neuralMaxModules`, `neuralMaxModuleDataBytes`, `neuralRackSlots` and
-  module allow/deny lists.
+- Whether disabled/missing module data is preserved inertly or pruned on load. (K0 preserves stored
+  entries inertly.)
+- Exact config defaults for `neuralRackSlots` (K0 locked the other module config defaults:
+  `neuralMaxModules=5`, `neuralMaxModuleDataBytes=4096`, empty allowlist/denylist with denylist
+  precedence).
 
 ## 8. References
 

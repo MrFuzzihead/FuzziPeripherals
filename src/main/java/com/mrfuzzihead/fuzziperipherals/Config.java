@@ -252,6 +252,14 @@ public final class Config {
     public static boolean neuralDebugHotkeyEnabled = true;
     public static int neuralOpenRequestsPerSecond = 2;
     public static boolean neuralAuditLog = false;
+    /** Maximum installed neural module slots stored on one neural interface item. */
+    public static int neuralMaxModules = 5;
+    /** Maximum serialized NBT bytes of data stored for one neural module. */
+    public static int neuralMaxModuleDataBytes = 4096;
+    /** Exact module IDs permitted when nonempty; empty allows all registered modules. */
+    public static String[] neuralModuleAllowlist = new String[0];
+    /** Exact module IDs always denied; the denylist wins over the allowlist. */
+    public static String[] neuralModuleDenylist = new String[0];
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1113,6 +1121,32 @@ public final class Config {
             CATEGORY_NEURAL,
             neuralAuditLog,
             "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).");
+        neuralMaxModules = config.getInt(
+            "maxModules",
+            CATEGORY_NEURAL,
+            neuralMaxModules,
+            1,
+            32,
+            "Maximum installed neural module slots stored on one neural interface item (1-32).");
+        neuralMaxModuleDataBytes = config.getInt(
+            "maxModuleDataBytes",
+            CATEGORY_NEURAL,
+            neuralMaxModuleDataBytes,
+            256,
+            65536,
+            "Maximum serialized NBT bytes of bounded data stored for one neural module (256-65536).");
+        neuralModuleAllowlist = normalizeConfigIds(
+            config.getStringList(
+                "moduleAllowlist",
+                CATEGORY_NEURAL,
+                neuralModuleAllowlist,
+                "Exact stable namespaced neural module IDs allowed when this list is nonempty. Empty allows every registered module."));
+        neuralModuleDenylist = normalizeConfigIds(
+            config.getStringList(
+                "moduleDenylist",
+                CATEGORY_NEURAL,
+                neuralModuleDenylist,
+                "Exact stable namespaced neural module IDs always denied. The denylist wins over the allowlist."));
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
@@ -1131,6 +1165,24 @@ public final class Config {
         if (config.hasChanged()) {
             config.save();
         }
+    }
+
+    /** Trimmed, duplicate-free, non-blank exact module ID list; null entries are ignored. */
+    static String[] normalizeConfigIds(String[] values) {
+        if (values == null || values.length == 0) {
+            return new String[0];
+        }
+        java.util.LinkedHashSet<String> normalized = new java.util.LinkedHashSet<>();
+        for (String value : values) {
+            if (value == null) {
+                continue;
+            }
+            String trimmed = value.trim();
+            if (!trimmed.isEmpty()) {
+                normalized.add(trimmed);
+            }
+        }
+        return normalized.toArray(new String[0]);
     }
 
     /** Re-read the file after the Forge config GUI saves its entries. */

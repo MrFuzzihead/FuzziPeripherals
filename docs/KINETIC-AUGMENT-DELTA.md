@@ -5,7 +5,10 @@ Status: deferred. This is a design note for a later, separate entity-control tra
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) for the locked
 module-attachment and storage plan, not part of
 the current glasses implementation. N5 completes the v1 neural-interface foundation (item-hosted
-computer, terminal, and glasses link), but kinetic actions and nano/swarm remain deferred. If
+computer, terminal, and glasses link). K0 implements and automated-validates the internal neural
+module seam, bounded module storage and `neural.listModules`/`hasModule`/`getModule` discovery
+(manual validation pending on computer 34), while kinetic actions, physical module items/GUI,
+Neural Rack hardware and nano/swarm remain deferred. If
 kinetic returns, it is a partial merge: visible swarm, lease/budget, mob target/navigation;
 infection persistence, mixins, remote OS input and chat injection are excluded.
 

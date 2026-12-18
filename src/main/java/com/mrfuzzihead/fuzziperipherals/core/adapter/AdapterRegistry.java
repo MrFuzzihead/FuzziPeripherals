@@ -187,6 +187,32 @@ public final class AdapterRegistry {
         return sourceId != null && BY_SOURCE.containsKey(sourceId);
     }
 
+    /** Removes one adapter by source id and clears cached resolutions. Used by test/cleanup seams. */
+    public static synchronized boolean unregister(String sourceId) {
+        if (sourceId == null) {
+            return false;
+        }
+        IPeripheralAdapter removed = BY_SOURCE.remove(sourceId);
+        if (removed == null) {
+            return false;
+        }
+        List<ComposedAdapter> adapters = BY_TARGET.get(removed.getTargetClass());
+        if (adapters != null) {
+            for (int i = adapters.size() - 1; i >= 0; i--) {
+                if (sourceId.equals(
+                    adapters.get(i)
+                        .getSourceId())) {
+                    adapters.remove(i);
+                }
+            }
+            if (adapters.isEmpty()) {
+                BY_TARGET.remove(removed.getTargetClass(), adapters);
+            }
+        }
+        RESOLUTION_CACHE.clear();
+        return true;
+    }
+
     public static String getAdapterSource(Object target) {
         if (target == null) {
             return null;

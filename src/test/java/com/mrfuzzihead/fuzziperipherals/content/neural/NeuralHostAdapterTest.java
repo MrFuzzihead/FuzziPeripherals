@@ -3,13 +3,17 @@ package com.mrfuzzihead.fuzziperipherals.content.neural;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +25,7 @@ import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
 
 import dan200.computercraft.api.lua.ILuaContext;
+import dan200.computercraft.api.lua.ILuaObject;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 
@@ -44,11 +49,12 @@ class NeuralHostAdapterTest {
         assertEquals("fuzziperipherals_neural_host", composed.getSourceId());
         assertEquals("neural", composed.getType());
         assertEquals(
-            10,
+            13,
             composed.getDocs()
                 .size());
         for (String name : new String[] { "getComputerId", "getHostId", "getOwner", "getOwnerId", "getLabel",
-            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
+            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities", "listModules",
+            "hasModule", "getModule" }) {
             assertTrue(
                 composed.getDocs()
                     .stream()
@@ -96,6 +102,47 @@ class NeuralHostAdapterTest {
             Boolean.TRUE,
             adapter.getCapabilities(host)
                 .get("modules"));
+        assertEquals(Collections.emptyList(), adapter.listModules(host));
+        assertFalse(adapter.hasModule(host, "test:module"));
+        assertNull(adapter.getModule(host, "test:module"));
+        assertNull(adapter.getModule(host, "test:module", null));
+    }
+
+    @Test
+    void adapterDelegatesModuleMethodsToHost() {
+        StubHost host = new StubHost();
+        host.modules = Collections.singletonList("fuzziperipherals:test");
+        host.moduleObject = new ILuaObject() {
+
+            @Override
+            public String[] getMethodNames() {
+                return new String[] { "ping" };
+            }
+
+            @Override
+            public Object[] callMethod(ILuaContext context, int method, Object[] args) {
+                return new Object[] { "pong" };
+            }
+        };
+        NeuralHostAdapter adapter = new NeuralHostAdapter();
+        assertEquals(host.modules, adapter.listModules(host));
+        assertTrue(adapter.hasModule(host, "fuzziperipherals:test"));
+        assertFalse(adapter.hasModule(host, "fuzziperipherals:other"));
+        IComputerAccess computer = computer(12);
+        assertSame(host.moduleObject, adapter.getModule(host, "fuzziperipherals:test", computer));
+        assertSame(host.moduleObject, adapter.getModule(host, "fuzziperipherals:test"));
+    }
+
+    @Test
+    void moduleMethodsKeepFixedAdapterMethodList() {
+        ComposedAdapter composed = MethodComposer.compose(new NeuralHostAdapter());
+        List<String> first = java.util.Arrays.asList(
+            composed.getMethods()
+                .getNames());
+        assertEquals(13, first.size());
+        assertTrue(first.contains("listModules"));
+        assertTrue(first.contains("hasModule"));
+        assertTrue(first.contains("getModule"));
     }
 
     @Test
@@ -121,7 +168,8 @@ class NeuralHostAdapterTest {
         NeuralComputerApi api = new NeuralComputerApi(computer(12));
 
         for (String method : new String[] { "getComputerId", "getHostId", "getOwner", "getOwnerId", "getLabel",
-            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities" }) {
+            "setLabel", "isWorn", "isBoundToGlasses", "getBoundGlassesTerminal", "getCapabilities", "listModules",
+            "hasModule", "getModule" }) {
             assertTrue(
                 Arrays.asList(api.getMethodNames())
                     .contains(method),
@@ -151,6 +199,8 @@ class NeuralHostAdapterTest {
     private static final class StubHost implements NeuralHost {
 
         private String label = "before";
+        private List<String> modules = Collections.emptyList();
+        private ILuaObject moduleObject;
 
         @Override
         public int getComputerId() {
@@ -196,6 +246,21 @@ class NeuralHostAdapterTest {
         @Override
         public String getBoundGlassesTerminal() {
             return "terminal-1";
+        }
+
+        @Override
+        public List<String> listModules() {
+            return modules;
+        }
+
+        @Override
+        public boolean hasModule(String moduleId) {
+            return moduleId != null && modules.contains(moduleId) && moduleObject != null;
+        }
+
+        @Override
+        public ILuaObject getModule(String moduleId, IComputerAccess computer) {
+            return hasModule(moduleId) ? moduleObject : null;
         }
 
         @Override

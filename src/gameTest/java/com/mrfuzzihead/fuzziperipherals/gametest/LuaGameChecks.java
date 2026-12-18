@@ -107,6 +107,11 @@ final class LuaGameChecks {
             result.contains("fuzzipNeuralShellLine=true"));
         GameTestChecks.check("Lua neural example loads", result.contains("fuzzipNeuralLoad=true"));
         GameTestChecks.check("Lua neural example chunk runs", result.contains("fuzzipNeuralDofile=true"));
+        GameTestChecks
+            .check("Lua neural modules example is mounted", result.contains("fuzzipNeuralModulesExists=true"));
+        GameTestChecks.check(
+            "Lua neural modules example loads without neural API",
+            result.contains("fuzzipNeuralModulesLoad=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -166,6 +171,13 @@ final class LuaGameChecks {
             "  local docsOk, docsErr = shell.execute(\"/fuzzip/docs\", sensorName)",
             "  out.write(\"fuzzipDocsRun=\" .. tostring(docsOk) .. \"\\n\")",
             "  if not docsOk then out.write(\"fuzzipDocsErr=\" .. tostring(docsErr) .. \"\\n\") end",
+            "  local modulesExist = fs.exists(\"/fuzzip/examples/neural_modules.lua\")",
+            "  out.write(\"fuzzipNeuralModulesExists=\" .. tostring(modulesExist) .. \"\\n\")",
+            "  local modf = fs.open(\"/fuzzip/examples/neural_modules.lua\", \"r\")",
+            "  local modsrc = modf and modf.readAll() or \"\"", "  if modf then modf.close() end",
+            "  local modfn, moderr = load(modsrc, \"@/fuzzip/examples/neural_modules.lua\")",
+            "  out.write(\"fuzzipNeuralModulesLoad=\" .. tostring(modfn ~= nil) .. \"\\n\")",
+            "  if not modfn then out.write(\"fuzzipNeuralModulesLoadErr=\" .. tostring(moderr) .. \"\\n\") end",
             "  local neuralOk, neuralErr = shell.execute(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
             "  out.write(\"fuzzipNeuralRun=\" .. tostring(neuralOk) .. \"\\n\")",
             "  if not neuralOk then out.write(\"fuzzipNeuralErr=\" .. tostring(neuralErr) .. \"\\n\") end",

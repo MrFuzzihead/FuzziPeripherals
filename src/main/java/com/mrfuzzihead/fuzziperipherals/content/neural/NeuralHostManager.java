@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,12 +27,16 @@ import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerGlassesHost;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerGlassesHosts;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.NeuralComputerGlassesHost;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.ComputerCraftAPI;
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.computer.core.ServerComputerRegistry;
 
@@ -97,6 +102,8 @@ public final class NeuralHostManager {
     private static final Map<Integer, ActiveHost> BY_COMPUTER_ID = new ConcurrentHashMap<>();
     private static final Set<String> DENIED_LOGGED = Collections
         .newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final Set<UUID> PENDING_MODULE_DIRTY = Collections
+        .newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
     private static boolean initialized;
     private static long ticks;
 
@@ -115,11 +122,12 @@ public final class NeuralHostManager {
 
     /** Clear live hosts and runtime state, preserving test/default source configuration. */
     public static void reset() {
-        deactivateAll(true);
+        deactivateAll(true, NeuralModuleInvalidationReason.SERVER_STOP);
         BY_OWNER.clear();
         BY_HOST_ID.clear();
         BY_COMPUTER_ID.clear();
         DENIED_LOGGED.clear();
+        PENDING_MODULE_DIRTY.clear();
         NeuralHosts.clear();
         NeuralComputers.reset();
         ticks = 0;
@@ -142,7 +150,7 @@ public final class NeuralHostManager {
 
     public static void tick() {
         if (!isEnabled()) {
-            deactivateAll(true);
+            deactivateAll(true, NeuralModuleInvalidationReason.DISABLED);
             return;
         }
         scan(onlinePlayers());
@@ -151,7 +159,7 @@ public final class NeuralHostManager {
     /** One server-tick scan; exposed for unit/game tests with an explicit online player list. */
     public static void scan(Collection<? extends EntityPlayer> players) {
         if (!isEnabled()) {
-            deactivateAll(true);
+            deactivateAll(true, NeuralModuleInvalidationReason.DISABLED);
             return;
         }
         List<EntityPlayer> snapshot = new ArrayList<>();
@@ -173,7 +181,7 @@ public final class NeuralHostManager {
         }
         for (ActiveHost active : new ArrayList<>(BY_OWNER.values())) {
             if (!online.contains(active.ownerUuid)) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.LOGOUT);
             }
         }
         ticks++;
@@ -185,7 +193,7 @@ public final class NeuralHostManager {
         }
         for (ActiveHost active : new ArrayList<>(BY_OWNER.values())) {
             if (active.world == world || active.computer != null && active.computer.getWorld() == world) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.WORLD_UNLOAD);
             }
         }
     }
@@ -391,6 +399,290 @@ public final class NeuralHostManager {
             .info("[neural] {} owner={} detail={}", event, ownerUuid == null ? "null" : ownerUuid.toString(), detail);
     }
 
+    static List<String> listModules(PlayerNeuralHost host) {
+        ActiveHost active = activeForHost(host);
+        if (active == null) {
+            return Collections.emptyList();
+        }
+        List<String> result = new ArrayList<>();
+        for (String moduleId : new ArrayList<>(active.moduleOrder)) {
+            ActiveModule module = active.modules.get(moduleId);
+            if (isModuleEligible(moduleId, module)) {
+                result.add(moduleId);
+            }
+        }
+        return result;
+    }
+
+    static boolean hasModule(PlayerNeuralHost host, String moduleId) {
+        if (!NeuralModuleId.isValid(moduleId)) {
+            return false;
+        }
+        ActiveHost active = activeForHost(host);
+        if (active == null) {
+            return false;
+        }
+        return isModuleEligible(moduleId, active.modules.get(moduleId));
+    }
+
+    static ILuaObject getModule(PlayerNeuralHost host, String moduleId, IComputerAccess computer) {
+        if (!NeuralModuleId.isValid(moduleId)) {
+            return null;
+        }
+        ActiveHost active = activeForHost(host);
+        if (active == null) {
+            return null;
+        }
+        ActiveModule module = active.modules.get(moduleId);
+        if (!isModuleEligible(moduleId, module)) {
+            return null;
+        }
+        NeuralModuleHandle handle = module.handle;
+        if (handle == null || !handle.isActive()) {
+            return null;
+        }
+        handle.attachComputer(computer);
+        return handle;
+    }
+
+    private static ActiveHost activeForHost(PlayerNeuralHost host) {
+        if (host == null || !host.isActive()) {
+            return null;
+        }
+        ActiveHost active = BY_OWNER.get(host.getOwnerUuid());
+        if (active == null || active.host != host) {
+            return null;
+        }
+        return active;
+    }
+
+    private static boolean isModuleEligible(String moduleId, ActiveModule module) {
+        if (module == null || module.context == null || !module.context.isActive()) {
+            return false;
+        }
+        if (module.handle == null || !module.handle.isActive()) {
+            return false;
+        }
+        NeuralModuleDefinition definition = NeuralModuleRegistry.get(moduleId);
+        if (definition == null || !NeuralModuleRegistry.isAllowed(moduleId)) {
+            return false;
+        }
+        try {
+            return definition.isSupported(module.context);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static void reconcileModules(ActiveHost active, ItemStack worn) {
+        if (active == null || active.host == null || !active.host.isActive()) {
+            return;
+        }
+        if (worn == null) {
+            invalidateAllModules(active, NeuralModuleInvalidationReason.UNWORN);
+            return;
+        }
+        List<NeuralModuleEntry> entries = NeuralModuleStorage.readEntries(worn);
+        LinkedHashMap<String, NeuralModuleEntry> desired = new LinkedHashMap<>();
+        for (NeuralModuleEntry entry : entries) {
+            if (entry != null && !desired.containsKey(entry.getId())) {
+                desired.put(entry.getId(), entry);
+            }
+        }
+        Set<String> kept = new HashSet<>();
+        Set<String> unsupported = new HashSet<>();
+        for (ActiveModule module : new ArrayList<>(active.modules.values())) {
+            String moduleId = module.id;
+            if (!desired.containsKey(moduleId)) {
+                invalidateActiveModule(active, module, NeuralModuleInvalidationReason.REMOVED);
+                continue;
+            }
+            NeuralModuleDefinition definition = NeuralModuleRegistry.get(moduleId);
+            if (definition == null || !NeuralModuleRegistry.isAllowed(moduleId)) {
+                invalidateActiveModule(active, module, NeuralModuleInvalidationReason.DISABLED);
+                continue;
+            }
+            if (module.context == null || !module.context.isActive()) {
+                invalidateActiveModule(active, module, NeuralModuleInvalidationReason.ERROR);
+                continue;
+            }
+            module.context.updateItemStack(worn);
+            if (!safeIsSupported(definition, module.context)) {
+                invalidateActiveModule(active, module, NeuralModuleInvalidationReason.UNSUPPORTED);
+                unsupported.add(moduleId);
+                continue;
+            }
+            kept.add(moduleId);
+        }
+        List<String> order = new ArrayList<>();
+        for (NeuralModuleEntry entry : desired.values()) {
+            String moduleId = entry.getId();
+            if (kept.contains(moduleId)) {
+                order.add(moduleId);
+                continue;
+            }
+            if (unsupported.contains(moduleId) || active.modules.containsKey(moduleId)) {
+                continue;
+            }
+            NeuralModuleDefinition definition = NeuralModuleRegistry.get(moduleId);
+            if (definition == null || !NeuralModuleRegistry.isAllowed(moduleId)) {
+                continue;
+            }
+            ActiveModule activated = activateModule(active, definition, moduleId, worn);
+            if (activated != null) {
+                active.modules.put(moduleId, activated);
+                order.add(moduleId);
+            }
+        }
+        active.moduleOrder.clear();
+        active.moduleOrder.addAll(order);
+    }
+
+    private static boolean safeIsSupported(NeuralModuleDefinition definition, ActiveNeuralModuleContext context) {
+        try {
+            return definition.isSupported(context);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.error("Neural module support check failed for {}", definition.getId(), e);
+            return false;
+        }
+    }
+
+    private static ActiveModule activateModule(ActiveHost active, NeuralModuleDefinition definition, String moduleId,
+        ItemStack worn) {
+        final UUID ownerId = active.ownerUuid;
+        ActiveNeuralModuleContext context = new ActiveNeuralModuleContext(
+            active.host,
+            active.world,
+            active.computer,
+            worn,
+            moduleId,
+            new ActiveNeuralModuleContext.DataChangeListener() {
+
+                @Override
+                public void onModuleDataChanged() {
+                    markModuleDataDirty(ownerId);
+                }
+            });
+        Object target = null;
+        NeuralModuleHandle handle = null;
+        try {
+            if (!safeIsSupported(definition, context)) {
+                context.invalidate();
+                return null;
+            }
+            target = definition.createTarget(context);
+            if (target == null) {
+                FuzziPeripherals.LOG.error("Neural module {} returned a null target", moduleId);
+                cleanupFailedActivation(null, context, null);
+                return null;
+            }
+            IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
+            if (peripheral == null) {
+                FuzziPeripherals.LOG.error(
+                    "Neural module {} target {} has no registered adapter",
+                    moduleId,
+                    target.getClass()
+                        .getName());
+                cleanupFailedActivation(target, context, null);
+                return null;
+            }
+            handle = new NeuralModuleHandle(moduleId, peripheral);
+            if (target instanceof NeuralModuleLifecycle) {
+                ((NeuralModuleLifecycle) target).onActivate(context);
+            }
+            return new ActiveModule(moduleId, context, target, handle);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.error("Neural module activation failed for {}", moduleId, e);
+            cleanupFailedActivation(target, context, handle);
+            return null;
+        }
+    }
+
+    private static void cleanupFailedActivation(Object target, ActiveNeuralModuleContext context,
+        NeuralModuleHandle handle) {
+        if (handle != null) {
+            handle.invalidate(NeuralModuleInvalidationReason.ERROR);
+        }
+        if (target instanceof NeuralModuleLifecycle && context != null) {
+            try {
+                ((NeuralModuleLifecycle) target).onInvalidate(context, NeuralModuleInvalidationReason.ERROR);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.error("Neural module cleanup failed for {}", context.getModuleId(), e);
+            }
+        }
+        if (context != null) {
+            context.invalidate();
+        }
+    }
+
+    private static void invalidateActiveModule(ActiveHost active, ActiveModule module,
+        NeuralModuleInvalidationReason reason) {
+        if (module == null) {
+            return;
+        }
+        active.modules.remove(module.id, module);
+        active.moduleOrder.remove(module.id);
+        invalidateModule(module, reason);
+    }
+
+    private static void invalidateAllModules(ActiveHost active, NeuralModuleInvalidationReason reason) {
+        if (active == null) {
+            return;
+        }
+        List<ActiveModule> modules = new ArrayList<>();
+        for (String moduleId : new ArrayList<>(active.moduleOrder)) {
+            ActiveModule module = active.modules.get(moduleId);
+            if (module != null && !modules.contains(module)) {
+                modules.add(module);
+            }
+        }
+        for (ActiveModule module : new ArrayList<>(active.modules.values())) {
+            if (!modules.contains(module)) {
+                modules.add(module);
+            }
+        }
+        active.modules.clear();
+        active.moduleOrder.clear();
+        for (ActiveModule module : modules) {
+            invalidateModule(module, reason);
+        }
+    }
+
+    private static void invalidateModule(ActiveModule module, NeuralModuleInvalidationReason reason) {
+        if (module == null) {
+            return;
+        }
+        NeuralModuleHandle handle = module.handle;
+        if (handle != null) {
+            handle.invalidate(reason);
+        }
+        Object target = module.target;
+        ActiveNeuralModuleContext context = module.context;
+        if (target instanceof NeuralModuleLifecycle && context != null) {
+            try {
+                ((NeuralModuleLifecycle) target).onInvalidate(context, reason);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.error("Neural module invalidation failed for {}", module.id, e);
+            }
+        }
+        if (context != null) {
+            context.invalidate();
+        }
+        module.clearReferences();
+    }
+
+    private static void markModuleDataDirty(UUID ownerUuid) {
+        if (ownerUuid == null) {
+            return;
+        }
+        EntityPlayer player = findOnlinePlayer(ownerUuid);
+        if (player != null) {
+            markDirty(player);
+            return;
+        }
+        PENDING_MODULE_DIRTY.add(ownerUuid);
+    }
+
     private static void processPlayer(EntityPlayer player, Collection<? extends EntityPlayer> players) {
         UUID ownerId = player.getUniqueID();
         if (ownerId == null) {
@@ -399,14 +691,20 @@ public final class NeuralHostManager {
         ActiveHost active = BY_OWNER.get(ownerId);
         if (player.isDead || player.worldObj == null) {
             if (active != null) {
-                deactivate(active, true);
+                deactivate(
+                    active,
+                    true,
+                    player.isDead ? NeuralModuleInvalidationReason.DEATH : NeuralModuleInvalidationReason.WORLD_UNLOAD);
             }
             return;
+        }
+        if (PENDING_MODULE_DIRTY.remove(ownerId)) {
+            markDirty(player);
         }
         ItemStack worn = NeuralSlots.worn(player);
         if (worn == null) {
             if (active != null) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.UNWORN);
             }
             return;
         }
@@ -420,7 +718,7 @@ public final class NeuralHostManager {
             audit("claim", ownerId, ownerId.toString());
         } else if (!owner.equals(ownerId)) {
             if (active != null) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.OWNER_CHANGE);
             }
             auditDenied(ownerId, "owner-mismatch", owner.toString());
             return;
@@ -442,7 +740,7 @@ public final class NeuralHostManager {
         }
         int computerId = NeuralNbt.getComputerId(worn);
         if (countMatchingStacks(players, hostId, computerId) > 1) {
-            deactivateByIdentity(hostId, computerId);
+            deactivateByIdentity(hostId, computerId, NeuralModuleInvalidationReason.DUPLICATE);
             auditDenied(ownerId, "duplicate-stack", hostId.toString());
             if (dirty) {
                 markDirty(player);
@@ -453,22 +751,22 @@ public final class NeuralHostManager {
         ActiveHost byHost = BY_HOST_ID.get(hostId.toString());
         ActiveHost byCid = computerId > 0 ? BY_COMPUTER_ID.get(computerId) : null;
         if (byHost != null && byHost != active) {
-            deactivate(byHost, true);
+            deactivate(byHost, true, NeuralModuleInvalidationReason.DUPLICATE);
         }
         if (byCid != null && byCid != active) {
-            deactivate(byCid, true);
+            deactivate(byCid, true, NeuralModuleInvalidationReason.DUPLICATE);
         }
         active = BY_OWNER.get(ownerId);
 
         if (active != null) {
             if (!active.hostId.equals(hostId) || active.computerId != computerId) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.REPLACED);
                 active = null;
             } else if (active.world != player.worldObj || active.dimension != dimensionOf(player)) {
-                deactivate(active, true);
+                deactivate(active, true, NeuralModuleInvalidationReason.DIMENSION_CHANGE);
                 active = null;
             } else if (!isRegistryEntryValid(active)) {
-                deactivate(active, false);
+                deactivate(active, false, NeuralModuleInvalidationReason.SERVER_STOP);
                 active = null;
             } else {
                 if (dirty) {
@@ -476,6 +774,7 @@ public final class NeuralHostManager {
                 }
                 active.computer.keepAlive();
                 syncLabel(active, player, worn);
+                reconcileModules(active, worn);
                 return;
             }
         }
@@ -523,6 +822,7 @@ public final class NeuralHostManager {
             registerActive(adopted);
             reusable.keepAlive();
             syncLabel(adopted, player, worn);
+            reconcileModules(adopted, worn);
             audit("reuse", ownerId, String.valueOf(computerId));
             return;
         }
@@ -559,12 +859,14 @@ public final class NeuralHostManager {
             registry.add(instanceId, computer);
             computer.turnOn();
             syncLabel(activated, player, worn);
+            reconcileModules(activated, worn);
             audit("activate", ownerId, String.valueOf(computerId));
         } catch (RuntimeException e) {
             NeuralHosts.unregister(computerId, host);
             NeuralComputers.clear(computerId);
             ActiveHost partial = BY_COMPUTER_ID.get(computerId);
             if (partial != null) {
+                invalidateAllModules(partial, NeuralModuleInvalidationReason.ERROR);
                 unregisterActive(partial);
             }
             host.markInactive();
@@ -581,21 +883,22 @@ public final class NeuralHostManager {
         }
     }
 
-    private static void deactivateByIdentity(UUID hostId, int computerId) {
+    private static void deactivateByIdentity(UUID hostId, int computerId, NeuralModuleInvalidationReason reason) {
         ActiveHost byHost = hostId == null ? null : BY_HOST_ID.get(hostId.toString());
         if (byHost != null) {
-            deactivate(byHost, true);
+            deactivate(byHost, true, reason);
         }
         ActiveHost byCid = computerId > 0 ? BY_COMPUTER_ID.get(computerId) : null;
         if (byCid != null) {
-            deactivate(byCid, true);
+            deactivate(byCid, true, reason);
         }
     }
 
-    private static void deactivate(ActiveHost active, boolean clearRuntimeIds) {
+    private static void deactivate(ActiveHost active, boolean clearRuntimeIds, NeuralModuleInvalidationReason reason) {
         if (active == null) {
             return;
         }
+        invalidateAllModules(active, reason);
         unregisterActive(active);
         NeuralHosts.unregister(active.computerId, active.host);
         NeuralComputers.clear(active.computerId);
@@ -624,9 +927,9 @@ public final class NeuralHostManager {
         audit("deactivate", active.ownerUuid, String.valueOf(active.computerId));
     }
 
-    private static void deactivateAll(boolean clearRuntimeIds) {
+    private static void deactivateAll(boolean clearRuntimeIds, NeuralModuleInvalidationReason reason) {
         for (ActiveHost active : new ArrayList<>(BY_OWNER.values())) {
-            deactivate(active, clearRuntimeIds);
+            deactivate(active, clearRuntimeIds, reason);
         }
         BY_OWNER.clear();
         BY_HOST_ID.clear();
@@ -891,6 +1194,8 @@ public final class NeuralHostManager {
         private final int instanceId;
         private final int dimension;
         private final World world;
+        private final Map<String, ActiveModule> modules = new LinkedHashMap<>();
+        private final List<String> moduleOrder = new ArrayList<>();
 
         private ActiveHost(UUID ownerUuid, PlayerNeuralHost host, NeuralComputer computer, UUID hostId, int computerId,
             int instanceId, int dimension, World world) {
@@ -902,6 +1207,27 @@ public final class NeuralHostManager {
             this.instanceId = instanceId;
             this.dimension = dimension;
             this.world = world;
+        }
+    }
+
+    private static final class ActiveModule {
+
+        private final String id;
+        private ActiveNeuralModuleContext context;
+        private Object target;
+        private NeuralModuleHandle handle;
+
+        private ActiveModule(String id, ActiveNeuralModuleContext context, Object target, NeuralModuleHandle handle) {
+            this.id = id;
+            this.context = context;
+            this.target = target;
+            this.handle = handle;
+        }
+
+        private void clearReferences() {
+            context = null;
+            target = null;
+            handle = null;
         }
     }
 

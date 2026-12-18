@@ -32,6 +32,7 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/glasses_widgets.lua"));
         assertTrue(mount.exists("examples/glasses_world.lua"));
         assertTrue(mount.exists("examples/neural.lua"));
+        assertTrue(mount.exists("examples/neural_modules.lua"));
         assertTrue(mount.exists("examples/neural_glasses.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
@@ -58,6 +59,7 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("glasses_widgets.lua"));
         assertTrue(examples.contains("glasses_world.lua"));
         assertTrue(examples.contains("neural.lua"));
+        assertTrue(examples.contains("neural_modules.lua"));
         assertTrue(examples.contains("neural_glasses.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {
@@ -73,6 +75,12 @@ class FuzzipResourceMountTest {
 
         String neural = readAll(mount, "examples/neural.lua");
         assertTrue(neural.contains("neural."));
+
+        String neuralModules = readAll(mount, "examples/neural_modules.lua");
+        assertTrue(neuralModules.contains("K0_NEURAL_MODULES_OK"));
+        assertTrue(neuralModules.contains("listModules"));
+        assertTrue(neuralModules.contains("hasModule"));
+        assertTrue(neuralModules.contains("getModule"));
 
         String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");
         assertTrue(neuralGlasses.contains("neural."));

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -14,8 +15,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -31,8 +34,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.lua.ILuaContext;
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.shared.computer.core.ComputerFamily;
 import dan200.computercraft.shared.computer.core.ServerComputer;
 import dan200.computercraft.shared.computer.core.ServerComputerRegistry;
@@ -53,6 +65,10 @@ class NeuralHostManagerTest {
     private boolean oldAdapters;
     private boolean oldNeural;
     private boolean oldAudit;
+    private int oldMaxModules;
+    private int oldMaxDataBytes;
+    private String[] oldAllowlist;
+    private String[] oldDenylist;
 
     @BeforeEach
     void setUp() {
@@ -60,10 +76,20 @@ class NeuralHostManagerTest {
         oldAdapters = Config.adaptersEnabled;
         oldNeural = Config.neuralEnabled;
         oldAudit = Config.neuralAuditLog;
+        oldMaxModules = Config.neuralMaxModules;
+        oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
+        oldAllowlist = Config.neuralModuleAllowlist;
+        oldDenylist = Config.neuralModuleDenylist;
         Config.coreEnabled = true;
         Config.adaptersEnabled = true;
         Config.neuralEnabled = true;
         Config.neuralAuditLog = false;
+        Config.neuralMaxModules = 5;
+        Config.neuralMaxModuleDataBytes = 4096;
+        Config.neuralModuleAllowlist = new String[0];
+        Config.neuralModuleDenylist = new String[0];
+        AdapterRegistry.clear();
+        NeuralModuleRegistry.reset();
 
         previousRegistry = ComputerCraft.serverComputerRegistry;
         ComputerCraft.serverComputerRegistry = new ServerComputerRegistry();
@@ -86,6 +112,12 @@ class NeuralHostManagerTest {
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
         Config.neuralAuditLog = oldAudit;
+        Config.neuralMaxModules = oldMaxModules;
+        Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
+        Config.neuralModuleAllowlist = oldAllowlist;
+        Config.neuralModuleDenylist = oldDenylist;
+        AdapterRegistry.clear();
+        NeuralModuleRegistry.reset();
     }
 
     @Test
@@ -143,7 +175,7 @@ class NeuralHostManagerTest {
             adapter.getCapabilities(host)
                 .get("glasses"));
         assertEquals(
-            Boolean.FALSE,
+            Boolean.TRUE,
             adapter.getCapabilities(host)
                 .get("modules"));
     }
@@ -577,6 +609,286 @@ class NeuralHostManagerTest {
         assertNotEquals(9, active.getInstanceID());
         assertEquals(88, active.getID());
         assertSame(foreign, computerRegistry().get(9));
+    }
+
+    @Test
+    void modulesActivateReconcileInvalidateAndKeepDataAcrossUnwear() throws Exception {
+        World world = world(0);
+        EntityPlayer alice = player(ALICE, world);
+        ItemStack stack = neuralStack();
+        slot.setStack(stack);
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
+        AdapterRegistry.register(new ManagerModuleAdapter());
+        ManagerModuleDefinition alpha = new ManagerModuleDefinition("test:alpha");
+        ManagerModuleDefinition beta = new ManagerModuleDefinition("test:beta");
+        NeuralModuleRegistry.register(alpha);
+        NeuralModuleRegistry.register(beta);
+        assertTrue(NeuralModuleStorage.install(stack, "test:alpha", null, managerData("initial")));
+        assertTrue(NeuralModuleStorage.install(stack, "test:beta", null, null));
+
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        PlayerNeuralHost host = NeuralHostManager.getActiveHost(ALICE);
+        assertEquals(Arrays.asList("test:alpha", "test:beta"), host.listModules());
+        ILuaObject alphaHandle = host.getModule("test:alpha", computer(1000));
+        ILuaObject betaHandle = host.getModule("test:beta", computer(1000));
+        assertNotNull(alphaHandle);
+        assertNotNull(betaHandle);
+        assertEquals(1, alpha.createCount);
+        assertEquals(1, beta.createCount);
+        assertEquals(1, alpha.targets.get(0).activationCount);
+        String nbtBefore = stack.getTagCompound()
+            .toString();
+        clearInvocations(alice.inventory);
+
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        assertSame(alphaHandle, host.getModule("test:alpha", computer(1000)));
+        assertEquals(1, alpha.createCount);
+        assertEquals(
+            nbtBefore,
+            stack.getTagCompound()
+                .toString());
+        verify(alice.inventory, never()).markDirty();
+        assertEquals("initial", callModule(alphaHandle, "readData"));
+
+        assertTrue(NeuralModuleStorage.remove(stack, "test:alpha"));
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        assertEquals(Collections.singletonList("test:beta"), host.listModules());
+        assertEquals(1, alpha.targets.get(0).invalidationCount);
+        assertEquals(NeuralModuleInvalidationReason.REMOVED, alpha.targets.get(0).lastReason);
+        assertThrows(LuaException.class, () -> callModule(alphaHandle, "ping"));
+        assertSame(betaHandle, host.getModule("test:beta", computer(1000)));
+        assertEquals(0, beta.targets.get(0).invalidationCount);
+
+        slot.setStack(null);
+        alice.inventory.mainInventory[0] = stack;
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertEquals(NeuralModuleInvalidationReason.UNWORN, beta.targets.get(0).lastReason);
+        assertThrows(LuaException.class, () -> callModule(betaHandle, "ping"));
+
+        slot.setStack(stack);
+        alice.inventory.mainInventory[0] = null;
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        PlayerNeuralHost freshHost = NeuralHostManager.getActiveHost(ALICE);
+        assertNotEquals(host, freshHost);
+        ILuaObject freshBeta = freshHost.getModule("test:beta", computer(1000));
+        assertNotNull(freshBeta);
+        assertNotEquals(betaHandle, freshBeta);
+        assertEquals(2, beta.createCount);
+    }
+
+    @Test
+    void moduleDataWritesPersistMarkDirtyAndRespectBounds() throws Exception {
+        World world = world(0);
+        EntityPlayer alice = player(ALICE, world);
+        ItemStack stack = neuralStack();
+        slot.setStack(stack);
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
+        AdapterRegistry.register(new ManagerModuleAdapter());
+        NeuralModuleDefinition definition = new ManagerModuleDefinition("test:data");
+        NeuralModuleRegistry.register(definition);
+        assertTrue(NeuralModuleStorage.install(stack, "test:data", null, managerData("initial")));
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        ILuaObject handle = NeuralHostManager.getActiveHost(ALICE)
+            .getModule("test:data", computer(1000));
+        assertNotNull(handle);
+        clearInvocations(alice.inventory);
+
+        assertEquals(Boolean.TRUE, callModule(handle, "writeData", "updated"));
+        assertEquals(
+            "updated",
+            NeuralModuleStorage.getData(stack, "test:data")
+                .getString("value"));
+        verify(alice.inventory).markDirty();
+        clearInvocations(alice.inventory);
+
+        Config.neuralMaxModuleDataBytes = 256;
+        NBTTagCompound oversized = new NBTTagCompound();
+        oversized.setString("blob", repeatChar('x', 600));
+        assertEquals(Boolean.FALSE, callModule(handle, "writeDataCompound", oversized));
+        assertEquals(
+            "updated",
+            NeuralModuleStorage.getData(stack, "test:data")
+                .getString("value"));
+        verify(alice.inventory, never()).markDirty();
+
+        clearInvocations(alice.inventory);
+        String nbtBefore = stack.getTagCompound()
+            .toString();
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertEquals(
+            nbtBefore,
+            stack.getTagCompound()
+                .toString());
+        verify(alice.inventory, never()).markDirty();
+    }
+
+    @Test
+    void moduleInvalidationReasonsCoverDuplicateOwnerDisableAndServerStop() throws Exception {
+        World world = world(0);
+        EntityPlayer alice = player(ALICE, world);
+        ItemStack stack = neuralStack();
+        slot.setStack(stack);
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
+        AdapterRegistry.register(new ManagerModuleAdapter());
+        ManagerModuleDefinition definition = new ManagerModuleDefinition("test:lifecycle");
+        NeuralModuleRegistry.register(definition);
+        assertTrue(NeuralModuleStorage.install(stack, "test:lifecycle", null, null));
+
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        ILuaObject first = NeuralHostManager.getActiveHost(ALICE)
+            .getModule("test:lifecycle", computer(1000));
+        assertNotNull(first);
+        alice.inventory.mainInventory[0] = stack.copy();
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertEquals(NeuralModuleInvalidationReason.DUPLICATE, definition.targets.get(0).lastReason);
+        assertThrows(LuaException.class, () -> callModule(first, "ping"));
+        alice.inventory.mainInventory[0] = null;
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        ILuaObject second = NeuralHostManager.getActiveHost(ALICE)
+            .getModule("test:lifecycle", computer(1000));
+        NeuralNbt.setOwner(stack, BOB);
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertEquals(NeuralModuleInvalidationReason.OWNER_CHANGE, definition.targets.get(1).lastReason);
+        assertThrows(LuaException.class, () -> callModule(second, "ping"));
+        NeuralNbt.setOwner(stack, ALICE);
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        ILuaObject third = NeuralHostManager.getActiveHost(ALICE)
+            .getModule("test:lifecycle", computer(1000));
+        Config.neuralEnabled = false;
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertEquals(NeuralModuleInvalidationReason.DISABLED, definition.targets.get(2).lastReason);
+        assertThrows(LuaException.class, () -> callModule(third, "ping"));
+        Config.neuralEnabled = true;
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        ILuaObject fourth = NeuralHostManager.getActiveHost(ALICE)
+            .getModule("test:lifecycle", computer(1000));
+        NeuralHostManager.resetForTest();
+        assertEquals(NeuralModuleInvalidationReason.SERVER_STOP, definition.targets.get(3).lastReason);
+        assertThrows(LuaException.class, () -> callModule(fourth, "ping"));
+    }
+
+    private static NBTTagCompound managerData(String value) {
+        NBTTagCompound data = new NBTTagCompound();
+        data.setString("value", value);
+        return data;
+    }
+
+    private static IComputerAccess computer(int id) {
+        IComputerAccess computer = mock(IComputerAccess.class);
+        when(computer.getID()).thenReturn(id);
+        return computer;
+    }
+
+    private static Object callModule(ILuaObject object, String method, Object... args) throws Exception {
+        List<String> names = Arrays.asList(object.getMethodNames());
+        int index = names.indexOf(method);
+        assertTrue(index >= 0, "missing method " + method);
+        Object result = object.callMethodResult(mock(ILuaContext.class), index, args);
+        if (result instanceof Object[]) {
+            Object[] values = (Object[]) result;
+            return values.length == 0 ? null : values[0];
+        }
+        return result;
+    }
+
+    private static String repeatChar(char c, int count) {
+        StringBuilder builder = new StringBuilder(count);
+        for (int i = 0; i < count; i++) {
+            builder.append(c);
+        }
+        return builder.toString();
+    }
+
+    private static final class ManagerModuleDefinition implements NeuralModuleDefinition {
+
+        private final String id;
+        private final List<ManagerModuleTarget> targets = new ArrayList<>();
+        private int createCount;
+
+        private ManagerModuleDefinition(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public String getId() {
+            return id;
+        }
+
+        @Override
+        public Object createTarget(NeuralModuleContext context) {
+            createCount++;
+            ManagerModuleTarget target = new ManagerModuleTarget(context);
+            targets.add(target);
+            return target;
+        }
+    }
+
+    private static final class ManagerModuleTarget implements NeuralModuleLifecycle {
+
+        private final NeuralModuleContext context;
+        private int activationCount;
+        private int invalidationCount;
+        private NeuralModuleInvalidationReason lastReason;
+
+        private ManagerModuleTarget(NeuralModuleContext context) {
+            this.context = context;
+        }
+
+        @Override
+        public void onActivate(NeuralModuleContext context) {
+            activationCount++;
+        }
+
+        @Override
+        public void onInvalidate(NeuralModuleContext context, NeuralModuleInvalidationReason reason) {
+            invalidationCount++;
+            lastReason = reason;
+        }
+    }
+
+    public static final class ManagerModuleAdapter implements IPeripheralAdapter {
+
+        @Override
+        public String getSourceId() {
+            return "fuzziperipherals_manager_test_module";
+        }
+
+        @Override
+        public Class<?> getTargetClass() {
+            return ManagerModuleTarget.class;
+        }
+
+        @ScriptCallable(name = "ping", description = "Ping module.", returnTypes = { ReturnType.STRING })
+        public String ping(ManagerModuleTarget target) {
+            return "pong:" + target.context.getModuleId();
+        }
+
+        @ScriptCallable(name = "readData", description = "Read data.", returnTypes = { ReturnType.STRING })
+        public String readData(ManagerModuleTarget target) {
+            NBTTagCompound data = target.context.getData();
+            return data == null ? null : data.getString("value");
+        }
+
+        @ScriptCallable(name = "writeData", description = "Write data.", returnTypes = { ReturnType.BOOLEAN })
+        public boolean writeData(ManagerModuleTarget target,
+            @Arg(name = "value", description = "Value.") String value) {
+            return target.context.setData(managerData(value));
+        }
+
+        @ScriptCallable(
+            name = "writeDataCompound",
+            description = "Write raw data.",
+            returnTypes = { ReturnType.BOOLEAN })
+        public boolean writeDataCompound(ManagerModuleTarget target,
+            @Arg(name = "data", description = "Data.") NBTTagCompound data) {
+            return target.context.setData(data);
+        }
     }
 
     private static ServerComputerRegistry serverRegistry() {

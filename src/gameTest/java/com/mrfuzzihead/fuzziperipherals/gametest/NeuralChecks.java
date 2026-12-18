@@ -59,6 +59,7 @@ final class NeuralChecks {
                     .equals(BaublesNeuralCompat.BRAIN_SLOT_TYPE));
             if (world instanceof WorldServer) {
                 runN2((WorldServer) world);
+                NeuralModuleChecks.run((WorldServer) world);
             }
         }
     }
