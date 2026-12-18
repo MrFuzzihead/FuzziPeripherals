@@ -77,6 +77,9 @@ class FuzzipResourceMountTest {
         String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");
         assertTrue(neuralGlasses.contains("neural."));
         assertTrue(neuralGlasses.contains("glasses."));
+
+        String docs = readAll(mount, "docs");
+        assertTrue(docs.contains("local args = { ... }"));
     }
 
     private static String readAll(FuzzipResourceMount mount, String path) throws Exception {

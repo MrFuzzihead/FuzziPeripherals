@@ -608,7 +608,8 @@ update `docs/CONFIG.md`):
 
 ### N5 — Docs, hardening, smoke, and release (implemented on `feature/neural-interface-n5`)
 - Bundled `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua`, mounted through
-  `FuzzipResourceMount` and listed in the bundled Lua README.
+  `FuzzipResourceMount` and listed in the bundled Lua README; fixed the existing `/fuzzip/docs`
+  no-argument handling and added shell-resolution checks for the bundled examples.
 - Extended `/fuzziperipherals selftest` neural checks (module, adapter, item, `BindableItem`, and
   packaged examples) and neural recipe checks.
 - Added the `IModule.serverStopping` lifecycle hook and `ModulePhase`/`ModuleRegistry` dispatch via
@@ -619,7 +620,7 @@ update `docs/CONFIG.md`):
   no-Backhand isolation, and neural recipe ore dictionary/crafting/no-NBT output.
 - Updated all §11 documentation; no new config keys, HUD protocol, or network protocol was added.
 - Validation on `feature/neural-interface-n5`: `./gradlew check` green (1502 unit tests, coverage,
-  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2165/2165 checks
+  checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2170/2170 checks
   passed (selftest 40 passed/0 failed, including neural recipe/selftest checks); `./gradlew
   runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation must use
   neural computer ID 34 for all neural Lua programs.

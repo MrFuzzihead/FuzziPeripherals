@@ -1,5 +1,5 @@
 -- Inspect the neural interface host bound to this computer.
-if not neural then
+if not neural or type(neural.getComputerId) ~= "function" then
     print("No neural API on this computer.")
     print("Run this example on an active neural interface computer.")
     return

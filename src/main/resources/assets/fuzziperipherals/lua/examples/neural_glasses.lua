@@ -1,10 +1,10 @@
 -- Draw a small sample HUD from a linked neural interface computer.
-if not neural then
+if not neural or type(neural.getComputerId) ~= "function" then
     print("No neural API on this computer.")
     print("Run this example on an active neural interface computer.")
     return
 end
-if not glasses then
+if not glasses or type(glasses.getGuid) ~= "function" then
     print("No glasses API on this computer.")
     print("Bind glasses to the neural interface, then run this example again.")
     return
