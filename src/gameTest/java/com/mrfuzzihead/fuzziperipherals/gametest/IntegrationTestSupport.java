@@ -9,6 +9,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.ThreadedFileIOBase;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaObject;
@@ -159,7 +160,19 @@ final class IntegrationTestSupport {
                 && world.theChunkProviderServer.chunkExists(chunkX, chunkZ); attempt++) {
                 world.theChunkProviderServer.unloadQueuedChunks();
             }
-            return !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
+            boolean unloaded = !world.theChunkProviderServer.chunkExists(chunkX, chunkZ);
+            if (unloaded) {
+                // Unloading queues an asynchronous Anvil write. Flush it before callers reload the chunk so the
+                // reload cannot race the pending save and read stale region data.
+                try {
+                    ThreadedFileIOBase.threadedIOInstance.waitForFinish();
+                } catch (InterruptedException e) {
+                    Thread.currentThread()
+                        .interrupt();
+                    return false;
+                }
+            }
+            return unloaded;
         } finally {
             world.setSpawnLocation(spawnX, spawnY, spawnZ);
             world.levelSaving = levelSaving;
