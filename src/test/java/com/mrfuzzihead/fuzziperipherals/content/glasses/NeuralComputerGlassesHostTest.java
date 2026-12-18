@@ -307,6 +307,49 @@ class NeuralComputerGlassesHostTest {
     }
 
     @Test
+    void unwearingBoundGlassesPreservesServerSurfaceAndReattaches() throws Exception {
+        ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
+        NeuralComputerGlassesHost host = liveHost();
+        int surfaceId = host.getGlobalSurface()
+            .addText(4, 5, "keep", null)
+            .getId();
+        assertTrue(host.acceptsUser(alice));
+        assertFalse(host.acceptsUser(null));
+
+        glassesSlot.put(ALICE, null);
+        alice.inventory.mainInventory[0] = glassesStack;
+        host.refresh();
+        assertTrue(host.isSessionActive());
+        assertNull(GlassesHostRegistry.get(99L));
+        assertTrue(
+            host.getUsers()
+                .isEmpty());
+        assertFalse(host.acceptsUser(alice));
+        assertEquals(
+            surfaceId,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
+
+        alice.inventory.mainInventory[0] = null;
+        glassesSlot.put(ALICE, glassesStack);
+        host.refresh();
+        assertSame(host, GlassesHostRegistry.get(99L));
+        assertEquals(Collections.singletonList(alice), host.getUsers());
+        assertTrue(host.acceptsUser(alice));
+        assertEquals(
+            surfaceId,
+            host.getGlobalSurface()
+                .getAllIds()
+                .get(0));
+
+        host.onNeuralHostLost();
+        host.refresh();
+        assertTrue(host.hasLostNeuralHost());
+        assertFalse(host.acceptsUser(alice));
+    }
+
+    @Test
     void linkChangedEventReportsBindRebindAndClearWhileRunning() {
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         activateNeural();

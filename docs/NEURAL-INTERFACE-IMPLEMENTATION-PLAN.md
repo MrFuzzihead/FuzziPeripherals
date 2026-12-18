@@ -600,7 +600,7 @@ update `docs/CONFIG.md`):
 - The Lua `glasses` global API is available on neural computers through the existing
   `GlassesComputerApiFactory`/adapter/HUD/network/renderer/capture path; there is no new protocol
   and it remains dedicated-server safe.
-- Validation on `feature/neural-interface-n4`: `./gradlew check` green (1494 unit tests, coverage,
+- Validation on `feature/neural-interface-n4`: `./gradlew check` green (1499 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2161/2161 checks
   passed, including N4 real glasses + neural binding, HUD, link event, copy denial, and cleanup
   checks. Manual validation must use the existing neural computer ID 34 for all neural Lua

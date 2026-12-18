@@ -862,7 +862,7 @@ debug hotkey (default `N`) for the console checks below.
 - [ ] **Standalone glasses regression:** bind a separate Glasses item to a fixed Computer, Pocket Computer, or Turtle and confirm its existing standalone `glasses` host/HUD still works unchanged.
 - [ ] **No Backhand requirement:** without Backhand installed, confirm held/worn binding paths that use the main hand and worn-to-worn pairing still work.
 
-N4 automated verification: `./gradlew check` green (1494 unit tests, coverage, checkstyle, spotless,
+N4 automated verification: `./gradlew check` green (1499 unit tests, coverage, checkstyle, spotless,
 docs verification) and `./gradlew gameTestServer` green at 2161/2161 checks, including real glasses
 + neural binding, HUD, link event, copy denial, and cleanup checks.
 
