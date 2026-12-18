@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**.
 
-Automated baseline: `./gradlew check` - **1505 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline: `./gradlew check` - **1506 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -905,7 +905,7 @@ the Brain slot so computer 34 is claimed/active. Open its terminal with the debu
 - [ ] **Smoke marker:** run `./gradlew runServer25 -PsmokeTest` and confirm the log contains
   `FUZZIPERIPHERALS_SMOKE_TEST_OK` with no FuzziPeripherals errors and a clean shutdown.
 
-N5 automated verification: `./gradlew check` green (1505 unit tests, coverage, checkstyle,
+N5 automated verification: `./gradlew check` green (1506 unit tests, coverage, checkstyle,
 spotless, docs verification); `./gradlew gameTestServer` green at 2171/2171 checks including the
 extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew runServer25 -PsmokeTest`
 green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural

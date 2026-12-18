@@ -315,6 +315,23 @@ class NeuralHostManagerTest {
     }
 
     @Test
+    void zeroIdAllocationRetriesWithinActivation() {
+        World world = world(0);
+        EntityPlayer alice = player(ALICE, world);
+        ItemStack stack = neuralStack();
+        slot.setStack(stack);
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
+        AtomicInteger calls = new AtomicInteger();
+        NeuralHostManager.setComputerIdAllocatorForTest(ignored -> calls.getAndIncrement() == 0 ? 0 : 1000);
+
+        NeuralHostManager.scan(Collections.singletonList(alice));
+
+        assertTrue(NeuralHostManager.hasActiveHost(ALICE));
+        assertEquals(1000, NeuralHostManager.getActiveComputerId(ALICE));
+        assertEquals(2, calls.get(), "fresh-world zero allocation retries to a positive id");
+    }
+
+    @Test
     void corruptNbtIsSanitizedAndReassigned() {
         World world = world(0);
         EntityPlayer alice = player(ALICE, world);

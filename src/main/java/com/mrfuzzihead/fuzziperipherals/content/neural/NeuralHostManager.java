@@ -685,7 +685,9 @@ public final class NeuralHostManager {
         for (int attempt = 0; attempt < 3; attempt++) {
             int candidate = idAllocator.allocate(world);
             if (candidate <= 0) {
-                return -1;
+                // ComputerCraft's IDAssigner returns 0 for the first allocation in a fresh world's
+                // "computer" directory; retry so the next call advances to a positive id.
+                continue;
             }
             if (ComputerCraft.serverComputerRegistry == null
                 || ComputerCraft.serverComputerRegistry.lookup(candidate) == null) {

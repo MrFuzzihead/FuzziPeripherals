@@ -620,7 +620,7 @@ update `docs/CONFIG.md`):
 - Added unit tests for server-stopping cleanup, config category/GUI presence, no-Baubles and
   no-Backhand isolation, and neural recipe ore dictionary/crafting/no-NBT output.
 - Updated all §11 documentation; no new config keys, HUD protocol, or network protocol was added.
-- Validation on `feature/neural-interface-n5`: `./gradlew check` green (1505 unit tests, coverage,
+- Validation on `feature/neural-interface-n5`: `./gradlew check` green (1506 unit tests, coverage,
   checkstyle, spotless, docs verification); `./gradlew gameTestServer` green with 2171/2171 checks
   passed (selftest 40 passed/0 failed, including neural recipe/selftest checks); `./gradlew
   runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation must use
