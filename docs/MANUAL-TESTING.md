@@ -868,10 +868,11 @@ docs verification) and `./gradlew gameTestServer` green at 2161/2161 checks, inc
 
 ## Neural interface N5 — release hardening and examples
 
-Use the existing neural computer ID **34** for all neural Lua programs. Enable
-`[neural] enabled=true`, `debugHotkeyEnabled=true`, `crafting=true`, and `auditLog=true`, restart,
-and wear the Neural Interface in the Brain slot so computer 34 is claimed/active. Open its terminal
-with the debug hotkey (default `N`) for the checks below.
+Use the existing neural computer ID **34** for all neural Lua programs. Defaults are now
+`[neural] enabled=true`, `debugHotkeyEnabled=true`, `crafting=true`, and `auditLog=false`; set
+`auditLog=true` while validating audit logs, restart if changed, and wear the Neural Interface in
+the Brain slot so computer 34 is claimed/active. Open its terminal with the debug hotkey (default
+`N`) for the checks below.
 
 - [ ] **Bundled examples and mount:** open the computer's `/fuzzip` mount directory and confirm the
   listing includes `examples/neural.lua` and `examples/neural_glasses.lua`. Run

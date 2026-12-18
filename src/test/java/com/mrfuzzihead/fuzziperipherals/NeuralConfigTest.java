@@ -20,12 +20,12 @@ class NeuralConfigTest {
 
     @Test
     void neuralDefaultsAreSafeAndDocumented() {
-        assertFalse(Config.neuralEnabled, "experimental neural module defaults off");
+        assertTrue(Config.neuralEnabled, "neural module defaults on");
         assertTrue(Config.neuralCrafting);
         assertTrue(Config.neuralDebugHotkeyEnabled);
         assertEquals(2, Config.neuralOpenRequestsPerSecond);
         assertTrue(Config.neuralOpenRequestsPerSecond >= 1 && Config.neuralOpenRequestsPerSecond <= 10);
-        assertTrue(Config.neuralAuditLog);
+        assertFalse(Config.neuralAuditLog, "audit logging defaults off");
         assertEquals("neural", Config.CATEGORY_NEURAL);
     }
 

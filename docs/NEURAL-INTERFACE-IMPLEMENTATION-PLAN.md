@@ -249,7 +249,7 @@ Resolve equipment through a new `NeuralSlot`/`NeuralSlots` abstraction (mirrorin
   logout, dimension change, duplicate detection, config disable, host replacement and server
   stop; no persistent control/infection/AI state in this slice. Runtime instance/session tags are
   cleared; persistent owner/hostId/computerId/label remain.
-- **Audit hooks:** `neuralAuditLog` (default true) emits rate-limited structured lifecycle/security
+- **Audit hooks:** `neuralAuditLog` (default false) emits rate-limited structured lifecycle/security
   messages through `FuzziPeripherals.LOG` for owner claims, activation/removal, duplicate/ambiguous
   denials, non-owner packet/terminal denials, and glasses bind/unbind. Never log terminal contents.
 - **Explicit exclusions:** no `java.awt.Robot` or OS input synthesis; no always-on key/mouse
@@ -485,11 +485,11 @@ update `docs/CONFIG.md`):
 
 | Key | Default | Range/type | Meaning |
 |---|---:|---|---|
-| `neuralEnabled` | `false` | boolean | Master feature gate; module only loads when core/adapters/neural enabled. Default off while experimental. |
+| `neuralEnabled` | `true` | boolean | Master feature gate; module only loads when core/adapters/neural enabled. Enabled by default. |
 | `neuralCrafting` | `true` | boolean | Registers the Brain/neural recipe when the module loads. |
 | `neuralDebugHotkeyEnabled` | `true` | boolean | Enables the initial debug terminal-opening hotkey (effective only when `neuralEnabled`). |
 | `neuralOpenRequestsPerSecond` | `2` | int 1..10 | Server rate limit for terminal-open requests per player. |
-| `neuralAuditLog` | `true` | boolean | Logs owner claims, activation/removal, duplicate denials, non-owner packet/terminal denials and bind/unbind events through the existing mod logger, rate-limited. |
+| `neuralAuditLog` | `false` | boolean | Logs owner claims, activation/removal, duplicate denials, non-owner packet/terminal denials and bind/unbind events through the existing mod logger, rate-limited; disabled by default. |
 
 - `neuralBaublesEnabled` is not needed: Baubles integration is optional/reflection-only and
   mandatory for the item to function; no helmet fallback. If a toggle is desired later, mirror
@@ -506,8 +506,9 @@ update `docs/CONFIG.md`):
   sources.
 
 ### N1 — Brain item, slot, config, registry shell (implemented on `feature/neural-interface-n1`)
-- Added `NeuralModule` after `GlassesModule`, `Config [neural]` keys defaulting
-  `neuralEnabled=false`, `ContentRegistry.registerNeural()`, `ItemNeuralInterface` plus the
+- Added `NeuralModule` after `GlassesModule`, `Config [neural]` keys (originally defaulting
+  `neuralEnabled=false` while experimental; now `neuralEnabled=true` and `neuralAuditLog=false`),
+  `ContentRegistry.registerNeural()`, `ItemNeuralInterface` plus the
   reflective `ItemBaublesNeuralInterface`, `NeuralSlot`/`NeuralSlots`/`BaublesNeuralCompat`
   (`brain` preferred else `head`, no helmet fallback), `NeuralNbt`, tooltip/creative-tab/recipe
   skeleton (Advanced Computer item meta 16384, fresh output, no NBT copy), reused Plethora MIT
@@ -687,8 +688,8 @@ update `docs/CONFIG.md`):
 3. **Recipe ingredients (N1 implemented):** shaped `G E G / E A E / G R G` with Advanced Computer
    block item metadata 16384, gold ingots, ender pearls and redstone; fresh unclaimed output, no
    NBT/computer-ID copy.
-4. **Default feature gate (N1 implemented):** `neuralEnabled=false` by default while experimental;
-   `-Dfuzziperipherals.debug=true` enables it for game-test registration checks.
+4. **Default feature gate:** `neuralEnabled=true` by default and `neuralAuditLog=false` by default;
+   `-Dfuzziperipherals.debug=true` still forces it on for game-test registration checks.
 5. **Owner claim/transfer:** first-wear claim with no transfer/unbind is locked for v1; admin
    recovery/transfer is not designed.
 6. **Worn-to-worn binding:** required generic extension in `HeldBindings` (§5.3); confirm whether

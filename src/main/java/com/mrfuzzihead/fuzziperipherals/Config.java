@@ -246,12 +246,12 @@ public final class Config {
     public static int glassesMaxResolutionRepliesPerSecond = 4;
     public static int glassesMaxResolution = 8192;
     public static int glassesResolutionTimeoutMillis = 10000;
-    /** Experimental item-hosted neural interface computer and Brain bauble. */
-    public static boolean neuralEnabled = false;
+    /** Item-hosted neural interface computer and Brain bauble. */
+    public static boolean neuralEnabled = true;
     public static boolean neuralCrafting = true;
     public static boolean neuralDebugHotkeyEnabled = true;
     public static int neuralOpenRequestsPerSecond = 2;
-    public static boolean neuralAuditLog = true;
+    public static boolean neuralAuditLog = false;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1090,7 +1090,7 @@ public final class Config {
             "enabled",
             CATEGORY_NEURAL,
             neuralEnabled,
-            "Enable the item-hosted neural interface computer and Brain bauble. Experimental; owner-only and player-only in v1.");
+            "Enable the item-hosted neural interface computer and Brain bauble. Owner-only and player-only in v1.");
         neuralCrafting = config.getBoolean(
             "crafting",
             CATEGORY_NEURAL,
@@ -1112,7 +1112,7 @@ public final class Config {
             "auditLog",
             CATEGORY_NEURAL,
             neuralAuditLog,
-            "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (rate-limited).");
+            "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
