@@ -476,8 +476,10 @@ Implemented K3 details:
   death drops the exact interface stack with all module NBT through `MobNeuralHostEvents`
   (`LivingDropsEvent`). If the entity already has a player owner (tamed/owned mobs such as
   `IEntityOwnable` or tamed horses), only that owner may insert, remove or access the host. One
-  interface maps to one host/computer. The custom slot is synchronized to tracking clients and
-  rendered on the entity's head where its model supports one
+  interface maps to one host/computer. Backhand's duplicate client entity-interact packet is deduplicated
+  server-side, and client item callbacks report eligible mob interactions as handled so one click
+  cannot eject-and-reattach, consume twice, or open the connector terminal twice. The custom slot is
+  synchronized to tracking clients and rendered on the entity's head where its model supports one
   (`NeuralAttachmentSyncMessage`, `NeuralAttachmentClientState`, `MobNeuralInterfaceRenderer`).
 - **Ownership claim:** wearing/attaching the Neural Interface or the first non-sneak right-click
   open claims an unowned interface to that player through `NeuralHostManager.ensureOwnedBy` /
@@ -547,7 +549,7 @@ Implemented K3 details:
   `/fuzzip/examples/neural_bay.lua` remains for Peripheral Bay checks. Manual validation pending on
   computer 34 uses these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-K3 automated verification: `./gradlew check` green (1,646 unit tests, coverage, checkstyle, spotless,
+K3 automated verification: `./gradlew check` green (1,650 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2384/2384 checks including the new
 `NeuralMobHostChecks` and updated K1/K2/recipe/Lua packaging checks; `./gradlew runServer25
 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer

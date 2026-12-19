@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -320,6 +321,117 @@ class MobNeuralHostEventsTest {
         assertFalse(MobNeuralSlot.has(cancelTarget));
         assertEquals(1, main.stackSize);
         verify(preCanceled, never()).setCanceled(true);
+    }
+
+    @Test
+    void duplicateBackhandPacketAfterSneakEjectDoesNotReattachTheReturnedInterface() {
+        World world = worldWithProvider();
+        when(world.getTotalWorldTime()).thenReturn(100L);
+        Entity target = target(world, true);
+        EntityPlayer alice = player(ALICE, world, false);
+        InventoryPlayer inventory = alice.inventory;
+        when(alice.isSneaking()).thenReturn(true);
+        when(inventory.getCurrentItem()).thenAnswer(invocation -> inventory.mainInventory[0]);
+        when(alice.getCurrentEquippedItem()).thenAnswer(invocation -> inventory.mainInventory[0]);
+        when(inventory.addItemStackToInventory(any(ItemStack.class))).thenAnswer(invocation -> {
+            inventory.mainInventory[0] = ((ItemStack) invocation.getArgument(0)).copy();
+            return true;
+        });
+
+        ItemStack stored = TestNeuralInterfaceItems.stack();
+        NeuralNbt.setOwner(stored, ALICE);
+        assertTrue(MobNeuralSlot.save(target, stored));
+
+        MobNeuralHostEvents events = new MobNeuralHostEvents();
+        net.minecraftforge.event.entity.player.EntityInteractEvent first = spy(
+            new net.minecraftforge.event.entity.player.EntityInteractEvent(alice, target));
+        doReturn(Boolean.TRUE).when(first)
+            .isCancelable();
+        events.onEntityInteract(first);
+        verify(first).setCanceled(true);
+        assertTrue(first.isCanceled());
+        assertFalse(MobNeuralSlot.has(target));
+        assertNotNull(inventory.mainInventory[0]);
+        verify(alice, times(1)).addChatMessage(any());
+
+        // Backhand can send a second C02 interact packet for the same click after the first returns false.
+        net.minecraftforge.event.entity.player.EntityInteractEvent duplicate = spy(
+            new net.minecraftforge.event.entity.player.EntityInteractEvent(alice, target));
+        doReturn(Boolean.TRUE).when(duplicate)
+            .isCancelable();
+        events.onEntityInteract(duplicate);
+        verify(duplicate).setCanceled(true);
+        assertTrue(duplicate.isCanceled());
+        assertFalse(MobNeuralSlot.has(target));
+        assertNotNull(inventory.mainInventory[0]);
+        verify(alice, times(1)).addChatMessage(any());
+    }
+
+    @Test
+    void duplicateBackhandPacketAfterAttachDoesNotEjectOrConsumeAgain() {
+        World world = worldWithProvider();
+        when(world.getTotalWorldTime()).thenReturn(200L);
+        Entity target = target(world, true);
+        EntityPlayer alice = player(ALICE, world, false);
+        InventoryPlayer inventory = alice.inventory;
+        ItemStack held = TestNeuralInterfaceItems.stack();
+        NeuralNbt.setOwner(held, ALICE);
+        inventory.mainInventory[0] = held;
+        when(alice.isSneaking()).thenReturn(true);
+        when(inventory.getCurrentItem()).thenAnswer(invocation -> inventory.mainInventory[0]);
+        when(alice.getCurrentEquippedItem()).thenAnswer(invocation -> inventory.mainInventory[0]);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            inventory.mainInventory[invocation.getArgument(0)] = invocation.getArgument(1);
+            return null;
+        })
+            .when(inventory)
+            .setInventorySlotContents(anyInt(), any());
+
+        MobNeuralHostEvents events = new MobNeuralHostEvents();
+        net.minecraftforge.event.entity.player.EntityInteractEvent first = spy(
+            new net.minecraftforge.event.entity.player.EntityInteractEvent(alice, target));
+        doReturn(Boolean.TRUE).when(first)
+            .isCancelable();
+        events.onEntityInteract(first);
+        verify(first).setCanceled(true);
+        assertTrue(first.isCanceled());
+        assertTrue(MobNeuralSlot.has(target));
+        assertNull(inventory.mainInventory[0]);
+        assertEquals(0, held.stackSize);
+        verify(alice, times(1)).addChatMessage(any());
+
+        net.minecraftforge.event.entity.player.EntityInteractEvent duplicate = spy(
+            new net.minecraftforge.event.entity.player.EntityInteractEvent(alice, target));
+        doReturn(Boolean.TRUE).when(duplicate)
+            .isCancelable();
+        events.onEntityInteract(duplicate);
+        verify(duplicate).setCanceled(true);
+        assertTrue(duplicate.isCanceled());
+        assertTrue(MobNeuralSlot.has(target));
+        assertNull(inventory.mainInventory[0]);
+        verify(alice, times(1)).addChatMessage(any());
+    }
+
+    @Test
+    void clientItemCallbacksReportHandledForEligibleTargetsToSuppressBackhandDuplicatePackets() {
+        World clientWorld = mock(World.class);
+        clientWorld.isRemote = true;
+        EntityPlayer player = player(ALICE, clientWorld, false);
+        EntityLivingBase mob = mock(EntityLivingBase.class);
+        mob.worldObj = clientWorld;
+        when(mob.getUniqueID()).thenReturn(UUID.randomUUID());
+        when(mob.isEntityAlive()).thenReturn(true);
+        EntityPlayer playerTarget = mock(EntityPlayer.class);
+        playerTarget.worldObj = clientWorld;
+
+        ItemNeuralDebugConnector connector = new ItemNeuralDebugConnector();
+        assertTrue(connector.itemInteractionForEntity(new ItemStack(connector), player, mob));
+        assertFalse(connector.itemInteractionForEntity(new ItemStack(connector), player, playerTarget));
+        assertTrue(
+            TestNeuralInterfaceItems.ITEM.itemInteractionForEntity(TestNeuralInterfaceItems.stack(), player, mob));
+        assertFalse(
+            TestNeuralInterfaceItems.ITEM
+                .itemInteractionForEntity(TestNeuralInterfaceItems.stack(), player, playerTarget));
     }
 
     @Test

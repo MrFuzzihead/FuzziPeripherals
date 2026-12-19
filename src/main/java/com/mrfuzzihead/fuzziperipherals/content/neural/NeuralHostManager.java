@@ -166,6 +166,7 @@ public final class NeuralHostManager {
         NeuralHosts.clear();
         NeuralComputers.reset();
         NeuralMobTerminalService.reset();
+        MobNeuralHostEvents.resetInteractionDedupe();
         ticks = 0;
     }
 

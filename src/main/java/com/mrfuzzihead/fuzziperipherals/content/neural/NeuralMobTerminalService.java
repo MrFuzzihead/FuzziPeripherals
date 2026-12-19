@@ -52,23 +52,29 @@ public final class NeuralMobTerminalService {
 
     public static boolean openTerminal(EntityPlayer player, Entity target) {
         if (player == null || target == null || player.worldObj == null || player.worldObj.isRemote || !isEnabled()) {
+            logDenied(player, target, "invalid-or-disabled");
             return false;
         }
         if (!isConnectorHeld(player)) {
+            logDenied(player, target, "connector-not-held");
             return false;
         }
         if (!MobNeuralSlot.isEligible(target)) {
+            logDenied(player, target, "target-ineligible");
             return false;
         }
         if (!player.isEntityAlive() || target.isDead || !isAlive(target)) {
+            logDenied(player, target, "host-inactive");
             player.addChatMessage(new ChatComponentText("That neural host is not active."));
             return false;
         }
         if (target.worldObj != player.worldObj || player.getDistanceSqToEntity(target) > MAX_RANGE_SQUARED) {
+            logDenied(player, target, "out-of-range-or-dimension");
             player.addChatMessage(new ChatComponentText("Move closer to the neural host to connect."));
             return false;
         }
         if (!MobNeuralSlot.isOwnerCompatible(target, player) || !MobNeuralSlot.isControlledBy(target, player)) {
+            logDenied(player, target, "not-owner-or-tamed-owner");
             player.addChatMessage(new ChatComponentText("You do not control this neural host."));
             return false;
         }
@@ -80,12 +86,14 @@ public final class NeuralMobTerminalService {
             || !host.getOwnerUuid()
                 .equals(player.getUniqueID())
             || !NeuralHostManager.isAuthorizedMobOwner(computer, player)) {
+            logDenied(player, target, "inactive-host-or-owner");
             player.addChatMessage(new ChatComponentText("That entity does not have an active Neural Interface."));
             return false;
         }
         ServerComputer live = ComputerCraft.serverComputerRegistry == null ? null
             : ComputerCraft.serverComputerRegistry.get(computer.getInstanceID());
         if (live != computer) {
+            logDenied(player, target, "computer-not-live");
             player.addChatMessage(new ChatComponentText("That neural computer is not active."));
             return false;
         }
@@ -101,6 +109,13 @@ public final class NeuralMobTerminalService {
             computer.turnOn();
         }
         computer.sendState(player);
+        FuzziPeripherals.LOG.info(
+            "[neural-connector] opened player={} target={} computer={} instance={} entityId={}",
+            player.getUniqueID(),
+            target.getUniqueID(),
+            computer.getID(),
+            computer.getInstanceID(),
+            target.getEntityId());
         player.openGui(
             FuzziPeripherals.instance,
             GUI_ID,
@@ -109,6 +124,14 @@ public final class NeuralMobTerminalService {
             computer.getID(),
             target.getEntityId());
         return true;
+    }
+
+    private static void logDenied(EntityPlayer player, Entity target, String reason) {
+        FuzziPeripherals.LOG.info(
+            "[neural-connector] denied reason={} player={} target={}",
+            reason,
+            player == null ? null : player.getUniqueID(),
+            target == null ? null : target.getUniqueID());
     }
 
     public static ContainerMobNeuralComputer createServerContainer(EntityPlayer player, int instanceId, int computerId,
@@ -178,6 +201,11 @@ public final class NeuralMobTerminalService {
             if (validateSession(player, session, true)) {
                 continue;
             }
+            FuzziPeripherals.LOG.info(
+                "[neural-connector] session invalidated player={} computer={} connectorHeld={}",
+                entry.getKey(),
+                session.computerId,
+                isConnectorHeld(player));
             EntityPlayerMP viewer = (EntityPlayerMP) player;
             if (viewer.openContainer instanceof ContainerMobNeuralComputer) {
                 try {

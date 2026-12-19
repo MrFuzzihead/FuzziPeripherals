@@ -236,6 +236,49 @@ class NeuralMobTerminalServiceTest {
         assertFalse(NeuralMobTerminalService.openTerminal(player, fixture.target));
     }
 
+    @Test
+    void duplicateBackhandInteractPacketOpensConnectorTerminalOnlyOnce() {
+        Fixture fixture = fixture();
+        when(fixture.player.getCurrentEquippedItem()).thenReturn(fixture.connector);
+        MobNeuralHostEvents events = new MobNeuralHostEvents();
+        net.minecraftforge.event.entity.player.EntityInteractEvent first = org.mockito.Mockito
+            .spy(new net.minecraftforge.event.entity.player.EntityInteractEvent(fixture.player, fixture.target));
+        org.mockito.Mockito.doReturn(Boolean.TRUE)
+            .when(first)
+            .isCancelable();
+        events.onEntityInteract(first);
+        org.mockito.Mockito.verify(first)
+            .setCanceled(true);
+        assertTrue(first.isCanceled());
+        int expectedInstance = fixture.computer.getInstanceID();
+        int expectedComputerId = fixture.computer.getID();
+        int expectedEntityId = fixture.target.getEntityId();
+        verify(fixture.player, org.mockito.Mockito.times(1)).openGui(
+            any(),
+            eq(NeuralMobTerminalService.GUI_ID),
+            eq(fixture.world),
+            eq(expectedInstance),
+            eq(expectedComputerId),
+            eq(expectedEntityId));
+
+        net.minecraftforge.event.entity.player.EntityInteractEvent duplicate = org.mockito.Mockito
+            .spy(new net.minecraftforge.event.entity.player.EntityInteractEvent(fixture.player, fixture.target));
+        org.mockito.Mockito.doReturn(Boolean.TRUE)
+            .when(duplicate)
+            .isCancelable();
+        events.onEntityInteract(duplicate);
+        org.mockito.Mockito.verify(duplicate)
+            .setCanceled(true);
+        assertTrue(duplicate.isCanceled());
+        verify(fixture.player, org.mockito.Mockito.times(1)).openGui(
+            any(),
+            eq(NeuralMobTerminalService.GUI_ID),
+            eq(fixture.world),
+            eq(expectedInstance),
+            eq(expectedComputerId),
+            eq(expectedEntityId));
+    }
+
     private void open(Fixture fixture) {
         when(fixture.player.getCurrentEquippedItem()).thenReturn(fixture.connector);
         assertTrue(NeuralMobTerminalService.openTerminal(fixture.player, fixture.target));

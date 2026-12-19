@@ -22,8 +22,13 @@ public class ItemNeuralDebugConnector extends Item {
 
     @Override
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase target) {
-        if (player == null || target == null || player.worldObj == null || player.worldObj.isRemote) {
+        if (player == null || target == null || player.worldObj == null) {
             return false;
+        }
+        if (player.worldObj.isRemote) {
+            // Tell Backhand's client interaction path that this hand handled the entity click so it does not send a
+            // duplicate entity-use packet for the empty/offhand pass.
+            return MobNeuralSlot.isEligible(target);
         }
         return MobNeuralHostEvents.tryOpenConnector(player, target);
     }

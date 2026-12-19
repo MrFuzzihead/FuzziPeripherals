@@ -1239,7 +1239,7 @@ action effects are not rolled back.
   checks preserve `K1_KINETIC_STATUS_OK`, `K1_KINETIC_SELFTEST_OK`, `K1_KINETIC_ACTION_OK`,
   `K1_KINETIC_ACTION_FAILED` and `K1_KINETIC_MISSING`.
 
-K3 automated verification: `./gradlew check` green (1,646 unit tests including `KineticExpansionTest`,
+K3 automated verification: `./gradlew check` green (1,650 unit tests including `KineticExpansionTest`,
 `MobNeuralSlotTest`, `MobNeuralHostEventsTest`, `NeuralHostManagerMobTest`,
 `NeuralMobTerminalServiceTest`, `NeuralAttachmentSyncMessageTest`, `MobNeuralInterfaceRendererTest`
 and `NeuralConfigTest`, plus coverage/checkstyle/spotless/docs verification); `./gradlew gameTestServer`

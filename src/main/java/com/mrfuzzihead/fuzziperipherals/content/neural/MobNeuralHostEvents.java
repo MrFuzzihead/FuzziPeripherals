@@ -1,6 +1,9 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -14,6 +17,7 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
+import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldHand;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands;
 import com.mrfuzzihead.fuzziperipherals.content.binding.HeldStack;
@@ -24,6 +28,14 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /** Server-side attach/eject/drop/access interactions and client attachment synchronization for mob hosts. */
 public final class MobNeuralHostEvents {
+
+    /**
+     * Backhand can send a second entity-interaction packet for the same click when the local hand action returns
+     * false (for example empty-hand sneak-eject or a client-side item callback). Remember the first handled
+     * interaction briefly so the duplicate packet cannot undo an eject or re-open a terminal.
+     */
+    private static final long DUPLICATE_INTERACTION_TICKS = 4L;
+    private static final Map<UUID, InteractionStamp> LAST_HANDLED_INTERACTION = new ConcurrentHashMap<>();
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onEntityInteract(EntityInteractEvent event) {
@@ -39,8 +51,20 @@ public final class MobNeuralHostEvents {
         if (!MobNeuralSlot.isEligible(target)) {
             return;
         }
+        if (isDuplicateInteraction(player, target)) {
+            FuzziPeripherals.LOG.info(
+                "[mob-host] ignored duplicate entity interaction player={} target={} tick={}",
+                player.getUniqueID(),
+                target.getUniqueID(),
+                player.worldObj.getTotalWorldTime());
+            if (event.isCancelable()) {
+                event.setCanceled(true);
+            }
+            return;
+        }
         ItemStack neural = findHeld(player, ItemNeuralInterface.class);
         if (neural != null) {
+            rememberHandledInteraction(player, target);
             tryAttach(player, target, neural);
             if (event.isCancelable()) {
                 event.setCanceled(true);
@@ -49,6 +73,7 @@ public final class MobNeuralHostEvents {
         }
         ItemStack connector = findHeld(player, ItemNeuralDebugConnector.class);
         if (connector != null) {
+            rememberHandledInteraction(player, target);
             NeuralMobTerminalService.openTerminal(player, target);
             if (event.isCancelable()) {
                 event.setCanceled(true);
@@ -58,10 +83,54 @@ public final class MobNeuralHostEvents {
         ItemStack active = HeldHands.active(player)
             .getStack();
         if (player.isSneaking() && (active == null || active.stackSize <= 0) && MobNeuralSlot.has(target)) {
-            if (tryEject(player, target) && event.isCancelable()) {
-                event.setCanceled(true);
+            if (tryEject(player, target)) {
+                rememberHandledInteraction(player, target);
+                if (event.isCancelable()) {
+                    event.setCanceled(true);
+                }
             }
         }
+    }
+
+    static void resetInteractionDedupe() {
+        LAST_HANDLED_INTERACTION.clear();
+    }
+
+    private static boolean isDuplicateInteraction(EntityPlayer player, Entity target) {
+        if (player == null || target == null || player.getUniqueID() == null || player.worldObj == null) {
+            return false;
+        }
+        InteractionStamp last = LAST_HANDLED_INTERACTION.get(player.getUniqueID());
+        if (last == null || last.world != player.worldObj) {
+            return false;
+        }
+        UUID targetUuid = target.getUniqueID();
+        if (targetUuid == null || last.targetUuid == null || !last.targetUuid.equals(targetUuid)) {
+            return false;
+        }
+        int dimension = player.worldObj.provider == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
+        if (last.dimension != dimension) {
+            return false;
+        }
+        long delta = player.worldObj.getTotalWorldTime() - last.tick;
+        return delta >= 0L && delta < DUPLICATE_INTERACTION_TICKS;
+    }
+
+    private static void rememberHandledInteraction(EntityPlayer player, Entity target) {
+        if (player == null || target == null
+            || player.getUniqueID() == null
+            || player.worldObj == null
+            || target.getUniqueID() == null) {
+            return;
+        }
+        int dimension = player.worldObj.provider == null ? Integer.MIN_VALUE : player.worldObj.provider.dimensionId;
+        LAST_HANDLED_INTERACTION.put(
+            player.getUniqueID(),
+            new InteractionStamp(
+                target.getUniqueID(),
+                player.worldObj,
+                dimension,
+                player.worldObj.getTotalWorldTime()));
     }
 
     public static boolean tryAttach(EntityPlayer player, Entity target, ItemStack stack) {
@@ -108,6 +177,7 @@ public final class MobNeuralHostEvents {
                 (wasUnclaimed ? "Neural Interface claimed and attached to " : "Neural Interface attached to ")
                     + target.getCommandSenderName()
                     + "."));
+        FuzziPeripherals.LOG.info("[mob-host] attached target={} owner={}", target.getUniqueID(), player.getUniqueID());
         broadcastAttachment(target, true);
         NeuralHostManager.refreshMobHost(target);
         return true;
@@ -134,6 +204,7 @@ public final class MobNeuralHostEvents {
         }
         markPlayerDirty(player);
         player.addChatMessage(new ChatComponentText("Neural Interface removed from host."));
+        FuzziPeripherals.LOG.info("[mob-host] ejected target={} owner={}", target.getUniqueID(), player.getUniqueID());
         broadcastAttachment(target, false);
         return true;
     }
@@ -233,6 +304,21 @@ public final class MobNeuralHostEvents {
 
     private static boolean isAlive(Entity entity) {
         return !(entity instanceof EntityLivingBase) || ((EntityLivingBase) entity).isEntityAlive();
+    }
+
+    private static final class InteractionStamp {
+
+        private final UUID targetUuid;
+        private final net.minecraft.world.World world;
+        private final int dimension;
+        private final long tick;
+
+        private InteractionStamp(UUID targetUuid, net.minecraft.world.World world, int dimension, long tick) {
+            this.targetUuid = targetUuid;
+            this.world = world;
+            this.dimension = dimension;
+            this.tick = tick;
+        }
     }
 
     private static void markPlayerDirty(EntityPlayer player) {
