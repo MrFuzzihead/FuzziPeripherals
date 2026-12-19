@@ -120,8 +120,14 @@ public final class ContainerNeuralModuleBay extends Container {
 
     @Override
     public boolean canInteractWith(EntityPlayer playerIn) {
-        if (playerIn == null || targetStack == null) {
+        if (playerIn == null || targetStack == null
+            || !(targetStack.getItem() instanceof ItemNeuralInterface)
+            || targetStack.stackSize != 1) {
             return false;
+        }
+        if (playerIn.worldObj != null && playerIn.worldObj.isRemote) {
+            // Server-side SlotClick still validates owner/hold state; client may have stale claimed NBT.
+            return true;
         }
         if (!NeuralModuleBayService.canModify(playerIn, targetStack)) {
             return false;

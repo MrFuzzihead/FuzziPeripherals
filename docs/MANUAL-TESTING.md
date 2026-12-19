@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (K2): `./gradlew check` - **1582 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
+Automated baseline (K2): `./gradlew check` - **1584 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -1064,6 +1064,10 @@ side-peripheral exposure.
   a wireless or ender modem (when available). Confirm each accepted item appears in its slot and
   survives closing/reopening the GUI and restart. Confirm rejected items such as monitor, printer,
   computer, turtle, wired modem and disk drive cannot enter a bay slot and are not consumed/lost.
+- [ ] Also right-click in air or at a block while holding the physical Peripheral Bay item itself:
+  confirm its standalone **Peripheral Bay** hardware GUI (3 bay slots + inventory) opens, accepts and
+  removes the same accepted/rejected hardware, and persists those hardware items in the bay item
+  when it is later installed in a Neural Interface module slot.
 - [ ] Run `/fuzzip/examples/neural_bay.lua status` and confirm it reports the bay (not
   `K2_PERIPHERAL_BAY_MISSING`), then `/fuzzip/examples/neural_bay.lua selftest` and confirm
   `K2_PERIPHERAL_BAY_SELFTEST_OK`. Run `/fuzzip/examples/neural_bay.lua list` and confirm
@@ -1090,7 +1094,7 @@ side-peripheral exposure.
   `K2_PERIPHERAL_BAY_SELFTEST_FAILED`, and `call` reports `K2_PERIPHERAL_BAY_CALL_OK` or a clear
   error.
 
-K2 automated verification: `./gradlew check` green (1582 unit tests, coverage, checkstyle, spotless,
+K2 automated verification: `./gradlew check` green (1584 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2344/2344 checks including K2 checks in
 `NeuralModuleBayChecks`, updated physical Kinetic Augment checks and recipe/Lua packaging;
 `./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K2 manual validation

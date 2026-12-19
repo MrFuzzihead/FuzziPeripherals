@@ -65,8 +65,8 @@ visibility, stale-handle rejection after removal/unwear and the bundled
 34.
 
 K1 validation adds `KineticModuleTest` unit coverage plus kinetic defaults/range/round-trip checks in
-`NeuralConfigTest`: `./gradlew check` passes **1583 unit tests** (coverage, checkstyle, spotless and
-docs verification included). `./gradlew gameTestServer` passes **2344/2344 checks**, including 49 K1
+`NeuralConfigTest`: `./gradlew check` passes **1568 unit tests** (coverage, checkstyle, spotless and
+docs verification included). `./gradlew gameTestServer` passes **2277/2277 checks**, including 49 K1
 checks in `KineticModuleChecks`, real-server kinetic
 discovery/invocation/validation/cleanup/config gating and the bundled
 `/fuzzip/examples/neural_kinetic.lua` marker/packaging checks. K1 manual validation is complete on
@@ -74,7 +74,7 @@ computer 34 in [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 K2 validation adds K2 unit coverage in `PhysicalNeuralModuleItemTest`, `NeuralModuleBayTest`,
 `PeripheralBayModuleTest` and updated `KineticModuleTest`/`NeuralConfigTest`: `./gradlew check` passes
-**1582 unit tests** (coverage, checkstyle, spotless and docs verification included).
+**1584 unit tests** (coverage, checkstyle, spotless and docs verification included).
 `./gradlew gameTestServer` passes **2344/2344 checks**, including dedicated-server coverage for
 physical module items, module bay GUI/slots, physical kinetic activation, Peripheral Bay hardware
 storage/list/wrap/lifecycle cleanup and bundled `/fuzzip/examples/neural_kinetic.lua`/`neural_bay.lua`

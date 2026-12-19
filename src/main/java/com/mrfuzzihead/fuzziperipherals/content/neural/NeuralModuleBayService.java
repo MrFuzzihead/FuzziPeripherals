@@ -141,17 +141,20 @@ public final class NeuralModuleBayService {
         return new ContainerNeuralModuleBay(player, stack);
     }
 
-    /** Resolves the client-side stack for the GUI open payload; ownership is still validated server-side. */
+    /**
+     * Resolves the client-side stack for the GUI open payload. Ownership and holding rules remain authoritative on
+     * the server; the client only needs the local item reference to construct/render the container and may have a
+     * stale copy of newly claimed NBT.
+     */
     public static ItemStack resolveClientStack(EntityPlayer player, int slotIndex) {
         if (!isEnabled() || player == null || player.worldObj == null) {
             return null;
         }
         ItemStack stack = stackAt(player, slotIndex);
         if (stack == null || !(stack.getItem() instanceof ItemNeuralInterface)) {
-            return null;
+            stack = player.getHeldItem();
         }
-        UUID owner = NeuralNbt.getOwner(stack);
-        if (owner == null || player.getUniqueID() == null || !owner.equals(player.getUniqueID())) {
+        if (stack == null || !(stack.getItem() instanceof ItemNeuralInterface) || stack.stackSize != 1) {
             return null;
         }
         return stack;

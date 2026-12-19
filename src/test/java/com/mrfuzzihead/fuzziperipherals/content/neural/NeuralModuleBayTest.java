@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.neural;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,11 +112,17 @@ class NeuralModuleBayTest {
         // Even if numeric slot resolves to a claimed item, it must be the actively held reference.
         assertNotNull(NeuralModuleBayService.createServerContainer(alice, 0));
         assertNull(NeuralModuleBayService.createServerContainer(alice, 1));
-        assertNull(NeuralModuleBayService.resolveClientStack(alice, 99));
+        assertSame(notHeld, NeuralModuleBayService.resolveClientStack(alice, 99));
 
         assertFalse(NeuralModuleBayService.isStackOwnedByPlayer(alice, claimed));
         assertTrue(NeuralModuleBayService.isStackOwnedByPlayer(alice, notHeld));
         assertFalse(NeuralModuleBayService.isStackOwnedByPlayer(alice, claimedNeural(ALICE)));
+
+        World client = world(true);
+        ItemStack staleClient = new ItemStack(new ItemNeuralInterface());
+        EntityPlayerMP staleClientPlayer = player(ALICE, client, staleClient);
+        assertSame(staleClient, NeuralModuleBayService.resolveClientStack(staleClientPlayer, 0));
+        assertSame(staleClient, NeuralModuleBayService.resolveClientStack(staleClientPlayer, 99));
     }
 
     @Test
@@ -486,7 +493,103 @@ class NeuralModuleBayTest {
         ItemStack moduleStack = new ItemStack(moduleItem);
         EntityPlayerMP modulePlayer = player(ALICE, server, moduleStack);
         moduleItem.onItemRightClick(moduleStack, server, modulePlayer);
-        verify(modulePlayer).addChatMessage(any());
+        verify(modulePlayer).openGui(any(), eq(PeripheralBayItemService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        ItemNeuralModule kineticItem = new ItemNeuralModule(
+            NeuralModuleItems.KINETIC_MODULE_ID,
+            NeuralModuleItems.KINETIC_ITEM_NAME);
+        ItemStack kineticStack = new ItemStack(kineticItem);
+        EntityPlayerMP kineticPlayer = player(ALICE, server, kineticStack);
+        kineticItem.onItemRightClick(kineticStack, server, kineticPlayer);
+        verify(kineticPlayer).addChatMessage(any());
+    }
+
+    @Test
+    void peripheralBayItemOpensStandaloneHardwareGuiAndStoresHardware() throws Exception {
+        World server = world(false);
+        ItemNeuralModule bayItem = new ItemNeuralModule(
+            NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
+            NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME);
+        ItemStack bayStack = new ItemStack(bayItem);
+        EntityPlayerMP alice = player(ALICE, server, bayStack);
+        ItemStack rightClick = bayItem.onItemRightClick(bayStack, server, alice);
+        assertSame(bayStack, rightClick);
+        verify(alice).openGui(any(), eq(PeripheralBayItemService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        assertTrue(bayItem.onItemUseFirst(bayStack, alice, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        assertTrue(bayItem.onItemUse(bayStack, alice, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+
+        World client = world(true);
+        ItemStack clientBay = new ItemStack(bayItem);
+        EntityPlayerMP clientPlayer = player(ALICE, client, clientBay);
+        assertFalse(bayItem.onItemUseFirst(clientBay, clientPlayer, client, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        assertFalse(bayItem.onItemUse(clientBay, clientPlayer, client, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        assertSame(clientBay, PeripheralBayItemService.resolveClientStack(clientPlayer, 0));
+        assertNull(
+            PeripheralBayItemService
+                .resolveClientStack(player(ALICE, client, new ItemStack(new ItemNeuralInterface())), 0));
+
+        assertTrue(PeripheralBayItemService.canModify(alice, bayStack));
+        assertFalse(PeripheralBayItemService.canModify(alice, new ItemStack(new ItemNeuralInterface())));
+        assertFalse(
+            PeripheralBayItemService.canModify(
+                alice,
+                new ItemStack(kineticItem(NeuralModuleItems.KINETIC_MODULE_ID, NeuralModuleItems.KINETIC_ITEM_NAME))));
+
+        FuzziGuiHandler handler = new FuzziGuiHandler();
+        Object serverGui = handler.getServerGuiElement(PeripheralBayItemService.GUI_ID, alice, server, 0, 0, 0);
+        assertTrue(serverGui instanceof ContainerPeripheralBayItem);
+        ContainerPeripheralBayItem container = (ContainerPeripheralBayItem) serverGui;
+        PeripheralBayItemInventory inventory = container.getBayInventory();
+        assertEquals(3, inventory.getBaySlotCount());
+        assertEquals(1, inventory.getInventoryStackLimit());
+
+        ItemStack accepted = TestPeripheralBayHardware.acceptedStack();
+        assertTrue(inventory.isItemValidForSlot(0, accepted));
+        assertFalse(inventory.isItemValidForSlot(0, TestPeripheralBayHardware.filteredStack()));
+        assertFalse(inventory.isItemValidForSlot(0, TestPeripheralBayHardware.excludedStack()));
+        ItemStack oversized = accepted.copy();
+        oversized.stackSize = 2;
+        assertFalse(inventory.isItemValidForSlot(0, oversized));
+        assertFalse(inventory.isItemValidForSlot(-1, accepted));
+        assertFalse(inventory.isItemValidForSlot(99, accepted));
+
+        inventory.setInventorySlotContents(0, accepted);
+        assertEquals(1, PeripheralBayStorage.size(bayStack));
+        ItemStack stored = PeripheralBayStorage.getHardware(bayStack, 0);
+        assertNotNull(stored);
+        assertEquals(TestPeripheralBayHardware.ACCEPTED_ITEM, stored.getItem());
+        assertEquals(
+            TestPeripheralBayHardware.ACCEPTED_ITEM,
+            inventory.getStackInSlot(0)
+                .getItem());
+        assertNotSame(inventory.getStackInSlot(0), stored);
+        assertEquals(1, inventory.getStackInSlot(0).stackSize);
+
+        ItemStack removed = inventory.decrStackSize(0, 1);
+        assertNotNull(removed);
+        assertEquals(TestPeripheralBayHardware.ACCEPTED_ITEM, removed.getItem());
+        assertEquals(0, PeripheralBayStorage.size(bayStack));
+
+        inventory.setInventorySlotContents(0, accepted);
+        inventory.setInventorySlotContents(0, TestPeripheralBayHardware.filteredStack());
+        assertEquals(1, PeripheralBayStorage.size(bayStack));
+        assertEquals(
+            TestPeripheralBayHardware.ACCEPTED_ITEM,
+            PeripheralBayStorage.getHardware(bayStack, 0)
+                .getItem());
+
+        World remote = world(true);
+        ItemStack clientStandalone = new ItemStack(bayItem);
+        EntityPlayerMP remotePlayer = player(ALICE, remote, clientStandalone);
+        assertSame(clientStandalone, PeripheralBayItemService.resolveClientStack(remotePlayer, 0));
+        PeripheralBayItemInventory remoteInventory = new PeripheralBayItemInventory(clientStandalone, remote, () -> {});
+        remoteInventory.setInventorySlotContents(0, accepted);
+        assertEquals(1, PeripheralBayStorage.size(clientStandalone));
+    }
+
+    private static ItemNeuralModule kineticItem(String id, String name) {
+        return new ItemNeuralModule(id, name);
     }
 
     private static NBTTagCompound marker(String value) {

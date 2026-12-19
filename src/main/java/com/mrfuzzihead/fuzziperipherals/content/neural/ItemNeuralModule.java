@@ -41,14 +41,41 @@ public class ItemNeuralModule extends Item {
         return registryItemName;
     }
 
+    private boolean isPeripheralBay() {
+        return PeripheralBayModuleDefinition.ID.equals(moduleId);
+    }
+
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
         if (world != null && player != null && !world.isRemote) {
-            player.addChatMessage(
-                new ChatComponentText(
-                    "Hold a claimed Neural Interface in your main hand and right-click to open the Neural Module Bay."));
+            if (isPeripheralBay() && PeripheralBayItemService.tryOpen(player, stack)) {
+                return stack;
+            }
+            if (!isPeripheralBay()) {
+                player.addChatMessage(
+                    new ChatComponentText(
+                        "Hold a claimed Neural Interface in your main hand and right-click to open the Neural Module Bay and install this module."));
+            }
         }
         return stack;
+    }
+
+    @Override
+    public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null || world.isRemote || !isPeripheralBay()) {
+            return false;
+        }
+        return PeripheralBayItemService.tryOpen(player, stack);
+    }
+
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null || world.isRemote || !isPeripheralBay()) {
+            return false;
+        }
+        return PeripheralBayItemService.tryOpen(player, stack);
     }
 
     @Override
