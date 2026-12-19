@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K1 — manual validation pending on computer 34** (K0 manual validation complete).
 
-Automated baseline (K1): `./gradlew check` - **1562 unit tests**; `./gradlew gameTestServer` - **2277/2277 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline (K1): `./gradlew check` - **1566 unit tests**; `./gradlew gameTestServer` - **2277/2277 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -1008,7 +1008,7 @@ peripheral bridges, mob hosts, `disableAI`/`enableAI` or advanced kinetic action
   from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
   Restore the config afterward.
 
-K1 automated verification: `./gradlew check` green (1562 unit tests, coverage, checkstyle, spotless,
+K1 automated verification: `./gradlew check` green (1566 unit tests, coverage, checkstyle, spotless,
 docs verification) including `KineticModuleTest` and kinetic config defaults/ranges/round-trip
 coverage in `NeuralConfigTest`; `./gradlew gameTestServer` green at 2277/2277 checks including the 49
 K1 checks in `KineticModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest`

@@ -13,6 +13,8 @@ import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
 import dan200.computercraft.api.lua.LuaException;
 
@@ -39,6 +41,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         long currentTick(World world);
     }
 
+    interface FeedbackSender {
+
+        void send(EntityPlayerMP player, int action, int duration);
+    }
+
     private static final long ACTION_WINDOW_TICKS = 20L;
 
     private static final WearerResolver DEFAULT_WEARER_RESOLVER = new WearerResolver() {
@@ -57,8 +64,17 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         }
     };
 
+    private static final FeedbackSender DEFAULT_FEEDBACK_SENDER = new FeedbackSender() {
+
+        @Override
+        public void send(EntityPlayerMP player, int action, int duration) {
+            NeuralNetwork.sendKineticFeedback(player, action, duration);
+        }
+    };
+
     private static volatile WearerResolver wearerResolver = DEFAULT_WEARER_RESOLVER;
     private static volatile TickSource tickSource = DEFAULT_TICK_SOURCE;
+    private static volatile FeedbackSender feedbackSender = DEFAULT_FEEDBACK_SENDER;
 
     static void setWearerResolverForTest(WearerResolver resolver) {
         wearerResolver = resolver == null ? DEFAULT_WEARER_RESOLVER : resolver;
@@ -68,9 +84,14 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         tickSource = source == null ? DEFAULT_TICK_SOURCE : source;
     }
 
+    static void setFeedbackSenderForTest(FeedbackSender sender) {
+        feedbackSender = sender == null ? DEFAULT_FEEDBACK_SENDER : sender;
+    }
+
     static void resetTestSeams() {
         wearerResolver = DEFAULT_WEARER_RESOLVER;
         tickSource = DEFAULT_TICK_SOURCE;
+        feedbackSender = DEFAULT_FEEDBACK_SENDER;
     }
 
     private final Deque<Long> actionTicks = new ArrayDeque<>();
@@ -173,6 +194,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         long now = currentTick();
         checkActionBudget(now);
         wearer.swingItem();
+        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
         recordAction(now);
         return true;
     }
@@ -193,6 +215,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         moduleStartedUse = true;
         startedUseStack = held.copy();
         transientWearer = wearer;
+        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
         recordAction(now);
         return true;
     }
@@ -354,9 +377,25 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         try {
             if (wearer.isUsingItem() && sameItem(activeItemInUse(wearer), startedUseStack)) {
                 wearer.clearItemInUse();
+                sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
             }
         } catch (RuntimeException e) {
             FuzziPeripherals.LOG.warn("Kinetic module could not stop module-started item use safely", e);
+        }
+    }
+
+    private static void sendFeedback(EntityPlayer wearer, int action, int duration) {
+        if (!(wearer instanceof EntityPlayerMP)) {
+            return;
+        }
+        FeedbackSender sender = feedbackSender;
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.send((EntityPlayerMP) wearer, action, duration);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic client feedback could not be sent", e);
         }
     }
 

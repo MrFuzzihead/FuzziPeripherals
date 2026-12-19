@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +45,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaObject;
@@ -501,6 +503,34 @@ class KineticModuleTest {
 
         assertEquals(Boolean.TRUE, target.swing());
         verify(wearer).swingItem();
+    }
+
+    @Test
+    void feedbackNotifiesClientForSwingUseAndModuleStartedStop() throws Exception {
+        List<String> sent = new ArrayList<>();
+        KineticModuleTarget.setFeedbackSenderForTest((player, action, duration) -> sent.add(action + ":" + duration));
+        World world = world(0);
+        EntityPlayerMP wearer = playerMP(ALICE, world);
+        ItemStack held = heldStack();
+        when(wearer.getHeldItem()).thenReturn(held);
+        Config.neuralKineticActionCooldownTicks = 0;
+        KineticModuleTarget target = targetWithWearer(world, wearer);
+
+        assertEquals(Boolean.TRUE, target.swing());
+        assertEquals(Boolean.TRUE, target.use(40));
+        when(wearer.isUsingItem()).thenReturn(true);
+        when(wearer.getItemInUse()).thenReturn(held);
+        target.onInvalidate(targetContext(target), NeuralModuleInvalidationReason.DISABLED);
+
+        assertEquals(
+            Arrays.asList(
+                NeuralKineticFeedbackMessage.ACTION_SWING + ":0",
+                NeuralKineticFeedbackMessage.ACTION_USE + ":40",
+                NeuralKineticFeedbackMessage.ACTION_STOP_USE + ":0"),
+            sent);
+        assertTrue(NeuralKineticFeedbackMessage.ACTION_SWING == 0);
+        assertTrue(NeuralKineticFeedbackMessage.ACTION_USE == 1);
+        assertTrue(NeuralKineticFeedbackMessage.ACTION_STOP_USE == 2);
     }
 
     @Test

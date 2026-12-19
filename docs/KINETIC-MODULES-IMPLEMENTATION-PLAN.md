@@ -336,8 +336,8 @@ Scope delivered:
 |---|---|
 | `look(yaw, pitch)` | Requires finite numbers, normalizes `yaw` to `[-180, 180)`, bounds `pitch` by `kineticLookMaxPitch`, updates the wearer's rotation and syncs the client rotation when connected. |
 | `launch(yaw, pitch, power)` | Requires finite numbers, bounds pitch and `power` from 0 to `kineticLaunchMaxPower`, adds a bounded directional velocity impulse with vertical scale 0.5, sets `velocityChanged`, and resets fall distance on upward impulses. |
-| `swing()` | Plays the wearer's arm/item swing animation only; does not attack or dig. |
-| `use(duration)` | Requires an integer duration from 1 to `kineticUseMaxDuration`; returns `false` with an empty hand; starts bounded item use on the held item without block or entity interaction. |
+| `swing()` | Plays the wearer's arm/item swing animation only (server tracker broadcast plus owner-only S2C animation feedback to the local client); does not attack or dig. |
+| `use(duration)` | Requires an integer duration from 1 to `kineticUseMaxDuration`; returns `false` with an empty hand; starts bounded item use on the held item and sends owner-only S2C feedback so the local client shows the item-use animation/pose without block or entity interaction. |
 | `walk(x, y, z, speed)` | Horizontal only in K1 (`y` must be 0); checks finite numbers, per-axis `x`/`z` range and vector magnitude against `kineticWalkRange`, nonzero direction, and `speed` from 0.1 to `kineticWalkMaxSpeed`; applies a bounded horizontal velocity nudge, never a teleport. |
 
 - Config keys under `[neural]` (all documented in [`CONFIG.md`](CONFIG.md)):
@@ -350,11 +350,12 @@ Scope delivered:
   authorization run before consuming budget, so rejected calls mutate nothing and consume nothing.
   Lifecycle invalidation (removal, unwear, config disable, owner change, dimension change, death,
   logout, world unload, server stop and other K0 invalidation paths) clears counters/use state and
-  stops module-started matching item use; stale handles throw `LuaException` through the K0 seam.
+  stops module-started matching item use (with client stop-use feedback); stale handles throw
+  `LuaException` through the K0 seam.
 - Excluded from K1: physical module items/GUI, Neural Rack hardware, peripheral bridges, mob hosts,
   `disableAI`/`enableAI`, and advanced kinetic actions (`teleport`, `explode`, `shoot`, `setTarget`,
   remote input or chat).
-- Validation: `./gradlew check` passes (1562 unit tests, coverage, checkstyle, spotless, docs
+- Validation: `./gradlew check` passes (1566 unit tests, coverage, checkstyle, spotless, docs
   verification), including `KineticModuleTest` (registration/idempotence, built-in activation without
   NBT slots or rewrites, allow/deny/live config gating, implicit self actions,
   unauthorized/inactive/invalid rejection without effects, every action's validation and effect,
