@@ -127,8 +127,6 @@ public final class NeuralModuleBayService {
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
-        com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
-            .info("[module-bay] open slot={} offhand={}", slot, slot == OFFHAND_SLOT);
         if (slot < 0 && slot != OFFHAND_SLOT) {
             auditDenied(player, "wrong-slot");
             player.addChatMessage(
@@ -150,7 +148,7 @@ public final class NeuralModuleBayService {
         if (resolveHeldSlot(player, stack) != slotIndex) {
             return null;
         }
-        return new ContainerNeuralModuleBay(player, stack);
+        return new ContainerNeuralModuleBay(player, stack, slotIndex);
     }
 
     /**
@@ -179,7 +177,7 @@ public final class NeuralModuleBayService {
         return new ContainerNeuralModuleBay(player, target);
     }
 
-    private static ItemStack stackAt(EntityPlayer player, int slotIndex) {
+    static ItemStack stackAt(EntityPlayer player, int slotIndex) {
         if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
             return null;
         }

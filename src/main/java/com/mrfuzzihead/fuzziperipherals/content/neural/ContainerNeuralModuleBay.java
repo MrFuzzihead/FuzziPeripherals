@@ -18,7 +18,8 @@ public final class ContainerNeuralModuleBay extends Container {
     private static final int COLUMN_STEP = 18;
 
     private final EntityPlayer player;
-    private final ItemStack targetStack;
+    private final int slotIndex;
+    private ItemStack targetStack;
     private final NeuralModuleBayInventory inventory;
     private final int moduleSlots;
     private final int baySlots;
@@ -28,10 +29,15 @@ public final class ContainerNeuralModuleBay extends Container {
     private final int hotbarY;
 
     public ContainerNeuralModuleBay(EntityPlayer player, ItemStack targetStack) {
+        this(player, targetStack, NeuralModuleBayService.resolveHeldSlot(player, targetStack));
+    }
+
+    public ContainerNeuralModuleBay(EntityPlayer player, ItemStack targetStack, int slotIndex) {
         if (player == null || targetStack == null) {
             throw new IllegalArgumentException("Neural Module Bay needs a player and neural item stack");
         }
         this.player = player;
+        this.slotIndex = slotIndex;
         this.targetStack = targetStack;
         this.moduleSlots = NeuralModuleBayInventory.moduleSlotCount();
         this.baySlots = NeuralModuleBayInventory.baySlotCount();
@@ -87,6 +93,7 @@ public final class ContainerNeuralModuleBay extends Container {
     }
 
     public ItemStack getTargetStack() {
+        syncServerTarget();
         return targetStack;
     }
 
@@ -120,19 +127,49 @@ public final class ContainerNeuralModuleBay extends Container {
 
     @Override
     public boolean canInteractWith(EntityPlayer playerIn) {
-        if (playerIn == null || targetStack == null
-            || !(targetStack.getItem() instanceof ItemNeuralInterface)
-            || targetStack.stackSize != 1) {
+        if (playerIn == null) {
             return false;
         }
         if (playerIn.worldObj != null && playerIn.worldObj.isRemote) {
             // Server-side SlotClick still validates owner/hold state; client may have stale claimed NBT.
-            return true;
+            return targetStack != null && targetStack.getItem() instanceof ItemNeuralInterface
+                && targetStack.stackSize == 1;
         }
-        if (!NeuralModuleBayService.canModify(playerIn, targetStack)) {
+        ItemStack live = syncServerTarget();
+        if (live == null || !(live.getItem() instanceof ItemNeuralInterface) || live.stackSize != 1) {
             return false;
         }
-        return NeuralModuleBayService.isStackOwnedByPlayer(playerIn, targetStack);
+        return NeuralModuleBayService.canModify(playerIn, live)
+            && NeuralModuleBayService.isStackOwnedByPlayer(playerIn, live);
+    }
+
+    @Override
+    public void detectAndSendChanges() {
+        syncServerTarget();
+        super.detectAndSendChanges();
+    }
+
+    /**
+     * The server use-item packet replaces the held inventory slot with a fresh stack copy after item callbacks run.
+     * Containers therefore resolve the live held slot and rebind the NBT inventory instead of holding the orphaned
+     * pre-copy stack reference.
+     */
+    private ItemStack syncServerTarget() {
+        if (player == null || targetStack == null || player.worldObj == null || player.worldObj.isRemote) {
+            return targetStack;
+        }
+        if (slotIndex < 0 && slotIndex != NeuralModuleBayService.OFFHAND_SLOT) {
+            return targetStack;
+        }
+        ItemStack live = NeuralModuleBayService.stackAt(player, slotIndex);
+        if (live == null || !(live.getItem() instanceof ItemNeuralInterface)) {
+            return null;
+        }
+        if (live != targetStack) {
+            targetStack = live;
+            inventory.rebindTarget(live);
+        }
+        return targetStack;
     }
 
     @Override

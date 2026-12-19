@@ -648,6 +648,42 @@ class NeuralModuleBayTest {
         assertEquals(1, PeripheralBayStorage.size(clientStandalone));
     }
 
+    @Test
+    void heldItemContainersFollowServerUsePacketStackCopy() {
+        World server = world(false);
+
+        ItemStack neural = claimedNeural(ALICE);
+        EntityPlayerMP alice = player(ALICE, server, neural);
+        ContainerNeuralModuleBay moduleBay = NeuralModuleBayService.createServerContainer(alice, 0);
+        assertNotNull(moduleBay);
+        ItemStack neuralCopy = neural.copy();
+        replaceHeldStack(alice, neuralCopy);
+        assertTrue(moduleBay.canInteractWith(alice));
+        moduleBay.getBayInventory()
+            .setInventorySlotContents(0, TestNeuralModuleItems.kineticStack());
+        assertTrue(NeuralModuleStorage.hasModule(neuralCopy, NeuralModuleItems.KINETIC_MODULE_ID));
+        assertFalse(NeuralModuleStorage.hasModule(neural, NeuralModuleItems.KINETIC_MODULE_ID));
+
+        ItemStack bayStack = TestNeuralModuleItems.peripheralBayStack();
+        EntityPlayerMP bob = player(BOB, server, bayStack);
+        ContainerPeripheralBayItem bayContainer = PeripheralBayItemService.createServerContainer(bob, 0);
+        assertNotNull(bayContainer);
+        ItemStack bayCopy = bayStack.copy();
+        replaceHeldStack(bob, bayCopy);
+        assertTrue(bayContainer.canInteractWith(bob));
+        bayContainer.getBayInventory()
+            .setInventorySlotContents(0, TestPeripheralBayHardware.acceptedStack());
+        assertEquals(1, PeripheralBayStorage.size(bayCopy));
+        assertEquals(0, PeripheralBayStorage.size(bayStack));
+    }
+
+    private static void replaceHeldStack(EntityPlayerMP player, ItemStack replacement) {
+        player.inventory.mainInventory[player.inventory.currentItem] = replacement;
+        when(player.getHeldItem()).thenReturn(replacement);
+        when(player.getCurrentEquippedItem()).thenReturn(replacement);
+        when(player.inventory.getCurrentItem()).thenReturn(replacement);
+    }
+
     private static ItemNeuralModule kineticItem(String id, String name) {
         return new ItemNeuralModule(id, name);
     }

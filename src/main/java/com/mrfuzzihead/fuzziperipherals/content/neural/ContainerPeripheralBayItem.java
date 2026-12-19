@@ -16,15 +16,21 @@ public final class ContainerPeripheralBayItem extends Container {
     public static final int HOTBAR_Y = 116;
 
     private final EntityPlayer player;
-    private final ItemStack targetStack;
+    private final int slotIndex;
+    private ItemStack targetStack;
     private final PeripheralBayItemInventory inventory;
     private final int baySlots;
 
     public ContainerPeripheralBayItem(EntityPlayer player, ItemStack targetStack) {
+        this(player, targetStack, PeripheralBayItemService.resolveHeldSlot(player, targetStack));
+    }
+
+    public ContainerPeripheralBayItem(EntityPlayer player, ItemStack targetStack, int slotIndex) {
         if (player == null || targetStack == null) {
             throw new IllegalArgumentException("Peripheral Bay container needs a player and bay item stack");
         }
         this.player = player;
+        this.slotIndex = slotIndex;
         this.targetStack = targetStack;
         this.inventory = new PeripheralBayItemInventory(targetStack, player.worldObj, new Runnable() {
 
@@ -53,6 +59,7 @@ public final class ContainerPeripheralBayItem extends Container {
     }
 
     public ItemStack getTargetStack() {
+        syncServerTarget();
         return targetStack;
     }
 
@@ -62,15 +69,48 @@ public final class ContainerPeripheralBayItem extends Container {
 
     @Override
     public boolean canInteractWith(EntityPlayer playerIn) {
-        if (playerIn == null || targetStack == null || !PeripheralBayHardwareValidation.isBayModuleItem(targetStack)) {
+        if (playerIn == null) {
             return false;
         }
         if (playerIn.worldObj != null && playerIn.worldObj.isRemote) {
-            return true;
+            return PeripheralBayHardwareValidation.isBayModuleItem(targetStack);
         }
-        int heldSlot = PeripheralBayItemService.resolveHeldSlot(playerIn, targetStack);
-        return PeripheralBayItemService.canModify(playerIn, targetStack)
-            && (heldSlot >= 0 || heldSlot == PeripheralBayItemService.OFFHAND_SLOT);
+        ItemStack live = syncServerTarget();
+        if (!PeripheralBayHardwareValidation.isBayModuleItem(live)) {
+            return false;
+        }
+        int heldSlot = PeripheralBayItemService.resolveHeldSlot(playerIn, live);
+        boolean held = heldSlot >= 0 || heldSlot == PeripheralBayItemService.OFFHAND_SLOT;
+        return held && PeripheralBayItemService.canModify(playerIn, live);
+    }
+
+    @Override
+    public void detectAndSendChanges() {
+        syncServerTarget();
+        super.detectAndSendChanges();
+    }
+
+    /**
+     * The server use-item packet replaces the held inventory slot with a fresh stack copy after item callbacks run.
+     * Containers therefore resolve the live held slot and rebind the NBT inventory instead of holding the orphaned
+     * pre-copy stack reference.
+     */
+    private ItemStack syncServerTarget() {
+        if (player == null || targetStack == null || player.worldObj == null || player.worldObj.isRemote) {
+            return targetStack;
+        }
+        if (slotIndex < 0 && slotIndex != PeripheralBayItemService.OFFHAND_SLOT) {
+            return targetStack;
+        }
+        ItemStack live = PeripheralBayItemService.stackAt(player, slotIndex);
+        if (!PeripheralBayHardwareValidation.isBayModuleItem(live)) {
+            return null;
+        }
+        if (live != targetStack) {
+            targetStack = live;
+            inventory.rebindTarget(live);
+        }
+        return targetStack;
     }
 
     @Override

@@ -25,7 +25,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
  */
 public final class NeuralModuleBayInventory implements IInventory {
 
-    private final ItemStack neuralStack;
+    private ItemStack neuralStack;
     private final World world;
     private final Runnable onChanged;
     private final int moduleSlots;
@@ -39,6 +39,15 @@ public final class NeuralModuleBayInventory implements IInventory {
         this.moduleSlots = moduleSlotCount();
         this.baySlots = baySlotCount();
         this.slotCache = new ItemStack[moduleSlots + baySlots];
+        reload();
+    }
+
+    /** Rebinds the server-side NBT target after the held item slot is replaced by a fresh stack copy. */
+    void rebindTarget(ItemStack stack) {
+        if (this.neuralStack == stack) {
+            return;
+        }
+        this.neuralStack = stack;
         reload();
     }
 

@@ -15,7 +15,7 @@ import net.minecraft.world.World;
  */
 public final class PeripheralBayItemInventory implements IInventory {
 
-    private final ItemStack bayStack;
+    private ItemStack bayStack;
     private final World world;
     private final Runnable onChanged;
     private final int baySlots;
@@ -27,6 +27,15 @@ public final class PeripheralBayItemInventory implements IInventory {
         this.onChanged = onChanged;
         this.baySlots = PeripheralBayStorage.maxSlots();
         this.slotCache = new ItemStack[baySlots];
+        reload();
+    }
+
+    /** Rebinds the server-side NBT target after the held item slot is replaced by a fresh stack copy. */
+    void rebindTarget(ItemStack stack) {
+        if (this.bayStack == stack) {
+            return;
+        }
+        this.bayStack = stack;
         reload();
     }
 

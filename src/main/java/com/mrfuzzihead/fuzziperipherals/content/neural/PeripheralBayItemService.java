@@ -49,13 +49,9 @@ public final class PeripheralBayItemService {
             return false;
         }
         if (!canModify(player, stack)) {
-            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
-                .info("[peripheral-bay] deny enabled={} stack={}", isEnabled(), stack == null ? null : stack.getItem());
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
-        com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
-            .info("[peripheral-bay] open slot={} offhand={}", slot, slot == OFFHAND_SLOT);
         if (slot < 0 && slot != OFFHAND_SLOT) {
             player.addChatMessage(
                 new net.minecraft.util.ChatComponentText(
@@ -74,7 +70,7 @@ public final class PeripheralBayItemService {
         if (!canModify(player, stack) || resolveHeldSlot(player, stack) != slotIndex) {
             return null;
         }
-        return new ContainerPeripheralBayItem(player, stack);
+        return new ContainerPeripheralBayItem(player, stack, slotIndex);
     }
 
     public static ItemStack resolveClientStack(EntityPlayer player, int slotIndex) {
@@ -88,7 +84,7 @@ public final class PeripheralBayItemService {
         return PeripheralBayHardwareValidation.isBayModuleItem(stack) ? stack : null;
     }
 
-    private static ItemStack stackAt(EntityPlayer player, int slotIndex) {
+    static ItemStack stackAt(EntityPlayer player, int slotIndex) {
         if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
             return null;
         }
