@@ -489,6 +489,17 @@ public final class NeuralHostManager {
                 desired.put(entry.getId(), entry);
             }
         }
+        // Built-in config-gated modules are active without a stored slot and never rewrite item NBT. Stored slots
+        // keep their deterministic order; built-in definitions absent from NBT follow in registration order.
+        for (String registeredId : NeuralModuleRegistry.registeredIds()) {
+            if (desired.containsKey(registeredId)) {
+                continue;
+            }
+            NeuralModuleDefinition definition = NeuralModuleRegistry.get(registeredId);
+            if (definition != null && definition.isBuiltIn()) {
+                desired.put(registeredId, null);
+            }
+        }
         Set<String> kept = new HashSet<>();
         Set<String> unsupported = new HashSet<>();
         for (ActiveModule module : new ArrayList<>(active.modules.values())) {
@@ -515,8 +526,7 @@ public final class NeuralHostManager {
             kept.add(moduleId);
         }
         List<String> order = new ArrayList<>();
-        for (NeuralModuleEntry entry : desired.values()) {
-            String moduleId = entry.getId();
+        for (String moduleId : desired.keySet()) {
             if (kept.contains(moduleId)) {
                 order.add(moduleId);
                 continue;

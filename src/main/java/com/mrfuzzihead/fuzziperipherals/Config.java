@@ -260,6 +260,22 @@ public final class Config {
     public static String[] neuralModuleAllowlist = new String[0];
     /** Exact module IDs always denied; the denylist wins over the allowlist. */
     public static String[] neuralModuleDenylist = new String[0];
+    /** Opt-in master gate for the built-in player-host kinetic neural module. */
+    public static boolean neuralKineticEnabled = false;
+    /** Maximum successful kinetic actions per activation in one 20-tick window. */
+    public static int neuralKineticMaxActionsPerSecond = 4;
+    /** Minimum ticks between successful kinetic actions; 0 disables cooldown spacing. */
+    public static int neuralKineticActionCooldownTicks = 2;
+    /** Maximum absolute pitch in degrees accepted by look and launch. */
+    public static int neuralKineticLookMaxPitch = 90;
+    /** Maximum launch power in blocks per tick applied along the look direction. */
+    public static float neuralKineticLaunchMaxPower = 1.0F;
+    /** Maximum horizontal walk vector magnitude in blocks per tick. */
+    public static float neuralKineticWalkRange = 8.0F;
+    /** Maximum horizontal walk speed in blocks per tick. */
+    public static float neuralKineticWalkMaxSpeed = 1.0F;
+    /** Maximum item use duration in ticks accepted by kinetic use. */
+    public static int neuralKineticUseMaxDuration = 200;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1147,6 +1163,60 @@ public final class Config {
                 CATEGORY_NEURAL,
                 neuralModuleDenylist,
                 "Exact stable namespaced neural module IDs always denied. The denylist wins over the allowlist."));
+        neuralKineticEnabled = config.getBoolean(
+            "kineticEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticEnabled,
+            "Enable the built-in player-host kinetic neural module. Opt-in and disabled by default.");
+        neuralKineticMaxActionsPerSecond = config.getInt(
+            "kineticMaxActionsPerSecond",
+            CATEGORY_NEURAL,
+            neuralKineticMaxActionsPerSecond,
+            1,
+            20,
+            "Maximum successful kinetic actions per activation in one 20-tick window (1-20).");
+        neuralKineticActionCooldownTicks = config.getInt(
+            "kineticActionCooldownTicks",
+            CATEGORY_NEURAL,
+            neuralKineticActionCooldownTicks,
+            0,
+            40,
+            "Minimum ticks between successful kinetic actions (0-40).");
+        neuralKineticLookMaxPitch = config.getInt(
+            "kineticLookMaxPitch",
+            CATEGORY_NEURAL,
+            neuralKineticLookMaxPitch,
+            10,
+            90,
+            "Maximum absolute pitch in degrees accepted by kinetic look and launch (10-90).");
+        neuralKineticLaunchMaxPower = config.getFloat(
+            "kineticLaunchMaxPower",
+            CATEGORY_NEURAL,
+            neuralKineticLaunchMaxPower,
+            0.1F,
+            4.0F,
+            "Maximum kinetic launch power (0.1-4.0).");
+        neuralKineticWalkRange = config.getFloat(
+            "kineticWalkRange",
+            CATEGORY_NEURAL,
+            neuralKineticWalkRange,
+            1.0F,
+            32.0F,
+            "Maximum horizontal kinetic walk vector magnitude (1.0-32.0).");
+        neuralKineticWalkMaxSpeed = config.getFloat(
+            "kineticWalkMaxSpeed",
+            CATEGORY_NEURAL,
+            neuralKineticWalkMaxSpeed,
+            0.1F,
+            4.0F,
+            "Maximum horizontal kinetic walk speed (0.1-4.0).");
+        neuralKineticUseMaxDuration = config.getInt(
+            "kineticUseMaxDuration",
+            CATEGORY_NEURAL,
+            neuralKineticUseMaxDuration,
+            1,
+            1200,
+            "Maximum item use duration in ticks accepted by kinetic use (1-1200).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,

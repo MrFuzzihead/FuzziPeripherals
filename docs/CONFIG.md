@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5 and K0)
+## 1b. Neural interface (N1-N5, K0 and K1)
 
 ```ini
 [neural]
@@ -205,13 +205,41 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
     # Comma-separated exact stable namespaced module IDs always denied; the denylist wins over the allowlist.
     moduleDenylist = ""
+
+    # Opt-in master gate for the built-in player-host kinetic neural module (default false).
+    kineticEnabled = false
+
+    # Maximum successful kinetic actions per activation in one 20-tick window (1-20).
+    kineticMaxActionsPerSecond = 4
+
+    # Minimum ticks between successful kinetic actions; 0 disables cooldown spacing (0-40).
+    kineticActionCooldownTicks = 2
+
+    # Maximum absolute pitch in degrees accepted by kinetic look and launch (10-90).
+    kineticLookMaxPitch = 90
+
+    # Maximum kinetic launch power in blocks per tick (0.1-4.0).
+    kineticLaunchMaxPower = 1.0
+
+    # Maximum horizontal kinetic walk vector magnitude in blocks per tick (1.0-32.0).
+    kineticWalkRange = 8.0
+
+    # Maximum horizontal kinetic walk speed in blocks per tick (0.1-4.0).
+    kineticWalkMaxSpeed = 1.0
+
+    # Maximum item use duration in ticks accepted by kinetic use (1-1200).
+    kineticUseMaxDuration = 200
 ```
 
 K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
 `moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
 registered module, and the denylist always wins. Module state lives in the neural item NBT under
-`fuzziperipherals_neural.modules` (schema 1); K0 registers no kinetic modules and ships no physical
-module items, module GUI, Neural Rack hardware or kinetic actions.
+`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight kinetic keys above for the built-in
+player-host module `fuzziperipherals:kinetic`: `kineticEnabled` is an opt-in master gate (default
+`false`), and the module is available only when enabled, allowed and supported on an active worn
+neural interface. Kinetic requires no NBT installation slot and does not rewrite item NBT. K1 ships
+no physical module items, module GUI, Neural Rack hardware, peripheral bridges, mob hosts or
+advanced kinetic actions.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
@@ -221,8 +249,11 @@ GUI; N4 adds owner-only glasses linking and HUD rendering through the existing `
 adds bundled `neural.lua`/`neural_glasses.lua` examples, extended selftest/recipe checks,
 server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, with no new config
 keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
-`feature/neural-interface-n5` (release/manual validation pending). Kinetic features remain later
-milestones.
+`feature/neural-interface-n5` (release/manual validation pending). K0 module seam/storage is
+implemented and manually validated on computer 34; K1 adds the built-in config-gated player-host
+`fuzziperipherals:kinetic` module (`kineticEnabled=false` by default) with five safe self-control
+methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldowns and automatic
+owner/wearer self-permission. K2-K4 kinetic/rack/item and advanced actions remain later milestones.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

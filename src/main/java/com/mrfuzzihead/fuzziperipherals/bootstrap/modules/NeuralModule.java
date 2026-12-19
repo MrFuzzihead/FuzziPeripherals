@@ -13,6 +13,7 @@ import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerHostResolver;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
@@ -47,6 +48,7 @@ public final class NeuralModule implements IModule {
         ContentRegistry.registerNeural();
         HeldBindings.registerBindable(ContentRegistry.neuralInterface);
         AdapterRegistry.register(new NeuralHostAdapter());
+        registerKineticModule();
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         NeuralHostManager.init();
@@ -90,6 +92,11 @@ public final class NeuralModule implements IModule {
         NeuralHostManager.reset();
         NeuralTerminalService.reset();
         GlassesServerEvents.reset();
+    }
+
+    /** Register the built-in kinetic module definition and adapter idempotently. */
+    static void registerKineticModule() {
+        KineticModuleDefinition.register();
     }
 
     /** Standard crafting must always produce a fresh unclaimed stack with no copied NBT/computer ID. */

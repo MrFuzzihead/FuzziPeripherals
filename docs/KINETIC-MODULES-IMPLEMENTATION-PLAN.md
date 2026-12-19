@@ -1,17 +1,19 @@
 # Kinetic Augment and Neural Modules Implementation Plan
 
-Status: **K0 implementation complete (automated validation); manual validation pending on computer
-34.** K1-K4 remain planned/deferred, and the open decisions in §7 are preserved. This is the phase-2
-plan for [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and
-builds on the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
+Status: **K0 implementation and manual validation complete; K1 implementation complete
+(automated validation passed; manual validation pending on computer 34).** K2-K4 remain
+planned/deferred, and the remaining open decisions in §7 are preserved. This is the phase-2 plan for
+[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
+the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
 The neural-interface v1 foundation (N1-N5) is complete: the item-hosted `NeuralComputer`, owner-scoped
 terminal, glasses link and stable `neural`/`glasses` Lua APIs. K0 adds the internal module seam,
-bounded item-NBT module storage and `neural` module-discovery methods; it still ships no physical
-module items/GUI, Neural Rack hardware, peripheral bridges or kinetic actions. This plan covers how
-augment modules (kinetic first) attach to that host, how physical module items are installed and
-removed, how module data is stored, and how existing ComputerCraft peripherals fit in through a
-neural Peripheral Bay / Neural Rack module.
+bounded item-NBT module storage and `neural` module-discovery methods. K1 registers the built-in
+config-gated player-host kinetic module and its five safe self-control actions. K1 still ships no
+physical module items/GUI, Neural Rack hardware, peripheral bridges or mob/advanced kinetic
+actions. This plan covers how augment modules (kinetic first) attach to that host, how physical
+module items are installed and removed, how module data is stored, and how existing ComputerCraft
+peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
 ## 1. Locked decisions
 
@@ -27,7 +29,7 @@ neural Peripheral Bay / Neural Rack module.
 | Module installation | Installation and removal are player/container actions only, never Lua actions. Module items are stored as bounded physical stacks in the neural interface item's NBT; removal returns the exact module stack. Only the owner may modify the item. |
 | Module storage | Store installed physical module entries (module ID, optional module item stack, bounded per-module data) in the neural item's `fuzziperipherals_neural.modules` NBT compound. The item, not the CC computer save directory, is the source of truth. |
 | Host scope | **Player hosts first.** Keep module context host-neutral so mob hosts can be added later without changing the Lua contract or storage schema. |
-| Kinetic safety model | Explicit owner/permission checks, attach/lease state, bounded action budget or cooldowns, safe actions first, config-gated advanced actions, deterministic cleanup. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
+| Kinetic safety model | Owner/worn/host checks on every action, bounded action budget/cooldowns, safe player self-actions first, config-gated advanced actions, deterministic cleanup. K1 uses user-approved automatic self-permission for the actively worn owner (no Lua attach/lease/release call); controlling other players or mobs remains explicitly permissioned and deferred. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
 
 ## 2. Attachment options considered
 
@@ -60,7 +62,7 @@ Module IDs are namespaced stable strings such as `fuzziperipherals:kinetic`. Scr
 ```lua
 local kinetic = neural.getModule("fuzziperipherals:kinetic")
 if kinetic then
-    kinetic.walk(0, 0.2)
+    kinetic.walk(0, 0, 1, 0.5)
 end
 ```
 
@@ -250,8 +252,10 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
 
 1. **Player hosts first.** Mob navigation/targeting controls are a later host extension using the
    same module context and lease model.
-2. **Explicit permission and lease state.** The owner must match the neural host owner; control
-   requires an active worn host and explicit control state. No implicit permanent control.
+2. **Permission and active self state.** The owner must match the neural host owner; control
+   requires an active worn host. K1 automatically authorizes the owner/wearer for safe self-control
+   actions while the module is enabled and allowed, with no explicit Lua attach/lease/release step.
+   Controlling other players or mobs remains explicitly permissioned and deferred to K3.
 3. **Bounded action budget/cooldowns.** Every kinetic action consumes a bounded budget or cooldown
    and is rate-limited. Invalid/stale/unauthorized calls fail without consuming other state or
    affecting entities.
@@ -267,7 +271,7 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
 
 ## 6. Milestones
 
-### K0 - Module seam and storage (✅ implementation complete; manual validation pending on computer 34)
+### K0 - Module seam and storage (✅ implementation and manual validation complete)
 
 Scope:
 - Add the internal module registry and host-neutral module context contract.
@@ -303,28 +307,65 @@ Implemented K0 details:
   `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 unit coverage includes storage bounds/schema/malformed data,
   registry allow/deny precedence, runtime activation/lifecycle/stale handles, data persistence and
   adapter method metadata.
-- Manual validation pending on neural computer 34: run `/fuzzip/examples/neural_modules.lua`
-  (source `examples/neural_modules.lua`) and confirm `K0_NEURAL_MODULES_OK modules=0`; see
-  [`MANUAL-TESTING.md`](MANUAL-TESTING.md). In K0 no modules are registered, so `listModules()` has
-  count 0, unknown `hasModule("fuzziperipherals:k0_missing")` is `false`, unknown `getModule(...)` is
-  `nil`, and existing host methods still work.
+- Manual validation complete on neural computer 34: `/fuzzip/examples/neural_modules.lua`
+  (source `examples/neural_modules.lua`) reported `K0_NEURAL_MODULES_OK modules=0`; in K0 no modules
+  were registered, unknown `hasModule("fuzziperipherals:k0_missing")` was `false`, unknown
+  `getModule(...)` was `nil`, and existing host methods still worked. See
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 Acceptance: a test module can be registered, listed, retrieved and invoked through `neural`, then
 cleanly invalidated on removal/unwear without touching CC side peripherals or dynamic adapter
 methods.
 
-### K1 - Kinetic runtime
+### K1 - Kinetic player-host runtime (✅ implementation complete; automated validation passed; manual validation pending on computer 34)
 
-- Register `fuzziperipherals:kinetic` as the first real module.
-- Implement player-host context, owner/lease checks, budget/cooldown accounting and safe actions.
-- Expose fixed kinetic methods through `getModule`; add capability/config gates and deterministic
-  cleanup.
-- Add unit tests and game tests for authorization, stale handles, budgets, cleanup and disabled
-  config; add manual validation using computer 34 where applicable.
+Scope delivered:
+- Register the built-in config-gated module ID `fuzziperipherals:kinetic` through the K0 seam. It
+  activates from the built-in config gate without an NBT installation slot and never rewrites item
+  NBT; it is available through `neural.listModules`/`hasModule`/`getModule` only when enabled,
+  allowed and supported on an active player host. No new global Lua API is added.
+- Implement the user-approved self-permission model: wearing an active neural interface with kinetic
+  enabled and allowed automatically authorizes the owner/wearer for safe self-control actions, with
+  no explicit Lua attach, lease or release call for self. Owner, worn and host checks are always
+  enforced on every call. Controlling other players or mobs remains explicitly permissioned and
+  deferred to K3.
+- Expose five fixed typed module methods on the object returned by
+  `neural.getModule("fuzziperipherals:kinetic")`:
 
-For early validation, kinetic may be enabled as a built-in/config-gated module before installable
-module items exist; the Lua contract and storage schema must remain the same when item installation
-is added.
+| Method | Behavior |
+|---|---|
+| `look(yaw, pitch)` | Requires finite numbers, normalizes `yaw` to `[-180, 180)`, bounds `pitch` by `kineticLookMaxPitch`, updates the wearer's rotation and syncs the client rotation when connected. |
+| `launch(yaw, pitch, power)` | Requires finite numbers, bounds pitch and `power` from 0 to `kineticLaunchMaxPower`, adds a bounded directional velocity impulse with vertical scale 0.5, sets `velocityChanged`, and resets fall distance on upward impulses. |
+| `swing()` | Plays the wearer's arm/item swing animation only; does not attack or dig. |
+| `use(duration)` | Requires an integer duration from 1 to `kineticUseMaxDuration`; returns `false` with an empty hand; starts bounded item use on the held item without block or entity interaction. |
+| `walk(x, y, z, speed)` | Horizontal only in K1 (`y` must be 0); checks finite numbers, per-axis `x`/`z` range and vector magnitude against `kineticWalkRange`, nonzero direction, and `speed` from 0.1 to `kineticWalkMaxSpeed`; applies a bounded horizontal velocity nudge, never a teleport. |
+
+- Config keys under `[neural]` (all documented in [`CONFIG.md`](CONFIG.md)):
+  `kineticEnabled=false` (opt-in master gate), `kineticMaxActionsPerSecond=4` (1-20),
+  `kineticActionCooldownTicks=2` (0-40), `kineticLookMaxPitch=90` (10-90 degrees),
+  `kineticLaunchMaxPower=1.0` (0.1-4.0), `kineticWalkRange=8.0` (1.0-32.0),
+  `kineticWalkMaxSpeed=1.0` (0.1-4.0) and `kineticUseMaxDuration=200` (1-1200).
+- Action budget: at most `kineticMaxActionsPerSecond` successful actions in a 20-tick window plus
+  `kineticActionCooldownTicks` spacing between successful actions. Strict argument validation and
+  authorization run before consuming budget, so rejected calls mutate nothing and consume nothing.
+  Lifecycle invalidation (removal, unwear, config disable, owner change, dimension change, death,
+  logout, world unload, server stop and other K0 invalidation paths) clears counters/use state and
+  stops module-started matching item use; stale handles throw `LuaException` through the K0 seam.
+- Excluded from K1: physical module items/GUI, Neural Rack hardware, peripheral bridges, mob hosts,
+  `disableAI`/`enableAI`, and advanced kinetic actions (`teleport`, `explode`, `shoot`, `setTarget`,
+  remote input or chat).
+- Validation: `./gradlew check` passes (1562 unit tests, coverage, checkstyle, spotless, docs
+  verification), including `KineticModuleTest` (registration/idempotence, built-in activation without
+  NBT slots or rewrites, allow/deny/live config gating, implicit self actions,
+  unauthorized/inactive/invalid rejection without effects, every action's validation and effect,
+  budget/cooldown accounting, stale handles/lifecycle cleanup, adapter metadata and strict argument
+  coercion) and kinetic defaults/range/round-trip checks in `NeuralConfigTest`.
+  `./gradlew gameTestServer` passes 2277/2277 checks including 49 K1 checks and example packaging;
+  `./gradlew runServer25 -PsmokeTest` passes with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation
+  pending on computer 34 uses `/fuzzip/examples/neural_kinetic.lua` (commands `status`, `selftest`,
+  `look <yaw> <pitch>`, `launch <yaw> <pitch> <power>`, `swing`, `use <duration>`,
+  `walk <x> <y> <z> <speed>`; requires `[neural] kineticEnabled=true`). See
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ### K2 - Physical module installation and Neural Rack (high priority)
 
@@ -360,19 +401,22 @@ module-item installation path as kinetic.
 
 ## 7. Open decisions for later phases
 
-- Exact kinetic safe/advanced action list, numeric ranges, budget/cooldown defaults and server
-  config keys.
+- Kinetic safe/advanced action list: K1 locked the five safe player actions (`look`, `launch`,
+  `swing`, `use`, `walk`), numeric ranges, budget/cooldown defaults and server config keys in §5 and
+  `CONFIG.md`. Advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat) and
+  mob/explicit cross-entity controls remain deferred to K3.
+- Kinetic attachment: resolved for K1 as a built-in config-gated module (`kineticEnabled=false`) with
+  automatic self-permission for the active worn owner. Whether kinetic later ships as a physical
+  module item, module-slot/GUI entry or remains config-gated alongside K2 items is deferred to K2.
 - Exact player UX for opening the Neural Module Bay container while the neural interface is held or
   worn.
-- Whether kinetic ships as a physical module item, a module-slot/GUI entry, or config-gated built-in
-  activation during K1 before K2 items land.
 - Neural Rack peripheral hardware item shape: tiny item/chip variants versus existing block-item
   insertion.
 - Whether disabled/missing module data is preserved inertly or pruned on load. (K0 preserves stored
   entries inertly.)
 - Exact config defaults for `neuralRackSlots` (K0 locked the other module config defaults:
   `neuralMaxModules=5`, `neuralMaxModuleDataBytes=4096`, empty allowlist/denylist with denylist
-  precedence).
+  precedence; K1 locked the eight kinetic keys listed in §5).
 
 ## 8. References
 
