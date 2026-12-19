@@ -1,10 +1,13 @@
 package com.mrfuzzihead.fuzziperipherals.content.binding;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -23,6 +26,7 @@ import net.minecraft.world.World;
 public final class HeldBindings {
 
     private static final Set<Item> REGISTERED = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
+    private static final Map<Class<?>, Boolean> RIGHT_CLICK_OVERRIDES = new ConcurrentHashMap<>();
 
     private HeldBindings() {}
 
@@ -87,8 +91,11 @@ public final class HeldBindings {
         if (tryPairWorn(player, world, held)) {
             return true;
         }
-        // Server-side right-click-air events are skipped by vanilla when the main hand is empty, so worn-to-worn
-        // pairing also falls back when a harmless non-bindable item is held (or when right-clicking a block).
+        // Worn-to-worn pairing is a fallback for empty hands or harmless held items. Defer when either hand holds an
+        // item with its own right-click behavior (for example a permission card), so its callback still runs.
+        if (hasUsableRightClickItem(held)) {
+            return false;
+        }
         return tryPairWornToWorn(player, world);
     }
 
@@ -195,6 +202,60 @@ public final class HeldBindings {
             }
         }
         return false;
+    }
+
+    private static boolean hasUsableRightClickItem(List<HeldStack> held) {
+        for (HeldStack heldStack : held) {
+            if (isUsableRightClickItem(heldStack.getStack())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isUsableRightClickItem(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) {
+            return false;
+        }
+        Item item = stack.getItem();
+        if (item instanceof BindableItem) {
+            return true;
+        }
+        return overridesRightClick(item);
+    }
+
+    /**
+     * Detects items that define their own server right-click callback. Both the MCP and SRG method names are checked
+     * because the published jar is reobfuscated.
+     */
+    private static boolean overridesRightClick(Item item) {
+        Class<?> type = item.getClass();
+        Boolean cached = RIGHT_CLICK_OVERRIDES.get(type);
+        if (cached != null) {
+            return cached;
+        }
+        boolean overrides = false;
+        try {
+            for (Method method : type.getMethods()) {
+                String name = method.getName();
+                if (!"onItemRightClick".equals(name) && !"func_77615_a".equals(name)) {
+                    continue;
+                }
+                Class<?>[] parameters = method.getParameterTypes();
+                if (parameters.length == 3 && parameters[0] == ItemStack.class
+                    && parameters[1] == World.class
+                    && parameters[2] == EntityPlayer.class
+                    && method.getReturnType() == ItemStack.class
+                    && method.getDeclaringClass() != Item.class) {
+                    overrides = true;
+                    break;
+                }
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            overrides = false;
+        }
+        RIGHT_CLICK_OVERRIDES.put(type, overrides);
+        return overrides;
     }
 
     private static List<BindableItem> registeredBindables() {

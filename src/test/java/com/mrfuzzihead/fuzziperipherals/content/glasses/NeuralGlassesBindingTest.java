@@ -50,6 +50,7 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralSlot;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralSlots;
+import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 
 import cpw.mods.fml.common.eventhandler.Event;
 import dan200.computercraft.ComputerCraft;
@@ -380,6 +381,42 @@ class NeuralGlassesBindingTest {
         assertEquals(531, ComputerBinding.getComputerId(wornGlasses));
         assertEquals(731L, TerminalId.get(wornGlasses));
         assertChatMessage(player, "Glasses bound to Neural Interface 531 (terminal " + TerminalId.format(731L) + ")");
+    }
+
+    @Test
+    void wornToWornBindingDefersWhenUsablePermissionCardIsHeld() {
+        World world = serverWorld();
+        EntityPlayer player = player(ACTOR, true);
+        when(player.getGameProfile()).thenReturn(new com.mojang.authlib.GameProfile(ACTOR, "Player"));
+        HeldBindings.registerBindable(new ItemGlasses());
+        HeldBindings.registerBindable(new ItemNeuralInterface());
+        ItemStack wornGlasses = glassesWithSentinel(741L);
+        ItemStack wornNeural = claimedNeural(ACTOR, UUID.randomUUID(), 541);
+        glassesSlot.setStack(wornGlasses);
+        neuralSlot.setWorn(player, wornNeural);
+        ItemStack card = new ItemStack(new ItemPermissionCard());
+        HeldHands.setAccessForTest(new FakeHands(card, null, HeldHand.MAIN_HAND));
+
+        assertFalse(HeldBindings.tryPair(player, world));
+        assertEquals(0, ComputerBinding.getComputerId(wornGlasses));
+        PlayerInteractEvent event = event(player, world, PlayerInteractEvent.Action.RIGHT_CLICK_AIR);
+        new HeldBindingEvents().onPlayerInteract(event);
+        assertFalse(event.isCanceled());
+        assertEquals(Event.Result.DEFAULT, event.useItem);
+        assertEquals(0, ComputerBinding.getComputerId(wornGlasses));
+
+        // The permission card's own server callback still runs and binds a profile.
+        ItemStack returned = ((ItemPermissionCard) card.getItem()).onItemRightClick(card, world, player);
+        assertSame(card, returned);
+        assertTrue(
+            card.hasTagCompound() && card.getTagCompound()
+                .hasKey(ItemPermissionCard.TAG_PROFILE));
+        assertEquals(741L, TerminalId.get(wornGlasses));
+
+        // Harmless non-usable held items still preserve the existing worn-to-worn fallback.
+        HeldHands.setAccessForTest(new FakeHands(new ItemStack(Items.stick), null, HeldHand.MAIN_HAND));
+        assertTrue(HeldBindings.tryPair(player, world));
+        assertEquals(541, ComputerBinding.getComputerId(wornGlasses));
     }
 
     @Test

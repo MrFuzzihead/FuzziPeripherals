@@ -52,6 +52,19 @@ public class PlayerInterfaceTile extends TileEntity implements IInventory {
         markDirty();
     }
 
+    /** Whether the tile carries card or side configuration worth preserving on a dropped item. */
+    public boolean hasStoredState() {
+        if (inputSide != null || outputSide != null) {
+            return true;
+        }
+        for (ItemStack card : cards) {
+            if (card != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public ItemStack getCardFor(EntityPlayer player) {
         if (player == null) {
             return null;

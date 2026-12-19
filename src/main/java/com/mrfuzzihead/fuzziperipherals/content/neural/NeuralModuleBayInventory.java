@@ -348,6 +348,7 @@ public final class NeuralModuleBayInventory implements IInventory {
         slotCache[slot] = normalized;
         if (slot < moduleSlots) {
             rebuildModuleNbtFromCache();
+            reloadBaySlotsFromTarget();
         } else {
             rebuildBayNbtFromCache();
         }
@@ -447,6 +448,47 @@ public final class NeuralModuleBayInventory implements IInventory {
                 writeBestEffort(entries);
             }
         }
+        syncCachedBayModuleStack(bayStack);
+    }
+
+    private void syncCachedBayModuleStack(ItemStack bayStack) {
+        if (bayStack == null) {
+            return;
+        }
+        List<NeuralModuleEntry> entries = NeuralModuleStorage.readEntries(neuralStack);
+        for (int i = 0; i < entries.size() && i < moduleSlots; i++) {
+            if (PeripheralBayModuleDefinition.ID.equals(
+                entries.get(i)
+                    .getId())) {
+                ItemStack copy = bayStack.copy();
+                copy.stackSize = 1;
+                slotCache[i] = copy;
+                return;
+            }
+        }
+    }
+
+    /** Mirrors nested bay hardware slots from the current target NBT after a module-slot sync. */
+    private void reloadBaySlotsFromTarget() {
+        for (int i = 0; i < baySlots; i++) {
+            slotCache[moduleSlots + i] = null;
+        }
+        if (neuralStack == null) {
+            return;
+        }
+        ItemStack bayStack = getBayModuleStack();
+        if (bayStack == null) {
+            return;
+        }
+        List<PeripheralBayStorage.Entry> hardware = PeripheralBayStorage.readEntries(bayStack);
+        for (int i = 0; i < baySlots && i < hardware.size(); i++) {
+            ItemStack stack = hardware.get(i)
+                .getItemStack();
+            if (stack != null) {
+                stack.stackSize = 1;
+                slotCache[moduleSlots + i] = stack;
+            }
+        }
     }
 
     private void writeBestEffort(List<NeuralModuleEntry> entries) {
@@ -495,18 +537,6 @@ public final class NeuralModuleBayInventory implements IInventory {
                 slotCache[i] = stack.copy();
             }
         }
-        ItemStack bayStack = getBayModuleStack();
-        if (bayStack == null) {
-            return;
-        }
-        List<PeripheralBayStorage.Entry> hardware = PeripheralBayStorage.readEntries(bayStack);
-        for (int i = 0; i < baySlots && i < hardware.size(); i++) {
-            ItemStack stack = hardware.get(i)
-                .getItemStack();
-            if (stack != null) {
-                stack.stackSize = 1;
-                slotCache[moduleSlots + i] = stack;
-            }
-        }
+        reloadBaySlotsFromTarget();
     }
 }

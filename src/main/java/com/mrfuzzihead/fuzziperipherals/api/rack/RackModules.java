@@ -83,6 +83,7 @@ public final class RackModules {
                 tile.xCoord = x;
                 tile.yCoord = y;
                 tile.zCoord = z;
+                TileItemNbt.apply(stack, tile);
                 final IPeripheral peripheral = resolve(tile);
                 if (peripheral == null) {
                     tile.invalidate();

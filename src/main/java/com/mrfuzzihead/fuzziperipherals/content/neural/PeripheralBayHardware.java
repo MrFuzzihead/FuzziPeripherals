@@ -59,6 +59,9 @@ final class PeripheralBayHardware {
                 tile.zCoord = 0;
                 if (tileNbt != null) {
                     tile.readFromNBT((NBTTagCompound) tileNbt.copy());
+                    tile.xCoord = 0;
+                    tile.yCoord = 0;
+                    tile.zCoord = 0;
                 }
             }
             ItemStack display = stack.copy();

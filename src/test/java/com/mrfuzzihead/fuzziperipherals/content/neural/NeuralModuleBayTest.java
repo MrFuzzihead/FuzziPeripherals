@@ -394,6 +394,60 @@ class NeuralModuleBayTest {
     }
 
     @Test
+    void clientSyncRefreshesBayHardwareSlotsWhenPeripheralBayModuleIsInstalledOrRemoved() {
+        World serverWorld = world(false);
+        World clientWorld = world(true);
+        ItemStack serverNeural = bareNeural();
+        NeuralModuleBayInventory server = new NeuralModuleBayInventory(serverNeural, serverWorld, null);
+        ItemStack clientNeural = bareNeural();
+        NeuralModuleBayInventory client = new NeuralModuleBayInventory(clientNeural, clientWorld, null);
+
+        ItemStack bay = TestNeuralModuleItems.peripheralBayStack();
+        ItemStack sensor = TestPeripheralBayHardware.acceptedStack();
+        sensor.setTagCompound(marker("bay-sensor"));
+        assertTrue(PeripheralBayStorage.setHardware(bay, 0, sensor, serverWorld));
+
+        // Only the module-slot snapshot is needed to refresh the nested bay hardware slots on the client.
+        server.setInventorySlotContents(0, bay);
+        client.setInventorySlotContents(0, server.getStackInSlot(0));
+        assertTrue(client.isBayInstalled());
+        ItemStack clientHardware = client.getStackInSlot(client.getModuleSlotCount());
+        assertNotNull(clientHardware);
+        assertEquals(
+            "bay-sensor",
+            clientHardware.getTagCompound()
+                .getString("marker"));
+
+        // Removing the module clears the client bay hardware cache immediately.
+        assertNotNull(server.decrStackSize(0, 1));
+        client.setInventorySlotContents(0, server.getStackInSlot(0));
+        assertFalse(client.isBayInstalled());
+        assertNull(client.getStackInSlot(client.getModuleSlotCount()));
+
+        // Hardware-slot updates also keep the cached bay module stack in sync for later module rebuilds.
+        server.setInventorySlotContents(0, bay);
+        client.setInventorySlotContents(0, server.getStackInSlot(0));
+        ItemStack environment = TestPeripheralBayHardware.acceptedStack();
+        environment.setTagCompound(marker("bay-environment"));
+        server.setInventorySlotContents(server.getModuleSlotCount() + 1, environment);
+        client.setInventorySlotContents(
+            client.getModuleSlotCount() + 1,
+            server.getStackInSlot(server.getModuleSlotCount() + 1));
+        assertEquals(
+            "bay-environment",
+            PeripheralBayStorage
+                .getHardware(NeuralModuleStorage.getStack(clientNeural, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID), 1)
+                .getTagCompound()
+                .getString("marker"));
+        client.setInventorySlotContents(0, server.getStackInSlot(0));
+        assertEquals(
+            "bay-environment",
+            client.getStackInSlot(client.getModuleSlotCount() + 1)
+                .getTagCompound()
+                .getString("marker"));
+    }
+
+    @Test
     void clientSyncMirrorsServerSlotSnapshotsIntoNbtWithoutStaleDuplicates() {
         World serverWorld = world(false);
         World clientWorld = world(true);
