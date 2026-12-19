@@ -17,8 +17,9 @@ import com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands;
  */
 public final class NeuralModuleBayService {
 
-    /** Unique FML GUI id; the integer args carry x=main inventory slot index of the held neural interface. */
+    /** Unique FML GUI id; the integer args carry x=main inventory slot index or OFFHAND_SLOT. */
     public static final int GUI_ID = 51;
+    public static final int OFFHAND_SLOT = -2;
 
     private NeuralModuleBayService() {}
 
@@ -76,6 +77,10 @@ public final class NeuralModuleBayService {
                 }
             }
         }
+        if (HeldHands.off(player)
+            .getStack() == stack) {
+            return OFFHAND_SLOT;
+        }
         return -1;
     }
 
@@ -103,6 +108,11 @@ public final class NeuralModuleBayService {
             return false;
         }
         if (!canModify(player, stack)) {
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG.info(
+                "[module-bay] denied enabled={} owner={} player={}",
+                isEnabled(),
+                stack == null ? null : NeuralNbt.getOwner(stack),
+                player == null ? null : player.getUniqueID());
             auditDenied(player, "invalid-or-unowned");
             if (player != null && stack != null && stack.getItem() instanceof ItemNeuralInterface) {
                 UUID owner = NeuralNbt.getOwner(stack);
@@ -117,10 +127,12 @@ public final class NeuralModuleBayService {
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
-        if (slot < 0) {
+        com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+            .info("[module-bay] open slot={} offhand={}", slot, slot == OFFHAND_SLOT);
+        if (slot < 0 && slot != OFFHAND_SLOT) {
             auditDenied(player, "wrong-slot");
             player.addChatMessage(
-                new ChatComponentText("Hold the claimed Neural Interface in your main hand to open the module bay."));
+                new ChatComponentText("Hold the claimed Neural Interface in either hand to open the module bay."));
             return false;
         }
         player.openGui(FuzziPeripherals.instance, GUI_ID, player.worldObj, slot, 0, 0);
@@ -170,6 +182,10 @@ public final class NeuralModuleBayService {
     private static ItemStack stackAt(EntityPlayer player, int slotIndex) {
         if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
             return null;
+        }
+        if (slotIndex == OFFHAND_SLOT) {
+            return HeldHands.off(player)
+                .getStack();
         }
         if (slotIndex < 0 || slotIndex >= player.inventory.mainInventory.length) {
             return null;

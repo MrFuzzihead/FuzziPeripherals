@@ -5,7 +5,7 @@
 
 Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (K2): `./gradlew check` - **1584 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
+Automated baseline (K2): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -1036,7 +1036,7 @@ side-peripheral exposure.
   `[neural] crafting` / `neuralCrafting`; craft in a crafting table or take from the creative tab).
   Confirm display names/tooltips (`Kinetic Augment`, `Peripheral Bay`) and that crafted outputs are
   plain NBT-free items.
-- [ ] Take the claimed Neural Interface out of the Brain slot and hold it in your main hand; then
+- [ ] Take the claimed Neural Interface out of the Brain slot and hold it in either hand (main hand or Backhand offhand); then
   right-click in air or while looking at a block. Confirm the owner-only **Neural Module Bay** GUI
   opens with 5 module slots (default `maxModules=5`), 3 hardware slots (default `rackSlots=3`) and
   the player inventory. Confirm sneak-right-click/held glasses pairing still follows the existing
@@ -1064,7 +1064,7 @@ side-peripheral exposure.
   a wireless or ender modem (when available). Confirm each accepted item appears in its slot and
   survives closing/reopening the GUI and restart. Confirm rejected items such as monitor, printer,
   computer, turtle, wired modem and disk drive cannot enter a bay slot and are not consumed/lost.
-- [ ] Also right-click in air or at a block while holding the physical Peripheral Bay item itself:
+- [ ] Also right-click in air or at a block while holding the physical Peripheral Bay item itself (either hand):
   confirm its standalone **Peripheral Bay** hardware GUI (3 bay slots + inventory) opens, accepts and
   removes the same accepted/rejected hardware, and persists those hardware items in the bay item
   when it is later installed in a Neural Interface module slot.

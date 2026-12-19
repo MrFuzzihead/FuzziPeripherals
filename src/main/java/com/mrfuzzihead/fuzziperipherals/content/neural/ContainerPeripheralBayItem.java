@@ -68,8 +68,9 @@ public final class ContainerPeripheralBayItem extends Container {
         if (playerIn.worldObj != null && playerIn.worldObj.isRemote) {
             return true;
         }
+        int heldSlot = PeripheralBayItemService.resolveHeldSlot(playerIn, targetStack);
         return PeripheralBayItemService.canModify(playerIn, targetStack)
-            && PeripheralBayItemService.resolveHeldSlot(playerIn, targetStack) >= 0;
+            && (heldSlot >= 0 || heldSlot == PeripheralBayItemService.OFFHAND_SLOT);
     }
 
     @Override

@@ -361,7 +361,7 @@ Scope delivered:
 - Excluded from K1: physical module items/GUI, Neural Rack hardware, peripheral bridges, mob hosts,
   `disableAI`/`enableAI`, and advanced kinetic actions (`teleport`, `explode`, `shoot`, `setTarget`,
   remote input or chat).
-- Validation: `./gradlew check` passes (1584 unit tests, coverage, checkstyle, spotless, docs
+- Validation: `./gradlew check` passes (1585 unit tests, coverage, checkstyle, spotless, docs
   verification), including `KineticModuleTest` (registration/idempotence, built-in activation without
   NBT slots or rewrites, allow/deny/live config gating, implicit self actions,
   unauthorized/inactive/invalid rejection without effects, every action's validation and effect,
@@ -391,11 +391,13 @@ Implemented K2 details:
   owner/wearer self-permission, five fixed actions (`look`, `launch`, `swing`, `use`, `walk`),
   action budget/cooldowns, lifecycle cleanup and action behavior are preserved.
 - **Physical Peripheral Bay standalone GUI:** right-clicking (air or block) while holding the
-  physical Peripheral Bay item opens its hardware-slot GUI (GUI id 52) with the same bounded
+  physical Peripheral Bay item in either hand (main or Backhand offhand; offhand uses slot sentinel
+  `-2`) opens its hardware-slot GUI (GUI id 52) with the same bounded
   `rackSlots` hardware slots and player inventory, so bay hardware can be loaded before or after
   installing the bay module; edits persist in the bay item NBT.
 - **Owner-only Neural Module Bay GUI:** right-clicking (air or block) while holding a claimed owned
-  Neural Interface in the main hand opens the owner-only GUI (`NeuralModuleBayService`, GUI id 51)
+  Neural Interface in either hand (main or Backhand offhand; slot sentinel `-2`) opens the owner-only
+  GUI (`NeuralModuleBayService`, GUI id 51)
   with bounded top-level
   module slots (`[neural] maxModules`, default 5, range 1-32) and the player inventory; the
   sneak-right-click/held glasses pairing path is unchanged. Invalid, unowned, foreign or
@@ -432,7 +434,7 @@ Implemented K2 details:
   duplicate/overflow/foreign/malformed rejection, persistence/client sync, bay storage/tile NBT,
   accepted/excluded hardware, fixed `list`/`wrap`, attach dedup, stale handles and lifecycle
   invalidation, active-only ticking and `rackSlots` defaults/ranges/round-trip). `./gradlew check`
-  passes 1584 unit tests (coverage, checkstyle, spotless and docs verification included);
+  passes 1585 unit tests (coverage, checkstyle, spotless and docs verification included);
   `./gradlew gameTestServer` passes 2344/2344 checks including K2 checks in
   `NeuralModuleBayChecks`, updated physical-item `KineticModuleChecks` and recipe/Lua packaging
   checks; `./gradlew runServer25 -PsmokeTest` passes with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Bundled

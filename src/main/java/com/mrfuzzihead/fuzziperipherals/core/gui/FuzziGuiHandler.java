@@ -42,10 +42,16 @@ public final class FuzziGuiHandler implements IGuiHandler {
             return NeuralTerminalService.createServerContainer(player, x);
         }
         if (id == NeuralModuleBayService.GUI_ID) {
-            return NeuralModuleBayService.createServerContainer(player, x);
+            Object container = NeuralModuleBayService.createServerContainer(player, x);
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[module-bay] server container id={} x={} created={}", id, x, container != null);
+            return container;
         }
         if (id == PeripheralBayItemService.GUI_ID) {
-            return PeripheralBayItemService.createServerContainer(player, x);
+            Object container = PeripheralBayItemService.createServerContainer(player, x);
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[peripheral-bay] server container id={} x={} created={}", id, x, container != null);
+            return container;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileTicketMachine) {
@@ -70,10 +76,14 @@ public final class FuzziGuiHandler implements IGuiHandler {
         }
         if (id == NeuralModuleBayService.GUI_ID) {
             net.minecraft.item.ItemStack target = NeuralModuleBayService.resolveClientStack(player, x);
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[module-bay] client gui id={} x={} target={}", id, x, target != null);
             return target == null ? null : new GuiNeuralModuleBay(player, target);
         }
         if (id == PeripheralBayItemService.GUI_ID) {
             net.minecraft.item.ItemStack target = PeripheralBayItemService.resolveClientStack(player, x);
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[peripheral-bay] client gui id={} x={} target={}", id, x, target != null);
             return target == null ? null : new GuiPeripheralBayItem(player, target);
         }
         TileEntity tile = world.getTileEntity(x, y, z);

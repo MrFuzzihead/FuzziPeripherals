@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldHand;
+import com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands;
 import com.mrfuzzihead.fuzziperipherals.core.gui.FuzziGuiHandler;
 
 class NeuralModuleBayTest {
@@ -56,12 +59,14 @@ class NeuralModuleBayTest {
         Config.neuralEnabled = true;
         Config.neuralMaxModules = 5;
         Config.neuralRackSlots = 3;
+        HeldHands.resetForTest();
         RackModules.clear();
         TestPeripheralBayHardware.registerProviders();
     }
 
     @AfterEach
     void tearDown() {
+        HeldHands.resetForTest();
         RackModules.clear();
         Config.coreEnabled = oldCore;
         Config.adaptersEnabled = oldAdapters;
@@ -502,6 +507,61 @@ class NeuralModuleBayTest {
         EntityPlayerMP kineticPlayer = player(ALICE, server, kineticStack);
         kineticItem.onItemRightClick(kineticStack, server, kineticPlayer);
         verify(kineticPlayer).addChatMessage(any());
+    }
+
+    @Test
+    void heldItemsInOffhandOpenTheirGuisWithOffhandSentinel() {
+        World server = world(false);
+        ItemStack claimed = claimedNeural(ALICE);
+        ItemStack bay = new ItemStack(
+            new ItemNeuralModule(
+                NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
+                NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME));
+        final ItemStack[] currentOff = new ItemStack[] { claimed };
+        HeldHands.setAccessForTest(new HeldHands.Access() {
+
+            @Override
+            public HeldHand activeHand(EntityPlayer player) {
+                return HeldHand.OFF_HAND;
+            }
+
+            @Override
+            public ItemStack mainStack(EntityPlayer player) {
+                return null;
+            }
+
+            @Override
+            public ItemStack offStack(EntityPlayer player) {
+                return currentOff[0];
+            }
+
+            @Override
+            public void registerOffhandPriority(Class<? extends net.minecraft.item.Item> itemClass) {}
+        });
+        EntityPlayerMP alice = player(ALICE, server, null);
+        assertTrue(NeuralModuleBayService.tryOpen(alice, claimed));
+        verify(alice).openGui(
+            any(),
+            eq(NeuralModuleBayService.GUI_ID),
+            eq(server),
+            eq(NeuralModuleBayService.OFFHAND_SLOT),
+            eq(0),
+            eq(0));
+        assertSame(claimed, NeuralModuleBayService.resolveClientStack(alice, NeuralModuleBayService.OFFHAND_SLOT));
+        assertTrue(NeuralModuleBayService.createServerContainer(alice, NeuralModuleBayService.OFFHAND_SLOT) != null);
+
+        currentOff[0] = bay;
+        assertTrue(PeripheralBayItemService.tryOpen(alice, bay));
+        verify(alice).openGui(
+            any(),
+            eq(PeripheralBayItemService.GUI_ID),
+            eq(server),
+            eq(PeripheralBayItemService.OFFHAND_SLOT),
+            eq(0),
+            eq(0));
+        assertSame(bay, PeripheralBayItemService.resolveClientStack(alice, PeripheralBayItemService.OFFHAND_SLOT));
+        assertTrue(
+            PeripheralBayItemService.createServerContainer(alice, PeripheralBayItemService.OFFHAND_SLOT) != null);
     }
 
     @Test

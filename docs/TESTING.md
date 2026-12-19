@@ -74,7 +74,7 @@ computer 34 in [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 K2 validation adds K2 unit coverage in `PhysicalNeuralModuleItemTest`, `NeuralModuleBayTest`,
 `PeripheralBayModuleTest` and updated `KineticModuleTest`/`NeuralConfigTest`: `./gradlew check` passes
-**1584 unit tests** (coverage, checkstyle, spotless and docs verification included).
+**1585 unit tests** (coverage, checkstyle, spotless and docs verification included).
 `./gradlew gameTestServer` passes **2344/2344 checks**, including dedicated-server coverage for
 physical module items, module bay GUI/slots, physical kinetic activation, Peripheral Bay hardware
 storage/list/wrap/lifecycle cleanup and bundled `/fuzzip/examples/neural_kinetic.lua`/`neural_bay.lua`

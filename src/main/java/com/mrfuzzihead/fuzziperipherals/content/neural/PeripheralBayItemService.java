@@ -10,6 +10,7 @@ import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 public final class PeripheralBayItemService {
 
     public static final int GUI_ID = 52;
+    public static final int OFFHAND_SLOT = NeuralModuleBayService.OFFHAND_SLOT;
 
     private PeripheralBayItemService() {}
 
@@ -36,6 +37,10 @@ public final class PeripheralBayItemService {
                 }
             }
         }
+        if (com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands.off(player)
+            .getStack() == stack) {
+            return OFFHAND_SLOT;
+        }
         return -1;
     }
 
@@ -44,13 +49,17 @@ public final class PeripheralBayItemService {
             return false;
         }
         if (!canModify(player, stack)) {
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[peripheral-bay] deny enabled={} stack={}", isEnabled(), stack == null ? null : stack.getItem());
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
-        if (slot < 0) {
+        com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+            .info("[peripheral-bay] open slot={} offhand={}", slot, slot == OFFHAND_SLOT);
+        if (slot < 0 && slot != OFFHAND_SLOT) {
             player.addChatMessage(
                 new net.minecraft.util.ChatComponentText(
-                    "Hold the Peripheral Bay in your main hand to open its hardware slots."));
+                    "Hold the Peripheral Bay in either hand to open its hardware slots."));
             return false;
         }
         player.openGui(FuzziPeripherals.instance, GUI_ID, player.worldObj, slot, 0, 0);
@@ -82,6 +91,10 @@ public final class PeripheralBayItemService {
     private static ItemStack stackAt(EntityPlayer player, int slotIndex) {
         if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
             return null;
+        }
+        if (slotIndex == OFFHAND_SLOT) {
+            return com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands.off(player)
+                .getStack();
         }
         if (slotIndex < 0 || slotIndex >= player.inventory.mainInventory.length) {
             return null;
