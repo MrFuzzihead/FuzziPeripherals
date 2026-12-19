@@ -1,7 +1,8 @@
--- Manual K1 kinetic neural module check and action runner for Neural Computer 34.
+-- Manual kinetic neural module check and action runner for Neural Computer 34 (and K3 hosts).
 --
 -- Requirements:
---   * Run on an active worn neural interface computer (for example computer 34).
+--   * Run on an active neural computer host (for example worn Neural Interface computer 34,
+--     or a mob host terminal opened with the debug Neural Debug Connector).
 --   * Install a physical Kinetic Augment module item ("fuzziperipherals:kinetic_augment")
 --     in a module slot of that neural interface using the Neural Module Bay GUI.
 --   * Enable the kinetic module in the server config:
@@ -9,6 +10,10 @@
 --       kineticEnabled=true
 --     kineticEnabled defaults to false. The physical Kinetic Augment item is required;
 --     config alone no longer activates kinetic.
+--   * K3 advanced actions are config-gated and default off:
+--       kineticTeleportEnabled=false, kineticExplodeEnabled=false, kineticShootEnabled=false,
+--       kineticPropelEnabled=false, kineticTargetingEnabled=false
+--     Keep them at their defaults for selftest; enable individual gates only for action checks.
 --
 -- Usage:
 --   neural_kinetic.lua status
@@ -18,30 +23,72 @@
 --   neural_kinetic.lua swing
 --   neural_kinetic.lua use <duration>
 --   neural_kinetic.lua walk <x> <y> <z> <speed>
+--   neural_kinetic.lua disableAI
+--   neural_kinetic.lua enableAI
+--   neural_kinetic.lua isWalking
+--   neural_kinetic.lua teleport <x> <y> <z>
+--   neural_kinetic.lua explode
+--   neural_kinetic.lua shoot <potency> | shoot <yaw> <pitch>
+--   neural_kinetic.lua propel <velocity>
+--   neural_kinetic.lua setTarget <playerName> | setTarget <x> <y> <z>
+--   neural_kinetic.lua setAttackTarget <playerName> | setAttackTarget <x> <y> <z>
+--   neural_kinetic.lua setMovementTarget <x> <y> <z>
+--   neural_kinetic.lua setTurnAngle <yaw>
+--   neural_kinetic.lua toggleJumping
 
 local args = { ... }
 local MODULE_ID = "fuzziperipherals:kinetic"
-local FIXED_METHODS = { "launch", "look", "swing", "use", "walk" }
+local FIXED_METHODS = {
+    "disableAI",
+    "enableAI",
+    "explode",
+    "isWalking",
+    "launch",
+    "look",
+    "propel",
+    "setAttackTarget",
+    "setMovementTarget",
+    "setTarget",
+    "setTurnAngle",
+    "shoot",
+    "swing",
+    "teleport",
+    "toggleJumping",
+    "use",
+    "walk",
+}
 -- The shared adapter docs helper may be present when server docs are enabled; it is not part of the
 -- kinetic fixed-method surface.
 local OPTIONAL_HELPERS = { getAdvancedMethodsData = true }
 
 local function printUsage()
-    print("Usage: neural_kinetic.lua <status|selftest|look|launch|swing|use|walk> [arguments]")
+    print("Usage: neural_kinetic.lua <status|selftest|ACTION> [arguments]")
     print("  status")
     print("  selftest")
+    print("  disableAI")
+    print("  enableAI")
+    print("  isWalking")
     print("  look <yaw> <pitch>")
     print("  launch <yaw> <pitch> <power>")
     print("  swing")
     print("  use <duration>")
     print("  walk <x> <y> <z> <speed>")
+    print("  teleport <x> <y> <z>            (config: kineticTeleportEnabled)")
+    print("  explode                         (config: kineticExplodeEnabled, creeper host)")
+    print("  shoot <potency> | <yaw> <pitch> (config: kineticShootEnabled)")
+    print("  propel <velocity>               (config: kineticPropelEnabled, minecart host)")
+    print("  setTarget <playerName> | <x> <y> <z>       (config: kineticTargetingEnabled)")
+    print("  setAttackTarget <playerName> | <x> <y> <z> (config: kineticTargetingEnabled)")
+    print("  setMovementTarget <x> <y> <z>   (config: kineticTargetingEnabled)")
+    print("  setTurnAngle <yaw>              (config: kineticTargetingEnabled)")
+    print("  toggleJumping                   (config: kineticTargetingEnabled)")
 end
 
 local function reportMissing(reason)
     print("K1_KINETIC_MISSING: module " .. MODULE_ID .. " is unavailable"
         .. (reason and (" (" .. tostring(reason) .. ")") or ""))
     print("Install the physical Kinetic Augment module item (fuzziperipherals:kinetic_augment) in a "
-        .. "neural interface module slot, set [neural] kineticEnabled=true (default false), and wear the active neural interface.")
+        .. "neural interface module slot (worn or attached to a mob host), set [neural] kineticEnabled=true (default false), and use an active neural host.")
 end
 
 local function getKinetic()
@@ -109,9 +156,14 @@ local function runStatus()
     local ownerOk, owner = pcall(function()
         return neural.getOwner()
     end)
+    local capsOk, caps = pcall(function()
+        return neural.getCapabilities()
+    end)
+    local capabilityHost = (capsOk and type(caps) == "table") and tostring(caps.host) or "?"
     print("K1_KINETIC_STATUS_OK computer=" .. tostring(computerOk and computerId or "?")
         .. " host=" .. tostring(hostOk and hostId or "?")
         .. " owner=" .. tostring(ownerOk and owner or "?")
+        .. " capabilities.host=" .. capabilityHost
         .. " methods=" .. table.concat(names, ","))
     return true
 end
@@ -137,7 +189,7 @@ local function runSelftest()
     verify("module " .. MODULE_ID .. " exists", true)
 
     local methodsOk, names, methodErr = inspectMethods(kinetic)
-    verify("fixed methods are exactly launch,look,swing,use,walk", methodsOk,
+    verify("fixed methods are exactly " .. table.concat(FIXED_METHODS, ","), methodsOk,
         methodErr and (methodErr .. " got=" .. table.concat(names, ",")) or table.concat(names, ","))
 
     local invalidCases = {
@@ -149,6 +201,15 @@ local function runSelftest()
         { name = "walk rejects zero direction", method = "walk", values = { 0, 0, 0, 1 } },
         { name = "use rejects zero duration", method = "use", values = { 0 } },
         { name = "use rejects out-of-range duration", method = "use", values = { 999999 } },
+        { name = "teleport rejects out-of-range offset", method = "teleport", values = { 999, 0, 0 } },
+        { name = "teleport rejects default-off config gate", method = "teleport", values = { 0, 0, 0 } },
+        { name = "propel rejects out-of-range velocity", method = "propel", values = { 999 } },
+        { name = "shoot rejects missing potency or yaw", method = "shoot", values = {} },
+        { name = "setTarget rejects out-of-range offset", method = "setTarget", values = { 999, 0, 0 } },
+        { name = "setAttackTarget rejects out-of-range offset", method = "setAttackTarget", values = { 999, 0, 0 } },
+        { name = "setMovementTarget rejects out-of-range offset", method = "setMovementTarget", values = { 999, 0, 0 } },
+        { name = "setTurnAngle rejects non-numeric yaw", method = "setTurnAngle", values = { "bad" } },
+        { name = "setTurnAngle rejects default-off config gate", method = "setTurnAngle", values = { 0 } },
     }
     for _, case in ipairs(invalidCases) do
         local called, result = pcall(function()
@@ -161,7 +222,12 @@ local function runSelftest()
         else
             detail = tostring(result)
         end
-        verify(case.name, rejected, detail)
+        if not rejected and string.find(case.name, "default%-off config gate") then
+            -- The gate was enabled for manual action testing; do not fail the selftest.
+            verify(case.name .. " (gate enabled; skipped)", true)
+        else
+            verify(case.name, rejected, detail)
+        end
     end
 
     if failures == 0 then
@@ -199,6 +265,45 @@ local function runAction(kinetic, name, call)
     return false
 end
 
+local function runReadBoolean(kinetic, name)
+    local called, result = pcall(function()
+        return kinetic[name]()
+    end)
+    if not called then
+        print("K1_KINETIC_ACTION_FAILED " .. name .. "=false error=" .. tostring(result))
+        return false
+    end
+    print("K1_KINETIC_ACTION_OK " .. name .. "=" .. tostring(result == true))
+    return true
+end
+
+local function runTargetAction(kinetic, name, rawArgs)
+    local first = rawArgs[2]
+    if first == nil then
+        print("K1_KINETIC_USAGE_ERROR: missing player name or x")
+        return false
+    end
+    if rawArgs[3] ~= nil or rawArgs[4] ~= nil then
+        local x = parseNumber(first, "x")
+        local y = parseNumber(rawArgs[3], "y")
+        local z = parseNumber(rawArgs[4], "z")
+        if x == nil or y == nil or z == nil then
+            return false
+        end
+        return runAction(kinetic, name, function()
+            return kinetic[name](x, y, z)
+        end)
+    end
+    local playerName = tostring(first)
+    if playerName == "" then
+        print("K1_KINETIC_USAGE_ERROR: player name must not be empty")
+        return false
+    end
+    return runAction(kinetic, name, function()
+        return kinetic[name](playerName)
+    end)
+end
+
 local command = args[1]
 if command == nil then
     printUsage()
@@ -219,7 +324,25 @@ if not kinetic then
     return
 end
 
-if command == "look" then
+if command == "isWalking" then
+    runReadBoolean(kinetic, "isWalking")
+elseif command == "disableAI" then
+    runAction(kinetic, "disableAI", function()
+        return kinetic.disableAI()
+    end)
+elseif command == "enableAI" then
+    runAction(kinetic, "enableAI", function()
+        return kinetic.enableAI()
+    end)
+elseif command == "explode" then
+    runAction(kinetic, "explode", function()
+        return kinetic.explode()
+    end)
+elseif command == "toggleJumping" then
+    runAction(kinetic, "toggleJumping", function()
+        return kinetic.toggleJumping()
+    end)
+elseif command == "look" then
     local yaw = parseNumber(args[2], "yaw")
     local pitch = parseNumber(args[3], "pitch")
     if yaw == nil or pitch == nil then
@@ -247,7 +370,7 @@ elseif command == "use" then
     if duration == nil then
         return
     end
-    print("Note: kinetic.use requires a held item; an empty hand returns false.")
+    print("Note: kinetic.use requires a held item on a player host; an empty hand returns false.")
     runAction(kinetic, "use", function()
         return kinetic.use(duration)
     end)
@@ -261,6 +384,69 @@ elseif command == "walk" then
     end
     runAction(kinetic, "walk", function()
         return kinetic.walk(x, y, z, speed)
+    end)
+elseif command == "teleport" then
+    local x = parseNumber(args[2], "x")
+    local y = parseNumber(args[3], "y")
+    local z = parseNumber(args[4], "z")
+    if x == nil or y == nil or z == nil then
+        return
+    end
+    runAction(kinetic, "teleport", function()
+        return kinetic.teleport(x, y, z)
+    end)
+elseif command == "shoot" then
+    if args[2] == nil then
+        print("K1_KINETIC_USAGE_ERROR: shoot requires <potency> or <yaw> <pitch>")
+        return
+    end
+    if args[3] ~= nil then
+        local yaw = parseNumber(args[2], "yaw")
+        local pitch = parseNumber(args[3], "pitch")
+        if yaw == nil or pitch == nil then
+            return
+        end
+        runAction(kinetic, "shoot", function()
+            return kinetic.shoot(yaw, pitch)
+        end)
+    else
+        local potency = parseNumber(args[2], "potency")
+        if potency == nil then
+            return
+        end
+        runAction(kinetic, "shoot", function()
+            return kinetic.shoot(potency)
+        end)
+    end
+elseif command == "propel" then
+    local velocity = parseNumber(args[2], "velocity")
+    if velocity == nil then
+        return
+    end
+    runAction(kinetic, "propel", function()
+        return kinetic.propel(velocity)
+    end)
+elseif command == "setTarget" then
+    runTargetAction(kinetic, "setTarget", args)
+elseif command == "setAttackTarget" then
+    runTargetAction(kinetic, "setAttackTarget", args)
+elseif command == "setMovementTarget" then
+    local x = parseNumber(args[2], "x")
+    local y = parseNumber(args[3], "y")
+    local z = parseNumber(args[4], "z")
+    if x == nil or y == nil or z == nil then
+        return
+    end
+    runAction(kinetic, "setMovementTarget", function()
+        return kinetic.setMovementTarget(x, y, z)
+    end)
+elseif command == "setTurnAngle" then
+    local yaw = parseNumber(args[2], "yaw")
+    if yaw == nil then
+        return
+    end
+    runAction(kinetic, "setTurnAngle", function()
+        return kinetic.setTurnAngle(yaw)
     end)
 else
     print("K1_KINETIC_USAGE_ERROR: unknown command " .. tostring(command))

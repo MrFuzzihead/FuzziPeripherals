@@ -107,23 +107,31 @@ public final class NeuralModuleBayService {
         if (player == null || stack == null || player.worldObj == null || player.worldObj.isRemote) {
             return false;
         }
-        if (!canModify(player, stack)) {
-            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG.info(
-                "[module-bay] denied enabled={} owner={} player={}",
-                isEnabled(),
-                stack == null ? null : NeuralNbt.getOwner(stack),
-                player == null ? null : player.getUniqueID());
+        if (!isEnabled() || !(stack.getItem() instanceof ItemNeuralInterface) || stack.stackSize != 1) {
             auditDenied(player, "invalid-or-unowned");
-            if (player != null && stack != null && stack.getItem() instanceof ItemNeuralInterface) {
-                UUID owner = NeuralNbt.getOwner(stack);
-                if (owner == null) {
-                    player.addChatMessage(
-                        new ChatComponentText(
-                            "Wear this Neural Interface once to claim it before opening the module bay."));
-                } else if (player.getUniqueID() == null || !owner.equals(player.getUniqueID())) {
-                    player.addChatMessage(new ChatComponentText("You do not own this Neural Interface."));
-                }
+            return false;
+        }
+        UUID owner = NeuralNbt.getOwner(stack);
+        if (owner == null) {
+            if (player.isSneaking()) {
+                return false;
             }
+            if (!NeuralHostManager.ensureOwnedBy(player, stack)) {
+                auditDenied(player, "claim-denied");
+                return false;
+            }
+            markPlayerInventoryDirty(player);
+            player.addChatMessage(
+                new ChatComponentText("Neural Interface claimed by " + player.getCommandSenderName() + "."));
+            owner = NeuralNbt.getOwner(stack);
+        }
+        if (owner == null || player.getUniqueID() == null
+            || !owner.equals(player.getUniqueID())
+            || !canModify(player, stack)) {
+            com.mrfuzzihead.fuzziperipherals.FuzziPeripherals.LOG
+                .info("[module-bay] denied enabled={} owner={} player={}", isEnabled(), owner, player.getUniqueID());
+            auditDenied(player, "invalid-or-unowned");
+            player.addChatMessage(new ChatComponentText("You do not own this Neural Interface."));
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
@@ -171,7 +179,11 @@ public final class NeuralModuleBayService {
     }
 
     public static ContainerNeuralModuleBay createClientContainer(EntityPlayer player, ItemStack target) {
-        if (!canModify(player, target)) {
+        if (!isEnabled() || player == null
+            || player.worldObj == null
+            || target == null
+            || !(target.getItem() instanceof ItemNeuralInterface)
+            || target.stackSize != 1) {
             return null;
         }
         return new ContainerNeuralModuleBay(player, target);
@@ -201,6 +213,19 @@ public final class NeuralModuleBayService {
             }
         }
         return false;
+    }
+
+    private static void markPlayerInventoryDirty(EntityPlayer player) {
+        if (player == null || player.inventory == null) {
+            return;
+        }
+        player.inventory.markDirty();
+        if (player instanceof net.minecraft.entity.player.EntityPlayerMP) {
+            net.minecraft.entity.player.EntityPlayerMP mp = (net.minecraft.entity.player.EntityPlayerMP) player;
+            if (mp.inventoryContainer != null) {
+                mp.inventoryContainer.detectAndSendChanges();
+            }
+        }
     }
 
     private static void auditDenied(EntityPlayer player, String detail) {

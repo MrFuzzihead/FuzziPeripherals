@@ -20,6 +20,10 @@ public final class GuiNeuralComputer extends GuiComputer {
         this(new ContainerNeuralComputer(player, instanceId), NeuralTerminalClient.resolveComputer(instanceId));
     }
 
+    public GuiNeuralComputer(Container container, int instanceId) {
+        this(container, NeuralTerminalClient.resolveComputer(instanceId));
+    }
+
     private GuiNeuralComputer(Container container, ClientComputer computer) {
         super(
             container,

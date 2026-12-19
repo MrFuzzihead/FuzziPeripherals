@@ -68,6 +68,7 @@ class FuzzipMountApiTest {
         assertTrue(mount.exists("examples/neural_modules.lua"));
         assertTrue(mount.exists("examples/neural_kinetic.lua"));
         assertTrue(mount.exists("examples/neural_bay.lua"));
+        assertTrue(mount.exists("examples/neural_mob.lua"));
         assertTrue(mount.exists("examples/neural_glasses.lua"));
     }
 }

@@ -3,30 +3,57 @@ package com.mrfuzzihead.fuzziperipherals.content.neural;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.ai.EntityLookHelper;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.monster.EntityBlaze;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.projectile.EntityArrow;
+import net.minecraft.entity.projectile.EntityPotion;
+import net.minecraft.entity.projectile.EntitySmallFireball;
 import net.minecraft.item.ItemStack;
+import net.minecraft.pathfinding.PathEntity;
+import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
 import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
 import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
+import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.LuaException;
 
 /**
- * Player-host kinetic neural module target. Exposes bounded safe actions over a fixed adapter surface.
+ * Host-neutral kinetic neural module target. Exposes bounded safe actions over a fixed adapter surface for active
+ * player hosts and active mob hosts. Player hosts keep the K1/K2 wearer behavior; mob hosts resolve the owning
+ * entity and validate it on every action.
  *
  * <p>
- * Kinetic is authorized implicitly while the owner is actively wearing the matching neural interface with the module
- * enabled and allowed. Every action re-validates the live context, config gate and wearer identity before consuming
- * budget/cooldown, and all mutable state is cleared synchronously on invalidation. Host/wearer references are resolved
- * per action; only a transient wearer reference is retained for module-started item-use cleanup and is dropped on
- * invalidation.
+ * Kinetic is authorized implicitly while the owner has the matching active neural host with the module enabled and
+ * allowed. Every action re-validates the live context, config gates and host identity before consuming budget or
+ * cooldown. Advanced actions are config-gated and opt-in. Transient AI, look helper, target, navigation and jump
+ * overrides are runtime-only and are restored synchronously on invalidation; no entity or module NBT is written.
  * </p>
  */
 public final class KineticModuleTarget implements NeuralModuleLifecycle {
@@ -104,12 +131,26 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
     private ItemStack startedUseStack;
     private EntityPlayer transientWearer;
 
+    private EntityLiving aiDisabledEntity;
+    private EntityAIBase aiBlocker;
+    private Object originalLookHelper;
+    private boolean lookHelperReplaced;
+
+    private EntityLivingBase targetOverrideHost;
+    private EntityLivingBase targetOverrideTarget;
+
+    private EntityLiving navigationOverrideHost;
+    private boolean jumpingOverrideActive;
+    private EntityLivingBase jumpingOverrideHost;
+    private boolean jumpingState;
+
     KineticModuleTarget(NeuralModuleContext context) {
         this.context = context;
     }
 
     @Override
     public synchronized void onActivate(NeuralModuleContext activationContext) {
+        restoreRuntimeOverrides();
         this.context = activationContext;
         clearRuntimeState();
     }
@@ -122,6 +163,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         } catch (RuntimeException e) {
             FuzziPeripherals.LOG.warn("Kinetic module item-use cleanup failed", e);
         }
+        restoreRuntimeOverrides();
         clearRuntimeState();
         context = null;
     }
@@ -131,15 +173,21 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         requireFinite(pitch, "pitch");
         validatePitch(pitch);
         double normalizedYaw = normalizeYaw(yaw);
-        EntityPlayer wearer = resolveAuthorizedWearer();
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            throw new LuaException("Kinetic look requires an EntityLivingBase host");
+        }
         long now = currentTick();
         checkActionBudget(now);
         float yawF = (float) normalizedYaw;
         float pitchF = (float) pitch;
-        wearer.rotationYaw = yawF;
-        wearer.rotationPitch = pitchF;
-        if (wearer instanceof EntityPlayerMP) {
-            EntityPlayerMP playerMP = (EntityPlayerMP) wearer;
+        actor.rotationYaw = yawF;
+        actor.rotationPitch = pitchF;
+        if (!(actor instanceof EntityPlayer) && actor instanceof EntityLivingBase) {
+            ((EntityLivingBase) actor).rotationYawHead = yawF;
+        }
+        if (actor instanceof EntityPlayerMP) {
+            EntityPlayerMP playerMP = (EntityPlayerMP) actor;
             if (playerMP.playerNetServerHandler != null) {
                 try {
                     playerMP.playerNetServerHandler
@@ -166,7 +214,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
                     + "]");
         }
         double normalizedYaw = normalizeYaw(yaw);
-        EntityPlayer wearer = resolveAuthorizedWearer();
+        Entity actor = resolveAuthorizedActor();
         long now = currentTick();
         checkActionBudget(now);
         double yawRadians = Math.toRadians(normalizedYaw);
@@ -178,23 +226,28 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         double deltaX = directionX * power;
         double deltaY = directionY * power * 0.5D;
         double deltaZ = directionZ * power;
-        wearer.motionX += deltaX;
-        wearer.motionY += deltaY;
-        wearer.motionZ += deltaZ;
-        wearer.velocityChanged = true;
+        actor.motionX += deltaX;
+        actor.motionY += deltaY;
+        actor.motionZ += deltaZ;
+        actor.velocityChanged = true;
         if (deltaY > 0.0D) {
-            wearer.fallDistance = 0.0F;
+            actor.fallDistance = 0.0F;
         }
         recordAction(now);
         return true;
     }
 
     public synchronized boolean swing() throws LuaException {
-        EntityPlayer wearer = resolveAuthorizedWearer();
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            throw new LuaException("Kinetic swing requires an EntityLivingBase host");
+        }
         long now = currentTick();
         checkActionBudget(now);
-        wearer.swingItem();
-        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
+        ((EntityLivingBase) actor).swingItem();
+        if (actor instanceof EntityPlayer) {
+            sendFeedback((EntityPlayer) actor, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
+        }
         recordAction(now);
         return true;
     }
@@ -204,7 +257,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
             throw new LuaException(
                 "Kinetic use duration " + duration + " is outside [1, " + Config.neuralKineticUseMaxDuration + "]");
         }
-        EntityPlayer wearer = resolveAuthorizedWearer();
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityPlayer)) {
+            throw new LuaException("Kinetic use requires a player neural host");
+        }
+        EntityPlayer wearer = (EntityPlayer) actor;
         ItemStack held = heldItem(wearer);
         if (held == null) {
             return false;
@@ -248,16 +305,862 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
                     + format(Config.neuralKineticWalkMaxSpeed)
                     + "]");
         }
-        EntityPlayer wearer = resolveAuthorizedWearer();
+        Entity actor = resolveAuthorizedActor();
         long now = currentTick();
         checkActionBudget(now);
         double directionX = x / magnitude;
         double directionZ = z / magnitude;
-        wearer.motionX += directionX * speed;
-        wearer.motionZ += directionZ * speed;
-        wearer.velocityChanged = true;
+        actor.motionX += directionX * speed;
+        actor.motionZ += directionZ * speed;
+        actor.velocityChanged = true;
         recordAction(now);
         return true;
+    }
+
+    public synchronized boolean disableAI() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLiving)) {
+            throw new LuaException("Kinetic disableAI requires an EntityLiving host");
+        }
+        EntityLiving living = (EntityLiving) actor;
+        long now = currentTick();
+        checkActionBudget(now);
+        if (aiDisabledEntity != null && aiDisabledEntity != living) {
+            restoreAiDisable();
+        }
+        if (aiDisabledEntity != living) {
+            applyAiDisable(living);
+        }
+        recordAction(now);
+        auditAction("disableAI", describeEntity(living));
+        return true;
+    }
+
+    public synchronized boolean enableAI() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLiving)) {
+            throw new LuaException("Kinetic enableAI requires an EntityLiving host");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        restoreRuntimeOverrides();
+        recordAction(now);
+        auditAction("enableAI", describeEntity(actor));
+        return true;
+    }
+
+    /**
+     * Read-only navigation check. Returns true only for an active {@link EntityLiving} host whose
+     * {@link PathNavigate#noPath()} is false; all other hosts return false. Consumes no action budget.
+     */
+    public synchronized boolean isWalking() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLiving)) {
+            return false;
+        }
+        PathNavigate navigator = ((EntityLiving) actor).getNavigator();
+        return navigator != null && !navigator.noPath();
+    }
+
+    public synchronized boolean teleport(double x, double y, double z) throws LuaException {
+        requireFinite(x, "x");
+        requireFinite(y, "y");
+        requireFinite(z, "z");
+        double range = Config.neuralKineticTeleportRange;
+        if (Math.abs(x) > range || Math.abs(y) > range || Math.abs(z) > range) {
+            throw new LuaException(
+                "Kinetic teleport offsets must be within [-" + format(range) + ", " + format(range) + "]");
+        }
+        Entity actor = resolveAuthorizedActor();
+        requireEnabled(
+            Config.neuralKineticTeleportEnabled,
+            "Kinetic teleport is disabled in server configuration",
+            "teleport-disabled");
+        double targetX = actor.posX + x;
+        double targetY = actor.posY + y;
+        double targetZ = actor.posZ + z;
+        if (!isFinite(targetX) || !isFinite(targetY) || !isFinite(targetZ)) {
+            throw new LuaException("Kinetic teleport destination must be finite");
+        }
+        if (targetY < 0.0D || targetY > 255.0D) {
+            reject("Kinetic teleport destination is outside the world height", "teleport-height");
+        }
+        World world = actor.worldObj;
+        int blockX = (int) Math.floor(targetX);
+        int blockY = (int) Math.floor(targetY);
+        int blockZ = (int) Math.floor(targetZ);
+        if (world == null || !world.blockExists(blockX, blockY, blockZ)) {
+            reject("Kinetic teleport destination is not loaded", "teleport-unloaded");
+        }
+        if (!canModifyBlock(resolveProtectionPlayer(actor), world, blockX, blockY, blockZ)) {
+            reject("Kinetic teleport destination is protected", "teleport-protected");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        if (actor instanceof EntityPlayerMP) {
+            ((EntityPlayerMP) actor).setPositionAndUpdate(targetX, targetY, targetZ);
+        } else {
+            actor.setPosition(targetX, targetY, targetZ);
+        }
+        actor.fallDistance = 0.0F;
+        actor.velocityChanged = true;
+        recordAction(now);
+        auditAction("teleport", format(targetX) + "," + format(targetY) + "," + format(targetZ));
+        return true;
+    }
+
+    public synchronized boolean explode() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityCreeper)) {
+            reject("Kinetic explode requires an EntityCreeper host", "explode-host");
+        }
+        requireEnabled(
+            Config.neuralKineticExplodeEnabled,
+            "Kinetic explode is disabled in server configuration",
+            "explode-disabled");
+        EntityCreeper creeper = (EntityCreeper) actor;
+        World world = creeper.worldObj;
+        if (!canModifyBlock(
+            resolveProtectionPlayer(creeper),
+            world,
+            (int) Math.floor(creeper.posX),
+            (int) Math.floor(creeper.posY),
+            (int) Math.floor(creeper.posZ))) {
+            reject("Kinetic explode inside a protected area is not allowed", "explode-protected");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        float radius = creeper.getPowered() ? 6.0F : 3.0F;
+        auditAction("explode", "radius=" + format(radius));
+        ItemStack droppedInterface = MobNeuralSlot.has(creeper) ? NeuralHostManager.detachMobHost(creeper) : null;
+        double dropX = creeper.posX;
+        double dropY = creeper.posY;
+        double dropZ = creeper.posZ;
+        boolean griefing = true;
+        try {
+            GameRules rules = world == null ? null : world.getGameRules();
+            if (rules != null) {
+                griefing = rules.getGameRuleBooleanValue("mobGriefing");
+            }
+        } catch (RuntimeException ignored) {
+            griefing = true;
+        }
+        world.createExplosion(creeper, dropX, dropY, dropZ, radius, griefing);
+        creeper.setDead();
+        if (droppedInterface != null) {
+            world.spawnEntityInWorld(new EntityItem(world, dropX, dropY + 0.5D, dropZ, droppedInterface));
+        }
+        recordAction(now);
+        return true;
+    }
+
+    public synchronized boolean shoot(double potency) throws LuaException {
+        return shootInternal(false, potency, 0.0D);
+    }
+
+    public synchronized boolean shoot(double yaw, double pitch) throws LuaException {
+        return shootInternal(true, yaw, pitch);
+    }
+
+    synchronized boolean shootFlexible(Double first, Double second) throws LuaException {
+        if (first == null) {
+            throw new LuaException("Kinetic shoot requires a numeric potency or yaw argument");
+        }
+        if (second == null) {
+            return shootInternal(false, first.doubleValue(), 0.0D);
+        }
+        return shootInternal(true, first.doubleValue(), second.doubleValue());
+    }
+
+    private boolean shootInternal(boolean angleForm, double first, double second) throws LuaException {
+        if (angleForm) {
+            requireFinite(first, "yaw");
+            requireFinite(second, "pitch");
+            validatePitch(second);
+        } else {
+            requireFinite(first, "potency");
+        }
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntitySkeleton) && !(actor instanceof EntityBlaze) && !(actor instanceof EntityWitch)) {
+            reject("Kinetic shoot requires an EntitySkeleton, EntityBlaze, or EntityWitch host", "shoot-host");
+        }
+        requireEnabled(
+            Config.neuralKineticShootEnabled,
+            "Kinetic shoot is disabled in server configuration",
+            "shoot-disabled");
+        if (actor instanceof EntityBlaze) {
+            if (!angleForm) {
+                throw new LuaException("Kinetic blaze shoot requires yaw and pitch");
+            }
+            double normalizedYaw = normalizeYaw(first);
+            long now = currentTick();
+            checkActionBudget(now);
+            spawnBlazeFireball((EntityBlaze) actor, normalizedYaw, second);
+            recordAction(now);
+            auditAction("shoot", "blaze yaw=" + format(normalizedYaw) + " pitch=" + format(second));
+            return true;
+        }
+        if (angleForm) {
+            throw new LuaException("Kinetic shoot for skeleton and witch hosts requires a single potency argument");
+        }
+        double maxPotency = Config.neuralKineticShootMaxPotency;
+        if (first < 0.1D || first > maxPotency) {
+            throw new LuaException(
+                "Kinetic shoot potency " + format(first) + " is outside [0.1, " + format(maxPotency) + "]");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        if (actor instanceof EntitySkeleton) {
+            spawnSkeletonArrow((EntitySkeleton) actor, first);
+            auditAction("shoot", "skeleton potency=" + format(first));
+        } else {
+            spawnWitchPotion((EntityWitch) actor, first);
+            auditAction("shoot", "witch potency=" + format(first));
+        }
+        recordAction(now);
+        return true;
+    }
+
+    public synchronized boolean propel(double velocity) throws LuaException {
+        requireFinite(velocity, "velocity");
+        double max = Config.neuralKineticPropelMax;
+        if (Math.abs(velocity) > max) {
+            throw new LuaException(
+                "Kinetic propel velocity " + format(
+                    velocity) + " is outside [-" + format(max) + ", " + format(max) + "]");
+        }
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityMinecart)) {
+            reject("Kinetic propel requires an EntityMinecart host", "propel-host");
+        }
+        requireEnabled(
+            Config.neuralKineticPropelEnabled,
+            "Kinetic propel is disabled in server configuration",
+            "propel-disabled");
+        long now = currentTick();
+        checkActionBudget(now);
+        double speed = velocity * 0.1D;
+        double yawRadians = Math.toRadians(actor.rotationYaw);
+        actor.motionX += -Math.sin(yawRadians) * speed;
+        actor.motionZ += Math.cos(yawRadians) * speed;
+        actor.velocityChanged = true;
+        recordAction(now);
+        auditAction("propel", "velocity=" + format(velocity));
+        return true;
+    }
+
+    public synchronized boolean setTarget(String playerName) throws LuaException {
+        return applyTarget(playerName, null, null, true, "setTarget");
+    }
+
+    public synchronized boolean setTarget(double x, double y, double z) throws LuaException {
+        return applyTarget(Double.valueOf(x), Double.valueOf(y), Double.valueOf(z), true, "setTarget");
+    }
+
+    synchronized boolean setTargetFlexible(Object first, Double y, Double z) throws LuaException {
+        return applyTarget(first, y, z, true, "setTarget");
+    }
+
+    public synchronized boolean setAttackTarget(String playerName) throws LuaException {
+        return applyTarget(playerName, null, null, false, "setAttackTarget");
+    }
+
+    public synchronized boolean setAttackTarget(double x, double y, double z) throws LuaException {
+        return applyTarget(Double.valueOf(x), Double.valueOf(y), Double.valueOf(z), false, "setAttackTarget");
+    }
+
+    synchronized boolean setAttackTargetFlexible(Object first, Double y, Double z) throws LuaException {
+        return applyTarget(first, y, z, false, "setAttackTarget");
+    }
+
+    public synchronized boolean setMovementTarget(double x, double y, double z) throws LuaException {
+        requireFinite(x, "x");
+        requireFinite(y, "y");
+        requireFinite(z, "z");
+        validateTargetOffset(x, y, z, "setMovementTarget");
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLiving)) {
+            reject("Kinetic setMovementTarget requires an EntityLiving host", "movement-target-host");
+        }
+        requireEnabled(
+            Config.neuralKineticTargetingEnabled,
+            "Kinetic targeting is disabled in server configuration",
+            "targeting-disabled");
+        EntityLiving living = (EntityLiving) actor;
+        PathNavigate navigator = living.getNavigator();
+        if (navigator == null) {
+            reject("Kinetic setMovementTarget requires a host with navigation", "movement-target-navigation");
+        }
+        PathEntity path = navigator.getPathToXYZ(living.posX + x, living.posY + y, living.posZ + z);
+        if (path == null || path.isFinished()) {
+            reject("Kinetic setMovementTarget has no reachable path", "movement-target-unreachable");
+        }
+        if (!canModifyBlock(
+            resolveProtectionPlayer(living),
+            living.worldObj,
+            (int) Math.floor(living.posX + x),
+            (int) Math.floor(living.posY + y),
+            (int) Math.floor(living.posZ + z))) {
+            reject("Kinetic setMovementTarget destination is protected", "movement-target-protected");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        navigator.setPath(path, 1.0D);
+        navigationOverrideHost = living;
+        recordAction(now);
+        auditAction(
+            "setMovementTarget",
+            format(living.posX + x) + "," + format(living.posY + y) + "," + format(living.posZ + z));
+        return true;
+    }
+
+    public synchronized boolean setTurnAngle(double yaw) throws LuaException {
+        requireFinite(yaw, "yaw");
+        double normalizedYaw = normalizeYaw(yaw);
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            reject("Kinetic setTurnAngle requires an EntityLivingBase host", "turn-angle-host");
+        }
+        requireEnabled(
+            Config.neuralKineticTargetingEnabled,
+            "Kinetic targeting is disabled in server configuration",
+            "targeting-disabled");
+        EntityLivingBase living = (EntityLivingBase) actor;
+        long now = currentTick();
+        checkActionBudget(now);
+        float yawF = (float) normalizedYaw;
+        living.rotationYaw = yawF;
+        living.rotationYawHead = yawF;
+        living.renderYawOffset = yawF;
+        living.prevRenderYawOffset = yawF;
+        living.prevRotationYawHead = yawF;
+        if (living instanceof EntityPlayerMP) {
+            EntityPlayerMP playerMP = (EntityPlayerMP) living;
+            if (playerMP.playerNetServerHandler != null) {
+                try {
+                    playerMP.playerNetServerHandler
+                        .setPlayerLocation(playerMP.posX, playerMP.posY, playerMP.posZ, yawF, living.rotationPitch);
+                } catch (RuntimeException e) {
+                    FuzziPeripherals.LOG.warn("Kinetic turn client rotation sync failed; fields were updated", e);
+                }
+            }
+        }
+        recordAction(now);
+        auditAction("setTurnAngle", format(normalizedYaw));
+        return true;
+    }
+
+    public synchronized boolean toggleJumping() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            reject("Kinetic toggleJumping requires an EntityLivingBase host", "jump-host");
+        }
+        requireEnabled(
+            Config.neuralKineticTargetingEnabled,
+            "Kinetic targeting is disabled in server configuration",
+            "targeting-disabled");
+        EntityLivingBase living = (EntityLivingBase) actor;
+        long now = currentTick();
+        checkActionBudget(now);
+        if (jumpingOverrideHost != living) {
+            restoreJumpingOverride();
+            jumpingOverrideHost = living;
+            jumpingState = true;
+        } else {
+            jumpingState = !jumpingState;
+        }
+        jumpingOverrideActive = true;
+        living.setJumping(jumpingState);
+        recordAction(now);
+        auditAction("toggleJumping", String.valueOf(jumpingState));
+        return true;
+    }
+
+    private boolean applyTarget(Object first, Double y, Double z, boolean requireEntityLiving, String action)
+        throws LuaException {
+        final boolean nameForm;
+        final String playerName;
+        final double x;
+        final double offsetY;
+        final double offsetZ;
+        if (y == null && z == null) {
+            if (!(first instanceof String)) {
+                throw new LuaException("Kinetic " + action + " requires a player name or relative x, y, z coordinates");
+            }
+            playerName = ((String) first).trim();
+            if (playerName.isEmpty()) {
+                throw new LuaException("Kinetic " + action + " player name must not be empty");
+            }
+            nameForm = true;
+            x = 0.0D;
+            offsetY = 0.0D;
+            offsetZ = 0.0D;
+        } else {
+            if (!(first instanceof Number) || y == null || z == null) {
+                throw new LuaException("Kinetic " + action + " coordinates require numeric x, y, and z arguments");
+            }
+            x = ((Number) first).doubleValue();
+            offsetY = y.doubleValue();
+            offsetZ = z.doubleValue();
+            requireFinite(x, "x");
+            requireFinite(offsetY, "y");
+            requireFinite(offsetZ, "z");
+            validateTargetOffset(x, offsetY, offsetZ, action);
+            nameForm = false;
+            playerName = null;
+        }
+        Entity actor = resolveAuthorizedActor();
+        if (requireEntityLiving) {
+            if (!(actor instanceof EntityLiving)) {
+                reject("Kinetic " + action + " requires an EntityLiving host", action + "-host");
+            }
+        } else if (!(actor instanceof EntityLivingBase)) {
+            reject("Kinetic " + action + " requires an EntityLivingBase host", action + "-host");
+        }
+        requireEnabled(
+            Config.neuralKineticTargetingEnabled,
+            "Kinetic targeting is disabled in server configuration",
+            "targeting-disabled");
+        EntityLivingBase target = nameForm ? findNamedTarget(actor, playerName)
+            : findCoordinateTarget(actor, x, offsetY, offsetZ);
+        if (target == null) {
+            return false;
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        applyTargetOverride((EntityLivingBase) actor, target);
+        recordAction(now);
+        auditAction(action, nameForm ? playerName : format(x) + "," + format(offsetY) + "," + format(offsetZ));
+        return true;
+    }
+
+    private void validateTargetOffset(double x, double y, double z, String action) throws LuaException {
+        double range = Config.neuralKineticTargetRange;
+        if (Math.abs(x) > range || Math.abs(y) > range || Math.abs(z) > range) {
+            throw new LuaException(
+                "Kinetic " + action + " offsets must be within [-" + format(range) + ", " + format(range) + "]");
+        }
+        double magnitude = Math.sqrt(x * x + y * y + z * z);
+        if (magnitude > range) {
+            throw new LuaException(
+                "Kinetic " + action
+                    + " offset magnitude "
+                    + format(magnitude)
+                    + " exceeds the maximum range "
+                    + format(range));
+        }
+    }
+
+    private EntityLivingBase findNamedTarget(Entity host, String playerName) {
+        List<EntityLivingBase> candidates = nearbyLivingEntities(host);
+        double range = Config.neuralKineticTargetRange;
+        EntityLivingBase best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (EntityLivingBase candidate : candidates) {
+            if (!isValidTarget(host, candidate, range)) {
+                continue;
+            }
+            String candidateName = entityName(candidate);
+            if (candidateName == null || !candidateName.equalsIgnoreCase(playerName)) {
+                continue;
+            }
+            double distance = distanceSq(host, candidate);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private EntityLivingBase findCoordinateTarget(Entity host, double x, double y, double z) {
+        double targetX = host.posX + x;
+        double targetY = host.posY + y;
+        double targetZ = host.posZ + z;
+        double range = Config.neuralKineticTargetRange;
+        List<EntityLivingBase> candidates = nearbyLivingEntities(host);
+        EntityLivingBase best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (EntityLivingBase candidate : candidates) {
+            if (!isValidTarget(host, candidate, range)) {
+                continue;
+            }
+            double dx = candidate.posX - targetX;
+            double dy = candidate.posY - targetY;
+            double dz = candidate.posZ - targetZ;
+            double distance = dx * dx + dy * dy + dz * dz;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private List<EntityLivingBase> nearbyLivingEntities(Entity host) {
+        List<EntityLivingBase> result = new ArrayList<>();
+        World world = host == null ? null : host.worldObj;
+        if (world == null) {
+            return result;
+        }
+        double range = Config.neuralKineticTargetRange;
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
+            host.posX - range,
+            host.posY - range,
+            host.posZ - range,
+            host.posX + range,
+            host.posY + range,
+            host.posZ + range);
+        try {
+            List<?> found = world.getEntitiesWithinAABB(EntityLivingBase.class, box);
+            addLivingCandidates(found, result);
+        } catch (RuntimeException ignored) {
+            // Fall through to the direct world lists below.
+        }
+        try {
+            addLivingCandidates(world.playerEntities, result);
+        } catch (RuntimeException ignored) {
+            // Optional world list is unavailable.
+        }
+        try {
+            addLivingCandidates(world.loadedEntityList, result);
+        } catch (RuntimeException ignored) {
+            // Optional world list is unavailable.
+        }
+        return result;
+    }
+
+    private static void addLivingCandidates(List<?> entities, List<EntityLivingBase> result) {
+        if (entities == null) {
+            return;
+        }
+        for (Object object : entities) {
+            if (object instanceof EntityLivingBase && !result.contains(object)) {
+                result.add((EntityLivingBase) object);
+            }
+        }
+    }
+
+    private static boolean isValidTarget(Entity host, EntityLivingBase candidate, double range) {
+        if (candidate == null || candidate == host || candidate.isDead) {
+            return false;
+        }
+        if (host.worldObj == null || candidate.worldObj != host.worldObj) {
+            return false;
+        }
+        if (!hasLineOfSight(host, candidate)) {
+            return false;
+        }
+        double dx = candidate.posX - host.posX;
+        double dy = candidate.posY - host.posY;
+        double dz = candidate.posZ - host.posZ;
+        return dx * dx + dy * dy + dz * dz <= range * range + 1.0E-6D;
+    }
+
+    private static boolean hasLineOfSight(Entity host, Entity target) {
+        if (host == null || target == null || host.worldObj == null) {
+            return false;
+        }
+        try {
+            Vec3 start = Vec3.createVectorHelper(host.posX, host.posY + host.getEyeHeight(), host.posZ);
+            Vec3 end = Vec3.createVectorHelper(target.posX, target.posY + target.getEyeHeight(), target.posZ);
+            MovingObjectPosition hit = host.worldObj.rayTraceBlocks(start, end, false);
+            return hit == null || hit.typeOfHit == MovingObjectPosition.MovingObjectType.MISS
+                || hit.entityHit == target;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private EntityPlayer resolveProtectionPlayer(Entity actor) {
+        if (actor instanceof EntityPlayer) {
+            return (EntityPlayer) actor;
+        }
+        NeuralModuleContext current = context;
+        if (current == null || current.getOwnerId() == null) {
+            return null;
+        }
+        try {
+            return NeuralHostManager.onlineOwner(UUID.fromString(current.getOwnerId()));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static boolean canModifyBlock(EntityPlayer player, World world, int x, int y, int z) {
+        if (player == null || !(world instanceof WorldServer)) {
+            return true;
+        }
+        try {
+            if (!world.canMineBlock(player, x, y, z)) {
+                return false;
+            }
+            return !ComputerCraft.turtlesObeyBlockProtection || ComputerCraft.isBlockEditable(world, x, y, z, player);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static double distanceSq(Entity first, Entity second) {
+        double dx = second.posX - first.posX;
+        double dy = second.posY - first.posY;
+        double dz = second.posZ - first.posZ;
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    private static String entityName(EntityLivingBase entity) {
+        try {
+            String name = entity.getCommandSenderName();
+            if (name != null && !name.trim()
+                .isEmpty()) {
+                return name;
+            }
+        } catch (RuntimeException ignored) {
+            // Try the player profile as a fallback below.
+        }
+        if (entity instanceof EntityPlayer) {
+            try {
+                EntityPlayer player = (EntityPlayer) entity;
+                if (player.getGameProfile() != null) {
+                    String name = player.getGameProfile()
+                        .getName();
+                    if (name != null && !name.trim()
+                        .isEmpty()) {
+                        return name;
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // No stable player name is available.
+            }
+        }
+        return null;
+    }
+
+    private void applyTargetOverride(EntityLivingBase host, EntityLivingBase target) {
+        if (host instanceof EntityLiving) {
+            ((EntityLiving) host).setAttackTarget(target);
+        }
+        if (host instanceof EntityCreature) {
+            ((EntityCreature) host).setTarget(target);
+        }
+        host.setRevengeTarget(target);
+        targetOverrideHost = host;
+        targetOverrideTarget = target;
+    }
+
+    private void spawnSkeletonArrow(EntitySkeleton skeleton, double potency) {
+        World world = skeleton.worldObj;
+        EntityArrow arrow = new EntityArrow(world, skeleton, (float) potency);
+        double difficultyDamage = 0.0D;
+        if (world.difficultySetting != null) {
+            difficultyDamage = world.difficultySetting.getDifficultyId() * 0.11D;
+        }
+        arrow.setDamage(potency * 2.0D + difficultyDamage);
+        if (skeleton.getSkeletonType() == 1) {
+            arrow.setFire(100);
+        }
+        skeleton.playSound("random.bow", 1.0F, 1.0F);
+        world.spawnEntityInWorld(arrow);
+    }
+
+    private void spawnBlazeFireball(EntityBlaze blaze, double yaw, double pitch) {
+        double[] direction = direction(yaw, pitch);
+        World world = blaze.worldObj;
+        EntitySmallFireball fireball = new EntitySmallFireball(world, blaze, direction[0], direction[1], direction[2]);
+        fireball.posY = blaze.posY + blaze.height / 2.0D + 0.5D;
+        world.spawnEntityInWorld(fireball);
+    }
+
+    private void spawnWitchPotion(EntityWitch witch, double potency) {
+        World world = witch.worldObj;
+        EntityPotion potion = new EntityPotion(world, witch, 32732);
+        double[] direction = direction(witch.rotationYaw, witch.rotationPitch);
+        float speed = 0.75F * (float) Math.sqrt(potency);
+        potion.setThrowableHeading(direction[0], direction[1], direction[2], speed, 1.0F);
+        world.spawnEntityInWorld(potion);
+    }
+
+    private static double[] direction(double yaw, double pitch) {
+        double yawRadians = Math.toRadians(normalizeYaw(yaw));
+        double pitchRadians = Math.toRadians(pitch);
+        double horizontal = Math.cos(pitchRadians);
+        return new double[] { -Math.sin(yawRadians) * horizontal, -Math.sin(pitchRadians),
+            Math.cos(yawRadians) * horizontal };
+    }
+
+    private void applyAiDisable(EntityLiving living) {
+        EntityAIBase blocker = new ObedienceAI();
+        try {
+            if (living.tasks != null) {
+                living.tasks.addTask(0, blocker);
+            }
+            if (living.targetTasks != null) {
+                living.targetTasks.addTask(0, blocker);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic disableAI could not add the obedience task", e);
+        }
+        Field lookField = lookHelperField();
+        if (lookField != null) {
+            try {
+                originalLookHelper = lookField.get(living);
+                lookField.set(living, new NoOpLookHelper(living));
+                lookHelperReplaced = true;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                originalLookHelper = null;
+                lookHelperReplaced = false;
+                FuzziPeripherals.LOG.warn("Kinetic disableAI could not replace the look helper", e);
+            }
+        }
+        try {
+            PathNavigate navigator = living.getNavigator();
+            if (navigator != null) {
+                navigator.clearPathEntity();
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic disableAI could not clear navigation", e);
+        }
+        try {
+            living.setAttackTarget(null);
+            living.setRevengeTarget(null);
+            if (living instanceof EntityCreature) {
+                ((EntityCreature) living).setTarget(null);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic disableAI could not clear the attack target", e);
+        }
+        aiDisabledEntity = living;
+        aiBlocker = blocker;
+    }
+
+    private void restoreAiDisable() {
+        EntityLiving living = aiDisabledEntity;
+        EntityAIBase blocker = aiBlocker;
+        Object savedLookHelper = originalLookHelper;
+        boolean replaced = lookHelperReplaced;
+        aiDisabledEntity = null;
+        aiBlocker = null;
+        originalLookHelper = null;
+        lookHelperReplaced = false;
+        if (living == null) {
+            return;
+        }
+        if (blocker != null) {
+            try {
+                if (living.tasks != null) {
+                    living.tasks.removeTask(blocker);
+                }
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic enableAI could not remove the obedience task", e);
+            }
+            try {
+                if (living.targetTasks != null) {
+                    living.targetTasks.removeTask(blocker);
+                }
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic enableAI could not remove the target obedience task", e);
+            }
+        }
+        if (replaced) {
+            Field lookField = lookHelperField();
+            if (lookField != null) {
+                try {
+                    lookField.set(living, savedLookHelper);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    FuzziPeripherals.LOG.warn("Kinetic enableAI could not restore the look helper", e);
+                }
+            }
+        }
+    }
+
+    private void restoreTargetOverride() {
+        EntityLivingBase host = targetOverrideHost;
+        targetOverrideHost = null;
+        targetOverrideTarget = null;
+        if (host == null) {
+            return;
+        }
+        try {
+            if (host instanceof EntityLiving) {
+                ((EntityLiving) host).setAttackTarget(null);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for attack target", e);
+        }
+        try {
+            if (host instanceof EntityCreature) {
+                ((EntityCreature) host).setTarget(null);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for creature target", e);
+        }
+        try {
+            host.setRevengeTarget(null);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for revenge target", e);
+        }
+    }
+
+    private void restoreNavigationOverride() {
+        EntityLiving host = navigationOverrideHost;
+        navigationOverrideHost = null;
+        if (host == null) {
+            return;
+        }
+        try {
+            PathNavigate navigator = host.getNavigator();
+            if (navigator != null) {
+                navigator.clearPathEntity();
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic navigation override cleanup failed", e);
+        }
+    }
+
+    private void restoreJumpingOverride() {
+        EntityLivingBase host = jumpingOverrideHost;
+        boolean active = jumpingOverrideActive;
+        jumpingOverrideHost = null;
+        jumpingOverrideActive = false;
+        jumpingState = false;
+        if (host == null || !active) {
+            return;
+        }
+        try {
+            host.setJumping(false);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic jumping override cleanup failed", e);
+        }
+    }
+
+    private void restoreRuntimeOverrides() {
+        restoreAiDisable();
+        restoreTargetOverride();
+        restoreNavigationOverride();
+        restoreJumpingOverride();
+    }
+
+    private static Field lookHelperField() {
+        try {
+            Field field = EntityLiving.class.getDeclaredField("lookHelper");
+            field.setAccessible(true);
+            return field;
+        } catch (NoSuchFieldException ignored) {
+            // Fall back to a type scan so obfuscated field names still resolve.
+        } catch (RuntimeException e) {
+            return null;
+        }
+        for (Field field : EntityLiving.class.getDeclaredFields()) {
+            if (EntityLookHelper.class.isAssignableFrom(field.getType())) {
+                try {
+                    field.setAccessible(true);
+                    return field;
+                } catch (RuntimeException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     private void validatePitch(double pitch) throws LuaException {
@@ -268,7 +1171,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         }
     }
 
-    private EntityPlayer resolveAuthorizedWearer() throws LuaException {
+    private Entity resolveAuthorizedActor() throws LuaException {
         NeuralModuleContext current = context;
         if (current == null || !current.isActive()) {
             throw new LuaException("Kinetic module is no longer active");
@@ -279,9 +1182,17 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         if (!NeuralModuleItems.matchesModule(current.getModuleStack(), KineticModuleDefinition.ID)) {
             throw new LuaException("Kinetic Augment module item is missing or invalid");
         }
-        if (!(current.getHost() instanceof PlayerNeuralHost)) {
-            throw new LuaException("Kinetic module requires a player neural host");
+        NeuralHost host = current.getHost();
+        if (host instanceof PlayerNeuralHost) {
+            return resolveAuthorizedPlayer(current);
         }
+        if (host instanceof MobNeuralHost) {
+            return resolveAuthorizedMob(current, (MobNeuralHost) host);
+        }
+        throw new LuaException("Kinetic module requires a player neural host");
+    }
+
+    private EntityPlayer resolveAuthorizedPlayer(NeuralModuleContext current) throws LuaException {
         NeuralComputer computer = current.getComputer();
         if (computer == null || computer.getID() <= 0) {
             throw new LuaException("Kinetic module has no active neural computer");
@@ -307,6 +1218,83 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
             throw new LuaException("Kinetic module wearer does not match the neural host owner");
         }
         return wearer;
+    }
+
+    private Entity resolveAuthorizedMob(NeuralModuleContext current, MobNeuralHost host) throws LuaException {
+        NeuralComputer computer = current.getComputer();
+        if (computer == null || computer.getID() <= 0) {
+            throw new LuaException("Kinetic module has no active neural computer");
+        }
+        String ownerId = current.getOwnerId();
+        if (ownerId == null) {
+            throw new LuaException("Kinetic module has no active owner identity");
+        }
+        if (!host.isActive()) {
+            throw new LuaException("Kinetic module mob host is not active");
+        }
+        Entity entity = host.getEntity();
+        if (entity == null) {
+            throw new LuaException("Kinetic module has no active mob host entity");
+        }
+        if (entity.isDead || entity.worldObj == null) {
+            throw new LuaException("Kinetic module mob host entity is not active");
+        }
+        World contextWorld = current.getWorld();
+        if (contextWorld != null && entity.worldObj != contextWorld) {
+            throw new LuaException("Kinetic module host entity is not in the active neural host world");
+        }
+        if (host.getOwnerUuid() == null || !ownerId.equals(
+            host.getOwnerUuid()
+                .toString())) {
+            throw new LuaException("Kinetic module host owner does not match the neural host owner");
+        }
+        if (!MobNeuralSlot.isOwnerCompatible(entity, host.getOwnerUuid())) {
+            throw new LuaException("Kinetic module host entity belongs to another player");
+        }
+        return entity;
+    }
+
+    private void requireEnabled(boolean enabled, String message, String reason) throws LuaException {
+        if (!enabled) {
+            reject(message, reason);
+        }
+    }
+
+    private void reject(String message, String reason) throws LuaException {
+        auditDenied(reason);
+        throw new LuaException(message);
+    }
+
+    private void auditDenied(String reason) {
+        UUID owner = ownerUuid(context);
+        NeuralHostManager.auditDenied(owner, "kinetic", reason);
+    }
+
+    private void auditAction(String action, String detail) {
+        if (!Config.neuralAuditLog) {
+            return;
+        }
+        NeuralModuleContext current = context;
+        String owner = current == null ? "null" : String.valueOf(current.getOwnerId());
+        FuzziPeripherals.LOG.info("[neural] kinetic action={} owner={} detail={}", action, owner, detail);
+    }
+
+    private static UUID ownerUuid(NeuralModuleContext current) {
+        if (current == null || current.getOwnerId() == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(current.getOwnerId());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static String describeEntity(Entity entity) {
+        return entity == null ? "null"
+            : entity.getClass()
+                .getSimpleName() + "@"
+                + System.identityHashCode(entity);
     }
 
     private static ItemStack heldItem(EntityPlayer wearer) {
@@ -465,6 +1453,10 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         }
     }
 
+    private static boolean isFinite(double value) {
+        return !Double.isNaN(value) && !Double.isInfinite(value);
+    }
+
     static double normalizeYaw(double yaw) {
         double normalized = yaw % 360.0D;
         if (normalized >= 180.0D) {
@@ -477,5 +1469,43 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
 
     private static String format(double value) {
         return String.format(Locale.ENGLISH, "%s", Double.toString(value));
+    }
+
+    private static final class ObedienceAI extends EntityAIBase {
+
+        private ObedienceAI() {
+            setMutexBits(Integer.MAX_VALUE);
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            return true;
+        }
+
+        @Override
+        public boolean continueExecuting() {
+            return true;
+        }
+
+        @Override
+        public boolean isInterruptible() {
+            return false;
+        }
+    }
+
+    private static final class NoOpLookHelper extends EntityLookHelper {
+
+        private NoOpLookHelper(EntityLiving entity) {
+            super(entity);
+        }
+
+        @Override
+        public void setLookPositionWithEntity(Entity entity, float yaw, float pitch) {}
+
+        @Override
+        public void setLookPosition(double x, double y, double z, float yaw, float pitch) {}
+
+        @Override
+        public void onUpdateLook() {}
     }
 }

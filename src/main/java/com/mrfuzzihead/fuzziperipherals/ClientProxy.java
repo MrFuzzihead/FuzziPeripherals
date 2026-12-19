@@ -17,6 +17,17 @@ public class ClientProxy extends CommonProxy {
             com.mrfuzzihead.fuzziperipherals.client.neural.NeuralKeyHandler.register();
             com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork
                 .setKineticClientSink(new com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralKineticSink());
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setAttachmentClientSink(
+                new com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.AttachmentClientSink() {
+
+                    @Override
+                    public void setAttachment(int entityId, boolean attached) {
+                        com.mrfuzzihead.fuzziperipherals.client.neural.NeuralAttachmentClientState
+                            .set(entityId, attached);
+                    }
+                });
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS
+                .register(new com.mrfuzzihead.fuzziperipherals.client.neural.MobNeuralInterfaceRenderer());
         }
         if (Config.neuralEnabled
             && com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat.isExpandedAvailable()) {

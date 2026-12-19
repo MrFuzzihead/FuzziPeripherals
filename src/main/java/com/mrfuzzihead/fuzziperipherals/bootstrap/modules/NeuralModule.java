@@ -48,12 +48,18 @@ public final class NeuralModule implements IModule {
         BaublesNeuralCompat.registerSlot();
         ContentRegistry.registerNeural();
         HeldBindings.registerBindable(ContentRegistry.neuralInterface);
+        if (ContentRegistry.neuralDebugConnector != null) {
+            com.mrfuzzihead.fuzziperipherals.content.binding.HeldHands
+                .registerOffhandPriority(ContentRegistry.neuralDebugConnector.getClass());
+        }
         AdapterRegistry.register(new NeuralHostAdapter());
         registerKineticModule();
         PeripheralBayModuleDefinition.register();
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         NeuralHostManager.init();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralHostEvents());
         NeuralNetwork.init();
     }
 
@@ -127,12 +133,14 @@ public final class NeuralModule implements IModule {
     public void serverStarting(cpw.mods.fml.common.event.FMLServerStartingEvent event) {
         NeuralHostManager.reset();
         NeuralTerminalService.reset();
+        com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService.reset();
     }
 
     @Override
     public void serverStopping(FMLServerStoppingEvent event) {
         NeuralHostManager.reset();
         NeuralTerminalService.reset();
+        com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService.reset();
         GlassesServerEvents.reset();
     }
 

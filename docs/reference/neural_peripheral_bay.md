@@ -2,7 +2,7 @@
 
 # neural_peripheral_bay
 
-Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule("fuzziperipherals:peripheral_bay") on an active worn neural interface. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.
+Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule("fuzziperipherals:peripheral_bay") on an active worn neural interface or attached mob host. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.
 
 **Methods:** 2
 
@@ -43,7 +43,7 @@ end
 
 ## Access and behavior
 
-Install the physical `peripheral_bay` item in a Neural Module Bay module slot. Bay hardware slots accept existing block items explicitly registered with `RackModules`: debug peripheral, sensor, environment sensor, player interface and wireless/ender modems when available. Monitors, printers, computers, turtles, wired modems, disk drives and other unregistered, live-block or GUI hardware are rejected. `list()` returns 1-based `index`, `type` and display `name` entries; `wrap(selector)` accepts a 1-based index or peripheral type name and returns a typed wrapper object. Attach is deduplicated per computer, wrappers become stale after hardware or bay removal, unwear or config disable, contained hardware ticks only while the bay is installed and the neural host is active, and detached tile NBT persists in the bay item. Removing the bay module returns the bay item with all hardware stacks and tile NBT preserved; reinsertion restores them. Config: `[neural] rackSlots` default 3 (range 1-6). K2 excludes chip variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure; no new global Lua API is added.
+Install the physical `peripheral_bay` item in a Neural Module Bay module slot. Bay hardware slots accept existing block items explicitly registered with `RackModules`: debug peripheral, sensor, environment sensor, player interface and wireless/ender modems when available. Monitors, printers, computers, turtles, wired modems, disk drives and other unregistered, live-block or GUI hardware are rejected. `list()` returns 1-based `index`, `type` and display `name` entries; `wrap(selector)` accepts a 1-based index or peripheral type name and returns a typed wrapper object. Attach is deduplicated per computer, wrappers become stale after hardware or bay removal, unwear or config disable, contained hardware ticks only while the bay is installed and the neural host is active, and detached tile NBT persists in the bay item. Removing the bay module returns the bay item with all hardware stacks and tile NBT preserved; reinsertion restores them. Config: `[neural] rackSlots` default 3 (range 1-6). K3 allows the bay on mob hosts through the same owner-bound module runtime. K3 excludes chip variants, cross-player control and CC side-peripheral exposure; no new global Lua API is added.
 
 ## Runtime metadata
 

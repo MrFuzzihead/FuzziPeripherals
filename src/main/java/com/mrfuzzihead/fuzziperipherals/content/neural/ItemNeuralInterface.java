@@ -134,7 +134,7 @@ public class ItemNeuralInterface extends Item implements BindableItem {
         }
         UUID owner = NeuralNbt.getOwner(stack);
         if (owner == null) {
-            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear to bind");
+            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear or right-click to claim");
         } else {
             String ownerName = resolveOwnerName(stack, player, owner);
             tooltip.add(EnumChatFormatting.GREEN + "Bound to " + (ownerName == null ? owner : ownerName));

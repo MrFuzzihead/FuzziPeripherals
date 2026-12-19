@@ -146,6 +146,7 @@ final class GameTestChecks {
         NeuralChecks.run(world);
         if (world instanceof net.minecraft.world.WorldServer) {
             NeuralGlassesChecks.run((net.minecraft.world.WorldServer) world);
+            NeuralMobHostChecks.run((net.minecraft.world.WorldServer) world);
         }
         TeleporterChecks.run(world);
         VanillaAdapterChecks.run(world);

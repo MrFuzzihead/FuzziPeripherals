@@ -2,17 +2,41 @@
 
 # kinetic
 
-Player-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
+Player- and mob-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 17 fixed methods: safe player/mob actions plus default-off config-gated advanced actions with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
 
-**Methods:** 5
+**Methods:** 17
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_neural_kinetic` · feature group `fuzziperipherals-neural`
 
+### `disableAI()`
+
+Transiently suspend an EntityLiving host's autonomous AI, navigation, targeting and look helper.
+
+Returns: `boolean`
+
+### `enableAI()`
+
+Restore the transient AI task and look helper suspension applied by disableAI.
+
+Returns: `boolean`
+
+### `explode()`
+
+Config-gated creeper-host explosion using the host's powered state and mobGriefing rule after protection checks; drops the attached interface stack.
+
+Returns: `boolean`
+
+### `isWalking()`
+
+Read-only navigation check: true only for an EntityLiving host with an active path; false for other hosts. Consumes no action budget.
+
+Returns: `boolean`
+
 ### `launch(yaw, pitch, power)`
 
-Apply a bounded directional velocity impulse to the authorized wearer with reduced vertical scale.
+Apply a bounded directional velocity impulse to the authorized host with reduced vertical scale.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
@@ -24,7 +48,7 @@ Returns: `boolean`
 
 ### `look(yaw, pitch)`
 
-Rotate the authorized wearer's view yaw and pitch, synchronized to the client when connected.
+Rotate the authorized host's view yaw and pitch, synchronized to a player client when connected.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
@@ -33,15 +57,100 @@ Rotate the authorized wearer's view yaw and pitch, synchronized to the client wh
 
 Returns: `boolean`
 
+### `propel(velocity)`
+
+Config-gated EntityMinecart propulsion along current facing; velocity is bounded and scaled by 0.1 internally.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `velocity` | `number` | no | Propulsion value bounded by the configured propel maximum. |
+
+Returns: `boolean`
+
+### `setAttackTarget(playerNameOrX, y?, z?)`
+
+Config-gated EntityLivingBase attack/revenge target selection. Fixed signature setAttackTarget(playerName) or setAttackTarget(x, y, z): coordinates are relative offsets from the host bounded by kineticTargetRange, selecting the nearest valid EntityLivingBase in the same world within range with line of sight.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `playerNameOrX` | `object` | no | Player name string, or relative X offset number when y and z are supplied. |
+| `y` | `number` | yes | Relative Y offset from the host for coordinate targeting. |
+| `z` | `number` | yes | Relative Z offset from the host for coordinate targeting. |
+
+Returns: `boolean`
+
+### `setMovementTarget(x, y, z)`
+
+Config-gated EntityLiving navigation target by relative offsets bounded by kineticTargetRange; computes a navigator path, rejects null or empty paths, and checks destination protection.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | Relative X offset bounded by kineticTargetRange. |
+| `y` | `number` | no | Relative Y offset bounded by kineticTargetRange. |
+| `z` | `number` | no | Relative Z offset bounded by kineticTargetRange. |
+
+Returns: `boolean`
+
+### `setTarget(playerNameOrX, y?, z?)`
+
+Config-gated EntityLiving target selection. Fixed signature setTarget(playerName) or setTarget(x, y, z): coordinates are relative offsets from the host bounded by kineticTargetRange, selecting the nearest valid EntityLivingBase in the same world within range with line of sight.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `playerNameOrX` | `object` | no | Player name string, or relative X offset number when y and z are supplied. |
+| `y` | `number` | yes | Relative Y offset from the host for coordinate targeting. |
+| `z` | `number` | yes | Relative Z offset from the host for coordinate targeting. |
+
+Returns: `boolean`
+
+### `setTurnAngle(yaw)`
+
+Config-gated normalized body and head turn angle for an EntityLivingBase host, synced to a player client when connected.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `yaw` | `number` | no | Turn yaw in degrees; normalized to [-180, 180). |
+
+Returns: `boolean`
+
+### `shoot(potencyOrYaw?, pitch?)`
+
+Config-gated host-specific projectile shot. Skeleton and witch hosts take shoot(potency); blaze hosts take shoot(yaw, pitch) and not potency.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `potencyOrYaw` | `number` | yes | Potency for skeleton/witch (0.1 to kineticShootMaxPotency), or yaw in degrees for blaze. |
+| `pitch` | `number` | yes | Pitch in degrees for blaze only; omit for skeleton and witch potency shots. |
+
+Returns: `boolean`
+
 ### `swing()`
 
-Play the authorized wearer's arm/item swing animation without attacking or digging.
+Play the authorized host's arm/item swing animation without attacking or digging.
+
+Returns: `boolean`
+
+### `teleport(x, y, z)`
+
+Config-gated relative teleport by bounded offsets after destination load, world-height and protection checks.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | Relative X offset bounded by the configured teleport range. |
+| `y` | `number` | no | Relative Y offset bounded by the configured teleport range. |
+| `z` | `number` | no | Relative Z offset bounded by the configured teleport range. |
+
+Returns: `boolean`
+
+### `toggleJumping()`
+
+Config-gated transient jump-state toggle for an EntityLivingBase host; restored on enableAI and invalidation.
 
 Returns: `boolean`
 
 ### `use(duration)`
 
-Start bounded item use for the authorized wearer's held item; returns false when the hand is empty.
+Start bounded item use for the authorized player host's held item; returns false when the hand is empty.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
@@ -51,12 +160,12 @@ Returns: `boolean`
 
 ### `walk(x, y, z, speed)`
 
-Apply a bounded horizontal velocity nudge to the authorized wearer; y must be zero.
+Apply a bounded horizontal velocity nudge to the authorized host; y must be zero.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `x` | `number` | no | Horizontal X component within the configured walk range. |
-| `y` | `number` | no | Vertical component; must be 0 in K1 (use launch for vertical movement). |
+| `y` | `number` | no | Vertical component; must be 0 (use launch for vertical movement). |
 | `z` | `number` | no | Horizontal Z component within the configured walk range. |
 | `speed` | `number` | no | Horizontal speed from 0.1 up to the configured walk maximum. |
 
@@ -77,7 +186,7 @@ end
 
 ## Access and behavior
 
-Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaces K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate. Actions are automatically authorized for the active owner/wearer with no attach, lease or release method, revalidate config/owner/host on every call, share the configured 20-tick action budget and cooldown, and fail cleanly after invalidation. `swing` is animation-only; `use` returns `false` with an empty hand; `walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. K2 excludes chip variants, mob hosts, advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat) and CC side-peripheral exposure.
+Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface or an attached non-player mob host with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaced K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate; K3 extends the same single-host, owner-bound implicit permission to attached mob hosts with no attach, lease or release method and no permission cards. Actions revalidate config, owner, host, protection, range and line of sight where applicable on every call, share the configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after invalidation. Safe methods are `look`, `launch`, `swing`, `use` (player hosts only; returns `false` with an empty hand), `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions default off: `teleport`, `explode` (creeper host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), `propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, target and jump overrides are runtime-only transient state restored on explicit `enableAI` and on source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; no AI disable is persisted to entity/module NBT and committed action effects are not rolled back. Disabled or missing module entries remain inertly preserved without auto-prune. K3 excludes cross-player control, remote input/chat, arbitrary damage/heal, infection/swarm, chip variants and CC side-peripheral exposure.
 
 ## Runtime metadata
 

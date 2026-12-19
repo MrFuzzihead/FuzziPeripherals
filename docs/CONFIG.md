@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5, K0-K2)
+## 1b. Neural interface (N1-N5, K0-K3)
 
 ```ini
 [neural]
@@ -209,7 +209,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
     rackSlots = 3
 
-    # Opt-in master gate for the player-host kinetic neural module; requires an installed Kinetic Augment item (default false).
+    # Opt-in master gate for the player/mob-host kinetic neural module; requires an installed Kinetic Augment item (default false).
     kineticEnabled = false
 
     # Maximum successful kinetic actions per activation in one 20-tick window (1-20).
@@ -232,6 +232,33 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
     # Maximum item use duration in ticks accepted by kinetic use (1-1200).
     kineticUseMaxDuration = 200
+
+    # Opt-in gate for kinetic teleport advanced action (disabled by default).
+    kineticTeleportEnabled = false
+
+    # Maximum absolute per-axis kinetic teleport offset in blocks (1.0-32.0).
+    kineticTeleportRange = 8.0
+
+    # Opt-in gate for kinetic creeper explosion advanced action (disabled by default).
+    kineticExplodeEnabled = false
+
+    # Opt-in gate for host-specific kinetic shoot advanced actions (disabled by default).
+    kineticShootEnabled = false
+
+    # Maximum kinetic shoot potency for skeleton and witch hosts (0.1-4.0).
+    kineticShootMaxPotency = 1.0
+
+    # Opt-in gate for kinetic minecart propel advanced action (disabled by default).
+    kineticPropelEnabled = false
+
+    # Maximum absolute kinetic minecart propel value (0.1-10.0).
+    kineticPropelMax = 2.0
+
+    # Opt-in gate for kinetic targeting, navigation, turn and jump advanced actions (disabled by default).
+    kineticTargetingEnabled = false
+
+    # Maximum kinetic targeting and relative movement target range in blocks (1.0-64.0).
+    kineticTargetRange = 32.0
 ```
 
 K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
@@ -248,6 +275,18 @@ while holding a claimed owned Neural Interface, and bounded hardware storage on 
 item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
 variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure.
 
+K3 adds the nine kinetic expansion keys above. `kineticTeleportEnabled`, `kineticExplodeEnabled`,
+`kineticShootEnabled`, `kineticPropelEnabled` and `kineticTargetingEnabled` are opt-in advanced
+action gates that all default to `false`; the companion numeric keys are `kineticTeleportRange=8.0`
+(range 1.0-32.0 blocks per axis), `kineticShootMaxPotency=1.0` (range 0.1-4.0),
+`kineticPropelMax=2.0` (range 0.1-10.0) and `kineticTargetRange=32.0` (range 1.0-64.0 blocks).
+All existing K0/K1/K2 keys remain. The `kinetic` module now supports both worn player hosts and
+attached non-player mob hosts (`host="mob"` capabilities) with the same physical Kinetic Augment
+item requirement and shared action budget/cooldowns. `[neural] kineticEnabled=true` remains the
+master gate for both host kinds; advanced actions also require their individual gates, host
+capability, protection, range and line-of-sight checks where applicable, and are audited through
+the neural audit log when enabled.
+
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
 item NBT contract, the recipe/config/module shell and the `neural` API. N2 adds the live
@@ -263,8 +302,13 @@ methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldo
 owner/wearer self-permission (manual validation complete on computer 34). K2 adds the physical
 `kinetic_augment` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
 physical Kinetic Augment requirement for kinetic and the Peripheral Bay fixed `list`/`wrap`
-hardware surface. K3-K4 kinetic expansion/mob hosts and hybrid CC side-peripheral exposure remain
-later milestones.
+hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
+children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
+implicit mob host permission, the debug-only `neural_debug_connector` mob terminal opener (GUI id
+53), the `host="mob"` capability surface, the 17-method kinetic fixed surface with config-gated
+`teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
+`setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
+override cleanup. K4 hybrid CC side-peripheral exposure remains a later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

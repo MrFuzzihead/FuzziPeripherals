@@ -1,14 +1,15 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.item.ItemStack;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 /**
- * Physical, config-gated player-host kinetic neural module definition. It requires an installed stored module entry
- * whose stack is the Kinetic Augment item and activates only while {@link Config#neuralKineticEnabled} is true on an
- * active player host.
+ * Physical, config-gated kinetic neural module definition. It requires an installed stored module entry whose stack is
+ * the Kinetic Augment item and activates only while {@link Config#neuralKineticEnabled} is true on an active player or
+ * mob host.
  */
 public final class KineticModuleDefinition implements NeuralModuleDefinition {
 
@@ -42,7 +43,16 @@ public final class KineticModuleDefinition implements NeuralModuleDefinition {
         if (!Config.neuralKineticEnabled || context == null || !context.isActive()) {
             return false;
         }
-        if (!(context.getHost() instanceof PlayerNeuralHost)) {
+        NeuralHost host = context.getHost();
+        if (host instanceof PlayerNeuralHost) {
+            if (!((PlayerNeuralHost) host).isActive()) {
+                return false;
+            }
+        } else if (host instanceof MobNeuralHost) {
+            if (!((MobNeuralHost) host).isActive()) {
+                return false;
+            }
+        } else {
             return false;
         }
         if (context.getOwnerId() == null || context.getWorld() == null
@@ -50,6 +60,18 @@ public final class KineticModuleDefinition implements NeuralModuleDefinition {
             || context.getComputer()
                 .getID() <= 0) {
             return false;
+        }
+        if (host instanceof MobNeuralHost) {
+            MobNeuralHost mobHost = (MobNeuralHost) host;
+            Entity entity = mobHost.getEntity();
+            if (entity == null || entity.isDead || entity.worldObj == null || entity.worldObj != context.getWorld()) {
+                return false;
+            }
+            if (mobHost.getOwnerUuid() == null || !mobHost.getOwnerUuid()
+                .toString()
+                .equals(context.getOwnerId())) {
+                return false;
+            }
         }
         ItemStack moduleStack = context.getModuleStack();
         return NeuralModuleItems.matchesModule(moduleStack, ID);

@@ -278,6 +278,24 @@ public final class Config {
     public static float neuralKineticWalkMaxSpeed = 1.0F;
     /** Maximum item use duration in ticks accepted by kinetic use. */
     public static int neuralKineticUseMaxDuration = 200;
+    /** Opt-in gate for kinetic teleport advanced action. */
+    public static boolean neuralKineticTeleportEnabled = false;
+    /** Maximum absolute per-axis kinetic teleport offset in blocks. */
+    public static float neuralKineticTeleportRange = 8.0F;
+    /** Opt-in gate for kinetic creeper explosion advanced action. */
+    public static boolean neuralKineticExplodeEnabled = false;
+    /** Opt-in gate for host-specific kinetic shoot advanced actions. */
+    public static boolean neuralKineticShootEnabled = false;
+    /** Maximum kinetic shoot potency for skeleton and witch hosts. */
+    public static float neuralKineticShootMaxPotency = 1.0F;
+    /** Opt-in gate for kinetic minecart propel advanced action. */
+    public static boolean neuralKineticPropelEnabled = false;
+    /** Maximum absolute kinetic minecart propel value. */
+    public static float neuralKineticPropelMax = 2.0F;
+    /** Opt-in gate for kinetic target, navigation, turn and jump advanced actions. */
+    public static boolean neuralKineticTargetingEnabled = false;
+    /** Maximum kinetic targeting and relative movement target range in blocks. */
+    public static float neuralKineticTargetRange = 32.0F;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1226,6 +1244,59 @@ public final class Config {
             1,
             1200,
             "Maximum item use duration in ticks accepted by kinetic use (1-1200).");
+        neuralKineticTeleportEnabled = config.getBoolean(
+            "kineticTeleportEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticTeleportEnabled,
+            "Opt-in gate for kinetic teleport advanced action (disabled by default).");
+        neuralKineticTeleportRange = config.getFloat(
+            "kineticTeleportRange",
+            CATEGORY_NEURAL,
+            neuralKineticTeleportRange,
+            1.0F,
+            32.0F,
+            "Maximum absolute per-axis kinetic teleport offset in blocks (1.0-32.0).");
+        neuralKineticExplodeEnabled = config.getBoolean(
+            "kineticExplodeEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticExplodeEnabled,
+            "Opt-in gate for kinetic creeper explosion advanced action (disabled by default).");
+        neuralKineticShootEnabled = config.getBoolean(
+            "kineticShootEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticShootEnabled,
+            "Opt-in gate for host-specific kinetic shoot advanced actions (disabled by default).");
+        neuralKineticShootMaxPotency = config.getFloat(
+            "kineticShootMaxPotency",
+            CATEGORY_NEURAL,
+            neuralKineticShootMaxPotency,
+            0.1F,
+            4.0F,
+            "Maximum kinetic shoot potency for skeleton and witch hosts (0.1-4.0).");
+        neuralKineticPropelEnabled = config.getBoolean(
+            "kineticPropelEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticPropelEnabled,
+            "Opt-in gate for kinetic minecart propel advanced action (disabled by default).");
+        neuralKineticPropelMax = config.getFloat(
+            "kineticPropelMax",
+            CATEGORY_NEURAL,
+            neuralKineticPropelMax,
+            0.1F,
+            10.0F,
+            "Maximum absolute kinetic minecart propel value (0.1-10.0).");
+        neuralKineticTargetingEnabled = config.getBoolean(
+            "kineticTargetingEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticTargetingEnabled,
+            "Opt-in gate for kinetic targeting, navigation, turn and jump advanced actions (disabled by default).");
+        neuralKineticTargetRange = config.getFloat(
+            "kineticTargetRange",
+            CATEGORY_NEURAL,
+            neuralKineticTargetRange,
+            1.0F,
+            64.0F,
+            "Maximum kinetic targeting and relative movement target range in blocks (1.0-64.0).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,

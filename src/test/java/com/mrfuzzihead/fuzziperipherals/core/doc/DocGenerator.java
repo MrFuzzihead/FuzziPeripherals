@@ -727,7 +727,7 @@ public final class DocGenerator {
 
         String kineticPage = renderPage(
             "kinetic",
-            "Player-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
+            "Player- and mob-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 17 fixed methods: safe player/mob actions plus default-off config-gated advanced actions with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
             null,
             Collections.singletonList(compose(new KineticModuleAdapter())),
             Arrays.asList(
@@ -742,22 +742,33 @@ public final class DocGenerator {
             "## Runtime metadata",
             "## Access and behavior\n\n"
                 + "Access the module object through `neural.getModule(\"fuzziperipherals:kinetic\")` on an active worn "
-                + "neural interface with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) "
-                + "installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and "
-                + "`hasModule()` report availability. K2 replaces K1 built-in auto-activation with the physical item "
-                + "requirement while `kineticEnabled` remains the opt-in master gate. Actions are automatically "
-                + "authorized for the active owner/wearer with no attach, lease or release method, revalidate "
-                + "config/owner/host on every call, share the configured 20-tick action budget and cooldown, and fail "
-                + "cleanly after invalidation. `swing` is animation-only; `use` returns `false` with an empty hand; "
-                + "`walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. K2 excludes chip "
-                + "variants, mob hosts, advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote "
-                + "input/chat) and CC side-peripheral exposure.\n\n"
+                + "neural interface or an attached non-player mob host with the physical Kinetic Augment item "
+                + "(`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and "
+                + "supported; `neural.listModules()` and `hasModule()` report availability. K2 replaced K1 built-in "
+                + "auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master "
+                + "gate; K3 extends the same single-host, owner-bound implicit permission to attached mob hosts with no "
+                + "attach, lease or release method and no permission cards. Actions revalidate config, owner, host, "
+                + "protection, range and line of sight where applicable on every call, share the configured 20-tick "
+                + "action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after "
+                + "invalidation. Safe methods are `look`, `launch`, `swing`, `use` (player hosts only; returns `false` "
+                + "with an empty hand), `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only "
+                + "budget-free `isWalking`. Config-gated advanced actions default off: `teleport`, `explode` (creeper "
+                + "host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), "
+                + "`propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), "
+                + "`setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, "
+                + "`kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, "
+                + "target and jump overrides are runtime-only transient state restored on explicit `enableAI` and on "
+                + "source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable "
+                + "and server stop; no AI disable is persisted to entity/module NBT and committed action effects are "
+                + "not rolled back. Disabled or missing module entries remain inertly preserved without auto-prune. K3 "
+                + "excludes cross-player control, remote input/chat, arbitrary damage/heal, infection/swarm, chip "
+                + "variants and CC side-peripheral exposure.\n\n"
                 + "## Runtime metadata");
         pages.put("kinetic.md", kineticPage);
 
         String peripheralBayPage = renderPage(
             "neural_peripheral_bay",
-            "Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule(\"fuzziperipherals:peripheral_bay\") on an active worn neural interface. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.",
+            "Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule(\"fuzziperipherals:peripheral_bay\") on an active worn neural interface or attached mob host. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.",
             null,
             Collections.singletonList(compose(new PeripheralBayAdapter())),
             Arrays.asList(
@@ -783,8 +794,9 @@ public final class DocGenerator {
                 + "disable, contained hardware ticks only while the bay is installed and the neural host is active, "
                 + "and detached tile NBT persists in the bay item. Removing the bay module returns the bay item with "
                 + "all hardware stacks and tile NBT preserved; reinsertion restores them. Config: `[neural] "
-                + "rackSlots` default 3 (range 1-6). K2 excludes chip variants, mob hosts, advanced kinetic actions "
-                + "and CC side-peripheral exposure; no new global Lua API is added.\n\n"
+                + "rackSlots` default 3 (range 1-6). K3 allows the bay on mob hosts through the same owner-bound "
+                + "module runtime. K3 excludes chip variants, cross-player control and CC side-peripheral exposure; "
+                + "no new global Lua API is added.\n\n"
                 + "## Runtime metadata");
         pages.put("neural_peripheral_bay.md", peripheralBayPage);
 

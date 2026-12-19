@@ -120,6 +120,9 @@ final class LuaGameChecks {
         GameTestChecks.check("Lua neural bay example is mounted", result.contains("fuzzipNeuralBayExists=true"));
         GameTestChecks
             .check("Lua neural bay example loads without neural API", result.contains("fuzzipNeuralBayLoad=true"));
+        GameTestChecks.check("Lua neural mob example is mounted", result.contains("fuzzipNeuralMobExists=true"));
+        GameTestChecks
+            .check("Lua neural mob example loads without neural API", result.contains("fuzzipNeuralMobLoad=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -200,6 +203,13 @@ final class LuaGameChecks {
             "  local bayfn, bayerr = load(baysrc, \"@/fuzzip/examples/neural_bay.lua\")",
             "  out.write(\"fuzzipNeuralBayLoad=\" .. tostring(bayfn ~= nil) .. \"\\n\")",
             "  if not bayfn then out.write(\"fuzzipNeuralBayLoadErr=\" .. tostring(bayerr) .. \"\\n\") end",
+            "  local mobExists = fs.exists(\"/fuzzip/examples/neural_mob.lua\")",
+            "  out.write(\"fuzzipNeuralMobExists=\" .. tostring(mobExists) .. \"\\n\")",
+            "  local mobf = fs.open(\"/fuzzip/examples/neural_mob.lua\", \"r\")",
+            "  local mobsrc = mobf and mobf.readAll() or \"\"", "  if mobf then mobf.close() end",
+            "  local mobfn, moberr = load(mobsrc, \"@/fuzzip/examples/neural_mob.lua\")",
+            "  out.write(\"fuzzipNeuralMobLoad=\" .. tostring(mobfn ~= nil) .. \"\\n\")",
+            "  if not mobfn then out.write(\"fuzzipNeuralMobLoadErr=\" .. tostring(moberr) .. \"\\n\") end",
             "  local neuralOk, neuralErr = shell.execute(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
             "  out.write(\"fuzzipNeuralRun=\" .. tostring(neuralOk) .. \"\\n\")",
             "  if not neuralOk then out.write(\"fuzzipNeuralErr=\" .. tostring(neuralErr) .. \"\\n\") end",

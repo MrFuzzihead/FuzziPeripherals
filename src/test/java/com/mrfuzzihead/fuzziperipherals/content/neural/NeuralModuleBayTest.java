@@ -93,7 +93,8 @@ class NeuralModuleBayTest {
         assertNull(
             handler.getServerGuiElement(NeuralModuleBayService.GUI_ID, player(BOB, server, claimed), server, 0, 0, 0));
 
-        // Non-owner, unclaimed, wrong item, oversized stack and wrong slot are rejected server-side.
+        // Non-owner, wrong item, oversized stack and wrong slot are rejected server-side. K3 claims an unowned
+        // interface on first right-click and opens the bay for that player.
         EntityPlayerMP bob = player(BOB, server, claimed);
         assertFalse(NeuralModuleBayService.canModify(bob, claimed));
         assertFalse(NeuralModuleBayService.tryOpen(bob, claimed));
@@ -101,7 +102,26 @@ class NeuralModuleBayTest {
 
         ItemStack unclaimed = new ItemStack(new ItemNeuralInterface());
         EntityPlayerMP unclaimedPlayer = player(ALICE, server, unclaimed);
-        assertFalse(NeuralModuleBayService.tryOpen(unclaimedPlayer, unclaimed));
+        assertTrue(NeuralModuleBayService.tryOpen(unclaimedPlayer, unclaimed));
+        assertEquals(ALICE, NeuralNbt.getOwner(unclaimed));
+        assertEquals("Alice", NeuralNbt.getOwnerName(unclaimed));
+        assertTrue(NeuralModuleBayService.canModify(unclaimedPlayer, unclaimed));
+        verify(unclaimedPlayer).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+        verify(unclaimedPlayer).addChatMessage(any());
+
+        // K3: sneaking refuses the unowned claim/open path without claiming or opening.
+        ItemStack sneakingStack = new ItemStack(new ItemNeuralInterface());
+        EntityPlayerMP sneakingPlayer = player(ALICE, server, sneakingStack);
+        when(sneakingPlayer.isSneaking()).thenReturn(true);
+        assertFalse(NeuralModuleBayService.tryOpen(sneakingPlayer, sneakingStack));
+        assertNull(NeuralNbt.getOwner(sneakingStack));
+        verify(sneakingPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+        verify(sneakingPlayer, never()).addChatMessage(any());
+
+        // K3 client container can open with stale unowned client NBT while server authority validates.
+        ItemStack staleUnowned = new ItemStack(new ItemNeuralInterface());
+        assertNotNull(NeuralModuleBayService.createClientContainer(alice, staleUnowned));
+        assertNull(NeuralModuleBayService.createClientContainer(alice, new ItemStack(net.minecraft.init.Items.stick)));
 
         ItemStack stick = new ItemStack(net.minecraft.init.Items.stick);
         assertFalse(NeuralModuleBayService.canModify(alice, stick));
@@ -591,15 +611,23 @@ class NeuralModuleBayTest {
         assertSame(claimed, result);
         verify(alice).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
 
+        // K3: first right-click claims an unowned interface, confirms in chat and opens the bay.
         ItemStack unclaimed = new ItemStack(item);
         EntityPlayerMP unclaimedPlayer = player(ALICE, server, unclaimed);
-        item.onItemRightClick(unclaimed, server, unclaimedPlayer);
-        verify(unclaimedPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+        ItemStack claimResult = item.onItemRightClick(unclaimed, server, unclaimedPlayer);
+        assertSame(unclaimed, claimResult);
+        assertEquals(ALICE, NeuralNbt.getOwner(unclaimed));
+        assertEquals("Alice", NeuralNbt.getOwnerName(unclaimed));
+        verify(unclaimedPlayer).addChatMessage(any());
+        verify(unclaimedPlayer).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
 
+        // A foreign-owned interface is still denied to another player.
         ItemStack foreign = claimedNeural(BOB);
         EntityPlayerMP aliceHoldingForeign = player(ALICE, server, foreign);
         item.onItemRightClick(foreign, server, aliceHoldingForeign);
+        assertEquals(BOB, NeuralNbt.getOwner(foreign));
         verify(aliceHoldingForeign, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+        verify(aliceHoldingForeign).addChatMessage(any());
     }
 
     @Test
@@ -624,9 +652,11 @@ class NeuralModuleBayTest {
         assertTrue(item.onItemUse(direct, directPlayer, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
         verify(directPlayer).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
 
-        EntityPlayerMP unclaimedPlayer = player(ALICE, server, new ItemStack(item));
-        assertFalse(item.onItemUseFirst(new ItemStack(item), unclaimedPlayer, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
-        verify(unclaimedPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+        ItemStack unclaimed = new ItemStack(item);
+        EntityPlayerMP unclaimedPlayer = player(ALICE, server, unclaimed);
+        assertTrue(item.onItemUseFirst(unclaimed, unclaimedPlayer, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        assertEquals(ALICE, NeuralNbt.getOwner(unclaimed));
+        verify(unclaimedPlayer).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
         verify(unclaimedPlayer).addChatMessage(any());
 
         ItemNeuralModule moduleItem = new ItemNeuralModule(

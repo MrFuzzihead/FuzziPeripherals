@@ -215,9 +215,27 @@ final class KineticModuleChecks {
                 return;
             }
             GameTestChecks.check(
-                "K1 typed handle exposes exactly the five fixed kinetic methods",
-                Arrays.asList("launch", "look", "swing", "use", "walk")
-                    .equals(Arrays.asList(kinetic.getMethodNames())));
+                "K1 typed handle exposes all seventeen fixed K3 kinetic methods",
+                kinetic.getMethodNames().length == 17 && Arrays.asList(kinetic.getMethodNames())
+                    .containsAll(
+                        Arrays.asList(
+                            "disableAI",
+                            "enableAI",
+                            "explode",
+                            "isWalking",
+                            "launch",
+                            "look",
+                            "propel",
+                            "setAttackTarget",
+                            "setMovementTarget",
+                            "setTarget",
+                            "setTurnAngle",
+                            "shoot",
+                            "swing",
+                            "teleport",
+                            "toggleJumping",
+                            "use",
+                            "walk")));
             GameTestChecks.check(
                 "K1 physical kinetic activation leaves item NBT unchanged",
                 nbtBaseline.equals(

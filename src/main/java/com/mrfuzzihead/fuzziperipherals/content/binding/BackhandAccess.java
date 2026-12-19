@@ -26,4 +26,9 @@ final class BackhandAccess implements HeldHands.Access {
     public void registerOffhandPriority(Class<? extends Item> itemClass) {
         BackhandHands.registerOffhandPriority(itemClass);
     }
+
+    @Override
+    public void setOffStack(EntityPlayer player, ItemStack stack) {
+        BackhandHands.setOffhand(player, stack);
+    }
 }

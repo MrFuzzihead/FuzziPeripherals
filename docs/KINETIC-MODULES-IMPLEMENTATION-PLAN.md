@@ -1,7 +1,8 @@
 # Kinetic Augment and Neural Modules Implementation Plan
 
 Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
-(automated validation covered; manual validation pending on computer 34).** K3-K4 remain
+(automated validation covered; manual validation pending on computer 34); K3 implementation
+complete (automated validation covered; manual validation pending on computer 34).** K4 remains
 planned/deferred, and the remaining open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
@@ -12,8 +13,10 @@ bounded item-NBT module storage and `neural` module-discovery methods. K1 adds t
 player-host kinetic module and its five safe self-control actions. K2 adds physical module items
 (`kinetic_augment` and `peripheral_bay`), the owner-only Neural Module Bay GUI, the physical Kinetic
 Augment requirement for kinetic, and the Peripheral Bay module with bounded hardware storage and a
-fixed `list`/`wrap` surface. K3-K4 mob/advanced kinetic work and hybrid CC side-peripheral exposure
-remain deferred. This plan covers how augment modules (kinetic first) attach to that host, how
+fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slots, owner-bound
+mob host lifecycle, the debug-only connector terminal opener, the 17-method kinetic surface with
+config-gated advanced actions and runtime-only AI/navigation cleanup; K4 hybrid CC side-peripheral
+exposure remains deferred. This plan covers how augment modules (kinetic first) attach to that host, how
 physical module items are installed and removed, how module data is stored, and how existing
 ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
@@ -30,9 +33,9 @@ ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack m
 | Peripheral item shape | Resolved in K2: existing block items explicitly registered in `RackModules` are inserted into the physical Peripheral Bay module item; no chip/item variants in K2. Monitors, printers, computers, turtles, wired modems, disk drives and other unregistered/live-block/GUI peripherals are rejected. |
 | Module installation | Installation and removal are player/container actions only, never Lua actions. The owner opens the bounded Neural Module Bay GUI by right-clicking while holding a claimed owned Neural Interface (sneak-right-click retains glasses pairing). Module items are stored as bounded physical stacks in the neural interface item's NBT; removal returns the exact module stack. Only the owner may modify the item. |
 | Module storage | Store installed physical module entries (module ID, optional module item stack, bounded per-module data) in the neural item's `fuzziperipherals_neural.modules` NBT compound. The item, not the CC computer save directory, is the source of truth. |
-| Host scope | **Player hosts in K1/K2; non-player entity hosts in K3.** Keep the module context host-neutral. K3 attaches the same Neural Interface item to any non-player entity through a custom persisted host slot and validates per-entity capabilities. |
-| Mob host attachment and access | K3 locks a custom per-entity neural slot (not the head armor slot), rendered on the head where the entity has one. The interface owner is the implicit controller; owner-bound single-host binding replaces permission cards/leases for K3. A temporary debug connector item opens a mob host's neural terminal; control through the player's own Neural Interface is a long-term goal but deferred. |
-| Kinetic safety model | Owner/worn/host checks on every action, bounded action budget/cooldowns, safe player and mob actions first, config-gated advanced actions, deterministic cleanup. K1/K2 use user-approved automatic self-permission for the actively worn owner; K3 extends implicit self-permission to the owner of an attached mob host (no Lua attach/lease/release call). Cross-player control remains deferred. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
+| Host scope | **Player hosts in K1/K2; non-player entity hosts in K3 (implemented).** Keep the module context host-neutral. K3 attaches the same Neural Interface item to any non-player entity through a custom persisted host slot and validates per-entity capabilities. |
+| Mob host attachment and access | K3 implements a custom per-entity neural slot (not the head armor slot), rendered on the head where the entity has one. The interface owner is the implicit controller; owner-bound single-host binding replaces permission cards/leases for K3. A temporary debug connector item opens a mob host's neural terminal; control through the player's own Neural Interface is a long-term goal but deferred. |
+| Kinetic safety model | Owner/worn/host checks on every action, bounded action budget/cooldowns, safe player and mob actions first, config-gated advanced actions, deterministic cleanup. K1/K2 use user-approved automatic self-permission for the actively worn owner; K3 implements implicit self-permission for the owner of an attached mob host (no Lua attach/lease/release call). Cross-player control remains deferred. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
 
 ## 2. Attachment options considered
 
@@ -144,8 +147,9 @@ Rules:
   malformed/oversized data without mutating existing valid entries. Unknown/unsupported newer schema
   containers are treated as inert and preserved.
 - Removing a module prunes its entry, data and item reference in one atomic item-NBT update. Disabled
-  or missing modules remain inert and cannot execute; K0 preserves their stored NBT entries inertly
-  and leaves whether to prune on load to K2.
+  or missing modules remain inert and cannot execute; their stored NBT entries are preserved
+  inertly with no auto-prune (confirmed through K3; prune only on explicit GUI removal or a future
+  explicit admin command).
 - Module entries survive unwearing, item drops, world restart and CC computer recreation because
   they live in item NBT, not `ServerComputer` state. The installed item stack remains the payload
   returned on removal, including its own NBT.
@@ -461,52 +465,93 @@ Implemented K2 details:
   (`K2_PERIPHERAL_BAY_CALL_OK` or a clear error). Manual validation pending on computer 34 uses
   these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-### K3 - Kinetic expansion and mob hosts (design locked; implementation pending)
+### K3 - Kinetic expansion and mob hosts (✅ implementation complete; automated validation covered; manual validation pending on computer 34)
 
-Locked K3 decisions:
-
-- **Mob host eligibility and custom slot:** right-click any non-player entity (children allowed;
-  players excluded) with a claimed/owned Neural Interface to insert it into a custom persisted
-  per-entity neural slot. Do not use the head armor slot. Render the attached interface on the
-  entity's head where its model supports one; keep the slot independent of equipment/armor drops.
-  One interface per host; removing/ejecting it or host death returns the exact interface stack and
-  all module NBT. If the entity already has a player owner (for example a tamed mob), only that
-  owner may insert, remove or access the host.
+Implemented K3 details:
+- **Mob host eligibility and custom slot:** `MobNeuralSlot` stores the attached interface in the
+  entity's Forge entity-data compound (`fuzziperipherals_neural_host.stack`) as a defensive copy of
+  the exact single-size Neural Interface stack, never in the head armor slot. Any non-player entity
+  is eligible, including children; players are excluded. Right-clicking a mob while holding a
+  claimed/owned Neural Interface attaches it; sneak-right-clicking with an empty hand ejects it;
+  death drops the exact interface stack with all module NBT through `MobNeuralHostEvents`
+  (`LivingDropsEvent`). If the entity already has a player owner (tamed/owned mobs such as
+  `IEntityOwnable` or tamed horses), only that owner may insert, remove or access the host. One
+  interface maps to one host/computer. The custom slot is synchronized to tracking clients and
+  rendered on the entity's head where its model supports one
+  (`NeuralAttachmentSyncMessage`, `NeuralAttachmentClientState`, `MobNeuralInterfaceRenderer`).
 - **Ownership claim:** wearing/attaching the Neural Interface or the first non-sneak right-click
-  open claims an unowned interface to that player. The first right-click on an unowned interface
-  claims it and opens the Neural Module Bay in the same server interaction with chat confirmation
-  (superseding K2's unowned-right-click rejection for this flow). Sneak-right-click glasses pairing
-  remains a separate path and still requires a valid claimed interface.
-- **Access to mob computers:** add a temporary debug-only connector item for K3 that lets the owner
-  open a mob host's neural terminal. The item is clearly debug-scoped and is not a stable long-term
-  public API. Future control through the player's own Neural Interface is deferred.
-- **Permissions and leases:** single-host, owner-bound binding with implicit owner permission.
-  K3 adds no permission cards, no attach/lease/release Lua methods, no multi-host association and
-  no lease manager; one interface maps to one host/computer. Cross-player neural access is deferred
-  to a later milestone with an explicit consent mechanism.
-- **K3 kinetic actions:** keep the fixed method surface and per-host capability validation.
-  `look`, `launch`, `swing`, `use` and `walk` remain available where the host supports them; add
-  `disableAI` and `enableAI`; optionally expose read-only `isWalking`. Config-gated advanced actions
-  for K3 are `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`,
-  `setMovementTarget`, `setTurnAngle` and `toggleJumping`, each default-off/opt-in unless a later
-  config decision says otherwise. Defer remote input/chat, arbitrary damage/heal, infection/swarm,
-  cross-player control and leftover exotic host actions to a later K milestone.
-- **Persistence and AI/navigation cleanup:** AI disable and target/navigation/look-helper overrides
-  are runtime control-layer state. While the interface and module remain active, `disableAI`
-  survives new program runs until `enableAI` or source teardown; it is not persisted to entity or
-  module NBT. Source removal, interface off, module removal, config disable, unwear/detach, death,
-  logout, dimension change, world unload and server stop restore original AI tasks/look helper and
-  clear our navigation/target overrides. Committed action effects are never rolled back. Use a
-  transient high-priority obedience AI task/look-helper replacement rather than mixins or persistent
-  entity extended properties.
-- **Module data policy:** continue preserving disabled/missing module entries inertly on load;
-  prune only explicit GUI removal (or a future explicit admin command). No auto-prune in K3.
-- **Validation required for K3:** attach/eject custom slot, children/non-player eligibility,
-  tamed-owner restriction, first-wear/attach/right-click claim, debug connector owner/range/lifetime
-  checks, custom slot persistence/drop/render sync, each safe/advanced action's capability and
-  config gates, budget/cooldown/audit behavior, AI/navigation restoration across program reruns and
-  all source invalidation paths, committed-effect non-rollback, and per-host unsupported-method
-  errors.
+  open claims an unowned interface to that player through `NeuralHostManager.ensureOwnedBy` /
+  `NeuralModuleBayService.tryOpen`. The first right-click on an unowned interface claims it and
+  opens the Neural Module Bay in the same server interaction with chat confirmation
+  (`Neural Interface claimed by <player>.`). Sneak-right-click glasses pairing remains a separate
+  path and still requires a valid claimed interface. The item tooltip is now
+  `Unclaimed - wear or right-click to claim`.
+- **Debug connector and mob computer access:** the temporary debug-only item
+  `fuzziperipherals:neural_debug_connector` ("Neural Debug Connector", creative tab, no recipe)
+  opens a mob host's neural terminal for its owner via right-click. `NeuralMobTerminalService`
+  validates owner control, range (`8` blocks, `MAX_RANGE_SQUARED=64`), dimension, session lifetime,
+  the held connector, active/alive host and live computer, and opens GUI id `53`. Mob host
+  capabilities report `host="mob"`, `computer=true`, `glasses=false`, `modules=true`; the item is
+  debug-scoped and not a stable long-term public API. Control through the player's own Neural
+  Interface remains deferred.
+- **Mobile host runtime and permissions:** single-host, owner-bound binding with implicit owner
+  permission; one interface maps to one host/computer. K3 adds no permission cards, no
+  attach/lease/release Lua methods, no multi-host association and no lease manager. Mob hosts use
+  the existing neural module runtime, including kinetic and the Peripheral Bay. Player K0-K2
+  behavior is unchanged.
+- **K3 kinetic fixed methods (17 total):** existing `look`, `launch`, `swing`, `use` and `walk`;
+  new safe `disableAI`, `enableAI` and read-only budget-free `isWalking`; and config-gated advanced
+  actions `teleport(x, y, z)` (relative offsets bounded by `kineticTeleportRange`, default `8.0F`,
+  range 1-32, destination load/world-height checks), `explode()` (creeper host, powered radius 6 /
+  unpowered 3, respects `mobGriefing`), `shoot(potency)` for skeleton/witch or `shoot(yaw, pitch)`
+  for blaze, `propel(velocity)` (minecart host, `kineticPropelMax=2.0F`, range 0.1-10, applied at
+  0.1 scale), `setTarget`/`setAttackTarget` (`playerName` or relative `x, y, z`), `setMovementTarget`
+  (relative `x, y, z` pathing), `setTurnAngle(yaw)` and `toggleJumping()`. `use` remains player-host
+  only.
+- **K3 config keys:** under `[neural]`, all boolean gates default to `false`:
+  `kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`
+  and `kineticTargetingEnabled`; numeric keys are `kineticTeleportRange=8.0` (1-32),
+  `kineticShootMaxPotency=1.0` (0.1-4), `kineticPropelMax=2.0` (0.1-10) and `kineticTargetRange=32.0`
+  (1-64). Existing K0/K1/K2 kinetic keys remain. Advanced actions are config-gated, audited via the
+  neural audit log, share the existing action budget/cooldown, and validate host capability,
+  protection, range and line-of-sight where applicable; rejected calls consume no budget.
+- **Runtime cleanup and module preservation:** AI, look-helper, navigation, targeting and jump
+  overrides are runtime-only transient state. `disableAI` survives new program runs while the
+  source remains active and is cleared by `enableAI`; source removal/off, module removal, config
+  disable, unwear/detach, death, logout, dimension change, world unload and server stop restore the
+  original AI tasks/look helper and clear navigation/target overrides. No entity or module NBT
+  persists AI disable. Committed action effects are not rolled back. Disabled/missing module
+  entries remain inertly preserved on load with no auto-prune.
+- **Validation and examples:** automated coverage includes `KineticExpansionTest` (mob host support
+  and authorization, teleport, explode, shoot, propel, targeting/movement/turn/jump, runtime AI
+  restoration, shared budget, config gates and host capability errors, player-only use),
+  `MobNeuralSlotTest`/`MobNeuralHostEventsTest` (eligibility, tamed owner restriction, slot NBT
+  round-trip/defensive copies, attach/claim/eject/death drops, held-hand interaction),
+  `NeuralHostManagerMobTest` (mob host activation/reuse, owner authorization, physical module
+  activation and data persistence, duplicate identity, detach/death/logout/dimension/world-unload/
+  config cleanup, creeper explode drop, kinetic transient-state restoration),
+  `NeuralMobTerminalServiceTest`/`NeuralAttachmentSyncMessageTest`/`MobNeuralInterfaceRendererTest`
+  (connector owner/range/dimension/session/packet checks, GUI id 53 routing, sync codec/handler and
+  client cache safety), `NeuralConfigTest` (K3 key defaults/ranges/round-trip), and updated
+  17-method metadata/docs/coercion checks in `KineticModuleTest`. Game-test coverage in
+  `NeuralMobHostChecks` exercises real item/entity serialization and reload, survival attach/eject/death
+  drops, child/tamed-owner rules, real host activation and 17-method kinetic actions, runtime
+  restoration, duplicate identity protection, connector terminal GUI/session auth and cleanup; updated
+  `KineticModuleChecks`, `NeuralModuleBayChecks` and `LuaGameChecks` cover the 17-method handle and
+  bundled example loading/packaging. Bundled `/fuzzip/examples/neural_kinetic.lua` now reports
+  all 17 methods, keeps `K1_KINETIC_*` markers and the physical Kinetic Augment missing hint, and
+  adds K3 action commands/selftest invalid-argument and default-off gate rejection cases. New
+  `/fuzzip/examples/neural_mob.lua` targets a mob host terminal opened with the connector and
+  supports `status`, `selftest`, `capabilities`, `methods` and all K3 action commands with
+  `K3_MOB_STATUS_OK`/`K3_MOB_SELFTEST_OK`/`K3_MOB_ACTION_OK ...`/`K3_MOB_MISSING` markers.
+  `/fuzzip/examples/neural_bay.lua` remains for Peripheral Bay checks. Manual validation pending on
+  computer 34 uses these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
+
+K3 automated verification: `./gradlew check` green (1,646 unit tests, coverage, checkstyle, spotless,
+docs verification); `./gradlew gameTestServer` green at 2384/2384 checks including the new
+`NeuralMobHostChecks` and updated K1/K2/recipe/Lua packaging checks; `./gradlew runServer25
+-PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer
+34.
 
 ### K4 - Hybrid CC peripheral exposure (stretch)
 
@@ -528,20 +573,23 @@ Resolved in K2:
   inserted into the physical Peripheral Bay item; chip/item variants are excluded from K2.
 - `neuralRackSlots` config default: `[neural] rackSlots=3`, range 1-6.
 
-Resolved in K3 design:
-- Mob host attachment: custom persisted non-player entity slot, right-click insertion with the
-  existing Neural Interface item, children allowed, owner-restricted tamed/owned mobs, head render
-  where supported, exact interface/module stack returned on removal/death.
+Resolved and implemented in K3:
+- Mob host attachment: custom persisted non-player entity slot (`fuzziperipherals_neural_host.stack`),
+  right-click insertion with the existing Neural Interface item, children allowed, owner-restricted
+  tamed/owned mobs, head render where supported, exact interface/module stack returned on
+  removal/death.
 - Ownership claim: first wear/attach or first non-sneak right-click/open claims an unowned Neural
-  Interface; the first right-click claims and opens the Neural Module Bay with chat feedback.
-- Mob computer access: temporary debug-only connector item for K3; owner-only implicit permissions;
-  no permission cards, leases or multi-host association in K3.
-- K3 action scope: safe player/mob baseline (`look`, `launch`, `swing`, `use`, `walk`,
-  `disableAI`, `enableAI`, optional read-only `isWalking`) plus config-gated `teleport`, `explode`,
-  `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`, `setTurnAngle`,
-  `toggleJumping`; remote input/chat, damage/heal, infection/swarm and cross-player control remain
-  deferred.
-- Persistence/cleanup: runtime-only AI/navigation/target/look-helper state; survives new program
+  Interface; the first right-click claims and opens the Neural Module Bay with chat feedback; the
+  tooltip reads `Unclaimed - wear or right-click to claim`.
+- Mob computer access: temporary debug-only `fuzziperipherals:neural_debug_connector` item
+  (GUI id 53, owner/range 8 blocks/dimension/lifetime/held-connector checks); owner-only implicit
+  permissions; no permission cards, leases or multi-host association in K3.
+- K3 action scope: 17 fixed kinetic methods consisting of safe player/mob baseline (`look`,
+  `launch`, `swing`, `use`, `walk`, `disableAI`, `enableAI`, read-only `isWalking`) plus
+  config-gated `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`,
+  `setMovementTarget`, `setTurnAngle`, `toggleJumping`; remote input/chat, damage/heal,
+  infection/swarm and cross-player control remain deferred.
+- Persistence/cleanup: runtime-only AI/navigation/target/look/jump state; survives new program
   runs while active, clears on explicit `enableAI`/source teardown/invalidation; no entity or module
   NBT persistence for AI disable; committed effects are not rolled back.
 - Disabled/missing module entries remain inertly preserved on load; no auto-prune in K3.
