@@ -394,6 +394,58 @@ class NeuralModuleBayTest {
     }
 
     @Test
+    void shiftClickTransferMovesModuleAndClearsSourceOnServerAndClient() {
+        for (boolean remote : new boolean[] { false, true }) {
+            World world = world(remote);
+            ItemStack neural = claimedNeural(ALICE);
+            EntityPlayerMP player = player(ALICE, world, neural);
+            ItemStack kinetic = TestNeuralModuleItems.kineticStack();
+            player.inventory.mainInventory[9] = kinetic;
+            ContainerNeuralModuleBay container = new ContainerNeuralModuleBay(player, neural, 0);
+            int sourceSlot = 5 + 3;
+            ItemStack moved = container.slotClick(sourceSlot, 0, 1, player);
+            assertNotNull(moved);
+            assertNull(player.inventory.mainInventory[9]);
+            assertNotNull(
+                container.getBayInventory()
+                    .getStackInSlot(0));
+            assertEquals(NeuralModuleItems.KINETIC_MODULE_ID, ((ItemNeuralModule) moved.getItem()).getModuleId());
+        }
+    }
+
+    @Test
+    void clientPredictionCompactsModuleAndHardwareSlotsAndRejectsOversizedInsertion() {
+        World clientWorld = world(true);
+        ItemStack clientNeural = bareNeural();
+        NeuralModuleBayInventory client = new NeuralModuleBayInventory(clientNeural, clientWorld, null);
+        ItemStack bay = TestNeuralModuleItems.peripheralBayStack();
+        client.setInventorySlotContents(0, bay);
+        client.setInventorySlotContents(1, TestNeuralModuleItems.kineticStack());
+
+        ItemStack removedBay = client.decrStackSize(0, 1);
+        assertNotNull(removedBay);
+        assertEquals(
+            NeuralModuleItems.KINETIC_MODULE_ID,
+            ((ItemNeuralModule) client.getStackInSlot(0)
+                .getItem()).getModuleId());
+        assertNull(client.getStackInSlot(1));
+        assertFalse(client.isBayInstalled());
+
+        ItemStack oversizedHardware = TestPeripheralBayHardware.acceptedStack();
+        oversizedHardware.stackSize = 2;
+        assertFalse(client.isItemValidForSlot(client.getModuleSlotCount(), oversizedHardware));
+        assertFalse(client.isItemValidForSlot(0, oversizedHardware));
+
+        ItemStack standalone = TestNeuralModuleItems.peripheralBayStack();
+        PeripheralBayItemInventory standaloneInventory = new PeripheralBayItemInventory(standalone, clientWorld, null);
+        standaloneInventory.setInventorySlotContents(0, TestPeripheralBayHardware.acceptedStack());
+        standaloneInventory.setInventorySlotContents(1, TestPeripheralBayHardware.acceptedStack());
+        assertNotNull(standaloneInventory.decrStackSize(0, 1));
+        assertNotNull(standaloneInventory.getStackInSlot(0));
+        assertNull(standaloneInventory.getStackInSlot(1));
+    }
+
+    @Test
     void clientSyncRefreshesBayHardwareSlotsWhenPeripheralBayModuleIsInstalledOrRemoved() {
         World serverWorld = world(false);
         World clientWorld = world(true);

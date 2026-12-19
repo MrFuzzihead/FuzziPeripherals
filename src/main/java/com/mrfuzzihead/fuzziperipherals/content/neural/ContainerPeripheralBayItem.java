@@ -133,11 +133,12 @@ public final class ContainerPeripheralBayItem extends Container {
                 return null;
             }
         }
-        if (stack.stackSize <= 0) {
-            slot.putStack(null);
+        if (index < baySlots) {
+            inventory.decrStackSize(slot.getSlotIndex(), 1);
         } else {
-            slot.onSlotChanged();
+            slot.putStack(null);
         }
+        slot.onSlotChanged();
         return result;
     }
 

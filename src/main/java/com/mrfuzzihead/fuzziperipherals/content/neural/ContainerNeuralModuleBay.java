@@ -203,11 +203,14 @@ public final class ContainerNeuralModuleBay extends Container {
                 return null;
             }
         }
-        if (stack.stackSize <= 0) {
-            slot.putStack(null);
+        // Module and hardware stacks move as whole single items; explicitly remove the source entry so client
+        // prediction compacts ordered slots the same way as the server.
+        if (index < moduleSlots + baySlots) {
+            inventory.decrStackSize(slot.getSlotIndex(), 1);
         } else {
-            slot.onSlotChanged();
+            slot.putStack(null);
         }
+        slot.onSlotChanged();
         return result;
     }
 

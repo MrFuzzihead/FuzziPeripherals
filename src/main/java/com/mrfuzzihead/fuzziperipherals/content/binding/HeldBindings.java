@@ -99,6 +99,19 @@ public final class HeldBindings {
         return tryPairWornToWorn(player, world);
     }
 
+    /** Whether both hands are empty and the player is sneaking, allowing worn-to-worn pairing on right-click air. */
+    public static boolean shouldRequestWornPair(EntityPlayer player) {
+        if (player == null || !player.isSneaking()) {
+            return false;
+        }
+        for (HeldStack held : HeldHands.heldStacks(player)) {
+            if (!held.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Direct item-callback pairing: pair this stack with the other hand while sneaking. */
     public static boolean tryPair(ItemStack source, EntityPlayer player, World world) {
         if (!isServerInteraction(player, world) || !player.isSneaking() || source == null) {

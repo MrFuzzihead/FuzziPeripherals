@@ -99,7 +99,22 @@ public final class NeuralModuleBayInventory implements IInventory {
             if (current == null) {
                 return null;
             }
-            setRemoteSlot(slot, null);
+            // Client prediction mirrors the server's ordered-slot removal (later entries shift left).
+            if (slot < moduleSlots) {
+                for (int i = slot; i < moduleSlots - 1; i++) {
+                    slotCache[i] = slotCache[i + 1];
+                }
+                slotCache[moduleSlots - 1] = null;
+                rebuildModuleNbtFromCache();
+                reloadBaySlotsFromTarget();
+            } else {
+                for (int i = slot; i < slotCache.length - 1; i++) {
+                    slotCache[i] = slotCache[i + 1];
+                }
+                slotCache[slotCache.length - 1] = null;
+                rebuildBayNbtFromCache();
+            }
+            markDirty();
             return current;
         }
         // Server removals must return the exact current item NBT, including tile data persisted by a live module.
@@ -180,6 +195,9 @@ public final class NeuralModuleBayInventory implements IInventory {
             if (stack == null) {
                 return true;
             }
+            if (stack.stackSize != 1) {
+                return false;
+            }
             ItemStack normalized = stack.copy();
             normalized.stackSize = 1;
             List<NeuralModuleEntry> entries = NeuralModuleStorage.readEntries(neuralStack);
@@ -187,6 +205,9 @@ public final class NeuralModuleBayInventory implements IInventory {
         }
         if (stack == null) {
             return true;
+        }
+        if (stack.stackSize != 1) {
+            return false;
         }
         ItemStack bayStack = getBayModuleStack();
         if (bayStack == null) {

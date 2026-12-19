@@ -3,6 +3,8 @@ package com.mrfuzzihead.fuzziperipherals.content.binding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
+import com.mrfuzzihead.fuzziperipherals.network.binding.BindingNetwork;
+
 import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -15,7 +17,14 @@ public final class HeldBindingEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onPlayerInteract(PlayerInteractEvent event) {
-        if (event == null || event.entityPlayer == null || event.world == null || event.world.isRemote) {
+        if (event == null || event.entityPlayer == null || event.world == null) {
+            return;
+        }
+        if (event.world.isRemote) {
+            if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+                && HeldBindings.shouldRequestWornPair(event.entityPlayer)) {
+                BindingNetwork.sendWornBindingRequest();
+            }
             return;
         }
         EntityPlayer player = event.entityPlayer;

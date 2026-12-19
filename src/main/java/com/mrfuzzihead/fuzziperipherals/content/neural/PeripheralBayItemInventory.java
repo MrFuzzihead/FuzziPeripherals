@@ -71,7 +71,12 @@ public final class PeripheralBayItemInventory implements IInventory {
             return null;
         }
         if (isRemote()) {
-            setRemoteSlot(slot, null);
+            for (int i = slot; i < slotCache.length - 1; i++) {
+                slotCache[i] = slotCache[i + 1];
+            }
+            slotCache[slotCache.length - 1] = null;
+            rebuildBayNbtFromCache();
+            markDirty();
             return current;
         }
         return setBaySlot(slot, null) ? current : null;
