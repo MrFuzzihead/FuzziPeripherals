@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.network.neural;
 
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
@@ -16,6 +17,7 @@ public final class NeuralNetwork {
 
     private static final String CHANNEL_NAME = "fuzzip_neural";
     private static volatile SimpleNetworkWrapper channel;
+    private static volatile NeuralKineticClientSink kineticClientSink;
 
     private NeuralNetwork() {}
 
@@ -25,7 +27,26 @@ public final class NeuralNetwork {
         }
         SimpleNetworkWrapper created = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL_NAME);
         created.registerMessage(OpenRequestHandler.class, NeuralOpenRequestMessage.class, 0, Side.SERVER);
+        created.registerMessage(KineticFeedbackHandler.class, NeuralKineticFeedbackMessage.class, 1, Side.CLIENT);
         channel = created;
+    }
+
+    public static void setKineticClientSink(NeuralKineticClientSink sink) {
+        kineticClientSink = sink;
+    }
+
+    /** S2C owner-only visual feedback for a server-authorized kinetic swing/use lifecycle event. */
+    public static void sendKineticFeedback(EntityPlayerMP player, int action, int duration) {
+        if (player == null || player.playerNetServerHandler == null) {
+            return;
+        }
+        if (channel == null) {
+            init();
+        }
+        SimpleNetworkWrapper current = channel;
+        if (current != null) {
+            current.sendTo(new NeuralKineticFeedbackMessage(action, duration), player);
+        }
     }
 
     public static void sendOpenRequest() {
@@ -35,6 +56,35 @@ public final class NeuralNetwork {
         SimpleNetworkWrapper current = channel;
         if (current != null) {
             current.sendToServer(new NeuralOpenRequestMessage());
+        }
+    }
+
+    public static final class KineticFeedbackHandler
+        implements IMessageHandler<NeuralKineticFeedbackMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(NeuralKineticFeedbackMessage message, MessageContext context) {
+            if (message == null || context == null || context.side != Side.CLIENT) {
+                return null;
+            }
+            NeuralKineticClientSink sink = kineticClientSink;
+            if (sink == null) {
+                return null;
+            }
+            switch (message.getAction()) {
+                case NeuralKineticFeedbackMessage.ACTION_SWING:
+                    sink.swing();
+                    break;
+                case NeuralKineticFeedbackMessage.ACTION_USE:
+                    sink.startUse(message.getDuration());
+                    break;
+                case NeuralKineticFeedbackMessage.ACTION_STOP_USE:
+                    sink.stopUse();
+                    break;
+                default:
+                    break;
+            }
+            return null;
         }
     }
 

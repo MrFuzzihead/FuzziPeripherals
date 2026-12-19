@@ -1,0 +1,703 @@
+package com.mrfuzzihead.fuzziperipherals.gametest;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+
+import com.mojang.authlib.GameProfile;
+import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
+import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApi;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleContext;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleDefinition;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleStorage;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
+import com.mrfuzzihead.fuzziperipherals.content.neural.PlayerNeuralHost;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+
+import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.filesystem.IMount;
+import dan200.computercraft.api.filesystem.IWritableMount;
+import dan200.computercraft.api.lua.ILuaContext;
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.lua.ILuaTask;
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.lua.MethodResult;
+import dan200.computercraft.api.peripheral.IComputerAccess;
+
+/**
+ * K1 server-thread checks for the built-in player-host kinetic neural module. Exercises a real worn Baubles neural
+ * item, real NeuralComputer and FakePlayer, production KineticModuleDefinition/Adapter registration, typed Lua
+ * handle discovery and actions through synchronous main-thread stubs, authorization/config/lifecycle cleanup,
+ * invalid argument rejection and bounded action budget/cooldown behavior.
+ */
+final class KineticModuleChecks {
+
+    private static final String STORED_ID = "fuzziperipherals:k1_gametest_stored";
+    private static final String STORED_ADAPTER_ID = "fuzziperipherals_k1_gametest_stored";
+    private static final String MISSING_ID = "fuzziperipherals:k1_missing";
+    private static final ILuaContext SYNC_CONTEXT = new SyncLuaContext();
+
+    private KineticModuleChecks() {}
+
+    static void run(WorldServer world) {
+        if (world == null || ContentRegistry.neuralInterface == null || !Config.neuralEnabled) {
+            return;
+        }
+
+        boolean oldCore = Config.coreEnabled;
+        boolean oldAdapters = Config.adaptersEnabled;
+        boolean oldNeural = Config.neuralEnabled;
+        boolean oldDocs = Config.docsEnabled;
+        boolean oldKineticEnabled = Config.neuralKineticEnabled;
+        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
+        int oldCooldown = Config.neuralKineticActionCooldownTicks;
+        int oldLookPitch = Config.neuralKineticLookMaxPitch;
+        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
+        float oldWalkRange = Config.neuralKineticWalkRange;
+        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
+        int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        String[] oldAllowlist = Config.neuralModuleAllowlist;
+        String[] oldDenylist = Config.neuralModuleDenylist;
+
+        EntityPlayerMP owner = FakePlayerFactory.get(world, new GameProfile(UUID.randomUUID(), "K1KineticOwner"));
+        UUID ownerId = owner.getUniqueID();
+        ItemStack previousWorn = BaublesNeuralCompat.getNeural(owner);
+        ItemStack previousHeld = owner.inventory.mainInventory[0];
+        int previousCurrentItem = owner.inventory.currentItem;
+
+        boolean kineticDefinitionAdded = false;
+        boolean kineticAdapterAdded = false;
+        boolean storedDefinitionAdded = false;
+        boolean storedAdapterAdded = false;
+        NeuralComputerApi api = null;
+
+        try {
+            Config.coreEnabled = true;
+            Config.adaptersEnabled = true;
+            Config.neuralEnabled = true;
+            Config.docsEnabled = false;
+            Config.neuralModuleAllowlist = new String[0];
+            Config.neuralModuleDenylist = new String[0];
+            Config.neuralKineticEnabled = true;
+            Config.neuralKineticMaxActionsPerSecond = 20;
+            Config.neuralKineticActionCooldownTicks = 0;
+            Config.neuralKineticLookMaxPitch = 90;
+            Config.neuralKineticLaunchMaxPower = 1.0F;
+            Config.neuralKineticWalkRange = 8.0F;
+            Config.neuralKineticWalkMaxSpeed = 1.0F;
+            Config.neuralKineticUseMaxDuration = 200;
+
+            boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
+            boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            KineticModuleDefinition.register();
+            kineticDefinitionAdded = !kineticDefinitionBefore
+                && NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
+            kineticAdapterAdded = !kineticAdapterBefore && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            if (!NeuralModuleRegistry.contains(STORED_ID)) {
+                NeuralModuleRegistry.register(new K1StoredModuleDefinition(STORED_ID));
+                storedDefinitionAdded = true;
+            }
+            if (!AdapterRegistry.isRegistered(STORED_ADAPTER_ID)) {
+                AdapterRegistry.register(new K1StoredAdapter());
+                storedAdapterAdded = true;
+            }
+
+            GameTestChecks.check(
+                "K1 production kinetic definition and adapter are registered",
+                NeuralModuleRegistry.contains(KineticModuleDefinition.ID)
+                    && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID));
+
+            NeuralHostManager.resetForTest();
+            ItemStack stack = new ItemStack(ContentRegistry.neuralInterface);
+            GameTestChecks.check(
+                "K1 installs a stored K0-style module entry on a worn neural item",
+                NeuralModuleStorage.install(stack, STORED_ID, null, dataValue("k1-stored")));
+            BaublesNeuralCompat.setNeural(owner, stack);
+            owner.inventory.mainInventory[0] = null;
+            owner.inventory.currentItem = 0;
+            owner.clearItemInUse();
+            NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(owner));
+            NeuralHostManager.scan(Collections.singletonList(owner));
+
+            PlayerNeuralHost host = NeuralHostManager.getActiveHost(ownerId);
+            NeuralComputer computer = NeuralHostManager.getActiveComputer(ownerId);
+            GameTestChecks.check(
+                "K1 worn neural activates a real player host and NeuralComputer",
+                host != null && computer instanceof NeuralComputer && computer.getID() > 0);
+            if (host == null || computer == null) {
+                return;
+            }
+            GameTestChecks.check(
+                "K1 active computer is in the CC registry",
+                ComputerCraft.serverComputerRegistry.get(computer.getInstanceID()) == computer);
+            String nbtBaseline = stack.getTagCompound() == null ? ""
+                : stack.getTagCompound()
+                    .toString();
+
+            GameTestChecks.check(
+                "K1 stored module order precedes built-in kinetic",
+                Arrays.asList(STORED_ID, KineticModuleDefinition.ID)
+                    .equals(host.listModules()));
+            GameTestChecks.check(
+                "K1 built-in kinetic has no item NBT slot",
+                Collections.singletonList(STORED_ID)
+                    .equals(NeuralModuleStorage.listModules(stack))
+                    && !NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+
+            StubComputerAccess access = new StubComputerAccess(computer.getID());
+            api = new NeuralComputerApi(access);
+            api.startup();
+            Map<?, ?> listed = (Map<?, ?>) callApi(api, "listModules");
+            GameTestChecks.check(
+                "K1 neural.listModules discovers stored then kinetic",
+                listed != null && listed.size() == 2
+                    && STORED_ID.equals(listed.get(1))
+                    && KineticModuleDefinition.ID.equals(listed.get(2)));
+            GameTestChecks.check(
+                "K1 neural.hasModule recognizes kinetic",
+                Boolean.TRUE.equals(callApi(api, "hasModule", KineticModuleDefinition.ID)));
+            ILuaObject kinetic = (ILuaObject) callApi(api, "getModule", KineticModuleDefinition.ID);
+            GameTestChecks.check("K1 neural.getModule returns a typed handle", kinetic != null);
+            if (kinetic == null) {
+                return;
+            }
+            GameTestChecks.check(
+                "K1 typed handle exposes exactly the five fixed kinetic methods",
+                Arrays.asList("launch", "look", "swing", "use", "walk")
+                    .equals(Arrays.asList(kinetic.getMethodNames())));
+            GameTestChecks.check(
+                "K1 built-in kinetic activation leaves item NBT unchanged",
+                nbtBaseline.equals(
+                    stack.getTagCompound()
+                        .toString()));
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            GameTestChecks.check(
+                "K1 rescan keeps the kinetic handle and item NBT stable",
+                host.getModule(KineticModuleDefinition.ID, access) == kinetic && nbtBaseline.equals(
+                    stack.getTagCompound()
+                        .toString()));
+            GameTestChecks.check(
+                "K1 unknown module remains absent",
+                !host.hasModule(MISSING_ID) && host.getModule(MISSING_ID, access) == null
+                    && Boolean.FALSE.equals(callApi(api, "hasModule", MISSING_ID))
+                    && callApi(api, "getModule", MISSING_ID) == null);
+
+            owner.motionX = 0.0D;
+            owner.motionY = 0.0D;
+            owner.motionZ = 0.0D;
+            owner.rotationYaw = 0.0F;
+            owner.rotationPitch = 0.0F;
+            owner.fallDistance = 0.0F;
+            owner.velocityChanged = false;
+            boolean lookOk = Boolean.TRUE.equals(callModule(kinetic, "look", 370.0D, 15.0D));
+            GameTestChecks.check(
+                "K1 FakePlayer has a null network handler for safe look fallback",
+                owner.playerNetServerHandler == null);
+            GameTestChecks.check(
+                "K1 typed look updates rotation fields safely",
+                lookOk && close(owner.rotationYaw, 10.0F) && close(owner.rotationPitch, 15.0F));
+
+            owner.motionX = 0.0D;
+            owner.motionY = 0.0D;
+            owner.motionZ = 0.0D;
+            owner.fallDistance = 5.0F;
+            owner.velocityChanged = false;
+            boolean launchUp = Boolean.TRUE.equals(callModule(kinetic, "launch", 0.0D, -90.0D, 1.0D));
+            GameTestChecks.check(
+                "K1 typed launch applies a bounded upward impulse and clears fall distance",
+                launchUp && close(owner.motionX, 0.0D)
+                    && close(owner.motionY, 0.5D)
+                    && close(owner.motionZ, 0.0D)
+                    && owner.velocityChanged
+                    && owner.fallDistance == 0.0F);
+
+            owner.motionX = 0.0D;
+            owner.motionY = 0.0D;
+            owner.motionZ = 0.0D;
+            owner.velocityChanged = false;
+            boolean launchHorizontal = Boolean.TRUE.equals(callModule(kinetic, "launch", 0.0D, 0.0D, 1.0D));
+            GameTestChecks.check(
+                "K1 typed launch applies a bounded horizontal impulse",
+                launchHorizontal && close(owner.motionX, 0.0D)
+                    && close(owner.motionY, 0.0D)
+                    && close(owner.motionZ, 1.0D)
+                    && owner.velocityChanged);
+
+            owner.isSwingInProgress = false;
+            boolean swingOk = Boolean.TRUE.equals(callModule(kinetic, "swing"));
+            GameTestChecks.check("K1 typed swing succeeds", swingOk && owner.isSwingInProgress);
+
+            owner.inventory.mainInventory[0] = null;
+            boolean emptyUse = Boolean.FALSE.equals(callModule(kinetic, "use", 20.0D));
+            GameTestChecks.check("K1 typed use returns false with an empty hand", emptyUse && !owner.isUsingItem());
+
+            ItemStack held = new ItemStack(Items.apple);
+            owner.inventory.mainInventory[0] = held;
+            owner.inventory.currentItem = 0;
+            boolean heldUse = Boolean.TRUE.equals(callModule(kinetic, "use", 40.0D));
+            GameTestChecks
+                .check("K1 typed use with a real held item starts bounded item use", heldUse && owner.isUsingItem());
+
+            owner.motionX = 0.0D;
+            owner.motionY = 0.25D;
+            owner.motionZ = 0.0D;
+            owner.velocityChanged = false;
+            boolean walkOk = Boolean.TRUE.equals(callModule(kinetic, "walk", 3.0D, 0.0D, 4.0D, 0.5D));
+            GameTestChecks.check(
+                "K1 typed walk applies bounded normalized horizontal velocity",
+                walkOk && close(owner.motionX, 0.3D)
+                    && close(owner.motionY, 0.25D)
+                    && close(owner.motionZ, 0.4D)
+                    && owner.velocityChanged);
+            GameTestChecks.check(
+                "K1 kinetic actions leave item NBT unchanged",
+                nbtBaseline.equals(
+                    stack.getTagCompound()
+                        .toString()));
+
+            Config.neuralKineticEnabled = false;
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            GameTestChecks.check(
+                "K1 config disable hides kinetic and preserves stored order",
+                !host.hasModule(KineticModuleDefinition.ID)
+                    && host.getModule(KineticModuleDefinition.ID, access) == null
+                    && Collections.singletonList(STORED_ID)
+                        .equals(host.listModules()));
+            GameTestChecks.check("K1 config disable invalidates the kinetic handle", throwsLua(kinetic, "swing"));
+            GameTestChecks.check("K1 config disable stops module-started item use", !owner.isUsingItem());
+
+            Config.neuralKineticEnabled = true;
+            Config.neuralKineticMaxActionsPerSecond = 1;
+            Config.neuralKineticActionCooldownTicks = 0;
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            ILuaObject fresh = host.getModule(KineticModuleDefinition.ID, access);
+            GameTestChecks.check(
+                "K1 config re-enable activates a fresh kinetic handle",
+                fresh != null && fresh != kinetic && host.hasModule(KineticModuleDefinition.ID));
+            if (fresh == null) {
+                return;
+            }
+
+            owner.rotationYaw = 12.0F;
+            owner.rotationPitch = 3.0F;
+            owner.motionX = 0.1D;
+            owner.motionY = 0.2D;
+            owner.motionZ = 0.3D;
+            owner.fallDistance = 4.5F;
+            owner.velocityChanged = false;
+            owner.inventory.mainInventory[0] = new ItemStack(Items.apple);
+            owner.inventory.currentItem = 0;
+            owner.clearItemInUse();
+            float snapshotYaw = owner.rotationYaw;
+            float snapshotPitch = owner.rotationPitch;
+            double snapshotMotionX = owner.motionX;
+            double snapshotMotionY = owner.motionY;
+            double snapshotMotionZ = owner.motionZ;
+            float snapshotFall = owner.fallDistance;
+
+            boolean wrongTypes = throwsLua(fresh, "look", "bad", 0.0D) && throwsLua(fresh, "look", 0.0D, "bad")
+                && throwsLua(fresh, "launch", "bad", 0.0D, 1.0D)
+                && throwsLua(fresh, "launch", 0.0D, 0.0D, "bad")
+                && throwsLua(fresh, "walk", "bad", 0.0D, 0.0D, 0.5D)
+                && throwsLua(fresh, "use", "long")
+                && throwsLua(fresh, "use", 1.5D);
+            GameTestChecks.check("K1 rejects wrong types and non-numeric arguments", wrongTypes);
+            boolean wrongCounts = throwsLua(fresh, "look", 0.0D) && throwsLua(fresh, "launch", 0.0D, 0.0D)
+                && throwsLua(fresh, "swing", 1.0D)
+                && throwsLua(fresh, "use")
+                && throwsLua(fresh, "walk", 1.0D, 0.0D, 0.0D);
+            GameTestChecks.check("K1 rejects wrong argument counts", wrongCounts);
+            boolean badPitch = throwsLua(fresh, "look", 0.0D, 91.0D) && throwsLua(fresh, "look", 0.0D, -91.0D)
+                && throwsLua(fresh, "launch", 0.0D, 91.0D, 0.5D);
+            GameTestChecks.check("K1 rejects out-of-range pitch", badPitch);
+            boolean badPower = throwsLua(fresh, "launch", 0.0D, 0.0D, -0.01D)
+                && throwsLua(fresh, "launch", 0.0D, 0.0D, 1.01D);
+            GameTestChecks.check("K1 rejects out-of-range launch power", badPower);
+            boolean badWalkY = throwsLua(fresh, "walk", 0.0D, 1.0D, 0.0D, 1.0D)
+                && throwsLua(fresh, "walk", 0.0D, -0.1D, 1.0D, 0.5D);
+            GameTestChecks.check("K1 rejects nonzero walk y", badWalkY);
+            boolean zeroDirection = throwsLua(fresh, "walk", 0.0D, 0.0D, 0.0D, 1.0D);
+            GameTestChecks.check("K1 rejects zero walk direction", zeroDirection);
+            boolean badWalkRange = throwsLua(fresh, "walk", 8.1D, 0.0D, 0.0D, 0.5D)
+                && throwsLua(fresh, "walk", 6.0D, 0.0D, 6.0D, 0.5D)
+                && throwsLua(fresh, "walk", 1.0D, 0.0D, 0.0D, 0.09D)
+                && throwsLua(fresh, "walk", 1.0D, 0.0D, 0.0D, 1.01D);
+            GameTestChecks.check("K1 rejects out-of-range walk vector and speed", badWalkRange);
+            boolean badDuration = throwsLua(fresh, "use", 0.0D) && throwsLua(fresh, "use", -1.0D)
+                && throwsLua(fresh, "use", 201.0D);
+            GameTestChecks.check("K1 rejects out-of-range use duration", badDuration);
+            GameTestChecks.check(
+                "K1 rejected invalid calls do not mutate wearer state",
+                close(owner.rotationYaw, snapshotYaw) && close(owner.rotationPitch, snapshotPitch)
+                    && close(owner.motionX, snapshotMotionX)
+                    && close(owner.motionY, snapshotMotionY)
+                    && close(owner.motionZ, snapshotMotionZ)
+                    && owner.fallDistance == snapshotFall
+                    && !owner.velocityChanged
+                    && !owner.isUsingItem());
+
+            boolean firstLook = Boolean.TRUE.equals(callModule(fresh, "look", 5.0D, 6.0D));
+            GameTestChecks.check(
+                "K1 rejected invalid calls do not consume action budget",
+                firstLook && close(owner.rotationYaw, 5.0F) && close(owner.rotationPitch, 6.0F));
+            String budgetError = luaError(fresh, "look", 7.0D, 8.0D);
+            GameTestChecks.check(
+                "K1 rapid action budget rejection does not mutate state",
+                budgetError != null && budgetError.toLowerCase(Locale.ENGLISH)
+                    .contains("budget") && close(owner.rotationYaw, 5.0F) && close(owner.rotationPitch, 6.0F));
+
+            Config.neuralKineticMaxActionsPerSecond = 20;
+            Config.neuralKineticEnabled = false;
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            Config.neuralKineticEnabled = true;
+            Config.neuralKineticActionCooldownTicks = 5;
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            ILuaObject cooldownHandle = host.getModule(KineticModuleDefinition.ID, access);
+            GameTestChecks.check(
+                "K1 cooldown test activates a fresh handle",
+                cooldownHandle != null && host.hasModule(KineticModuleDefinition.ID));
+            if (cooldownHandle == null) {
+                return;
+            }
+            boolean cooldownFirst = Boolean.TRUE.equals(callModule(cooldownHandle, "look", 20.0D, 10.0D));
+            String cooldownError = luaError(cooldownHandle, "look", 30.0D, 20.0D);
+            GameTestChecks.check(
+                "K1 cooldown rejects a rapid second action without mutation",
+                cooldownFirst && close(owner.rotationYaw, 20.0F)
+                    && close(owner.rotationPitch, 10.0F)
+                    && cooldownError != null
+                    && cooldownError.toLowerCase(Locale.ENGLISH)
+                        .contains("cooldown")
+                    && close(owner.rotationYaw, 20.0F)
+                    && close(owner.rotationPitch, 10.0F));
+            Config.neuralKineticActionCooldownTicks = 0;
+            boolean cooldownAfter = Boolean.TRUE.equals(callModule(cooldownHandle, "look", 30.0D, 20.0D));
+            GameTestChecks.check(
+                "K1 rejected cooldown call does not consume action budget",
+                cooldownAfter && close(owner.rotationYaw, 30.0F) && close(owner.rotationPitch, 20.0F));
+
+            NeuralNbt.setOwner(stack, UUID.randomUUID());
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            GameTestChecks.check(
+                "K1 owner mismatch deactivates the host and invalidates the handle",
+                !NeuralHostManager.hasActiveHost(ownerId) && throwsLua(cooldownHandle, "swing"));
+            NeuralNbt.setOwner(stack, ownerId);
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            PlayerNeuralHost restoredHost = NeuralHostManager.getActiveHost(ownerId);
+            ILuaObject restoredHandle = restoredHost == null ? null
+                : restoredHost.getModule(KineticModuleDefinition.ID, access);
+            GameTestChecks.check(
+                "K1 restoring the owner reactivates with a fresh kinetic handle",
+                restoredHost != null && restoredHandle != null
+                    && restoredHandle != cooldownHandle
+                    && restoredHost.hasModule(KineticModuleDefinition.ID));
+            if (restoredHost == null || restoredHandle == null) {
+                return;
+            }
+
+            ItemStack useStack = new ItemStack(Items.apple);
+            owner.inventory.mainInventory[0] = useStack;
+            owner.inventory.currentItem = 0;
+            boolean preUnwearUse = Boolean.TRUE.equals(callModule(restoredHandle, "use", 40.0D));
+            GameTestChecks.check("K1 pre-unwear module item use starts", preUnwearUse && owner.isUsingItem());
+            NeuralComputer preUnwearComputer = NeuralHostManager.getActiveComputer(ownerId);
+            int preUnwearInstance = preUnwearComputer == null ? -1 : preUnwearComputer.getInstanceID();
+            BaublesNeuralCompat.setNeural(owner, null);
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            GameTestChecks.check(
+                "K1 unwear invalidates the kinetic handle and stops module-started use",
+                throwsLua(restoredHandle, "swing") && !owner.isUsingItem()
+                    && !NeuralHostManager.hasActiveHost(ownerId));
+            GameTestChecks.check(
+                "K1 unwear removes the live host and computer",
+                !NeuralHostManager.hasActiveHost(ownerId)
+                    && (preUnwearInstance < 0 || ComputerCraft.serverComputerRegistry.get(preUnwearInstance) == null));
+
+            BaublesNeuralCompat.setNeural(owner, stack);
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            PlayerNeuralHost rewearHost = NeuralHostManager.getActiveHost(ownerId);
+            ILuaObject rewearHandle = rewearHost == null ? null
+                : rewearHost.getModule(KineticModuleDefinition.ID, access);
+            GameTestChecks.check(
+                "K1 rewear activates a fresh kinetic handle without a stored slot",
+                rewearHost != null && rewearHandle != null
+                    && rewearHandle != restoredHandle
+                    && !NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID)
+                    && rewearHost.hasModule(KineticModuleDefinition.ID));
+            if (rewearHost == null || rewearHandle == null) {
+                return;
+            }
+
+            Config.neuralKineticMaxActionsPerSecond = 1;
+            Config.neuralKineticActionCooldownTicks = 0;
+            ItemStack resetUseStack = new ItemStack(Items.apple);
+            owner.inventory.mainInventory[0] = resetUseStack;
+            owner.inventory.currentItem = 0;
+            boolean preResetUse = Boolean.TRUE.equals(callModule(rewearHandle, "use", 40.0D));
+            GameTestChecks.check("K1 pre-reset module item use starts", preResetUse && owner.isUsingItem());
+            NeuralComputer preResetComputer = NeuralHostManager.getActiveComputer(ownerId);
+            int preResetInstance = preResetComputer == null ? -1 : preResetComputer.getInstanceID();
+            NeuralHostManager.resetForTest();
+            GameTestChecks.check(
+                "K1 server stop reset invalidates the handle and clears module-started use",
+                throwsLua(rewearHandle, "swing") && !owner.isUsingItem()
+                    && !NeuralHostManager.hasActiveHost(ownerId)
+                    && (preResetInstance < 0 || ComputerCraft.serverComputerRegistry.get(preResetInstance) == null));
+            NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(owner));
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            PlayerNeuralHost postResetHost = NeuralHostManager.getActiveHost(ownerId);
+            ILuaObject postResetHandle = postResetHost == null ? null
+                : postResetHost.getModule(KineticModuleDefinition.ID, access);
+            boolean postResetAction = postResetHandle != null
+                && Boolean.TRUE.equals(callModule(postResetHandle, "look", 0.0D, 0.0D));
+            GameTestChecks.check(
+                "K1 reset clears action counters for a fresh activation",
+                postResetHost != null && postResetHandle != null && postResetHandle != rewearHandle && postResetAction);
+        } catch (Exception e) {
+            System.out.println(GameTestMod.PREFIX + " FAIL K1 kinetic module checks threw " + e);
+            GameTestChecks.check("K1 kinetic module checks complete without exception", false);
+        } finally {
+            if (api != null) {
+                api.shutdown();
+            }
+            NeuralHostManager.resetForTest();
+            try {
+                if (owner.isUsingItem()) {
+                    owner.clearItemInUse();
+                }
+            } catch (RuntimeException e) {
+                System.out.println(GameTestMod.PREFIX + " FAIL K1 item-use restore threw " + e);
+            }
+            if (owner.inventory != null && owner.inventory.mainInventory != null
+                && owner.inventory.mainInventory.length > 0) {
+                owner.inventory.mainInventory[0] = previousHeld;
+                owner.inventory.currentItem = previousCurrentItem;
+            }
+            BaublesNeuralCompat.setNeural(owner, previousWorn);
+            if (storedDefinitionAdded && NeuralModuleRegistry.contains(STORED_ID)) {
+                NeuralModuleRegistry.unregister(STORED_ID);
+            }
+            if (storedAdapterAdded && AdapterRegistry.isRegistered(STORED_ADAPTER_ID)) {
+                AdapterRegistry.unregister(STORED_ADAPTER_ID);
+            }
+            if (kineticDefinitionAdded && NeuralModuleRegistry.contains(KineticModuleDefinition.ID)) {
+                NeuralModuleRegistry.unregister(KineticModuleDefinition.ID);
+            }
+            if (kineticAdapterAdded && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)) {
+                AdapterRegistry.unregister(KineticModuleAdapter.SOURCE_ID);
+            }
+            Config.coreEnabled = oldCore;
+            Config.adaptersEnabled = oldAdapters;
+            Config.neuralEnabled = oldNeural;
+            Config.docsEnabled = oldDocs;
+            Config.neuralKineticEnabled = oldKineticEnabled;
+            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
+            Config.neuralKineticActionCooldownTicks = oldCooldown;
+            Config.neuralKineticLookMaxPitch = oldLookPitch;
+            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
+            Config.neuralKineticWalkRange = oldWalkRange;
+            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralModuleAllowlist = oldAllowlist;
+            Config.neuralModuleDenylist = oldDenylist;
+        }
+    }
+
+    private static NBTTagCompound dataValue(String value) {
+        NBTTagCompound data = new NBTTagCompound();
+        data.setString("value", value);
+        return data;
+    }
+
+    private static boolean close(double actual, double expected) {
+        return Math.abs(actual - expected) < 0.0001D;
+    }
+
+    private static Object callApi(NeuralComputerApi api, String method, Object... args) throws Exception {
+        int index = Arrays.asList(api.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            return null;
+        }
+        return firstResult(api.callMethodResult(SYNC_CONTEXT, index, args));
+    }
+
+    private static Object callModule(ILuaObject object, String method, Object... args) throws Exception {
+        int index = Arrays.asList(object.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            throw new IllegalArgumentException("Missing method " + method);
+        }
+        return firstResult(object.callMethodResult(SYNC_CONTEXT, index, args));
+    }
+
+    private static Object firstResult(Object result) throws Exception {
+        if (result instanceof MethodResult) {
+            MethodResult methodResult = (MethodResult) result;
+            if (!methodResult.isImmediate()) {
+                throw new IllegalStateException("Expected an immediate MethodResult in a synchronous check");
+            }
+            return firstArrayValue(methodResult.getResults());
+        }
+        if (result instanceof Object[]) {
+            return firstArrayValue((Object[]) result);
+        }
+        return result;
+    }
+
+    private static Object firstArrayValue(Object[] values) {
+        return values == null || values.length == 0 ? null : values[0];
+    }
+
+    private static boolean throwsLua(ILuaObject object, String method, Object... args) {
+        try {
+            callModule(object, method, args);
+            return false;
+        } catch (LuaException e) {
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static String luaError(ILuaObject object, String method, Object... args) {
+        try {
+            callModule(object, method, args);
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage() == null ? "" : e.getMessage();
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                .interrupt();
+            return "interrupted";
+        } catch (Exception e) {
+            return "unexpected: " + e;
+        }
+    }
+
+    private static final class K1StoredModuleDefinition implements NeuralModuleDefinition {
+
+        private final String id;
+
+        private K1StoredModuleDefinition(String id) {
+            this.id = id;
+        }
+
+        @Override
+        public String getId() {
+            return id;
+        }
+
+        @Override
+        public boolean isSupported(NeuralModuleContext context) {
+            return context != null && context.isActive();
+        }
+
+        @Override
+        public Object createTarget(NeuralModuleContext context) {
+            return new K1StoredTarget();
+        }
+    }
+
+    private static final class K1StoredTarget {
+    }
+
+    public static final class K1StoredAdapter implements IPeripheralAdapter {
+
+        @Override
+        public String getSourceId() {
+            return STORED_ADAPTER_ID;
+        }
+
+        @Override
+        public Class<?> getTargetClass() {
+            return K1StoredTarget.class;
+        }
+
+        @ScriptCallable(
+            name = "ping",
+            description = "Ping the stored K1 game-test module.",
+            returnTypes = { ReturnType.STRING })
+        public String ping(K1StoredTarget target) {
+            return "pong";
+        }
+    }
+
+    private static final class SyncLuaContext implements ILuaContext {
+
+        @Override
+        public MethodResult executeMainThreadTask(ILuaTask task) throws LuaException {
+            return MethodResult.of(task.execute());
+        }
+
+        @Override
+        public long issueMainThreadTask(ILuaTask task) throws LuaException {
+            task.execute();
+            return 1L;
+        }
+    }
+
+    private static final class StubComputerAccess implements IComputerAccess {
+
+        private final int id;
+
+        private StubComputerAccess(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public String mount(String name, IMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mount(String name, IMount mount, String location) {
+            return location;
+        }
+
+        @Override
+        public String mountWritable(String name, IWritableMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mountWritable(String name, IWritableMount mount, String location) {
+            return location;
+        }
+
+        @Override
+        public void unmount(String location) {}
+
+        @Override
+        public int getID() {
+            return id;
+        }
+
+        @Override
+        public void queueEvent(String event, Object[] args) {}
+
+        @Override
+        public String getAttachmentName() {
+            return "k1-kinetic-test";
+        }
+    }
+}

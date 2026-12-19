@@ -112,6 +112,11 @@ final class LuaGameChecks {
         GameTestChecks.check(
             "Lua neural modules example loads without neural API",
             result.contains("fuzzipNeuralModulesLoad=true"));
+        GameTestChecks
+            .check("Lua neural kinetic example is mounted", result.contains("fuzzipNeuralKineticExists=true"));
+        GameTestChecks.check(
+            "Lua neural kinetic example loads without neural API",
+            result.contains("fuzzipNeuralKineticLoad=true"));
         System.out.println(GameTestMod.PREFIX + " Lua result: " + result.replace('\n', ' '));
     }
 
@@ -178,6 +183,13 @@ final class LuaGameChecks {
             "  local modfn, moderr = load(modsrc, \"@/fuzzip/examples/neural_modules.lua\")",
             "  out.write(\"fuzzipNeuralModulesLoad=\" .. tostring(modfn ~= nil) .. \"\\n\")",
             "  if not modfn then out.write(\"fuzzipNeuralModulesLoadErr=\" .. tostring(moderr) .. \"\\n\") end",
+            "  local kineticExists = fs.exists(\"/fuzzip/examples/neural_kinetic.lua\")",
+            "  out.write(\"fuzzipNeuralKineticExists=\" .. tostring(kineticExists) .. \"\\n\")",
+            "  local kineticf = fs.open(\"/fuzzip/examples/neural_kinetic.lua\", \"r\")",
+            "  local kineticsrc = kineticf and kineticf.readAll() or \"\"", "  if kineticf then kineticf.close() end",
+            "  local kineticfn, kineticerr = load(kineticsrc, \"@/fuzzip/examples/neural_kinetic.lua\")",
+            "  out.write(\"fuzzipNeuralKineticLoad=\" .. tostring(kineticfn ~= nil) .. \"\\n\")",
+            "  if not kineticfn then out.write(\"fuzzipNeuralKineticLoadErr=\" .. tostring(kineticerr) .. \"\\n\") end",
             "  local neuralOk, neuralErr = shell.execute(\"/fuzzip/examples/neural.lua\", \"setlabel\", \"N5\")",
             "  out.write(\"fuzzipNeuralRun=\" .. tostring(neuralOk) .. \"\\n\")",
             "  if not neuralOk then out.write(\"fuzzipNeuralErr=\" .. tostring(neuralErr) .. \"\\n\") end",

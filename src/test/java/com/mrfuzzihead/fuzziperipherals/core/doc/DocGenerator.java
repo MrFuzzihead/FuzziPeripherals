@@ -64,6 +64,7 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
@@ -723,6 +724,33 @@ public final class DocGenerator {
                         + "local caps = neural.getCapabilities()\n"
                         + "print(caps.host, caps.computer, caps.glasses, caps.modules)")));
 
+        String kineticPage = renderPage(
+            "kinetic",
+            "Player-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface when enabled, allowed and supported. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false).",
+            null,
+            Collections.singletonList(compose(new KineticModuleAdapter())),
+            Arrays.asList(
+                "local kinetic = neural.getModule(\"fuzziperipherals:kinetic\")\n" + "if kinetic then\n"
+                    + "    print(kinetic.look(90, 15))\n"
+                    + "    print(kinetic.walk(1, 0, 0, 0.5))\n"
+                    + "    print(kinetic.swing())\n"
+                    + "else\n"
+                    + "    print(\"kinetic module unavailable (set [neural] kineticEnabled=true)\")\n"
+                    + "end"));
+        kineticPage = kineticPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Access the module object through `neural.getModule(\"fuzziperipherals:kinetic\")` on an active worn "
+                + "neural interface when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report "
+                + "availability. Actions are automatically authorized for the active owner/wearer with no attach, lease or "
+                + "release method, revalidate config/owner/host on every call, share the configured 20-tick action budget "
+                + "and cooldown, and fail cleanly after invalidation. `swing` is animation-only; `use` returns `false` "
+                + "with an empty hand; `walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. "
+                + "K1 excludes physical module items, Neural Rack hardware, peripheral bridges, mob hosts and advanced "
+                + "actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat).\n\n"
+                + "## Runtime metadata");
+        pages.put("kinetic.md", kineticPage);
+
         pages.put(
             "environment_sensor.md",
             renderPage(
@@ -1273,6 +1301,7 @@ public final class DocGenerator {
             "| `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle\'s selected item. |\n");
         out.append(
             "| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |\n");
+        out.append("| `kinetic` | [kinetic](kinetic.md) | Neural kinetic module safe player self-control actions. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

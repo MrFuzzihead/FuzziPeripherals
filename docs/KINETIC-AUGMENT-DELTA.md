@@ -1,16 +1,19 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: deferred. This is a design note for a later, separate entity-control track (phase 2 in
+Status: partially implemented for player hosts in K1. This is a design note for the later,
+separate entity-control track (phase 2 in
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md)); see
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) for the locked
 module-attachment and storage plan, not part of
 the current glasses implementation. N5 completes the v1 neural-interface foundation (item-hosted
-computer, terminal, and glasses link). K0 implements and automated-validates the internal neural
-module seam, bounded module storage and `neural.listModules`/`hasModule`/`getModule` discovery
-(manual validation pending on computer 34), while kinetic actions, physical module items/GUI,
-Neural Rack hardware and nano/swarm remain deferred. If
-kinetic returns, it is a partial merge: visible swarm, lease/budget, mob target/navigation;
-infection persistence, mixins, remote OS input and chat injection are excluded.
+computer, terminal, and glasses link). K0 implemented and manually validated the internal neural
+module seam, bounded module storage and `neural.listModules`/`hasModule`/`getModule` discovery. K1
+implements the built-in config-gated player-host kinetic module with five safe self-control actions
+(`look`, `launch`, `swing`, `use`, `walk`), automatic self-permission for the actively worn owner
+while enabled and allowed, bounded action budget/cooldowns and deterministic cleanup (automated
+validation passed; manual validation pending on computer 34). Physical module items/GUI, Neural
+Rack hardware, mob hosts, advanced kinetic actions and nano/swarm remain deferred; infection
+persistence, mixins, remote OS input and chat injection are excluded.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

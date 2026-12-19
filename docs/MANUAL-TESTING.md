@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K0 — manual validation pending on computer 34**.
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K1 — manual validation pending on computer 34** (K0 manual validation complete).
 
-Automated baseline: `./gradlew check` - **1546 unit tests**; `./gradlew gameTestServer` - **2226/2226 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline (K1): `./gradlew check` - **1568 unit tests**; `./gradlew gameTestServer` - **2277/2277 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -913,11 +913,12 @@ Lua programs.
 
 ## Neural modules K0 — module seam and storage
 
-Manual validation pending on **Neural Computer 34** using the bundled example
+Manual validation complete on **Neural Computer 34** using the bundled example
 `/fuzzip/examples/neural_modules.lua` (source `examples/neural_modules.lua`). Defaults for the new
 `[neural]` keys are `maxModules=5`, `maxModuleDataBytes=4096`, empty `moduleAllowlist` (allows all
-registered modules) and empty `moduleDenylist` (always wins). K0 ships no physical module items/GUI,
-Neural Rack hardware, peripheral bridges or kinetic actions, and registers no kinetic module.
+registered modules) and empty `moduleDenylist` (always wins). K0 introduces no physical module items/GUI,
+Neural Rack hardware, peripheral bridges or kinetic actions. K1 registers the built-in kinetic module
+but it is disabled by default (`kineticEnabled=false`), so the K0 check still sees 0 modules.
 
 - [ ] Enable `[neural] enabled=true` (default), wear the claimed Neural Interface in the Brain slot so
   computer 34 is claimed/active, and open its terminal with the debug hotkey (default `N`).
@@ -947,8 +948,72 @@ Neural Rack hardware, peripheral bridges or kinetic actions, and registers no ki
 K0 automated verification: `./gradlew check` green (1546 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2226/2226 checks including the K0 checks in
 `NeuralModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest` green with
-`FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 manual validation uses Neural Computer 34 for the bundled
-example.
+`FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 manual validation is complete on Neural Computer 34 for the
+bundled example.
+
+## Neural modules K1 — player-host kinetic module
+
+Manual validation pending on **Neural Computer 34** using the bundled example
+`/fuzzip/examples/neural_kinetic.lua` (source `examples/neural_kinetic.lua`). K1 is a built-in
+config-gated module (`fuzziperipherals:kinetic`) with no NBT installation slot or rewrite; it is
+available through `neural.listModules`/`hasModule`/`getModule` only when enabled, allowed and
+supported. Wearing an active neural interface with kinetic enabled and allowed automatically
+authorizes the owner/wearer for safe self-control actions; no explicit attach/lease/release call is
+required. `[neural] kineticEnabled` defaults to `false` (opt-in), and the other K1 defaults are
+`kineticMaxActionsPerSecond=4`, `kineticActionCooldownTicks=2`, `kineticLookMaxPitch=90`,
+`kineticLaunchMaxPower=1.0`, `kineticWalkRange=8.0`, `kineticWalkMaxSpeed=1.0` and
+`kineticUseMaxDuration=200`. K1 ships no physical module items/GUI, Neural Rack hardware,
+peripheral bridges, mob hosts, `disableAI`/`enableAI` or advanced kinetic actions.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] kineticEnabled=true` (requires restart; the
+  default is `false`), restart/reload the server, and wear the claimed Neural Interface in the Brain
+  slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default
+  `N`).
+- [ ] Confirm `/fuzzip/examples/neural_kinetic.lua` is listed in the `/fuzzip/examples` mount and run
+  `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34. Confirm it reports that the
+  neural kinetic module exists and exposes the fixed five methods (`look`, `launch`, `swing`, `use`,
+  `walk`); it prints `K1_KINETIC_MISSING` if the module is disabled or absent.
+- [ ] Run `/fuzzip/examples/neural_kinetic.lua selftest`. Confirm it checks that invalid calls reject
+  cleanly and finishes with `K1_KINETIC_SELFTEST_OK`; on failure it prints
+  `K1_KINETIC_SELFTEST_FAILED failures=<n>` after the failing checks.
+- [ ] `look`: run `/fuzzip/examples/neural_kinetic.lua look 90 15` and confirm your view rotates to
+  the requested yaw/pitch with `K1_KINETIC_ACTION_OK look=true`. Run
+  `/fuzzip/examples/neural_kinetic.lua look 0 95` and confirm it is rejected with error details
+  (default `kineticLookMaxPitch=90`) and does not rotate the view.
+- [ ] `launch`: in an open area (away from ceilings/ledges) run
+  `/fuzzip/examples/neural_kinetic.lua launch 0 -25 0.5` and confirm a bounded launch impulse with
+  `K1_KINETIC_ACTION_OK launch=true`. Run
+  `/fuzzip/examples/neural_kinetic.lua launch 0 0 2` and confirm it is rejected with error details
+  because the default `kineticLaunchMaxPower=1.0` is exceeded.
+- [ ] `walk`: run `/fuzzip/examples/neural_kinetic.lua walk 1 0 0 0.5` and confirm a bounded
+  horizontal velocity nudge (not a teleport) with `K1_KINETIC_ACTION_OK walk=true`. Run `/fuzzip/examples/neural_kinetic.lua walk 0 1 0 0.5` and confirm it is rejected with
+  error details because K1 walking is horizontal only (`y` must be 0).
+- [ ] `swing`: run `/fuzzip/examples/neural_kinetic.lua swing` and confirm the wearer's arm/item swing
+  animation plays with `K1_KINETIC_ACTION_OK swing=true`, with no attack,
+  digging or block interaction.
+- [ ] `use`: hold a usable item (for example food or a tool) and run
+  `/fuzzip/examples/neural_kinetic.lua use 40`; confirm bounded item use starts on the held item with
+  `K1_KINETIC_ACTION_OK use=true` and no block/entity interaction. With an
+  empty hand run `use 40` and confirm it returns false rather than starting use. Run `use 0` and
+  confirm it is rejected with error details (duration must be 1 to `kineticUseMaxDuration`).
+- [ ] Cooldown/budget: rapidly repeat a valid action (for example several `look` or `swing` calls in
+  quick succession). Confirm calls exceeding `kineticActionCooldownTicks=2` or the
+  `kineticMaxActionsPerSecond=4` window budget are rejected with cooldown/budget error details and
+  that rejected calls do not mutate the wearer or consume budget.
+- [ ] Cleanup: obtain the module handle (or run an action) then unwear the Neural Interface; confirm
+  `neural.hasModule("fuzziperipherals:kinetic")` becomes `false`, any previously obtained handle
+  throws a Lua error on use, and module-started matching item use stops. Rewear to confirm the module
+  and fresh handle return. Then set `[neural] kineticEnabled=false`, restart/reload, and confirm
+  `neural_kinetic.lua status` prints `K1_KINETIC_MISSING` (module absent from `listModules`, `false`
+  from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
+  Restore the config afterward.
+
+K1 automated verification: `./gradlew check` green (1568 unit tests, coverage, checkstyle, spotless,
+docs verification) including `KineticModuleTest` and kinetic config defaults/ranges/round-trip
+coverage in `NeuralConfigTest`; `./gradlew gameTestServer` green at 2277/2277 checks including the 49
+K1 checks in `KineticModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K1 manual validation uses Neural Computer 34 for the
+bundled example.
 
 ## Examples
 
@@ -957,6 +1022,7 @@ example.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
+- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` on Neural Computer 34 (see the K1 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.

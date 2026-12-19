@@ -54,11 +54,22 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Rate limiter | Per-second budget, reset on tick, shared between `say`/`tell` |
 | Neural interface (N1-N5) | Baubles `brain`/`head` slot and no helmet fallback, namespaced NBT/tooltip/recipe/config gating; server-stopping lifecycle cleanup, config category/GUI presence, no-Baubles/no-Backhand isolation, recipe ore dictionary/crafting/no-NBT output; host identity/claim/duplicate/session reuse and unwear/death/logout/dimension/config-off cleanup; owner-only terminal/container/packet checks; glasses host selection (neural vs pocket/fixed), owner-only `acceptsUser`, copied-glasses denial, shared neural binding validation/feedback, held/offhand/worn-worn pairing, `neural` API/link status/capabilities and `neural_link_changed` event bounds |
 | Neural modules (K0) | Exact namespaced module ID validation; registry registration/duplicate/invalid rejection and allowlist/denylist exact-ID precedence; bounded `fuzziperipherals_neural.modules` schema-1 storage (ordered slot cap, optional stack/data round-trip, malformed/duplicate/oversized/excess entry skipping or rejection without mutating valid entries, unknown newer schema inert/preserved, data prune on remove, persistence across item copy/drop/restart/recreation); module activation/list/get fixed-method typed handles, deterministic slot order, config/support gating and failed-activation cleanup; bounded data writes and dirty sync; stale-handle `LuaException` after removal/unwear/duplicate/owner change/config disable/dimension/death/logout/world unload/server stop; `neural.listModules`/`hasModule`/`getModule` adapter delegation, unknown/invalid IDs and `getCapabilities().modules=true`; K0 config defaults/round-trip and string-list normalization |
+| Neural kinetic module (K1) | `KineticModuleTest` covers idempotent built-in registration/disabled-by-default visibility, activation through the K0 seam without an NBT slot or NBT rewrite (preserving stored ordering), allow/deny/live config toggling, implicit owner/wearer self authorization with no attach/lease/release method, unauthorized/inactive/invalid state rejection without side effects, `look` yaw normalization/pitch bounds/client sync, `launch` bounds/direction/velocity/upward fall reset, `swing` server broadcast plus owner-only S2C animation feedback, `use` duration/empty-hand/module-started item-use tracking plus S2C use/stop feedback, `walk` horizontal/range/magnitude/speed validation and nondestructive nudge, deterministic 20-tick action budget and cooldown (rejected calls consume nothing), adapter fixed-five-method metadata/strict argument coercion, lifecycle invalidation clearing counters and stopping only module-started matching item use; `NeuralConfigTest` covers the eight kinetic defaults, ranges and round-trip values |
 
-As of K0, `./gradlew check` passes **1546 unit tests** (coverage, checkstyle, spotless and docs verification included). K0 game coverage adds real
+K0 validation: `./gradlew check` passed 1546 unit tests (coverage, checkstyle, spotless and docs
+verification included); `./gradlew gameTestServer` passed 2226/2226 checks including real
 dedicated-server module registration/listing/retrieval, unknown/absent module behavior, config-gated
-visibility, stale-handle rejection after removal/unwear and the bundled `/fuzzip/examples/neural_modules.lua`
-example marker; `./gradlew gameTestServer` passes **2226/2226 checks** in the latest K0 run.
+visibility, stale-handle rejection after removal/unwear and the bundled
+`/fuzzip/examples/neural_modules.lua` example marker. K0 manual validation is complete on computer
+34.
+
+K1 validation adds `KineticModuleTest` unit coverage plus kinetic defaults/range/round-trip checks in
+`NeuralConfigTest`: `./gradlew check` passes **1568 unit tests** (coverage, checkstyle, spotless and
+docs verification included). `./gradlew gameTestServer` passes **2277/2277 checks**, including 49 K1
+checks in `KineticModuleChecks`, real-server built-in kinetic
+discovery/invocation/validation/cleanup/config gating and the bundled
+`/fuzzip/examples/neural_kinetic.lua` marker/packaging checks. K1 manual validation is queued on
+computer 34 in [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ### 1.3 Headless traps (learned from CCTweaks)
 
@@ -122,6 +133,7 @@ peripheral.
 | Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
 | Neural interface (N1-N5) | Real dedicated-server `NeuralComputer` registration/keepAlive/lifecycle, hotkey terminal open/close flow, real glasses + neural binding via held/offhand and worn/worn-to-worn paths, linked `glasses` HUD/surfaces and snapshot delivery, `neural_link_changed` bind/unbind args, copied glasses/neural denial, unwear/death/dimension/config-off cleanup, standalone fixed-host regression, extended selftest neural checks (module/adapter/item/`BindableItem`/packaged examples), neural recipe checks, and no-Baubles/no-Backhand environment |
 | Neural modules (K0) | Real dedicated-server neural module activation/listing/retrieval through the `neural` global, deterministic slot order, unknown/absent module false/nil behavior, config allow/deny visibility gating, stale-handle rejection after removal/unwear, bounded data persistence and the `/fuzzip/examples/neural_modules.lua` `K0_NEURAL_MODULES_OK` marker |
+| Neural kinetic module (K1) | Real dedicated-server built-in `fuzziperipherals:kinetic` activation/listing/retrieval through `neural`, enabled/allowed config gating and absent behavior when disabled, implicit owner/wearer safe-action invocation and validation rejection, action budget/cooldown, deterministic invalidation/stale-handle cleanup, and the bundled `/fuzzip/examples/neural_kinetic.lua` `K1_KINETIC_SELFTEST_OK`/`K1_KINETIC_MISSING` behavior |
 
 ### 2.3 Lua script validation
 

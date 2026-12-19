@@ -36,6 +36,21 @@ class NeuralConfigTest {
         assertNotNull(Config.neuralModuleDenylist);
         assertEquals(0, Config.neuralModuleAllowlist.length);
         assertEquals(0, Config.neuralModuleDenylist.length);
+        assertFalse(Config.neuralKineticEnabled, "kinetic module defaults off");
+        assertEquals(4, Config.neuralKineticMaxActionsPerSecond);
+        assertTrue(Config.neuralKineticMaxActionsPerSecond >= 1 && Config.neuralKineticMaxActionsPerSecond <= 20);
+        assertEquals(2, Config.neuralKineticActionCooldownTicks);
+        assertTrue(Config.neuralKineticActionCooldownTicks >= 0 && Config.neuralKineticActionCooldownTicks <= 40);
+        assertEquals(90, Config.neuralKineticLookMaxPitch);
+        assertTrue(Config.neuralKineticLookMaxPitch >= 10 && Config.neuralKineticLookMaxPitch <= 90);
+        assertEquals(1.0F, Config.neuralKineticLaunchMaxPower, 0.0F);
+        assertTrue(Config.neuralKineticLaunchMaxPower >= 0.1F && Config.neuralKineticLaunchMaxPower <= 4.0F);
+        assertEquals(8.0F, Config.neuralKineticWalkRange, 0.0F);
+        assertTrue(Config.neuralKineticWalkRange >= 1.0F && Config.neuralKineticWalkRange <= 32.0F);
+        assertEquals(1.0F, Config.neuralKineticWalkMaxSpeed, 0.0F);
+        assertTrue(Config.neuralKineticWalkMaxSpeed >= 0.1F && Config.neuralKineticWalkMaxSpeed <= 4.0F);
+        assertEquals(200, Config.neuralKineticUseMaxDuration);
+        assertTrue(Config.neuralKineticUseMaxDuration >= 1 && Config.neuralKineticUseMaxDuration <= 1200);
     }
 
     @Test
@@ -68,6 +83,14 @@ class NeuralConfigTest {
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
         String[] oldDenylist = Config.neuralModuleDenylist;
+        boolean oldKineticEnabled = Config.neuralKineticEnabled;
+        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
+        int oldCooldown = Config.neuralKineticActionCooldownTicks;
+        int oldLookPitch = Config.neuralKineticLookMaxPitch;
+        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
+        float oldWalkRange = Config.neuralKineticWalkRange;
+        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
+        int oldUseDuration = Config.neuralKineticUseMaxDuration;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
@@ -77,7 +100,9 @@ class NeuralConfigTest {
                     .contains(Config.CATEGORY_NEURAL));
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
             for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "openRequestsPerSecond",
-                "auditLog", "maxModules", "maxModuleDataBytes", "moduleAllowlist", "moduleDenylist" }) {
+                "auditLog", "maxModules", "maxModuleDataBytes", "moduleAllowlist", "moduleDenylist", "kineticEnabled",
+                "kineticMaxActionsPerSecond", "kineticActionCooldownTicks", "kineticLookMaxPitch",
+                "kineticLaunchMaxPower", "kineticWalkRange", "kineticWalkMaxSpeed", "kineticUseMaxDuration" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
                 assertFalse(
@@ -108,6 +133,13 @@ class NeuralConfigTest {
                 "65536",
                 category.get("maxModuleDataBytes")
                     .getMaxValue());
+            assertRange(category, "kineticMaxActionsPerSecond", "1", "20");
+            assertRange(category, "kineticActionCooldownTicks", "0", "40");
+            assertRange(category, "kineticLookMaxPitch", "10", "90");
+            assertRange(category, "kineticLaunchMaxPower", "0.1", "4.0");
+            assertRange(category, "kineticWalkRange", "1.0", "32.0");
+            assertRange(category, "kineticWalkMaxSpeed", "0.1", "4.0");
+            assertRange(category, "kineticUseMaxDuration", "1", "1200");
 
             category.get("maxModules")
                 .setValue("7");
@@ -117,18 +149,50 @@ class NeuralConfigTest {
                 .setValues(new String[] { "fuzziperipherals:kinetic", " test:module ", "" });
             category.get("moduleDenylist")
                 .setValues(new String[] { "fuzziperipherals:denied" });
+            category.get("kineticEnabled")
+                .setValue("true");
+            category.get("kineticMaxActionsPerSecond")
+                .setValue("9");
+            category.get("kineticActionCooldownTicks")
+                .setValue("7");
+            category.get("kineticLookMaxPitch")
+                .setValue("45");
+            category.get("kineticLaunchMaxPower")
+                .setValue("2.5");
+            category.get("kineticWalkRange")
+                .setValue("12.5");
+            category.get("kineticWalkMaxSpeed")
+                .setValue("2.5");
+            category.get("kineticUseMaxDuration")
+                .setValue("600");
             configuration.save();
 
             Config.neuralMaxModules = 5;
             Config.neuralMaxModuleDataBytes = 4096;
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
+            Config.neuralKineticEnabled = false;
+            Config.neuralKineticMaxActionsPerSecond = 4;
+            Config.neuralKineticActionCooldownTicks = 2;
+            Config.neuralKineticLookMaxPitch = 90;
+            Config.neuralKineticLaunchMaxPower = 1.0F;
+            Config.neuralKineticWalkRange = 8.0F;
+            Config.neuralKineticWalkMaxSpeed = 1.0F;
+            Config.neuralKineticUseMaxDuration = 200;
             Config.synchronizeConfiguration(file.toFile());
 
             assertEquals(7, Config.neuralMaxModules);
             assertEquals(1024, Config.neuralMaxModuleDataBytes);
             assertArrayEquals(new String[] { "fuzziperipherals:kinetic", "test:module" }, Config.neuralModuleAllowlist);
             assertArrayEquals(new String[] { "fuzziperipherals:denied" }, Config.neuralModuleDenylist);
+            assertTrue(Config.neuralKineticEnabled);
+            assertEquals(9, Config.neuralKineticMaxActionsPerSecond);
+            assertEquals(7, Config.neuralKineticActionCooldownTicks);
+            assertEquals(45, Config.neuralKineticLookMaxPitch);
+            assertEquals(2.5F, Config.neuralKineticLaunchMaxPower, 0.0F);
+            assertEquals(12.5F, Config.neuralKineticWalkRange, 0.0F);
+            assertEquals(2.5F, Config.neuralKineticWalkMaxSpeed, 0.0F);
+            assertEquals(600, Config.neuralKineticUseMaxDuration);
         } finally {
             configurationField.set(null, previousConfiguration);
             minecraftHomeField.set(null, previousHome);
@@ -142,8 +206,32 @@ class NeuralConfigTest {
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
+            Config.neuralKineticEnabled = oldKineticEnabled;
+            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
+            Config.neuralKineticActionCooldownTicks = oldCooldown;
+            Config.neuralKineticLookMaxPitch = oldLookPitch;
+            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
+            Config.neuralKineticWalkRange = oldWalkRange;
+            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralKineticUseMaxDuration = oldUseDuration;
             Files.deleteIfExists(file);
         }
+    }
+
+    private static void assertRange(ConfigCategory category, String key, String min, String max) {
+        assertNotNull(category.get(key), "missing neural config key " + key);
+        assertEquals(
+            Double.parseDouble(min),
+            Double.parseDouble(
+                category.get(key)
+                    .getMinValue()),
+            0.000001D);
+        assertEquals(
+            Double.parseDouble(max),
+            Double.parseDouble(
+                category.get(key)
+                    .getMaxValue()),
+            0.000001D);
     }
 
     private static void deleteRecursively(File file) {
