@@ -421,6 +421,30 @@ class NeuralModuleBayTest {
     }
 
     @Test
+    void standalonePeripheralBayShiftClickClearsSourceAndSyncsServer() {
+        for (boolean remote : new boolean[] { false, true }) {
+            World world = world(remote);
+            ItemStack bay = TestNeuralModuleItems.peripheralBayStack();
+            EntityPlayerMP player = player(ALICE, world, bay);
+            ItemStack accepted = TestPeripheralBayHardware.acceptedStack();
+            player.inventory.mainInventory[9] = accepted;
+            ContainerPeripheralBayItem container = new ContainerPeripheralBayItem(player, bay, 0);
+            ICrafting crafter = mock(ICrafting.class);
+            container.addCraftingToCrafters(crafter);
+            int sourceSlot = container.getBaySlotCount();
+            ItemStack moved = container.slotClick(sourceSlot, 0, 1, player);
+            assertNotNull(moved);
+            assertNull(player.inventory.mainInventory[9]);
+            assertNotNull(
+                container.getBayInventory()
+                    .getStackInSlot(0));
+            if (!remote) {
+                verify(crafter).sendSlotContents(eq(container), eq(sourceSlot), isNull());
+            }
+        }
+    }
+
+    @Test
     void clientPredictionCompactsModuleAndHardwareSlotsAndRejectsOversizedInsertion() {
         World clientWorld = world(true);
         ItemStack clientNeural = bareNeural();

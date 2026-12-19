@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.HashMap;
@@ -26,6 +28,8 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.INetHandler;
+import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
@@ -51,8 +55,12 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralSlot;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralSlots;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
+import com.mrfuzzihead.fuzziperipherals.network.binding.BindingNetwork;
+import com.mrfuzzihead.fuzziperipherals.network.binding.WornBindingRequestMessage;
 
 import cpw.mods.fml.common.eventhandler.Event;
+import cpw.mods.fml.common.network.simpleimpl.MessageContext;
+import cpw.mods.fml.relauncher.Side;
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.shared.computer.core.ServerComputerRegistry;
 
@@ -384,6 +392,29 @@ class NeuralGlassesBindingTest {
     }
 
     @Test
+    void emptyHandAirBindingRequestCommitsWornToWornPairing() {
+        World world = serverWorld();
+        EntityPlayerMP player = mpPlayer(ACTOR, true);
+        player.worldObj = world;
+        HeldBindings.registerBindable(new ItemGlasses());
+        HeldBindings.registerBindable(new ItemNeuralInterface());
+        ItemStack wornGlasses = glassesWithSentinel(742L);
+        ItemStack wornNeural = claimedNeural(ACTOR, UUID.randomUUID(), 542);
+        glassesSlot.setStack(wornGlasses);
+        neuralSlot.setWorn(player, wornNeural);
+        HeldHands.setAccessForTest(new FakeHands(null, null, HeldHand.MAIN_HAND));
+
+        NetHandlerPlayServer net = mock(NetHandlerPlayServer.class);
+        net.playerEntity = player;
+        assertNull(
+            new BindingNetwork.WornBindingRequestHandler()
+                .onMessage(new WornBindingRequestMessage(), context(net, Side.SERVER)));
+        assertEquals(542, ComputerBinding.getComputerId(wornGlasses));
+        assertEquals(742L, TerminalId.get(wornGlasses));
+        assertChatMessage(player, "Glasses bound to Neural Interface 542 (terminal " + TerminalId.format(742L) + ")");
+    }
+
+    @Test
     void wornToWornBindingDefersWhenUsablePermissionCardIsHeld() {
         World world = serverWorld();
         EntityPlayer player = player(ACTOR, true);
@@ -515,6 +546,17 @@ class NeuralGlassesBindingTest {
         HeldHands.setAccessForTest(new FakeHands(clientGlasses, clientNeural, HeldHand.MAIN_HAND));
         assertSame(clientGlasses, glassesItem.onItemRightClick(clientGlasses, remote, stillClient));
         assertSame(clientNeural, neuralItem.onItemRightClick(clientNeural, remote, stillClient));
+    }
+
+    private static MessageContext context(INetHandler handler, Side side) {
+        try {
+            Constructor<MessageContext> constructor = MessageContext.class
+                .getDeclaredConstructor(INetHandler.class, Side.class);
+            constructor.setAccessible(true);
+            return constructor.newInstance(handler, side);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not create MessageContext", e);
+        }
     }
 
     private void assertRejected(World world, ItemStack glasses, ItemStack neural, String expectedMessage) {
