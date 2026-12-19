@@ -1,6 +1,10 @@
 package com.mrfuzzihead.fuzziperipherals.client.neural;
 
+import java.lang.reflect.Field;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelQuadruped;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.Timer;
@@ -58,13 +62,24 @@ public final class MobNeuralInterfaceRenderer {
             float headYaw = interpolateAngle(entity.prevRotationYawHead, entity.rotationYawHead, partialTicks);
             float headPitch = entity.prevRotationPitch
                 + (entity.rotationPitch - entity.prevRotationPitch) * partialTicks;
-            float bodyScale = Math.max(0.35F, Math.min(1.6F, entity.height / 1.8F));
+            ModelBase mainModel = mainModel(event.renderer);
+            ModelQuadruped quadruped = mainModel instanceof ModelQuadruped ? (ModelQuadruped) mainModel : null;
+            float bodyScale = quadruped != null ? 1.0F : Math.max(0.35F, Math.min(1.6F, entity.height / 1.8F));
             // Replicate RendererLivingEntity's model-space transform after Post has restored the camera matrix.
             GL11.glTranslated(event.x, event.y, event.z);
             GL11.glRotatef(180.0F - bodyYaw, 0.0F, 1.0F, 0.0F);
             GL11.glScalef(bodyScale, bodyScale, bodyScale);
             GL11.glScalef(-1.0F, -1.0F, 1.0F);
             GL11.glTranslatef(0.0F, -24.0F * MODEL_SCALE - 0.0078125F, 0.0F);
+            if (quadruped != null) {
+                float[] headOffset = quadrupedHeadOffsetPixels(quadruped);
+                if (headOffset != null) {
+                    GL11.glTranslatef(
+                        headOffset[0] * MODEL_SCALE,
+                        headOffset[1] * MODEL_SCALE,
+                        headOffset[2] * MODEL_SCALE);
+                }
+            }
             ModelNeuralInterface model = ModelNeuralInterface.get();
             model.isSneak = entity.isSneaking();
             model.isChild = entity.isChild();
@@ -87,6 +102,39 @@ public final class MobNeuralInterfaceRenderer {
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         NeuralAttachmentClientState.clear();
+    }
+
+    /**
+     * Maps the shared biped-head model coordinates onto a {@link ModelQuadruped} head pivot. The quadruped head
+     * box is offset four pixels up and four pixels forward from the biped head box within its rotation pivot.
+     */
+    static float[] quadrupedHeadOffsetPixels(ModelQuadruped model) {
+        if (model == null || model.head == null) {
+            return null;
+        }
+        return new float[] { model.head.rotationPointX, model.head.rotationPointY + 4.0F,
+            model.head.rotationPointZ - 4.0F };
+    }
+
+    private static ModelBase mainModel(Object renderer) {
+        if (renderer == null) {
+            return null;
+        }
+        for (Class<?> type = renderer.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (!ModelBase.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(renderer);
+                    return value instanceof ModelBase ? (ModelBase) value : null;
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     private static float interpolateAngle(float previous, float current, float partialTicks) {

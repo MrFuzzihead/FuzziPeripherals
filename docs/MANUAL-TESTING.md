@@ -1146,8 +1146,8 @@ action effects are not rolled back.
   Kinetic Augment) installed, right-click any non-player mob (test both an adult and a child such as a
   baby cow/pig) and confirm chat `Neural Interface attached to <name>.`. Confirm the interface is not
   in the mob's head armor slot, is removed from the player stack (or not consumed in creative), and
-  renders on the mob's head where its model supports one for tracked clients. Right-click the same mob
-  again and confirm `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
+  renders on the mob's head where its model supports one for tracked clients (test a biped zombie and
+  a quadruped pig). Right-click the same mob again and confirm `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
   hand and confirm `Neural Interface removed from host.` plus return of the exact interface stack and
   module NBT. Reattach and kill the mob; confirm the exact interface stack and installed modules drop
   at the mob's death location.
@@ -1175,6 +1175,9 @@ action effects are not rolled back.
   mob view/velocity/swing/motion effect. Run `isWalking` and confirm `K3_MOB_ACTION_OK isWalking=true`
   or `false` succeeds without consuming actions. Run `use 20` and confirm it reports
   `K3_MOB_ACTION_FAILED use=false error=... player neural host` because `use` is player-only.
+  Note: `swing` and `use` are intentionally animation/pose-only in K1-K3: they do not attack or dig,
+  do not interact with blocks/entities, and do not complete item use or fire bows. Full world-interacting
+  swing/use remains deferred beyond K3.
 - [ ] **AI disable/runtime cleanup:** run `/fuzzip/examples/neural_mob.lua disableAI` and confirm
   `K3_MOB_ACTION_OK disableAI=true` and that the mob's autonomous AI/look/navigation/target behavior
   stops. Start/rerun another program or reopen a program while the source remains active and confirm
@@ -1239,7 +1242,7 @@ action effects are not rolled back.
   checks preserve `K1_KINETIC_STATUS_OK`, `K1_KINETIC_SELFTEST_OK`, `K1_KINETIC_ACTION_OK`,
   `K1_KINETIC_ACTION_FAILED` and `K1_KINETIC_MISSING`.
 
-K3 automated verification: `./gradlew check` green (1,650 unit tests including `KineticExpansionTest`,
+K3 automated verification: `./gradlew check` green (1,651 unit tests including `KineticExpansionTest`,
 `MobNeuralSlotTest`, `MobNeuralHostEventsTest`, `NeuralHostManagerMobTest`,
 `NeuralMobTerminalServiceTest`, `NeuralAttachmentSyncMessageTest`, `MobNeuralInterfaceRendererTest`
 and `NeuralConfigTest`, plus coverage/checkstyle/spotless/docs verification); `./gradlew gameTestServer`

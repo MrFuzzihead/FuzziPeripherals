@@ -549,7 +549,7 @@ Implemented K3 details:
   `/fuzzip/examples/neural_bay.lua` remains for Peripheral Bay checks. Manual validation pending on
   computer 34 uses these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-K3 automated verification: `./gradlew check` green (1,650 unit tests, coverage, checkstyle, spotless,
+K3 automated verification: `./gradlew check` green (1,651 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2384/2384 checks including the new
 `NeuralMobHostChecks` and updated K1/K2/recipe/Lua packaging checks; `./gradlew runServer25
 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer
@@ -602,6 +602,10 @@ Remaining open decisions:
 - Multi-host/swarm lease association and explicit attach/lease Lua API (deferred beyond K3).
 - Remote input/chat, arbitrary damage/heal, infection/swarm projects and any leftover exotic host
   actions (deferred to a later K milestone).
+- World-interacting kinetic `swing`/`use` (melee/dig hits, block/entity item use, bow charge/release
+  projectiles and item completion/consumption) remains deferred beyond K3. K1-K3 `swing` and `use`
+  are intentionally animation/pose-only under the locked safety contract and need a separate
+  config-gated protection/consent design before enabling world effects.
 - Chip-style bridge modules and hybrid CC side-peripheral exposure remain deferred to K4; K2/K3 add
   no CC side peripheral.
 

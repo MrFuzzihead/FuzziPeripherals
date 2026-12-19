@@ -126,7 +126,7 @@ Returns: `boolean`
 
 ### `swing()`
 
-Play the authorized host's arm/item swing animation without attacking or digging.
+Play the authorized host's arm/item swing animation without attacking, digging, or interacting with the world.
 
 Returns: `boolean`
 
@@ -150,7 +150,7 @@ Returns: `boolean`
 
 ### `use(duration)`
 
-Start bounded item use for the authorized player host's held item; returns false when the hand is empty.
+Start a bounded item-use animation/pose for the authorized player host's held item without block/entity interaction or item completion; returns false when the hand is empty.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |

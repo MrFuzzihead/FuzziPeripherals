@@ -1,11 +1,15 @@
 package com.mrfuzzihead.fuzziperipherals.client.neural;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import net.minecraft.client.model.ModelPig;
+import net.minecraft.client.model.ModelQuadruped;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -75,6 +79,22 @@ class MobNeuralInterfaceRendererTest {
         when(invisible.isInvisible()).thenReturn(true);
         NeuralAttachmentClientState.set(40, true);
         renderer.onRenderLivingPost(new RenderLivingEvent.Post(invisible, null, 0.0D, 0.0D, 0.0D));
+    }
+
+    @Test
+    void quadrupedHeadOffsetMapsPigHeadPivotForSharedInterfaceGeometry() {
+        ModelPig pig = new ModelPig();
+        assertArrayEquals(
+            new float[] { 0.0F, 16.0F, -10.0F },
+            MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(pig),
+            0.001F);
+        assertNull(MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(null));
+        assertNull(MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(new ModelQuadruped(6, 0.0F) {
+
+            {
+                head = null;
+            }
+        }));
     }
 
     @Test
