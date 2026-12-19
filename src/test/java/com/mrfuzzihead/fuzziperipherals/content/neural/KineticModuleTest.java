@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -780,6 +781,50 @@ class KineticModuleTest {
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "swing", 1.0D));
         assertEquals(0.0F, wearer.rotationYaw, 0.001F);
         verify(wearer, never()).swingItem();
+    }
+
+    @Test
+    void adapterLaunchAndWalkDelegateThroughFixedSurface() throws Exception {
+        World world = world(0);
+        EntityPlayerMP wearer = playerMP(ALICE, world);
+        KineticModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralKineticActionCooldownTicks = 0;
+        IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
+        assertNotNull(peripheral);
+
+        assertEquals(Boolean.TRUE, callPeripheral(peripheral, "launch", 0.0D, -20.0D, 0.5D));
+        assertTrue(wearer.velocityChanged);
+        assertTrue(wearer.motionY > 0.0D);
+        assertEquals(Boolean.TRUE, callPeripheral(peripheral, "walk", 1.0D, 0.0D, 0.0D, 0.5D));
+        assertTrue(wearer.motionX > 0.0D);
+        assertEquals(
+            Arrays.asList("launch", "look", "swing", "use", "walk"),
+            Arrays.asList(peripheral.getMethodNames()));
+    }
+
+    @Test
+    void clientSyncAndFeedbackFailuresDoNotBreakActions() throws Exception {
+        World world = world(0);
+        EntityPlayerMP wearer = playerMP(ALICE, world);
+        NetHandlerPlayServer handler = mock(NetHandlerPlayServer.class);
+        doThrow(new IllegalStateException("network down")).when(handler)
+            .setPlayerLocation(
+                any(Double.class),
+                any(Double.class),
+                any(Double.class),
+                any(Float.class),
+                any(Float.class));
+        wearer.playerNetServerHandler = handler;
+        Config.neuralKineticActionCooldownTicks = 0;
+        KineticModuleTarget target = targetWithWearer(world, wearer);
+
+        assertEquals(Boolean.TRUE, target.look(45.0D, 10.0D));
+        assertEquals(45.0F, wearer.rotationYaw, 0.001F);
+
+        KineticModuleTarget.setFeedbackSenderForTest(
+            (player, action, duration) -> { throw new IllegalStateException("feedback channel down"); });
+        assertEquals(Boolean.TRUE, target.swing());
+        verify(wearer).swingItem();
     }
 
     @Test

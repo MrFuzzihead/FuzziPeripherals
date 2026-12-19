@@ -355,7 +355,7 @@ Scope delivered:
 - Excluded from K1: physical module items/GUI, Neural Rack hardware, peripheral bridges, mob hosts,
   `disableAI`/`enableAI`, and advanced kinetic actions (`teleport`, `explode`, `shoot`, `setTarget`,
   remote input or chat).
-- Validation: `./gradlew check` passes (1566 unit tests, coverage, checkstyle, spotless, docs
+- Validation: `./gradlew check` passes (1568 unit tests, coverage, checkstyle, spotless, docs
   verification), including `KineticModuleTest` (registration/idempotence, built-in activation without
   NBT slots or rewrites, allow/deny/live config gating, implicit self actions,
   unauthorized/inactive/invalid rejection without effects, every action's validation and effect,
