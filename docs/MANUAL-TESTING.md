@@ -1010,7 +1010,7 @@ physical module items/GUI and Peripheral Bay.
   from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
   Restore the config afterward.
 
-K1 automated verification: `./gradlew check` green (1568 unit tests, coverage, checkstyle, spotless,
+K1 automated verification: `./gradlew check` green (1568 unit tests at K1, coverage, checkstyle, spotless,
 docs verification) including `KineticModuleTest` and kinetic config defaults/ranges/round-trip
 coverage in `NeuralConfigTest`; `./gradlew gameTestServer` green at 2277/2277 checks including the 49
 K1 checks in `KineticModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest`
@@ -1036,12 +1036,13 @@ side-peripheral exposure.
   `[neural] crafting` / `neuralCrafting`; craft in a crafting table or take from the creative tab).
   Confirm display names/tooltips (`Kinetic Augment`, `Peripheral Bay`) and that crafted outputs are
   plain NBT-free items.
-- [ ] Hold the claimed Neural Interface in the main hand and right-click: confirm the owner-only
-  **Neural Module Bay** GUI opens with 5 module slots (default `maxModules=5`), 3 hardware slots
-  (default `rackSlots=3`) and the player inventory. Confirm sneak-right-click/held glasses pairing
-  still follows the existing glasses pairing path instead of opening the bay. If feasible, verify an
-  unclaimed Neural Interface and a Neural Interface owned by another player cannot open the bay
-  (server-side rejection, no item loss), and that wrong-slot/foreign opens fail cleanly.
+- [ ] Take the claimed Neural Interface out of the Brain slot and hold it in your main hand; then
+  right-click in air or while looking at a block. Confirm the owner-only **Neural Module Bay** GUI
+  opens with 5 module slots (default `maxModules=5`), 3 hardware slots (default `rackSlots=3`) and
+  the player inventory. Confirm sneak-right-click/held glasses pairing still follows the existing
+  glasses pairing path instead of opening the bay. Right-clicking a fresh unclaimed Neural Interface
+  or a module item should show the helper chat hint and not open a GUI; a Neural Interface owned by
+  another player is rejected server-side with no item loss.
 - [ ] Install the Kinetic Augment and Peripheral Bay items in module slots. Close and reopen the bay
   GUI, then restart the server/client and reopen it; confirm both modules and their exact NBT stacks
   are still installed in their slots. Remove each module and confirm the exact item stack (including

@@ -390,11 +390,13 @@ Implemented K2 details:
   the opt-in master gate (default `false`). Existing owner/worn/host checks, automatic
   owner/wearer self-permission, five fixed actions (`look`, `launch`, `swing`, `use`, `walk`),
   action budget/cooldowns, lifecycle cleanup and action behavior are preserved.
-- **Owner-only Neural Module Bay GUI:** right-clicking while holding a claimed owned Neural
-  Interface opens the owner-only GUI (`NeuralModuleBayService`, GUI id 51) with bounded top-level
+- **Owner-only Neural Module Bay GUI:** right-clicking (air or block) while holding a claimed owned
+  Neural Interface in the main hand opens the owner-only GUI (`NeuralModuleBayService`, GUI id 51)
+  with bounded top-level
   module slots (`[neural] maxModules`, default 5, range 1-32) and the player inventory; the
   sneak-right-click/held glasses pairing path is unchanged. Invalid, unowned, foreign or
-  wrong-slot open attempts are rejected server-side. Slots install/remove exact stacks atomically,
+  wrong-slot open attempts are rejected server-side with a helpful chat hint; right-clicking a
+  module item reminds the player to hold a claimed Neural Interface. Slots install/remove exact stacks atomically,
   preserve NBT and return exact stored stacks; duplicates, mismatched item/module mappings,
   oversized stacks, overflow, foreign/unregistered items and malformed bay NBT are rejected without
   mutating existing entries or losing items. Module and bay slot state persists in item NBT across

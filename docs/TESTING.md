@@ -65,7 +65,7 @@ visibility, stale-handle rejection after removal/unwear and the bundled
 34.
 
 K1 validation adds `KineticModuleTest` unit coverage plus kinetic defaults/range/round-trip checks in
-`NeuralConfigTest`: `./gradlew check` passes **1582 unit tests** (coverage, checkstyle, spotless and
+`NeuralConfigTest`: `./gradlew check` passes **1583 unit tests** (coverage, checkstyle, spotless and
 docs verification included). `./gradlew gameTestServer` passes **2344/2344 checks**, including 49 K1
 checks in `KineticModuleChecks`, real-server kinetic
 discovery/invocation/validation/cleanup/config gating and the bundled

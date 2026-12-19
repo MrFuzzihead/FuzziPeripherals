@@ -453,6 +453,42 @@ class NeuralModuleBayTest {
         verify(aliceHoldingForeign, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
     }
 
+    @Test
+    void neuralInterfaceUseAndUseFirstOpenBayOnServerOnly() {
+        World server = world(false);
+        ItemStack claimed = claimedNeural(ALICE);
+        EntityPlayerMP alice = player(ALICE, server, claimed);
+        ItemNeuralInterface item = (ItemNeuralInterface) claimed.getItem();
+        assertTrue(item.onItemUseFirst(claimed, alice, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        verify(alice).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        // Client-side callbacks must not open locally or consume the server packet before it is sent.
+        World client = world(true);
+        ItemStack clientClaimed = claimedNeural(ALICE);
+        EntityPlayerMP clientPlayer = player(ALICE, client, clientClaimed);
+        assertFalse(item.onItemUseFirst(clientClaimed, clientPlayer, client, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        assertFalse(item.onItemUse(clientClaimed, clientPlayer, client, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        verify(clientPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+
+        ItemStack direct = claimedNeural(ALICE);
+        EntityPlayerMP directPlayer = player(ALICE, server, direct);
+        assertTrue(item.onItemUse(direct, directPlayer, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        verify(directPlayer).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        EntityPlayerMP unclaimedPlayer = player(ALICE, server, new ItemStack(item));
+        assertFalse(item.onItemUseFirst(new ItemStack(item), unclaimedPlayer, server, 1, 2, 3, 1, 0.5F, 0.5F, 0.5F));
+        verify(unclaimedPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+        verify(unclaimedPlayer).addChatMessage(any());
+
+        ItemNeuralModule moduleItem = new ItemNeuralModule(
+            NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
+            NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME);
+        ItemStack moduleStack = new ItemStack(moduleItem);
+        EntityPlayerMP modulePlayer = player(ALICE, server, moduleStack);
+        moduleItem.onItemRightClick(moduleStack, server, modulePlayer);
+        verify(modulePlayer).addChatMessage(any());
+    }
+
     private static NBTTagCompound marker(String value) {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setString("marker", value);

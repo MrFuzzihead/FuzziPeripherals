@@ -5,6 +5,7 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ChatComponentText;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
@@ -103,11 +104,23 @@ public final class NeuralModuleBayService {
         }
         if (!canModify(player, stack)) {
             auditDenied(player, "invalid-or-unowned");
+            if (player != null && stack != null && stack.getItem() instanceof ItemNeuralInterface) {
+                UUID owner = NeuralNbt.getOwner(stack);
+                if (owner == null) {
+                    player.addChatMessage(
+                        new ChatComponentText(
+                            "Wear this Neural Interface once to claim it before opening the module bay."));
+                } else if (player.getUniqueID() == null || !owner.equals(player.getUniqueID())) {
+                    player.addChatMessage(new ChatComponentText("You do not own this Neural Interface."));
+                }
+            }
             return false;
         }
         int slot = resolveHeldSlot(player, stack);
         if (slot < 0) {
             auditDenied(player, "wrong-slot");
+            player.addChatMessage(
+                new ChatComponentText("Hold the claimed Neural Interface in your main hand to open the module bay."));
             return false;
         }
         player.openGui(FuzziPeripherals.instance, GUI_ID, player.worldObj, slot, 0, 0);
