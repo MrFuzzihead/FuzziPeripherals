@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.ICrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
@@ -403,6 +405,8 @@ class NeuralModuleBayTest {
             player.inventory.mainInventory[9] = kinetic;
             ContainerNeuralModuleBay container = new ContainerNeuralModuleBay(player, neural, 0);
             int sourceSlot = 5 + 3;
+            ICrafting crafter = mock(ICrafting.class);
+            container.addCraftingToCrafters(crafter);
             ItemStack moved = container.slotClick(sourceSlot, 0, 1, player);
             assertNotNull(moved);
             assertNull(player.inventory.mainInventory[9]);
@@ -410,6 +414,9 @@ class NeuralModuleBayTest {
                 container.getBayInventory()
                     .getStackInSlot(0));
             assertEquals(NeuralModuleItems.KINETIC_MODULE_ID, ((ItemNeuralModule) moved.getItem()).getModuleId());
+            if (!remote) {
+                verify(crafter).sendSlotContents(eq(container), eq(sourceSlot), isNull());
+            }
         }
     }
 

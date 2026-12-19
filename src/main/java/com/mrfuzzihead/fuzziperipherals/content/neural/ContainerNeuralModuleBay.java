@@ -144,6 +144,18 @@ public final class ContainerNeuralModuleBay extends Container {
     }
 
     @Override
+    public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
+        ItemStack result = super.slotClick(slotId, clickedButton, mode, player);
+        if (player instanceof EntityPlayerMP) {
+            syncServerTarget();
+            // Send the authoritative slot changes before processClickWindow enables isChangingQuantityOnly, which
+            // otherwise suppresses slot packets and relies entirely on client-side prediction.
+            detectAndSendChanges();
+        }
+        return result;
+    }
+
+    @Override
     public void detectAndSendChanges() {
         syncServerTarget();
         super.detectAndSendChanges();
@@ -219,12 +231,6 @@ public final class ContainerNeuralModuleBay extends Container {
             return;
         }
         player.inventory.markDirty();
-        if (player instanceof EntityPlayerMP) {
-            EntityPlayerMP mp = (EntityPlayerMP) player;
-            if (mp.inventoryContainer != null) {
-                mp.inventoryContainer.detectAndSendChanges();
-            }
-        }
     }
 
     private final class BaySlot extends Slot {
