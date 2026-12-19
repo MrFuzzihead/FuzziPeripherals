@@ -27,6 +27,7 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApi;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleContext;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleDefinition;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleItems;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleStorage;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
@@ -75,6 +76,9 @@ final class KineticModuleChecks {
         float oldWalkRange = Config.neuralKineticWalkRange;
         float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
         int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        int oldMaxModules = Config.neuralMaxModules;
+        int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
+        int oldRackSlots = Config.neuralRackSlots;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
         String[] oldDenylist = Config.neuralModuleDenylist;
 
@@ -149,21 +153,51 @@ final class KineticModuleChecks {
             GameTestChecks.check(
                 "K1 active computer is in the CC registry",
                 ComputerCraft.serverComputerRegistry.get(computer.getInstanceID()) == computer);
+            StubComputerAccess access = new StubComputerAccess(computer.getID());
+            GameTestChecks.check(
+                "K1 kinetic is a physical non-built-in module and Kinetic Augment item exists",
+                ContentRegistry.kineticAugment != null && !new KineticModuleDefinition().isBuiltIn());
+            GameTestChecks.check(
+                "K1 missing Kinetic Augment stack leaves kinetic absent",
+                !host.hasModule(KineticModuleDefinition.ID)
+                    && host.getModule(KineticModuleDefinition.ID, access) == null
+                    && Collections.singletonList(STORED_ID)
+                        .equals(host.listModules()));
+            GameTestChecks.check(
+                "K1 wrong stored stack for kinetic stays inert",
+                NeuralModuleStorage
+                    .install(stack, KineticModuleDefinition.ID, new ItemStack(ContentRegistry.peripheralBay), null));
+            NeuralHostManager.scan(Collections.singletonList(owner));
+            GameTestChecks.check(
+                "K1 wrong physical kinetic stack does not activate",
+                !host.hasModule(KineticModuleDefinition.ID)
+                    && host.getModule(KineticModuleDefinition.ID, access) == null
+                    && NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+            GameTestChecks.check(
+                "K1 removes wrong kinetic stack before installing valid item",
+                NeuralModuleStorage.remove(stack, KineticModuleDefinition.ID));
+            GameTestChecks.check(
+                "K1 installs physical Kinetic Augment item entry",
+                NeuralModuleStorage
+                    .install(stack, KineticModuleDefinition.ID, new ItemStack(ContentRegistry.kineticAugment), null));
+            NeuralHostManager.scan(Collections.singletonList(owner));
             String nbtBaseline = stack.getTagCompound() == null ? ""
                 : stack.getTagCompound()
                     .toString();
 
             GameTestChecks.check(
-                "K1 stored module order precedes built-in kinetic",
+                "K1 stored module order precedes physical kinetic",
                 Arrays.asList(STORED_ID, KineticModuleDefinition.ID)
                     .equals(host.listModules()));
             GameTestChecks.check(
-                "K1 built-in kinetic has no item NBT slot",
-                Collections.singletonList(STORED_ID)
+                "K1 physical kinetic is stored in item NBT slot",
+                Arrays.asList(STORED_ID, KineticModuleDefinition.ID)
                     .equals(NeuralModuleStorage.listModules(stack))
-                    && !NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+                    && NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID)
+                    && NeuralModuleItems.matchesModule(
+                        NeuralModuleStorage.getStack(stack, KineticModuleDefinition.ID),
+                        KineticModuleDefinition.ID));
 
-            StubComputerAccess access = new StubComputerAccess(computer.getID());
             api = new NeuralComputerApi(access);
             api.startup();
             Map<?, ?> listed = (Map<?, ?>) callApi(api, "listModules");
@@ -185,7 +219,7 @@ final class KineticModuleChecks {
                 Arrays.asList("launch", "look", "swing", "use", "walk")
                     .equals(Arrays.asList(kinetic.getMethodNames())));
             GameTestChecks.check(
-                "K1 built-in kinetic activation leaves item NBT unchanged",
+                "K1 physical kinetic activation leaves item NBT unchanged",
                 nbtBaseline.equals(
                     stack.getTagCompound()
                         .toString()));
@@ -282,6 +316,10 @@ final class KineticModuleChecks {
                     && host.getModule(KineticModuleDefinition.ID, access) == null
                     && Collections.singletonList(STORED_ID)
                         .equals(host.listModules()));
+            GameTestChecks.check(
+                "K1 config disable preserves stored physical kinetic entry",
+                NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID)
+                    && NeuralModuleStorage.hasModule(stack, STORED_ID));
             GameTestChecks.check("K1 config disable invalidates the kinetic handle", throwsLua(kinetic, "swing"));
             GameTestChecks.check("K1 config disable stops module-started item use", !owner.isUsingItem());
 
@@ -438,10 +476,13 @@ final class KineticModuleChecks {
             ILuaObject rewearHandle = rewearHost == null ? null
                 : rewearHost.getModule(KineticModuleDefinition.ID, access);
             GameTestChecks.check(
-                "K1 rewear activates a fresh kinetic handle without a stored slot",
+                "K1 rewear activates a fresh kinetic handle with the stored physical stack",
                 rewearHost != null && rewearHandle != null
                     && rewearHandle != restoredHandle
-                    && !NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID)
+                    && NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID)
+                    && NeuralModuleItems.matchesModule(
+                        NeuralModuleStorage.getStack(stack, KineticModuleDefinition.ID),
+                        KineticModuleDefinition.ID)
                     && rewearHost.hasModule(KineticModuleDefinition.ID));
             if (rewearHost == null || rewearHandle == null) {
                 return;
@@ -517,6 +558,9 @@ final class KineticModuleChecks {
             Config.neuralKineticWalkRange = oldWalkRange;
             Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
             Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralMaxModules = oldMaxModules;
+            Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
+            Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
         }

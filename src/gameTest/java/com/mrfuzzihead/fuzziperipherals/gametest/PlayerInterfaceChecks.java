@@ -2,11 +2,13 @@ package com.mrfuzzihead.fuzziperipherals.gametest;
 
 import java.util.Map;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.nbt.NBTTagCompound;
@@ -16,6 +18,9 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.rack.RackModuleHandle;
+import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
+import com.mrfuzzihead.fuzziperipherals.api.rack.TileItemNbt;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -89,6 +94,59 @@ final class PlayerInterfaceChecks {
         GameTestChecks.check(
             "player interface side NBT round-trip",
             loaded.getInputSide() != null && loaded.getOutputSide() != null);
+
+        Item blockItem = Item.getItemFromBlock(ContentRegistry.playerInterface);
+        ItemStack configuredItem = new ItemStack(blockItem);
+        TileItemNbt.write(configuredItem, playerInterface);
+        RackModuleHandle rackHandle = RackModules.get(configuredItem) == null ? null
+            : RackModules.get(configuredItem)
+                .create(configuredItem, world, X, Y, Z);
+        GameTestChecks.check(
+            "player interface item NBT restores permission cards for rack and bay hardware",
+            rackHandle != null && rackHandle.getTileEntity() instanceof PlayerInterfaceTile
+                && ((PlayerInterfaceTile) rackHandle.getTileEntity()).getCard(0) != null
+                && ((PlayerInterfaceTile) rackHandle.getTileEntity()).getCardFor(fake) != null);
+        if (rackHandle != null && rackHandle.getTileEntity() != null) {
+            rackHandle.getTileEntity()
+                .invalidate();
+        }
+
+        // Placing a configured block item restores its cards, and breaking it drops one NBT-bearing interface item.
+        world.setBlock(X + 2, Y, Z, ContentRegistry.playerInterface, 0, 3);
+        ContentRegistry.playerInterface.onBlockPlacedBy(world, X + 2, Y, Z, fake, configuredItem.copy());
+        TileEntity placedTile = world.getTileEntity(X + 2, Y, Z);
+        GameTestChecks.check(
+            "placed player interface item restores permission cards",
+            placedTile instanceof PlayerInterfaceTile && ((PlayerInterfaceTile) placedTile).getCard(0) != null);
+        if (placedTile instanceof PlayerInterfaceTile) {
+            ((PlayerInterfaceTile) placedTile).setCard(0, card.copy());
+        }
+        boolean broken = ContentRegistry.playerInterface.removedByPlayer(world, fake, X + 2, Y, Z, true);
+        boolean droppedConfiguredItem = false;
+        for (Object object : world.loadedEntityList) {
+            if (!(object instanceof EntityItem)) {
+                continue;
+            }
+            EntityItem entityItem = (EntityItem) object;
+            if (entityItem.posX < X + 1 || entityItem.posX > X + 4
+                || entityItem.posY < Y - 1
+                || entityItem.posY > Y + 2
+                || entityItem.posZ < Z - 2
+                || entityItem.posZ > Z + 2) {
+                continue;
+            }
+            ItemStack dropped = entityItem.getEntityItem();
+            if (dropped == null || dropped.getItem() != blockItem) {
+                continue;
+            }
+            PlayerInterfaceTile droppedTile = new PlayerInterfaceTile();
+            if (TileItemNbt.apply(dropped, droppedTile) && droppedTile.getCardFor(fake) != null) {
+                droppedConfiguredItem = true;
+                break;
+            }
+        }
+        GameTestChecks
+            .check("player interface block break drops configured item with cards", broken && droppedConfiguredItem);
 
         InventoryCrafting recipeGrid = new InventoryCrafting(new Container() {
 

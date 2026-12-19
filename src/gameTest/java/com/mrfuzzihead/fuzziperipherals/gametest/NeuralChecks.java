@@ -61,6 +61,7 @@ final class NeuralChecks {
                 runN2((WorldServer) world);
                 NeuralModuleChecks.run((WorldServer) world);
                 KineticModuleChecks.run((WorldServer) world);
+                NeuralModuleBayChecks.run((WorldServer) world);
             }
         }
     }

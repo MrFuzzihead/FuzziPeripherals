@@ -32,6 +32,8 @@ class NeuralConfigTest {
         assertTrue(Config.neuralMaxModules >= 1 && Config.neuralMaxModules <= 32);
         assertEquals(4096, Config.neuralMaxModuleDataBytes);
         assertTrue(Config.neuralMaxModuleDataBytes >= 256 && Config.neuralMaxModuleDataBytes <= 65536);
+        assertEquals(3, Config.neuralRackSlots);
+        assertTrue(Config.neuralRackSlots >= 1 && Config.neuralRackSlots <= 6);
         assertNotNull(Config.neuralModuleAllowlist);
         assertNotNull(Config.neuralModuleDenylist);
         assertEquals(0, Config.neuralModuleAllowlist.length);
@@ -81,6 +83,7 @@ class NeuralConfigTest {
         boolean oldAudit = Config.neuralAuditLog;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
+        int oldRackSlots = Config.neuralRackSlots;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
         String[] oldDenylist = Config.neuralModuleDenylist;
         boolean oldKineticEnabled = Config.neuralKineticEnabled;
@@ -100,8 +103,8 @@ class NeuralConfigTest {
                     .contains(Config.CATEGORY_NEURAL));
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
             for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "openRequestsPerSecond",
-                "auditLog", "maxModules", "maxModuleDataBytes", "moduleAllowlist", "moduleDenylist", "kineticEnabled",
-                "kineticMaxActionsPerSecond", "kineticActionCooldownTicks", "kineticLookMaxPitch",
+                "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist", "moduleDenylist",
+                "kineticEnabled", "kineticMaxActionsPerSecond", "kineticActionCooldownTicks", "kineticLookMaxPitch",
                 "kineticLaunchMaxPower", "kineticWalkRange", "kineticWalkMaxSpeed", "kineticUseMaxDuration" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
@@ -133,6 +136,7 @@ class NeuralConfigTest {
                 "65536",
                 category.get("maxModuleDataBytes")
                     .getMaxValue());
+            assertRange(category, "rackSlots", "1", "6");
             assertRange(category, "kineticMaxActionsPerSecond", "1", "20");
             assertRange(category, "kineticActionCooldownTicks", "0", "40");
             assertRange(category, "kineticLookMaxPitch", "10", "90");
@@ -145,6 +149,8 @@ class NeuralConfigTest {
                 .setValue("7");
             category.get("maxModuleDataBytes")
                 .setValue("1024");
+            category.get("rackSlots")
+                .setValue("5");
             category.get("moduleAllowlist")
                 .setValues(new String[] { "fuzziperipherals:kinetic", " test:module ", "" });
             category.get("moduleDenylist")
@@ -169,6 +175,7 @@ class NeuralConfigTest {
 
             Config.neuralMaxModules = 5;
             Config.neuralMaxModuleDataBytes = 4096;
+            Config.neuralRackSlots = 3;
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
             Config.neuralKineticEnabled = false;
@@ -183,6 +190,7 @@ class NeuralConfigTest {
 
             assertEquals(7, Config.neuralMaxModules);
             assertEquals(1024, Config.neuralMaxModuleDataBytes);
+            assertEquals(5, Config.neuralRackSlots);
             assertArrayEquals(new String[] { "fuzziperipherals:kinetic", "test:module" }, Config.neuralModuleAllowlist);
             assertArrayEquals(new String[] { "fuzziperipherals:denied" }, Config.neuralModuleDenylist);
             assertTrue(Config.neuralKineticEnabled);
@@ -204,6 +212,7 @@ class NeuralConfigTest {
             Config.neuralAuditLog = oldAudit;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
+            Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
             Config.neuralKineticEnabled = oldKineticEnabled;

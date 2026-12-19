@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
@@ -30,6 +31,19 @@ public interface NeuralModuleContext {
 
     /** Maximum serialized data bytes allowed for this module. */
     int getMaxDataBytes();
+
+    /** Returns a defensive copy of the installed physical module item stack, or null when absent/inactive. */
+    default ItemStack getModuleStack() {
+        return null;
+    }
+
+    /**
+     * Atomically replaces only this module's installed item stack (and its NBT) while preserving unrelated module
+     * entries and data. Returns false when inactive, absent or rejected by storage bounds/validation.
+     */
+    default boolean updateModuleStack(ItemStack moduleStack) {
+        return false;
+    }
 
     /** Returns a defensive copy of currently stored module data, or null when absent/inactive. */
     NBTTagCompound getData();

@@ -70,7 +70,11 @@ public final class PeripheralRackModule implements IModule {
                 new ItemStack(ComputerCraft.Blocks.cable, 1, 1)));
     }
 
-    private static void registerModules() {
+    /**
+     * Registers the shared detached-safe block/provider set once. Safe to call from both the rack and neural bay
+     * modules so the bay still accepts the same hardware when the rack module is disabled.
+     */
+    public static void registerModules() {
         registerTileIfPresent(ContentRegistry.debugPeripheral);
         registerTileIfPresent(ContentRegistry.sensor);
         registerTileIfPresent(ContentRegistry.environmentSensor);
@@ -80,14 +84,19 @@ public final class PeripheralRackModule implements IModule {
     }
 
     private static void registerTileIfPresent(Block block) {
-        if (block != null) {
-            RackModules.registerTile(block);
+        if (block == null) {
+            return;
         }
+        Item item = Item.getItemFromBlock(block);
+        if (item != null && RackModules.get(new ItemStack(item)) != null) {
+            return;
+        }
+        RackModules.registerTile(block);
     }
 
     /** Wireless and ender modems are the only CC blocks safe and useful while detached. */
     private static void registerModem(final Item item) {
-        if (item == null) {
+        if (item == null || RackModules.get(new ItemStack(item)) != null) {
             return;
         }
         RackModules.register(item, new RackModuleProvider() {

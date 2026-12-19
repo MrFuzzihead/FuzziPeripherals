@@ -19,6 +19,8 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemWirelessKeyboard;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralModule;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleItems;
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -53,6 +55,8 @@ public final class ContentRegistry {
     public static final String GLASSES_NAME = "glasses";
     public static final String GLASSES_DEBUG_HOST_NAME = "glasses_debug_host";
     public static final String NEURAL_INTERFACE_NAME = "neural_interface";
+    public static final String KINETIC_AUGMENT_NAME = NeuralModuleItems.KINETIC_ITEM_NAME;
+    public static final String PERIPHERAL_BAY_NAME = NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME;
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -71,6 +75,8 @@ public final class ContentRegistry {
     public static Item wirelessKeyboard;
     public static Block glassesDebugHost;
     public static Item neuralInterface;
+    public static Item kineticAugment;
+    public static Item peripheralBay;
 
     private ContentRegistry() {}
 
@@ -108,6 +114,14 @@ public final class ContentRegistry {
         if (neuralInterface == null) {
             neuralInterface = createNeuralInterfaceItem();
             GameRegistry.registerItem(neuralInterface, NEURAL_INTERFACE_NAME);
+        }
+        if (kineticAugment == null) {
+            kineticAugment = new ItemNeuralModule(NeuralModuleItems.KINETIC_MODULE_ID, KINETIC_AUGMENT_NAME);
+            GameRegistry.registerItem(kineticAugment, KINETIC_AUGMENT_NAME);
+        }
+        if (peripheralBay == null) {
+            peripheralBay = new ItemNeuralModule(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_NAME);
+            GameRegistry.registerItem(peripheralBay, PERIPHERAL_BAY_NAME);
         }
     }
 

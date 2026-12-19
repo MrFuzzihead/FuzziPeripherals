@@ -548,6 +548,25 @@ public final class NeuralHostManager {
         active.moduleOrder.addAll(order);
     }
 
+    private static void tickModules(ActiveHost active) {
+        if (active == null || active.modules.isEmpty()) {
+            return;
+        }
+        for (ActiveModule module : new ArrayList<>(active.modules.values())) {
+            if (module == null || module.target == null || module.context == null || !module.context.isActive()) {
+                continue;
+            }
+            if (!(module.target instanceof NeuralModuleTicker)) {
+                continue;
+            }
+            try {
+                ((NeuralModuleTicker) module.target).onServerTick(module.context);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.error("Neural module server tick failed for {}", module.id, e);
+            }
+        }
+    }
+
     private static boolean safeIsSupported(NeuralModuleDefinition definition, ActiveNeuralModuleContext context) {
         try {
             return definition.isSupported(context);
@@ -785,6 +804,7 @@ public final class NeuralHostManager {
                 active.computer.keepAlive();
                 syncLabel(active, player, worn);
                 reconcileModules(active, worn);
+                tickModules(active);
                 return;
             }
         }
@@ -833,6 +853,7 @@ public final class NeuralHostManager {
             reusable.keepAlive();
             syncLabel(adopted, player, worn);
             reconcileModules(adopted, worn);
+            tickModules(adopted);
             audit("reuse", ownerId, String.valueOf(computerId));
             return;
         }
@@ -870,6 +891,7 @@ public final class NeuralHostManager {
             computer.turnOn();
             syncLabel(activated, player, worn);
             reconcileModules(activated, worn);
+            tickModules(activated);
             audit("activate", ownerId, String.valueOf(computerId));
         } catch (RuntimeException e) {
             NeuralHosts.unregister(computerId, host);

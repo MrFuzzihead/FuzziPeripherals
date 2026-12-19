@@ -142,6 +142,41 @@ public final class NeuralModuleStorage {
         return entry == null ? null : entry.getData();
     }
 
+    /** Returns a fresh copy of the installed module item stack, or null when absent/stackless. */
+    public static ItemStack getStack(ItemStack stack, String moduleId) {
+        NeuralModuleEntry entry = find(stack, moduleId);
+        return entry == null ? null : entry.getStack();
+    }
+
+    /**
+     * Atomically replaces only the installed item stack of one stored module entry while preserving its other fields
+     * and all unrelated entries. Returns false for invalid IDs, absent modules, unsupported schemas, null stacks or
+     * rejected stack tags.
+     */
+    public static boolean setStack(ItemStack stack, String moduleId, ItemStack moduleStack) {
+        if (stack == null || !NeuralModuleId.isValid(moduleId) || moduleStack == null) {
+            return false;
+        }
+        if (containerState(stack) != ContainerState.SUPPORTED) {
+            return false;
+        }
+        List<NeuralModuleEntry> entries = readEntries(stack);
+        for (int i = 0; i < entries.size(); i++) {
+            if (moduleId.equals(
+                entries.get(i)
+                    .getId())) {
+                NeuralModuleEntry updated = entries.get(i)
+                    .withStack(moduleStack);
+                if (!NeuralModuleEntry.isValidStackTag(updated.stackNbtInternal())) {
+                    return false;
+                }
+                entries.set(i, updated);
+                return write(stack, entries);
+            }
+        }
+        return false;
+    }
+
     /**
      * Atomically writes the complete ordered candidate module list. Returns false and leaves item NBT untouched when
      * the stack is null, the container schema is unsupported, the candidate is null/invalid/oversized/duplicated or

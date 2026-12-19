@@ -2,7 +2,7 @@
 
 # kinetic
 
-Player-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface when enabled, allowed and supported. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false).
+Player-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
 
 **Methods:** 5
 
@@ -71,13 +71,13 @@ if kinetic then
     print(kinetic.walk(1, 0, 0, 0.5))
     print(kinetic.swing())
 else
-    print("kinetic module unavailable (set [neural] kineticEnabled=true)")
+    print("kinetic module unavailable (install Kinetic Augment and set [neural] kineticEnabled=true)")
 end
 ```
 
 ## Access and behavior
 
-Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. Actions are automatically authorized for the active owner/wearer with no attach, lease or release method, revalidate config/owner/host on every call, share the configured 20-tick action budget and cooldown, and fail cleanly after invalidation. `swing` is animation-only; `use` returns `false` with an empty hand; `walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. K1 excludes physical module items, Neural Rack hardware, peripheral bridges, mob hosts and advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat).
+Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaces K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate. Actions are automatically authorized for the active owner/wearer with no attach, lease or release method, revalidate config/owner/host on every call, share the configured 20-tick action budget and cooldown, and fail cleanly after invalidation. `swing` is animation-only; `use` returns `false` with an empty hand; `walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. K2 excludes chip variants, mob hosts, advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat) and CC side-peripheral exposure.
 
 ## Runtime metadata
 

@@ -156,6 +156,49 @@ final class RecipeChecks {
                     && neuralResult.getTagCompound() == null);
         }
 
+        if (Config.neuralEnabled && Config.neuralCrafting) {
+            checkOreBackedRecipe("kinetic_augment", ContentRegistry.kineticAugment, 0, ShapedOreRecipe.class);
+            checkOreBackedRecipe("peripheral_bay", ContentRegistry.peripheralBay, 0, ShapedOreRecipe.class);
+            if (ContentRegistry.kineticAugment != null) {
+                InventoryCrafting kineticGrid = grid(
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.ender_pearl),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot));
+                ItemStack kineticResult = CraftingManager.getInstance()
+                    .findMatchingRecipe(kineticGrid, world);
+                check(
+                    "kinetic_augment recipe crafts a fresh physical module item",
+                    kineticResult != null && kineticResult.getItem() == ContentRegistry.kineticAugment
+                        && kineticResult.stackSize == 1
+                        && kineticResult.getTagCompound() == null);
+            }
+            if (ContentRegistry.peripheralBay != null) {
+                InventoryCrafting bayGrid = grid(
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.gold_ingot),
+                    new ItemStack(Blocks.chest),
+                    new ItemStack(Items.gold_ingot),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot));
+                ItemStack bayResult = CraftingManager.getInstance()
+                    .findMatchingRecipe(bayGrid, world);
+                check(
+                    "peripheral_bay recipe crafts a fresh physical module item",
+                    bayResult != null && bayResult.getItem() == ContentRegistry.peripheralBay
+                        && bayResult.stackSize == 1
+                        && bayResult.getTagCompound() == null);
+            }
+        }
+
         if (Config.glassesCrafting && ContentRegistry.glasses != null) {
             InventoryCrafting glassesGrid = grid(
                 new ItemStack(Items.iron_ingot),

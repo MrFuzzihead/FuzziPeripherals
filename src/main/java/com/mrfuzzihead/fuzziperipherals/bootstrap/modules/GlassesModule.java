@@ -20,6 +20,7 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesPocketHostAdapter
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesResolutionEvents;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.network.binding.BindingNetwork;
 import com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -53,6 +54,7 @@ public final class GlassesModule implements IModule {
         AdapterRegistry.register(new GlassesHostAdapter());
         LuaEnvironment.instance.registerAPI(new GlassesComputerApiFactory());
         GlassesNetwork.init();
+        BindingNetwork.init();
         GlassesServerEvents.init();
         GlassesCaptureEvents.init();
         GlassesResolutionEvents.init();

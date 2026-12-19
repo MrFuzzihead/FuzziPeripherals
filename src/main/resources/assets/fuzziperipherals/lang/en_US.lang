@@ -75,6 +75,11 @@ glasses.widget.placeholder=Type here...
 
 item.fuzziperipherals.neural_interface.name=Neural Interface
 item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble; equips in a Baubles brain or head slot.
+item.fuzziperipherals.kinetic_augment.name=Kinetic Augment
+item.fuzziperipherals.kinetic_augment.tooltip=Physical neural module: install in a Neural Module Bay to enable owner-only kinetic self-control when enabled.
+item.fuzziperipherals.peripheral_bay.name=Peripheral Bay
+item.fuzziperipherals.peripheral_bay.tooltip=Physical neural module: stores portable peripheral hardware and exposes list() and wrap().
+container.fuzziperipherals.neural_module_bay=Neural Module Bay
 slot.brain=§aBrain§7
 
 key.categories.fuzziperipherals=FuzziPeripherals

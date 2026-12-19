@@ -46,8 +46,46 @@ public class ItemNeuralInterface extends Item implements BindableItem {
             }
             return stack;
         }
-        HeldBindings.tryPair(stack, player, world);
+        if (player.isSneaking()) {
+            boolean pairingApplicable = HeldBindings.shouldConsumeClientPair(player, stack);
+            if (HeldBindings.tryPair(stack, player, world) || pairingApplicable) {
+                return stack;
+            }
+        }
+        NeuralModuleBayService.tryOpen(player, stack);
         return stack;
+    }
+
+    @Override
+    public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null) {
+            return false;
+        }
+        // Let the client send its normal block-use packet so the server opens the GUI and keeps the container
+        // authority server-side.
+        if (world.isRemote) {
+            return false;
+        }
+        if (player.isSneaking() && HeldBindings.tryPair(stack, player, world)) {
+            return true;
+        }
+        return NeuralModuleBayService.tryOpen(player, stack);
+    }
+
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null) {
+            return false;
+        }
+        if (world.isRemote) {
+            return player.isSneaking() && HeldBindings.shouldConsumeClientBlock(player, stack, world, x, y, z);
+        }
+        if (player.isSneaking() && HeldBindings.tryPair(stack, player, world)) {
+            return true;
+        }
+        return NeuralModuleBayService.tryOpen(player, stack);
     }
 
     @Override

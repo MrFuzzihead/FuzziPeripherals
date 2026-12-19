@@ -66,6 +66,7 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
@@ -726,7 +727,7 @@ public final class DocGenerator {
 
         String kineticPage = renderPage(
             "kinetic",
-            "Player-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface when enabled, allowed and supported. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false).",
+            "Player-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides fixed safe self-control actions for the owner/wearer with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
             null,
             Collections.singletonList(compose(new KineticModuleAdapter())),
             Arrays.asList(
@@ -735,21 +736,57 @@ public final class DocGenerator {
                     + "    print(kinetic.walk(1, 0, 0, 0.5))\n"
                     + "    print(kinetic.swing())\n"
                     + "else\n"
-                    + "    print(\"kinetic module unavailable (set [neural] kineticEnabled=true)\")\n"
+                    + "    print(\"kinetic module unavailable (install Kinetic Augment and set [neural] kineticEnabled=true)\")\n"
                     + "end"));
         kineticPage = kineticPage.replace(
             "## Runtime metadata",
             "## Access and behavior\n\n"
                 + "Access the module object through `neural.getModule(\"fuzziperipherals:kinetic\")` on an active worn "
-                + "neural interface when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report "
-                + "availability. Actions are automatically authorized for the active owner/wearer with no attach, lease or "
-                + "release method, revalidate config/owner/host on every call, share the configured 20-tick action budget "
-                + "and cooldown, and fail cleanly after invalidation. `swing` is animation-only; `use` returns `false` "
-                + "with an empty hand; `walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. "
-                + "K1 excludes physical module items, Neural Rack hardware, peripheral bridges, mob hosts and advanced "
-                + "actions (`teleport`, `explode`, `shoot`, `setTarget`, remote input/chat).\n\n"
+                + "neural interface with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) "
+                + "installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and "
+                + "`hasModule()` report availability. K2 replaces K1 built-in auto-activation with the physical item "
+                + "requirement while `kineticEnabled` remains the opt-in master gate. Actions are automatically "
+                + "authorized for the active owner/wearer with no attach, lease or release method, revalidate "
+                + "config/owner/host on every call, share the configured 20-tick action budget and cooldown, and fail "
+                + "cleanly after invalidation. `swing` is animation-only; `use` returns `false` with an empty hand; "
+                + "`walk` is horizontal only (`y` must be 0); `launch` uses reduced vertical scale. K2 excludes chip "
+                + "variants, mob hosts, advanced actions (`teleport`, `explode`, `shoot`, `setTarget`, remote "
+                + "input/chat) and CC side-peripheral exposure.\n\n"
                 + "## Runtime metadata");
         pages.put("kinetic.md", kineticPage);
+
+        String peripheralBayPage = renderPage(
+            "neural_peripheral_bay",
+            "Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule(\"fuzziperipherals:peripheral_bay\") on an active worn neural interface. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.",
+            null,
+            Collections.singletonList(compose(new PeripheralBayAdapter())),
+            Arrays.asList(
+                "local bay = neural.getModule(\"fuzziperipherals:peripheral_bay\")\n" + "if bay then\n"
+                    + "    for _, entry in ipairs(bay.list()) do\n"
+                    + "        print(entry.index, entry.type, entry.name)\n"
+                    + "    end\n"
+                    + "    local sensor = bay.wrap(\"sensor\")\n"
+                    + "    print(sensor.getRange())\n"
+                    + "else\n"
+                    + "    print(\"peripheral bay module unavailable (install a Peripheral Bay item)\")\n"
+                    + "end"));
+        peripheralBayPage = peripheralBayPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Install the physical `peripheral_bay` item in a Neural Module Bay module slot. Bay hardware slots "
+                + "accept existing block items explicitly registered with `RackModules`: debug peripheral, sensor, "
+                + "environment sensor, player interface and wireless/ender modems when available. Monitors, printers, "
+                + "computers, turtles, wired modems, disk drives and other unregistered, live-block or GUI hardware "
+                + "are rejected. `list()` returns 1-based `index`, `type` and display `name` entries; `wrap(selector)` "
+                + "accepts a 1-based index or peripheral type name and returns a typed wrapper object. Attach is "
+                + "deduplicated per computer, wrappers become stale after hardware or bay removal, unwear or config "
+                + "disable, contained hardware ticks only while the bay is installed and the neural host is active, "
+                + "and detached tile NBT persists in the bay item. Removing the bay module returns the bay item with "
+                + "all hardware stacks and tile NBT preserved; reinsertion restores them. Config: `[neural] "
+                + "rackSlots` default 3 (range 1-6). K2 excludes chip variants, mob hosts, advanced kinetic actions "
+                + "and CC side-peripheral exposure; no new global Lua API is added.\n\n"
+                + "## Runtime metadata");
+        pages.put("neural_peripheral_bay.md", peripheralBayPage);
 
         pages.put(
             "environment_sensor.md",
@@ -1302,6 +1339,8 @@ public final class DocGenerator {
         out.append(
             "| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |\n");
         out.append("| `kinetic` | [kinetic](kinetic.md) | Neural kinetic module safe player self-control actions. |\n");
+        out.append(
+            "| `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

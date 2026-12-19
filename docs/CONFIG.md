@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5, K0 and K1)
+## 1b. Neural interface (N1-N5, K0-K2)
 
 ```ini
 [neural]
@@ -206,7 +206,10 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Comma-separated exact stable namespaced module IDs always denied; the denylist wins over the allowlist.
     moduleDenylist = ""
 
-    # Opt-in master gate for the built-in player-host kinetic neural module (default false).
+    # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
+    rackSlots = 3
+
+    # Opt-in master gate for the player-host kinetic neural module; requires an installed Kinetic Augment item (default false).
     kineticEnabled = false
 
     # Maximum successful kinetic actions per activation in one 20-tick window (1-20).
@@ -234,12 +237,16 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
 `moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
 registered module, and the denylist always wins. Module state lives in the neural item NBT under
-`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight kinetic keys above for the built-in
+`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight kinetic keys above for the
 player-host module `fuzziperipherals:kinetic`: `kineticEnabled` is an opt-in master gate (default
-`false`), and the module is available only when enabled, allowed and supported on an active worn
-neural interface. Kinetic requires no NBT installation slot and does not rewrite item NBT. K1 ships
-no physical module items, module GUI, Neural Rack hardware, peripheral bridges, mob hosts or
-advanced kinetic actions.
+`false`). K2 requires the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`, module
+ID `fuzziperipherals:kinetic`) in a stored module slot, and the module is available only when
+enabled, allowed and supported on an active worn neural interface. K2 adds `rackSlots`
+(`neuralRackSlots`, default 3, range 1-6) for the physical Peripheral Bay module
+(`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI opened by right-clicking
+while holding a claimed owned Neural Interface, and bounded hardware storage on the Peripheral Bay
+item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
+variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
@@ -250,10 +257,14 @@ adds bundled `neural.lua`/`neural_glasses.lua` examples, extended selftest/recip
 server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, with no new config
 keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
 `feature/neural-interface-n5` (release/manual validation pending). K0 module seam/storage is
-implemented and manually validated on computer 34; K1 adds the built-in config-gated player-host
+implemented and manually validated on computer 34; K1 adds the config-gated player-host
 `fuzziperipherals:kinetic` module (`kineticEnabled=false` by default) with five safe self-control
 methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldowns and automatic
-owner/wearer self-permission. K2-K4 kinetic/rack/item and advanced actions remain later milestones.
+owner/wearer self-permission (manual validation complete on computer 34). K2 adds the physical
+`kinetic_augment` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
+physical Kinetic Augment requirement for kinetic and the Peripheral Bay fixed `list`/`wrap`
+hardware surface. K3-K4 kinetic expansion/mob hosts and hybrid CC side-peripheral exposure remain
+later milestones.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

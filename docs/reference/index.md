@@ -34,6 +34,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle's selected item. |
 | `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |
 | `kinetic` | [kinetic](kinetic.md) | Neural kinetic module safe player self-control actions. |
+| `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
 ## Wrapping and discovery

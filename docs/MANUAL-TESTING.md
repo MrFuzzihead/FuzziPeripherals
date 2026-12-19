@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K1 — manual validation pending on computer 34** (K0 manual validation complete).
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (K1): `./gradlew check` - **1568 unit tests**; `./gradlew gameTestServer` - **2277/2277 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline (K2): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -953,17 +953,19 @@ bundled example.
 
 ## Neural modules K1 — player-host kinetic module
 
-Manual validation pending on **Neural Computer 34** using the bundled example
-`/fuzzip/examples/neural_kinetic.lua` (source `examples/neural_kinetic.lua`). K1 is a built-in
-config-gated module (`fuzziperipherals:kinetic`) with no NBT installation slot or rewrite; it is
-available through `neural.listModules`/`hasModule`/`getModule` only when enabled, allowed and
-supported. Wearing an active neural interface with kinetic enabled and allowed automatically
-authorizes the owner/wearer for safe self-control actions; no explicit attach/lease/release call is
-required. `[neural] kineticEnabled` defaults to `false` (opt-in), and the other K1 defaults are
+Manual validation complete on **Neural Computer 34** using the bundled example
+`/fuzzip/examples/neural_kinetic.lua` (source `examples/neural_kinetic.lua`). K1 introduced the
+built-in config-gated module (`fuzziperipherals:kinetic`) with no NBT installation slot or rewrite
+(K2 now requires the physical Kinetic Augment item; see the K2 checklist below); it is available
+through `neural.listModules`/`hasModule`/`getModule` only when enabled, allowed and supported.
+Wearing an active neural interface with kinetic enabled and allowed automatically authorizes the
+owner/wearer for safe self-control actions; no explicit attach/lease/release call is required.
+`[neural] kineticEnabled` defaults to `false` (opt-in), and the other K1 defaults are
 `kineticMaxActionsPerSecond=4`, `kineticActionCooldownTicks=2`, `kineticLookMaxPitch=90`,
 `kineticLaunchMaxPower=1.0`, `kineticWalkRange=8.0`, `kineticWalkMaxSpeed=1.0` and
-`kineticUseMaxDuration=200`. K1 ships no physical module items/GUI, Neural Rack hardware,
-peripheral bridges, mob hosts, `disableAI`/`enableAI` or advanced kinetic actions.
+`kineticUseMaxDuration=200`. K1 excluded physical module items/GUI, Neural Rack hardware,
+peripheral bridges, mob hosts, `disableAI`/`enableAI` and advanced kinetic actions; K2 adds the
+physical module items/GUI and Peripheral Bay.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] kineticEnabled=true` (requires restart; the
   default is `false`), restart/reload the server, and wear the claimed Neural Interface in the Brain
@@ -1008,12 +1010,95 @@ peripheral bridges, mob hosts, `disableAI`/`enableAI` or advanced kinetic action
   from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
   Restore the config afterward.
 
-K1 automated verification: `./gradlew check` green (1568 unit tests, coverage, checkstyle, spotless,
+K1 automated verification: `./gradlew check` green (1568 unit tests at K1, coverage, checkstyle, spotless,
 docs verification) including `KineticModuleTest` and kinetic config defaults/ranges/round-trip
 coverage in `NeuralConfigTest`; `./gradlew gameTestServer` green at 2277/2277 checks including the 49
 K1 checks in `KineticModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest`
-green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K1 manual validation uses Neural Computer 34 for the
-bundled example.
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K1 manual validation completed on Neural Computer 34
+for the bundled example.
+
+## Neural modules K2 — physical module items, module bay GUI and Peripheral Bay
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_bay.lua`. K2 adds physical module
+items `kinetic_augment` (module ID `fuzziperipherals:kinetic`) and `peripheral_bay` (module ID
+`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI (GUI id 51, opened by
+right-clicking while holding a claimed owned Neural Interface), the physical Kinetic Augment
+requirement for kinetic, and the Peripheral Bay fixed `list`/`wrap` hardware surface. Defaults:
+`[neural] maxModules=5`, `rackSlots=3` (range 1-6); `[neural] kineticEnabled=false` remains the
+opt-in master gate. K2 excludes chip variants, mob hosts, advanced kinetic actions and CC
+side-peripheral exposure.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true` and
+  `rackSlots=3` (default), restart/rebuild the client/server, and wear the claimed Neural Interface
+  in the Brain slot so Neural Computer 34 is claimed/active.
+- [ ] Obtain/craft the **Kinetic Augment** and **Peripheral Bay** items (both recipes are gated by
+  `[neural] crafting` / `neuralCrafting`; craft in a crafting table or take from the creative tab).
+  Confirm display names/tooltips (`Kinetic Augment`, `Peripheral Bay`) and that crafted outputs are
+  plain NBT-free items.
+- [ ] Take the claimed Neural Interface out of the Brain slot and hold it in either hand (main hand or Backhand offhand); then
+  right-click in air or while looking at a block. Confirm the owner-only **Neural Module Bay** GUI
+  opens with 5 module slots (default `maxModules=5`), 3 hardware slots (default `rackSlots=3`) and
+  the player inventory. Confirm sneak-right-click/held glasses pairing still follows the existing
+  glasses pairing path instead of opening the bay. Right-clicking a fresh unclaimed Neural Interface
+  or a module item should show the helper chat hint and not open a GUI; a Neural Interface owned by
+  another player is rejected server-side with no item loss.
+- [ ] Install the Kinetic Augment and Peripheral Bay items in module slots. Close and reopen the bay
+  GUI, then restart the server/client and reopen it; confirm both modules and their exact NBT stacks
+  are still installed in their slots. Remove each module and confirm the exact item stack (including
+  NBT) returns to the player inventory and the slot clears; reinsert to confirm persistence.
+- [ ] With the Kinetic Augment installed and `kineticEnabled=true`, run
+  `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34 and confirm it reports the
+  module (five fixed methods `look`, `launch`, `swing`, `use`, `walk`), not
+  `K1_KINETIC_MISSING`. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
+  `K1_KINETIC_SELFTEST_OK`, then run one or two quick actions (for example
+  `/fuzzip/examples/neural_kinetic.lua look 90 15` and
+  `/fuzzip/examples/neural_kinetic.lua swing`) and confirm `K1_KINETIC_ACTION_OK look=true` /
+  `swing=true` with the expected view/animation effect.
+- [ ] Remove the Kinetic Augment from its module slot and run
+  `/fuzzip/examples/neural_kinetic.lua status` again; confirm it reports `K1_KINETIC_MISSING` and
+  the updated hint directs installing the physical Kinetic Augment item (and enabling
+  `kineticEnabled=true`). Reinsert the Kinetic Augment and confirm `status`/actions work again.
+- [ ] With the Peripheral Bay installed, insert accepted block hardware into the bay hardware
+  slots: sensor, environment sensor, debug peripheral (when debug is enabled), player interface and
+  a wireless or ender modem (when available). Confirm each accepted item appears in its slot and
+  survives closing/reopening the GUI and restart. Confirm rejected items such as monitor, printer,
+  computer, turtle, wired modem and disk drive cannot enter a bay slot and are not consumed/lost.
+- [ ] Also right-click in air or at a block while holding the physical Peripheral Bay item itself (either hand):
+  confirm its standalone **Peripheral Bay** hardware GUI (3 bay slots + inventory) opens, accepts and
+  removes the same accepted/rejected hardware, and persists those hardware items in the bay item
+  when it is later installed in a Neural Interface module slot.
+- [ ] Run `/fuzzip/examples/neural_bay.lua status` and confirm it reports the bay (not
+  `K2_PERIPHERAL_BAY_MISSING`), then `/fuzzip/examples/neural_bay.lua selftest` and confirm
+  `K2_PERIPHERAL_BAY_SELFTEST_OK`. Run `/fuzzip/examples/neural_bay.lua list` and confirm
+  `K2_PERIPHERAL_BAY_LIST_OK count=<n>` with the inserted hardware count. Run
+  `/fuzzip/examples/neural_bay.lua methods 1` (and/or `methods sensor`) and confirm
+  `K2_PERIPHERAL_BAY_METHODS_OK`. Run `/fuzzip/examples/neural_bay.lua call 1 getRange` (or
+  `call sensor getRange` for a sensor) and confirm `K2_PERIPHERAL_BAY_CALL_OK` with a typed result.
+- [ ] In the Lua terminal (optional prompt check), obtain wrappers with
+  `local bay = neural.getModule("fuzziperipherals:peripheral_bay"); local s = bay.wrap(1)`, call a
+  method, then remove that hardware from the bay slot and confirm the old wrapper throws a clear
+  stale-wrapper Lua error while `bay.list()` reflects the removal.
+- [ ] Remove the Peripheral Bay module from its module slot and confirm the returned bay item
+  preserves all nested hardware stacks and tile NBT; reinsert it and confirm `list`/`wrap` restore
+  the hardware. Unwear the Neural Interface and confirm wrappers/hardware handles go stale/clean up;
+  rewear and confirm the bay returns. Test config cleanup by setting `rackSlots=1` (restart) and
+  confirming only one hardware slot is available without item loss, then restore `rackSlots=3`.
+- [ ] Confirm invalid/overflow/duplicate module or bay insertions (duplicate module type, stack size
+  >1, excess module beyond `maxModules`, excess hardware beyond `rackSlots`, wrong/foreign items)
+  reject without mutating existing entries or losing the player's item stacks.
+- [ ] Confirm `/fuzzip/examples/neural_bay.lua status` reports `K2_PERIPHERAL_BAY_MISSING` when the
+  Peripheral Bay module is absent, and that `/fuzzip/examples/neural_kinetic.lua status` reports
+  `K1_KINETIC_MISSING` when the Kinetic Augment is absent (also when `kineticEnabled=false`).
+  Record expected markers/commands if the example scripts change; on a failed bay selftest expect
+  `K2_PERIPHERAL_BAY_SELFTEST_FAILED`, and `call` reports `K2_PERIPHERAL_BAY_CALL_OK` or a clear
+  error.
+
+K2 automated verification: `./gradlew check` green (1584 unit tests, coverage, checkstyle, spotless,
+docs verification); `./gradlew gameTestServer` green at 2344/2344 checks including K2 checks in
+`NeuralModuleBayChecks`, updated physical Kinetic Augment checks and recipe/Lua packaging;
+`./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K2 manual validation
+uses Neural Computer 34 for `/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_bay.lua`.
 
 ## Examples
 
@@ -1022,7 +1107,8 @@ bundled example.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
-- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` on Neural Computer 34 (see the K1 checklist above).
+- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` and an installed Kinetic Augment on Neural Computer 34 (see the K1/K2 checklists above).
+- [ ] Run `/fuzzip/examples/neural_bay.lua` with a Peripheral Bay installed on Neural Computer 34 (see the K2 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
