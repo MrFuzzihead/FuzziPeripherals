@@ -276,6 +276,9 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         if (!Config.neuralKineticEnabled) {
             throw new LuaException("Kinetic module is disabled in server configuration");
         }
+        if (!NeuralModuleItems.matchesModule(current.getModuleStack(), KineticModuleDefinition.ID)) {
+            throw new LuaException("Kinetic Augment module item is missing or invalid");
+        }
         if (!(current.getHost() instanceof PlayerNeuralHost)) {
             throw new LuaException("Kinetic module requires a player neural host");
         }

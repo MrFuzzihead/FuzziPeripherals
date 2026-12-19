@@ -2,10 +2,13 @@
 --
 -- Requirements:
 --   * Run on an active worn neural interface computer (for example computer 34).
---   * Enable the built-in kinetic module in the server config:
+--   * Install a physical Kinetic Augment module item ("fuzziperipherals:kinetic_augment")
+--     in a module slot of that neural interface using the Neural Module Bay GUI.
+--   * Enable the kinetic module in the server config:
 --       [neural]
 --       kineticEnabled=true
---     kineticEnabled defaults to false.
+--     kineticEnabled defaults to false. The physical Kinetic Augment item is required;
+--     config alone no longer activates kinetic.
 --
 -- Usage:
 --   neural_kinetic.lua status
@@ -37,7 +40,8 @@ end
 local function reportMissing(reason)
     print("K1_KINETIC_MISSING: module " .. MODULE_ID .. " is unavailable"
         .. (reason and (" (" .. tostring(reason) .. ")") or ""))
-    print("Enable it in the server config under [neural] kineticEnabled=true (default false) and wear an active neural interface.")
+    print("Install the physical Kinetic Augment module item (fuzziperipherals:kinetic_augment) in a "
+        .. "neural interface module slot, set [neural] kineticEnabled=true (default false), and wear the active neural interface.")
 end
 
 local function getKinetic()

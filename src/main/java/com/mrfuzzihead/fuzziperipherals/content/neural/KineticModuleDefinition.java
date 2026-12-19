@@ -1,15 +1,18 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import net.minecraft.item.ItemStack;
+
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 /**
- * Built-in config-gated player-host kinetic neural module definition. It has a stable module ID, requires no item NBT
- * installation slot, and activates only while {@link Config#neuralKineticEnabled} is true on an active player host.
+ * Physical, config-gated player-host kinetic neural module definition. It requires an installed stored module entry
+ * whose stack is the Kinetic Augment item and activates only while {@link Config#neuralKineticEnabled} is true on an
+ * active player host.
  */
 public final class KineticModuleDefinition implements NeuralModuleDefinition {
 
-    public static final String ID = "fuzziperipherals:kinetic";
+    public static final String ID = NeuralModuleItems.KINETIC_MODULE_ID;
 
     /**
      * Registers the kinetic module definition and its adapter idempotently. Safe to call more than once; existing
@@ -31,19 +34,25 @@ public final class KineticModuleDefinition implements NeuralModuleDefinition {
 
     @Override
     public boolean isBuiltIn() {
-        return true;
+        return false;
     }
 
     @Override
     public boolean isSupported(NeuralModuleContext context) {
-        return Config.neuralKineticEnabled && context != null
-            && context.isActive()
-            && context.getHost() instanceof PlayerNeuralHost
-            && context.getOwnerId() != null
-            && context.getWorld() != null
-            && context.getComputer() != null
-            && context.getComputer()
-                .getID() > 0;
+        if (!Config.neuralKineticEnabled || context == null || !context.isActive()) {
+            return false;
+        }
+        if (!(context.getHost() instanceof PlayerNeuralHost)) {
+            return false;
+        }
+        if (context.getOwnerId() == null || context.getWorld() == null
+            || context.getComputer() == null
+            || context.getComputer()
+                .getID() <= 0) {
+            return false;
+        }
+        ItemStack moduleStack = context.getModuleStack();
+        return NeuralModuleItems.matchesModule(moduleStack, ID);
     }
 
     @Override

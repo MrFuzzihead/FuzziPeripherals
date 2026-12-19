@@ -115,6 +115,39 @@ public final class RackModules {
         return get(stack) != null;
     }
 
+    /**
+     * Probes whether the explicit provider accepts this stack and can create a usable detached-safe peripheral handle.
+     * Any probe handle tile is invalidated immediately so callers can validate items without leaking tiles.
+     */
+    public static boolean canCreate(ItemStack stack, World world, int x, int y, int z) {
+        if (stack == null || stack.getItem() == null) {
+            return false;
+        }
+        RackModuleProvider provider = get(stack);
+        if (provider == null) {
+            return false;
+        }
+        ItemStack probeStack = stack.copy();
+        probeStack.stackSize = 1;
+        try {
+            RackModuleHandle handle = provider.create(probeStack, world, x, y, z);
+            if (handle == null || handle.getPeripheral() == null) {
+                return false;
+            }
+            TileEntity tile = handle.getTileEntity();
+            if (tile != null) {
+                try {
+                    tile.invalidate();
+                } catch (RuntimeException ignored) {
+                    // Probe cleanup must not reject an otherwise valid provider.
+                }
+            }
+            return true;
+        } catch (RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
     private static IPeripheral resolve(TileEntity tile) {
         if (tile instanceof IPeripheral) {
             return (IPeripheral) tile;

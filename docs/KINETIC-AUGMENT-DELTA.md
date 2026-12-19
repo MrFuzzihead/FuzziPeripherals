@@ -1,6 +1,6 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: partially implemented for player hosts in K1. This is a design note for the later,
+Status: partially implemented for player hosts in K1 and K2. This is a design note for the later,
 separate entity-control track (phase 2 in
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md)); see
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) for the locked
@@ -8,12 +8,17 @@ module-attachment and storage plan, not part of
 the current glasses implementation. N5 completes the v1 neural-interface foundation (item-hosted
 computer, terminal, and glasses link). K0 implemented and manually validated the internal neural
 module seam, bounded module storage and `neural.listModules`/`hasModule`/`getModule` discovery. K1
-implements the built-in config-gated player-host kinetic module with five safe self-control actions
-(`look`, `launch`, `swing`, `use`, `walk`), automatic self-permission for the actively worn owner
-while enabled and allowed, bounded action budget/cooldowns and deterministic cleanup (automated
-validation passed; manual validation pending on computer 34). Physical module items/GUI, Neural
-Rack hardware, mob hosts, advanced kinetic actions and nano/swarm remain deferred; infection
-persistence, mixins, remote OS input and chat injection are excluded.
+implements the player-host kinetic module with five safe self-control actions (`look`, `launch`,
+`swing`, `use`, `walk`), automatic self-permission for the actively worn owner while enabled and
+allowed, bounded action budget/cooldowns and deterministic cleanup (automated validation passed;
+manual validation complete on computer 34). K2 adds physical module items `kinetic_augment`
+(`fuzziperipherals:kinetic`) and `peripheral_bay` (`fuzziperipherals:peripheral_bay`), the owner-only
+Neural Module Bay GUI, the physical Kinetic Augment requirement under the opt-in `[neural]
+kineticEnabled` master gate, and the Peripheral Bay fixed `list`/`wrap` hardware surface with
+explicit rack-registered block hardware and NBT hardware preservation (automated validation
+covered; manual validation pending on computer 34). Chip variants, mob hosts, advanced kinetic
+actions, hybrid CC side-peripheral exposure and nano/swarm remain deferred; infection persistence,
+mixins, remote OS input and chat injection are excluded.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

@@ -19,6 +19,7 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
@@ -49,6 +50,7 @@ public final class NeuralModule implements IModule {
         HeldBindings.registerBindable(ContentRegistry.neuralInterface);
         AdapterRegistry.register(new NeuralHostAdapter());
         registerKineticModule();
+        PeripheralBayModuleDefinition.register();
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         NeuralHostManager.init();
@@ -57,9 +59,17 @@ public final class NeuralModule implements IModule {
 
     @Override
     public void init(FMLInitializationEvent event) {
+        // The neural bay shares the rack's explicit detached-safe hardware provider set even when the rack module is
+        // disabled. Registration is idempotent; all blocks exist by the init phase.
+        PeripheralRackModule.registerModules();
         if (!Config.neuralCrafting || ContentRegistry.neuralInterface == null) {
             return;
         }
+        registerNeuralInterfaceRecipe();
+        registerModuleRecipes();
+    }
+
+    private static void registerNeuralInterfaceRecipe() {
         Item advancedComputerItem = Item.getItemFromBlock(ComputerCraft.Blocks.computer);
         if (advancedComputerItem == null) {
             return;
@@ -79,6 +89,38 @@ public final class NeuralModule implements IModule {
                 advancedComputer,
                 'R',
                 RecipeIngredients.ore("dustRedstone", Items.redstone)));
+    }
+
+    static void registerModuleRecipes() {
+        if (ContentRegistry.kineticAugment == null || ContentRegistry.peripheralBay == null) {
+            return;
+        }
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                createRecipeOutput(ContentRegistry.kineticAugment),
+                "IRI",
+                "RER",
+                "IRI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'E',
+                RecipeIngredients.ore("enderPearl", Items.ender_pearl)));
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                createRecipeOutput(ContentRegistry.peripheralBay),
+                "IRI",
+                "GCG",
+                "IRI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'G',
+                RecipeIngredients.ore("ingotGold", Items.gold_ingot),
+                'C',
+                RecipeIngredients.ore("chestWood", net.minecraft.init.Blocks.chest)));
     }
 
     @Override

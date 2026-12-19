@@ -46,7 +46,13 @@ public class ItemNeuralInterface extends Item implements BindableItem {
             }
             return stack;
         }
-        HeldBindings.tryPair(stack, player, world);
+        if (player.isSneaking()) {
+            boolean pairingApplicable = HeldBindings.shouldConsumeClientPair(player, stack);
+            if (HeldBindings.tryPair(stack, player, world) || pairingApplicable) {
+                return stack;
+            }
+        }
+        NeuralModuleBayService.tryOpen(player, stack);
         return stack;
     }
 

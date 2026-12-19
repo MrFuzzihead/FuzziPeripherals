@@ -79,6 +79,27 @@ final class ActiveNeuralModuleContext implements NeuralModuleContext {
     }
 
     @Override
+    public synchronized ItemStack getModuleStack() {
+        if (!active || stack == null) {
+            return null;
+        }
+        ItemStack installed = NeuralModuleStorage.getStack(stack, moduleId);
+        return installed == null ? null : installed.copy();
+    }
+
+    @Override
+    public synchronized boolean updateModuleStack(ItemStack moduleStack) {
+        if (!active || stack == null || moduleStack == null) {
+            return false;
+        }
+        if (!NeuralModuleStorage.setStack(stack, moduleId, moduleStack)) {
+            return false;
+        }
+        notifyChanged();
+        return true;
+    }
+
+    @Override
     public synchronized NBTTagCompound getData() {
         if (!active || stack == null) {
             return null;
@@ -94,6 +115,11 @@ final class ActiveNeuralModuleContext implements NeuralModuleContext {
         if (!NeuralModuleStorage.setData(stack, moduleId, data)) {
             return false;
         }
+        notifyChanged();
+        return true;
+    }
+
+    private void notifyChanged() {
         DataChangeListener listener = dataChangeListener;
         if (listener != null) {
             try {
@@ -102,7 +128,6 @@ final class ActiveNeuralModuleContext implements NeuralModuleContext {
                 FuzziPeripherals.LOG.error("Neural module data dirty notification failed for {}", moduleId, e);
             }
         }
-        return true;
     }
 
     synchronized void updateItemStack(ItemStack currentStack) {

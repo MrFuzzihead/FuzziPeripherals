@@ -256,6 +256,8 @@ public final class Config {
     public static int neuralMaxModules = 5;
     /** Maximum serialized NBT bytes of data stored for one neural module. */
     public static int neuralMaxModuleDataBytes = 4096;
+    /** Maximum peripheral hardware slots in a Neural Peripheral Bay module. */
+    public static int neuralRackSlots = 3;
     /** Exact module IDs permitted when nonempty; empty allows all registered modules. */
     public static String[] neuralModuleAllowlist = new String[0];
     /** Exact module IDs always denied; the denylist wins over the allowlist. */
@@ -1163,11 +1165,18 @@ public final class Config {
                 CATEGORY_NEURAL,
                 neuralModuleDenylist,
                 "Exact stable namespaced neural module IDs always denied. The denylist wins over the allowlist."));
+        neuralRackSlots = config.getInt(
+            "rackSlots",
+            CATEGORY_NEURAL,
+            neuralRackSlots,
+            1,
+            6,
+            "Maximum peripheral hardware slots stored in one Neural Peripheral Bay module (1-6).");
         neuralKineticEnabled = config.getBoolean(
             "kineticEnabled",
             CATEGORY_NEURAL,
             neuralKineticEnabled,
-            "Enable the built-in player-host kinetic neural module. Opt-in and disabled by default.");
+            "Opt-in master gate for the player-host kinetic neural module. Requires an installed Kinetic Augment item and is disabled by default.");
         neuralKineticMaxActionsPerSecond = config.getInt(
             "kineticMaxActionsPerSecond",
             CATEGORY_NEURAL,

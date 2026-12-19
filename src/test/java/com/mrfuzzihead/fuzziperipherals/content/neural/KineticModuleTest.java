@@ -161,12 +161,12 @@ class KineticModuleTest {
     }
 
     @Test
-    void builtInRegistrationIsIdempotentAndDisabledByDefaultAppearsAbsent() {
+    void physicalRegistrationIsIdempotentAndRequiresInstalledKineticItem() {
         KineticModuleDefinition.register();
         KineticModuleDefinition.register();
         assertEquals(1, NeuralModuleRegistry.size());
         assertTrue(AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID));
-        assertTrue(
+        assertFalse(
             NeuralModuleRegistry.get(KineticModuleDefinition.ID)
                 .isBuiltIn());
         assertFalse(new NeuralModuleDefinition() {
@@ -182,10 +182,10 @@ class KineticModuleTest {
             }
         }.isBuiltIn());
 
-        Config.neuralKineticEnabled = false;
+        Config.neuralKineticEnabled = true;
         World world = world(0);
         EntityPlayerMP alice = playerMP(ALICE, world);
-        ItemStack stack = neuralStack();
+        ItemStack stack = bareNeuralStack();
         slot.setStack(stack);
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
@@ -199,16 +199,32 @@ class KineticModuleTest {
         assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
         assertEquals(Collections.emptyList(), NeuralModuleStorage.listModules(stack));
         assertFalse(NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+
+        // A stored entry whose stack is not the Kinetic Augment item is inert and rejected by the definition.
+        ItemStack wrongStack = TestNeuralModuleItems.peripheralBayStack();
+        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, wrongStack, null));
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertTrue(NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+
+        Config.neuralKineticEnabled = false;
+        assertTrue(NeuralModuleStorage.remove(stack, KineticModuleDefinition.ID));
+        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
+        NeuralHostManager.scan(Collections.singletonList(alice));
+        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
     }
 
     @Test
-    void builtInKineticActivatesWithoutNbtSlotAndPreservesStoredOrderAndNbt() {
+    void physicalKineticActivatesFromStoredStackAndPreservesOrderAndNbt() {
         installStoredTestModule();
         World world = world(0);
         EntityPlayerMP alice = playerMP(ALICE, world);
-        ItemStack stack = neuralStack();
+        ItemStack stack = bareNeuralStack();
         slot.setStack(stack);
         assertTrue(NeuralModuleStorage.install(stack, TEST_MODULE_ID, null, null));
+        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
 
@@ -219,9 +235,13 @@ class KineticModuleTest {
         assertNotNull(handle);
         assertEquals(Arrays.asList("launch", "look", "swing", "use", "walk"), Arrays.asList(handle.getMethodNames()));
         assertEquals(
-            Collections.singletonList(TEST_MODULE_ID),
+            Arrays.asList(TEST_MODULE_ID, KineticModuleDefinition.ID),
             NeuralModuleStorage.listModules(stack),
-            "built-in kinetic is not persisted into item NBT");
+            "physical kinetic remains stored in item NBT");
+        assertTrue(
+            NeuralModuleItems.matchesModule(
+                NeuralModuleStorage.getStack(stack, KineticModuleDefinition.ID),
+                KineticModuleDefinition.ID));
         String nbtBefore = stack.getTagCompound()
             .toString();
         clearInvocations(alice.inventory);
@@ -1082,8 +1102,18 @@ class KineticModuleTest {
         return computer;
     }
 
-    private static ItemStack neuralStack() {
+    private static ItemStack bareNeuralStack() {
         return new ItemStack(new ItemNeuralInterface());
+    }
+
+    private static ItemStack physicalKineticStack() {
+        return TestNeuralModuleItems.kineticStack();
+    }
+
+    private static ItemStack neuralStack() {
+        ItemStack stack = bareNeuralStack();
+        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
+        return stack;
     }
 
     private static ItemStack heldStack() {
@@ -1123,6 +1153,7 @@ class KineticModuleTest {
         private final PlayerNeuralHost host;
         private final NeuralComputer computer;
         private final World world;
+        private final ItemStack moduleStack = physicalKineticStack();
         private String ownerId;
         private boolean active = true;
         private NeuralHost hostOverride;
@@ -1132,6 +1163,16 @@ class KineticModuleTest {
             this.computer = computer;
             this.world = world;
             this.ownerId = ownerId;
+        }
+
+        @Override
+        public ItemStack getModuleStack() {
+            return active ? moduleStack.copy() : null;
+        }
+
+        @Override
+        public boolean updateModuleStack(ItemStack stack) {
+            return false;
         }
 
         @Override

@@ -249,6 +249,7 @@ public final class Selftest {
             check("fuzzip neural example packaged", resourceExists("examples/neural.lua"));
             check("fuzzip neural modules example packaged", resourceExists("examples/neural_modules.lua"));
             check("fuzzip neural kinetic example packaged", resourceExists("examples/neural_kinetic.lua"));
+            check("fuzzip neural bay example packaged", resourceExists("examples/neural_bay.lua"));
             check("fuzzip neural glasses example packaged", resourceExists("examples/neural_glasses.lua"));
         }
     }

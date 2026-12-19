@@ -1,0 +1,514 @@
+package com.mrfuzzihead.fuzziperipherals.content.neural;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Arrays;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.api.rack.RackModules;
+import com.mrfuzzihead.fuzziperipherals.core.gui.FuzziGuiHandler;
+
+class NeuralModuleBayTest {
+
+    private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    private static final UUID BOB = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+    private boolean oldCore;
+    private boolean oldAdapters;
+    private boolean oldNeural;
+    private int oldMaxModules;
+    private int oldRackSlots;
+
+    @BeforeEach
+    void setUp() {
+        oldCore = Config.coreEnabled;
+        oldAdapters = Config.adaptersEnabled;
+        oldNeural = Config.neuralEnabled;
+        oldMaxModules = Config.neuralMaxModules;
+        oldRackSlots = Config.neuralRackSlots;
+        Config.coreEnabled = true;
+        Config.adaptersEnabled = true;
+        Config.neuralEnabled = true;
+        Config.neuralMaxModules = 5;
+        Config.neuralRackSlots = 3;
+        RackModules.clear();
+        TestPeripheralBayHardware.registerProviders();
+    }
+
+    @AfterEach
+    void tearDown() {
+        RackModules.clear();
+        Config.coreEnabled = oldCore;
+        Config.adaptersEnabled = oldAdapters;
+        Config.neuralEnabled = oldNeural;
+        Config.neuralMaxModules = oldMaxModules;
+        Config.neuralRackSlots = oldRackSlots;
+    }
+
+    @Test
+    void ownerOnlyOpenValidationAndGuiRouting() {
+        World server = world(false);
+        ItemStack claimed = claimedNeural(ALICE);
+        EntityPlayerMP alice = player(ALICE, server, claimed);
+        assertTrue(NeuralModuleBayService.canModify(alice, claimed));
+        assertTrue(NeuralModuleBayService.tryOpen(alice, claimed));
+        verify(alice).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        // The shared FuzziGuiHandler dispatcher routes the new GUI id without replacing handlers.
+        FuzziGuiHandler handler = new FuzziGuiHandler();
+        Object serverGui = handler.getServerGuiElement(NeuralModuleBayService.GUI_ID, alice, server, 0, 0, 0);
+        assertTrue(serverGui instanceof ContainerNeuralModuleBay);
+        assertNull(
+            handler.getServerGuiElement(NeuralModuleBayService.GUI_ID, player(BOB, server, claimed), server, 0, 0, 0));
+
+        // Non-owner, unclaimed, wrong item, oversized stack and wrong slot are rejected server-side.
+        EntityPlayerMP bob = player(BOB, server, claimed);
+        assertFalse(NeuralModuleBayService.canModify(bob, claimed));
+        assertFalse(NeuralModuleBayService.tryOpen(bob, claimed));
+        verify(bob, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+
+        ItemStack unclaimed = new ItemStack(new ItemNeuralInterface());
+        EntityPlayerMP unclaimedPlayer = player(ALICE, server, unclaimed);
+        assertFalse(NeuralModuleBayService.tryOpen(unclaimedPlayer, unclaimed));
+
+        ItemStack stick = new ItemStack(net.minecraft.init.Items.stick);
+        assertFalse(NeuralModuleBayService.canModify(alice, stick));
+
+        ItemStack oversized = claimed.copy();
+        oversized.stackSize = 2;
+        assertFalse(NeuralModuleBayService.canModify(alice, oversized));
+
+        ItemStack notHeld = claimedNeural(ALICE);
+        alice.inventory.mainInventory[0] = notHeld;
+        when(alice.getHeldItem()).thenReturn(notHeld);
+        when(alice.getCurrentEquippedItem()).thenReturn(notHeld);
+        when(alice.inventory.getCurrentItem()).thenReturn(notHeld);
+        assertFalse(NeuralModuleBayService.tryOpen(alice, claimed));
+        // Even if numeric slot resolves to a claimed item, it must be the actively held reference.
+        assertNotNull(NeuralModuleBayService.createServerContainer(alice, 0));
+        assertNull(NeuralModuleBayService.createServerContainer(alice, 1));
+        assertNull(NeuralModuleBayService.resolveClientStack(alice, 99));
+
+        assertFalse(NeuralModuleBayService.isStackOwnedByPlayer(alice, claimed));
+        assertTrue(NeuralModuleBayService.isStackOwnedByPlayer(alice, notHeld));
+        assertFalse(NeuralModuleBayService.isStackOwnedByPlayer(alice, claimedNeural(ALICE)));
+    }
+
+    @Test
+    void moduleSlotsInstallBothPhysicalItemsReturnExactNbtAndRejectAtomically() {
+        ItemStack neural = bareNeural();
+        World world = world(false);
+        AtomicInteger changed = new AtomicInteger();
+        NeuralModuleBayInventory inventory = new NeuralModuleBayInventory(neural, world, changed::incrementAndGet);
+        assertEquals(5, inventory.getModuleSlotCount());
+        assertEquals(3, inventory.getBaySlotCount());
+        assertEquals(8, inventory.getSizeInventory());
+        assertEquals(1, inventory.getInventoryStackLimit());
+
+        ItemStack kinetic = TestNeuralModuleItems.kineticStack();
+        kinetic.setTagCompound(marker("kinetic-nbt"));
+        ItemStack bay = TestNeuralModuleItems.peripheralBayStack();
+        bay.setTagCompound(marker("bay-nbt"));
+
+        assertTrue(inventory.isItemValidForSlot(0, kinetic));
+        assertTrue(inventory.isItemValidForSlot(0, bay));
+        assertFalse(inventory.isItemValidForSlot(0, new ItemStack(net.minecraft.init.Items.stick)));
+        assertFalse(inventory.isItemValidForSlot(0, TestPeripheralBayHardware.excludedStack()));
+
+        inventory.setInventorySlotContents(0, kinetic);
+        inventory.setInventorySlotContents(1, bay);
+        assertTrue(changed.get() >= 2);
+        assertEquals(
+            "kinetic-nbt",
+            inventory.getStackInSlot(0)
+                .getTagCompound()
+                .getString("marker"));
+        assertEquals(
+            "bay-nbt",
+            inventory.getStackInSlot(1)
+                .getTagCompound()
+                .getString("marker"));
+        assertEquals(
+            Arrays.asList(NeuralModuleItems.KINETIC_MODULE_ID, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID),
+            NeuralModuleStorage.listModules(neural));
+
+        // Defensive copy on reads does not mutate stored NBT.
+        ItemStack read = inventory.getStackInSlot(0);
+        read.getTagCompound()
+            .setString("marker", "mutated");
+        assertEquals(
+            "kinetic-nbt",
+            inventory.getStackInSlot(0)
+                .getTagCompound()
+                .getString("marker"));
+
+        String before = neural.getTagCompound()
+            .toString();
+        // Wrong item, duplicate module type, oversized stack and malformed bay NBT are rejected atomically.
+        inventory.setInventorySlotContents(2, new ItemStack(net.minecraft.init.Items.stick));
+        inventory.setInventorySlotContents(2, TestNeuralModuleItems.kineticStack());
+        ItemStack oversized = TestNeuralModuleItems.kineticStack();
+        oversized.stackSize = 2;
+        inventory.setInventorySlotContents(2, oversized);
+        ItemStack malformedBay = TestNeuralModuleItems.peripheralBayStack();
+        NBTTagCompound malformed = new NBTTagCompound();
+        malformed.setString(PeripheralBayStorage.BAY_TAG, "not-a-compound");
+        malformedBay.setTagCompound(malformed);
+        inventory.setInventorySlotContents(2, malformedBay);
+        assertEquals(
+            before,
+            neural.getTagCompound()
+                .toString());
+        assertNull(inventory.getStackInSlot(2));
+
+        // Replacing an existing slot rejects duplicates without mutating entries.
+        inventory.setInventorySlotContents(1, TestNeuralModuleItems.kineticStack());
+        assertEquals(
+            before,
+            neural.getTagCompound()
+                .toString());
+
+        // Removing returns the exact stored stack with NBT and prunes the entry.
+        ItemStack removedKinetic = inventory.decrStackSize(0, 1);
+        assertNotNull(removedKinetic);
+        assertEquals(
+            "kinetic-nbt",
+            removedKinetic.getTagCompound()
+                .getString("marker"));
+        assertEquals(
+            1,
+            NeuralModuleStorage.listModules(neural)
+                .size());
+        assertFalse(NeuralModuleStorage.hasModule(neural, NeuralModuleItems.KINETIC_MODULE_ID));
+
+        // Removing a module item from an empty slot is a safe no-op; reinsertion restores exact NBT.
+        assertNull(inventory.decrStackSize(4, 1));
+        inventory.setInventorySlotContents(0, removedKinetic);
+        assertEquals(
+            "kinetic-nbt",
+            inventory.getStackInSlot(0)
+                .getTagCompound()
+                .getString("marker"));
+    }
+
+    @Test
+    void bayHardwareSlotsRejectInvalidItemsAndPreserveContentsAcrossModuleRemoval() {
+        ItemStack neural = bareNeural();
+        World world = world(false);
+        NeuralModuleBayInventory inventory = new NeuralModuleBayInventory(neural, world, null);
+        assertFalse(inventory.isBayInstalled());
+        assertFalse(
+            inventory.isItemValidForSlot(inventory.getModuleSlotCount(), TestPeripheralBayHardware.acceptedStack()));
+
+        ItemStack bayItem = TestNeuralModuleItems.peripheralBayStack();
+        inventory.setInventorySlotContents(0, bayItem);
+        assertTrue(inventory.isBayInstalled());
+        int baySlot0 = inventory.getModuleSlotCount();
+
+        ItemStack sensor = TestPeripheralBayHardware.acceptedStack();
+        sensor.setTagCompound(marker("sensor-nbt"));
+        assertTrue(inventory.isItemValidForSlot(baySlot0, sensor));
+        assertFalse(inventory.isItemValidForSlot(baySlot0, TestPeripheralBayHardware.excludedStack()));
+        assertFalse(inventory.isItemValidForSlot(baySlot0, TestPeripheralBayHardware.filteredStack()));
+        assertFalse(inventory.isItemValidForSlot(baySlot0, new ItemStack(net.minecraft.init.Items.stick)));
+
+        inventory.setInventorySlotContents(baySlot0, sensor);
+        assertNotNull(inventory.getStackInSlot(baySlot0));
+        assertEquals(
+            "sensor-nbt",
+            inventory.getStackInSlot(baySlot0)
+                .getTagCompound()
+                .getString("marker"));
+        ItemStack storedBay = NeuralModuleStorage.getStack(neural, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID);
+        assertNotNull(storedBay);
+        assertEquals(1, PeripheralBayStorage.size(storedBay));
+        assertEquals(
+            "sensor-nbt",
+            PeripheralBayStorage.getHardware(storedBay, 0)
+                .getTagCompound()
+                .getString("marker"));
+
+        String before = neural.getTagCompound()
+            .toString();
+        inventory.setInventorySlotContents(baySlot0 + 1, TestPeripheralBayHardware.excludedStack());
+        inventory.setInventorySlotContents(baySlot0 + 1, TestPeripheralBayHardware.filteredStack());
+        ItemStack oversizedHardware = TestPeripheralBayHardware.acceptedStack();
+        oversizedHardware.stackSize = 2;
+        inventory.setInventorySlotContents(baySlot0 + 1, oversizedHardware);
+        assertEquals(
+            before,
+            neural.getTagCompound()
+                .toString());
+
+        // Hidden slots cannot be written past the configured capacity.
+        Config.neuralRackSlots = 1;
+        NeuralModuleBayInventory capped = new NeuralModuleBayInventory(neural, world, null);
+        assertFalse(
+            capped.isItemValidForSlot(capped.getModuleSlotCount() + 1, TestPeripheralBayHardware.acceptedStack()));
+        Config.neuralRackSlots = 3;
+
+        // Removing the module returns the bay item with all nested hardware stacks/NBT preserved.
+        ItemStack removedBay = inventory.decrStackSize(0, 1);
+        assertNotNull(removedBay);
+        assertEquals(
+            NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME,
+            ((ItemNeuralModule) removedBay.getItem()).getRegistryItemName());
+        assertEquals(1, PeripheralBayStorage.size(removedBay));
+        assertEquals(
+            "sensor-nbt",
+            PeripheralBayStorage.getHardware(removedBay, 0)
+                .getTagCompound()
+                .getString("marker"));
+        assertFalse(inventory.isBayInstalled());
+        assertNull(inventory.getStackInSlot(baySlot0));
+        assertFalse(inventory.isItemValidForSlot(baySlot0, TestPeripheralBayHardware.acceptedStack()));
+
+        // Reinsertion restores the hardware slots from the bay item's own NBT.
+        inventory.setInventorySlotContents(0, removedBay);
+        assertTrue(inventory.isBayInstalled());
+        assertNotNull(inventory.getStackInSlot(baySlot0));
+        assertEquals(
+            "sensor-nbt",
+            inventory.getStackInSlot(baySlot0)
+                .getTagCompound()
+                .getString("marker"));
+
+        ItemStack removedHardware = inventory.decrStackSize(baySlot0, 1);
+        assertNotNull(removedHardware);
+        assertEquals(
+            "sensor-nbt",
+            removedHardware.getTagCompound()
+                .getString("marker"));
+        assertTrue(
+            PeripheralBayStorage
+                .readEntries(NeuralModuleStorage.getStack(neural, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID))
+                .isEmpty());
+        assertNull(inventory.getStackInSlot(baySlot0));
+    }
+
+    @Test
+    void moduleSlotsPersistAcrossCopyRestartAndContainerTransferAndCapacityBoundaries() {
+        ItemStack neural = bareNeural();
+        NeuralNbt.setOwner(neural, ALICE);
+        World world = world(false);
+        NeuralModuleBayInventory inventory = new NeuralModuleBayInventory(neural, world, null);
+        ItemStack kinetic = TestNeuralModuleItems.kineticStack();
+        kinetic.setTagCompound(marker("persist"));
+        inventory.setInventorySlotContents(0, kinetic);
+
+        ItemStack copy = neural.copy();
+        assertEquals(NeuralModuleStorage.listModules(neural), NeuralModuleStorage.listModules(copy));
+        assertEquals(
+            "persist",
+            NeuralModuleStorage.getStack(copy, NeuralModuleItems.KINETIC_MODULE_ID)
+                .getTagCompound()
+                .getString("marker"));
+
+        // Simulated restart/drop NBT payload copy remains readable.
+        NBTTagCompound modules = NeuralNbt.getModules(neural);
+        ItemStack reloaded = bareNeural();
+        NeuralNbt.setModules(reloaded, modules);
+        assertEquals(
+            "persist",
+            new NeuralModuleBayInventory(reloaded, world, null).getStackInSlot(0)
+                .getTagCompound()
+                .getString("marker"));
+
+        // Container exposes module + bay + player slots with stack limits and transfer.
+        EntityPlayerMP player = player(ALICE, world, neural);
+        ContainerNeuralModuleBay container = NeuralModuleBayService.createServerContainer(player, 0);
+        assertNotNull(container);
+        assertEquals(5 + 3 + 36, container.inventorySlots.size());
+        assertEquals(
+            1,
+            container.getSlot(0)
+                .getSlotStackLimit());
+        assertTrue(container.canInteractWith(player));
+
+        // Shift-like transfer from player hotbar into module slot then back to inventory.
+        ItemStack playerBay = TestNeuralModuleItems.peripheralBayStack();
+        player.inventory.mainInventory[9] = playerBay;
+        ItemStack moved = container.transferStackInSlot(player, 5 + 3);
+        assertNotNull(moved);
+        assertEquals(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, ((ItemNeuralModule) moved.getItem()).getModuleId());
+        assertTrue(NeuralModuleStorage.hasModule(neural, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID));
+        assertNull(player.inventory.mainInventory[9]);
+
+        // Capacity boundary: a one-slot config replaces the existing module atomically without exceeding capacity.
+        Config.neuralMaxModules = 1;
+        ItemStack capacityNeural = bareNeural();
+        NeuralModuleBayInventory capped = new NeuralModuleBayInventory(capacityNeural, world, null);
+        assertTrue(
+            NeuralModuleStorage.install(
+                capacityNeural,
+                NeuralModuleItems.KINETIC_MODULE_ID,
+                TestNeuralModuleItems.kineticStack(),
+                null));
+        capped.setInventorySlotContents(0, TestNeuralModuleItems.peripheralBayStack());
+        assertEquals(
+            java.util.Collections.singletonList(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID),
+            NeuralModuleStorage.listModules(capacityNeural));
+        assertFalse(NeuralModuleStorage.hasModule(capacityNeural, NeuralModuleItems.KINETIC_MODULE_ID));
+        assertNotNull(capped.decrStackSize(0, 1));
+        assertTrue(
+            NeuralModuleStorage.listModules(capacityNeural)
+                .isEmpty());
+        capped.setInventorySlotContents(0, TestNeuralModuleItems.kineticStack());
+        assertTrue(NeuralModuleStorage.hasModule(capacityNeural, NeuralModuleItems.KINETIC_MODULE_ID));
+    }
+
+    @Test
+    void clientSyncMirrorsServerSlotSnapshotsIntoNbtWithoutStaleDuplicates() {
+        World serverWorld = world(false);
+        World clientWorld = world(true);
+        ItemStack serverNeural = bareNeural();
+        NeuralModuleBayInventory server = new NeuralModuleBayInventory(serverNeural, serverWorld, null);
+
+        ItemStack kinetic = TestNeuralModuleItems.kineticStack();
+        kinetic.setTagCompound(marker("k"));
+        ItemStack bay = TestNeuralModuleItems.peripheralBayStack();
+        bay.setTagCompound(marker("b"));
+        server.setInventorySlotContents(0, kinetic);
+        server.setInventorySlotContents(1, bay);
+
+        ItemStack clientNeural = serverNeural.copy();
+        NeuralModuleBayInventory client = new NeuralModuleBayInventory(clientNeural, clientWorld, null);
+        assertEquals(
+            2,
+            NeuralModuleStorage.listModules(clientNeural)
+                .size());
+
+        // Defensive copies on client reads.
+        ItemStack clientRead = client.getStackInSlot(0);
+        clientRead.getTagCompound()
+            .setString("marker", "client-mutation");
+        assertEquals(
+            "k",
+            client.getStackInSlot(0)
+                .getTagCompound()
+                .getString("marker"));
+
+        // Server removes slot 0 so compacted server slots become [bay, null]. Applying those snapshots in index
+        // order to the client must not leave a stale kinetic entry or reject the bay as a transient duplicate.
+        assertNotNull(server.decrStackSize(0, 1));
+        client.setInventorySlotContents(0, server.getStackInSlot(0));
+        client.setInventorySlotContents(1, server.getStackInSlot(1));
+        assertEquals(
+            java.util.Collections.singletonList(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID),
+            NeuralModuleStorage.listModules(clientNeural));
+        assertEquals(
+            NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME,
+            ((ItemNeuralModule) client.getStackInSlot(0)
+                .getItem()).getRegistryItemName());
+        assertNull(client.getStackInSlot(1));
+        assertEquals(
+            "b",
+            NeuralModuleStorage.getStack(clientNeural, NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID)
+                .getTagCompound()
+                .getString("marker"));
+    }
+
+    @Test
+    void neuralInterfaceRightClickOpensBayForClaimedOwnerOnly() {
+        World server = world(false);
+        ItemStack claimed = claimedNeural(ALICE);
+        EntityPlayerMP alice = player(ALICE, server, claimed);
+        ItemNeuralInterface item = (ItemNeuralInterface) claimed.getItem();
+        ItemStack result = item.onItemRightClick(claimed, server, alice);
+        assertSame(claimed, result);
+        verify(alice).openGui(any(), eq(NeuralModuleBayService.GUI_ID), eq(server), eq(0), eq(0), eq(0));
+
+        ItemStack unclaimed = new ItemStack(item);
+        EntityPlayerMP unclaimedPlayer = player(ALICE, server, unclaimed);
+        item.onItemRightClick(unclaimed, server, unclaimedPlayer);
+        verify(unclaimedPlayer, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+
+        ItemStack foreign = claimedNeural(BOB);
+        EntityPlayerMP aliceHoldingForeign = player(ALICE, server, foreign);
+        item.onItemRightClick(foreign, server, aliceHoldingForeign);
+        verify(aliceHoldingForeign, never()).openGui(any(), anyInt(), any(), anyInt(), anyInt(), anyInt());
+    }
+
+    private static NBTTagCompound marker(String value) {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setString("marker", value);
+        return tag;
+    }
+
+    private static ItemStack bareNeural() {
+        return new ItemStack(new ItemNeuralInterface());
+    }
+
+    private static ItemStack claimedNeural(UUID owner) {
+        ItemStack stack = bareNeural();
+        NeuralNbt.setOwner(stack, owner);
+        return stack;
+    }
+
+    private static World world(boolean remote) {
+        World world = mock(World.class);
+        world.isRemote = remote;
+        return world;
+    }
+
+    private static EntityPlayerMP player(UUID uuid, World world, ItemStack held) {
+        EntityPlayerMP player = mock(EntityPlayerMP.class);
+        when(player.getUniqueID()).thenReturn(uuid);
+        when(player.getCommandSenderName()).thenReturn("Alice");
+        when(player.getHeldItem()).thenReturn(held);
+        when(player.getCurrentEquippedItem()).thenReturn(held);
+        player.worldObj = world;
+        final InventoryPlayer inventory = mock(InventoryPlayer.class);
+        inventory.mainInventory = new ItemStack[36];
+        inventory.armorInventory = new ItemStack[4];
+        inventory.currentItem = 0;
+        if (held != null) {
+            inventory.mainInventory[0] = held;
+        }
+        when(inventory.getCurrentItem()).thenReturn(held);
+        when(inventory.getStackInSlot(anyInt())).thenAnswer(invocation -> {
+            int index = (Integer) invocation.getArgument(0);
+            return index >= 0 && index < inventory.mainInventory.length ? inventory.mainInventory[index] : null;
+        });
+        org.mockito.Mockito.doAnswer(invocation -> {
+            int index = (Integer) invocation.getArgument(0);
+            ItemStack value = invocation.getArgument(1);
+            if (index >= 0 && index < inventory.mainInventory.length) {
+                inventory.mainInventory[index] = value;
+            }
+            return null;
+        })
+            .when(inventory)
+            .setInventorySlotContents(anyInt(), any());
+        when(inventory.getInventoryStackLimit()).thenReturn(64);
+        when(inventory.isItemValidForSlot(anyInt(), any())).thenReturn(true);
+        when(inventory.getSizeInventory()).thenReturn(36);
+        player.inventory = inventory;
+        player.isDead = false;
+        return player;
+    }
+}
