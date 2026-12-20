@@ -91,26 +91,23 @@ class MobNeuralInterfaceRendererTest {
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(pig) == pig.head);
         assertArrayEquals(
             new float[] { -4.0F, -4.0F, -8.0F, 1.0F, 1.0F, 1.0F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(pig.head),
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(pig, pig.head),
             0.001F);
 
         ModelChicken chicken = new ModelChicken();
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(chicken) == chicken.head);
-        float[] chickenMapping = MobNeuralInterfaceRenderer.headBoxMappingPixels(chicken.head);
-        assertArrayEquals(new float[] { -2.0F, -6.0F, -2.0F, 0.5F, 0.75F, 0.375F }, chickenMapping, 0.001F);
-        // The bill protrudes to Z=-4 while the head front is Z=-2; the front plate must clear the bill by 0.75px.
-        float[] chickenAdjustment = MobNeuralInterfaceRenderer.headMountAdjustmentPixels(chicken, chickenMapping);
-        assertArrayEquals(new float[] { 0.0F, 0.0F, -2.3375F }, chickenAdjustment, 0.001F);
+        // Chicken plate is scaled to 60% height and anchored to the head top so its bottom stays above the bill
+        // (bill top is Y=-4; mapped plate spans Y=-6.0..-4.2) instead of shifting forward onto the beak.
         assertArrayEquals(
-            new float[] { 0.0F, 0.0F, 0.0F },
-            MobNeuralInterfaceRenderer.headMountAdjustmentPixels(pig, chickenMapping),
+            new float[] { -2.0F, -7.8F, -2.0F, 0.5F, 0.6F, 0.375F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(chicken, chicken.head),
             0.001F);
 
         ModelBiped biped = new ModelBiped();
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(biped) == biped.bipedHead);
         assertArrayEquals(
             new float[] { -4.0F, -8.0F, -4.0F, 1.0F, 1.0F, 1.0F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(biped.bipedHead),
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(biped, biped.bipedHead),
             0.001F);
         biped.bipedHead.rotateAngleZ = 0.5F;
         biped.bipedHead.rotateAngleY = 0.25F;
@@ -125,25 +122,25 @@ class MobNeuralInterfaceRendererTest {
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(wolf) == wolf.wolfHeadMain);
         assertArrayEquals(
             new float[] { -3.0F, -3.0F, -2.0F, 0.75F, 0.75F, 0.5F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(wolf.wolfHeadMain),
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(wolf, wolf.wolfHeadMain),
             0.001F);
 
         ModelSpider spider = new ModelSpider();
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(spider) == spider.spiderHead);
         assertArrayEquals(
             new float[] { -4.0F, -4.0F, -8.0F, 1.0F, 1.0F, 1.0F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(spider.spiderHead),
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(spider, spider.spiderHead),
             0.001F);
 
         ModelVillager villager = new ModelVillager(0.0F);
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(villager) == villager.villagerHead);
         assertArrayEquals(
             new float[] { -4.0F, -10.0F, -4.0F, 1.0F, 1.25F, 1.0F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(villager.villagerHead),
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(villager, villager.villagerHead),
             0.001F);
 
         assertNull(MobNeuralInterfaceRenderer.findHeadRenderer(null));
-        assertNull(MobNeuralInterfaceRenderer.headBoxMappingPixels(null));
+        assertNull(MobNeuralInterfaceRenderer.headBoxMappingPixels(null, null));
     }
 
     @Test

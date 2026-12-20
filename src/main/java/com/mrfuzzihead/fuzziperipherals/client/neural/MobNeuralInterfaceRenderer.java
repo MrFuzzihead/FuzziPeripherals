@@ -48,8 +48,6 @@ public final class MobNeuralInterfaceRenderer {
     private static final float SHARED_WIDTH = 8.0F;
     private static final float SHARED_HEIGHT = 8.0F;
     private static final float SHARED_DEPTH = 8.0F;
-    /** Front-most Z of the shared interface geometry (main front face) relative to the shared head origin. */
-    private static final float SHARED_INTERFACE_FRONT_Z = -5.1F;
 
     @SubscribeEvent
     public void onRenderLivingPost(RenderLivingEvent.Post event) {
@@ -65,7 +63,7 @@ public final class MobNeuralInterfaceRenderer {
         }
         ModelBase mainModel = mainModel(event.renderer);
         ModelRenderer head = findHeadRenderer(mainModel);
-        float[] mapping = headBoxMappingPixels(head);
+        float[] mapping = headBoxMappingPixels(mainModel, head);
         if (mainModel == null || head == null || mapping == null) {
             return;
         }
@@ -89,8 +87,7 @@ public final class MobNeuralInterfaceRenderer {
             preRenderCallback(event.renderer, entity, partialTicks);
             GL11.glTranslatef(0.0F, -24.0F * MODEL_SCALE - 0.0078125F, 0.0F);
             applyModelChildHeadTransform(entity, mainModel);
-            float[] adjustment = headMountAdjustmentPixels(mainModel, mapping);
-            applyHeadTransform(head, mapping, adjustment);
+            applyHeadTransform(head, mapping);
 
             ModelNeuralInterface model = ModelNeuralInterface.get();
             model.isSneak = false;
@@ -191,7 +188,7 @@ public final class MobNeuralInterfaceRenderer {
      * standard biped head box {@code [-4,-8,-4] .. [4,0,4]}; mapping each axis into the target box preserves the
      * interface's relative placement on any sized head.
      */
-    static float[] headBoxMappingPixels(ModelRenderer head) {
+    static float[] headBoxMappingPixels(ModelBase mainModel, ModelRenderer head) {
         if (head == null || head.cubeList == null || head.cubeList.isEmpty()) {
             return null;
         }
@@ -205,8 +202,16 @@ public final class MobNeuralInterfaceRenderer {
         if (width <= 0.0F || height <= 0.0F || depth <= 0.0F) {
             return null;
         }
-        return new float[] { box.posX1, box.posY1, box.posZ1, width / SHARED_WIDTH, height / SHARED_HEIGHT,
-            depth / SHARED_DEPTH };
+        float scaleX = width / SHARED_WIDTH;
+        float scaleY = height / SHARED_HEIGHT;
+        float scaleZ = depth / SHARED_DEPTH;
+        if (mainModel instanceof ModelChicken) {
+            // Keep the front plate on the upper-right face/forehead above the protruding bill rather than moving it
+            // forward onto the beak. Scale its height to 60% and anchor its top edge to the head top.
+            scaleY = 0.6F;
+            return new float[] { box.posX1, box.posY1 - 3.0F * scaleY, box.posZ1, scaleX, scaleY, scaleZ };
+        }
+        return new float[] { box.posX1, box.posY1, box.posZ1, scaleX, scaleY, scaleZ };
     }
 
     static float[] headRotationDegrees(ModelRenderer head) {
@@ -217,34 +222,7 @@ public final class MobNeuralInterfaceRenderer {
             head.rotateAngleX * RAD_TO_DEG };
     }
 
-    /**
-     * Target-head-local pixel adjustment after head-box mapping. The chicken's bill/chin protrude in front of its
-     * head box; without moving the shared front plate beyond that bill, the beak hides the lens and leaves only a
-     * sliver of the side panel visible.
-     */
-    static float[] headMountAdjustmentPixels(ModelBase mainModel, float[] mapping) {
-        float[] adjustment = new float[] { 0.0F, 0.0F, 0.0F };
-        if (!(mainModel instanceof ModelChicken) || mapping == null) {
-            return adjustment;
-        }
-        ModelChicken chicken = (ModelChicken) mainModel;
-        float frontMostPart = minimumBoxZ(chicken.bill, mapping[2]);
-        frontMostPart = Math.min(frontMostPart, minimumBoxZ(chicken.chin, mapping[2]));
-        float interfaceFront = mapping[2] + (SHARED_INTERFACE_FRONT_Z - SHARED_MIN_Z) * mapping[5];
-        adjustment[2] = frontMostPart - 0.75F - interfaceFront;
-        return adjustment;
-    }
-
-    private static float minimumBoxZ(ModelRenderer renderer, float fallback) {
-        if (renderer == null || renderer.cubeList == null
-            || renderer.cubeList.isEmpty()
-            || renderer.cubeList.get(0) == null) {
-            return fallback;
-        }
-        return renderer.cubeList.get(0).posZ1;
-    }
-
-    private static void applyHeadTransform(ModelRenderer head, float[] mapping, float[] adjustment) {
+    private static void applyHeadTransform(ModelRenderer head, float[] mapping) {
         GL11.glTranslatef(
             head.rotationPointX * MODEL_SCALE,
             head.rotationPointY * MODEL_SCALE,
@@ -259,7 +237,6 @@ public final class MobNeuralInterfaceRenderer {
         if (rotation[2] != 0.0F) {
             GL11.glRotatef(rotation[2], 1.0F, 0.0F, 0.0F);
         }
-        GL11.glTranslatef(adjustment[0] * MODEL_SCALE, adjustment[1] * MODEL_SCALE, adjustment[2] * MODEL_SCALE);
         GL11.glTranslatef(mapping[0] * MODEL_SCALE, mapping[1] * MODEL_SCALE, mapping[2] * MODEL_SCALE);
         GL11.glScalef(mapping[3], mapping[4], mapping[5]);
         GL11.glTranslatef(-SHARED_MIN_X * MODEL_SCALE, -SHARED_MIN_Y * MODEL_SCALE, -SHARED_MIN_Z * MODEL_SCALE);
