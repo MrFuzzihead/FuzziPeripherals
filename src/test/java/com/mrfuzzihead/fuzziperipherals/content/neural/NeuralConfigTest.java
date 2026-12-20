@@ -17,28 +17,30 @@ import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 
-/** K3 kinetic config defaults, bounds and round-trip for the neural category. */
+/** K4 kinetic config defaults, bounds and round-trip for the neural category. */
 class NeuralConfigTest {
 
     @Test
-    void kineticK3DefaultsAreSafeAndOptIn() {
-        assertFalse(Config.neuralKineticTeleportEnabled, "kinetic teleport defaults off");
+    void kineticK4DefaultsAreOptOutAndWorldInteractionEnabled() {
+        assertTrue(Config.neuralKineticSwingAttackEnabled, "kinetic swing attack defaults on");
+        assertTrue(Config.neuralKineticUseWorldInteractionEnabled, "kinetic use world interaction defaults on");
+        assertTrue(Config.neuralKineticTeleportEnabled, "kinetic teleport defaults on");
         assertEquals(8.0F, Config.neuralKineticTeleportRange, 0.0F);
         assertTrue(Config.neuralKineticTeleportRange >= 1.0F && Config.neuralKineticTeleportRange <= 32.0F);
-        assertFalse(Config.neuralKineticExplodeEnabled, "kinetic explode defaults off");
-        assertFalse(Config.neuralKineticShootEnabled, "kinetic shoot defaults off");
+        assertTrue(Config.neuralKineticExplodeEnabled, "kinetic explode defaults on");
+        assertTrue(Config.neuralKineticShootEnabled, "kinetic shoot defaults on");
         assertEquals(1.0F, Config.neuralKineticShootMaxPotency, 0.0F);
         assertTrue(Config.neuralKineticShootMaxPotency >= 0.1F && Config.neuralKineticShootMaxPotency <= 4.0F);
-        assertFalse(Config.neuralKineticPropelEnabled, "kinetic propel defaults off");
+        assertTrue(Config.neuralKineticPropelEnabled, "kinetic propel defaults on");
         assertEquals(2.0F, Config.neuralKineticPropelMax, 0.0F);
         assertTrue(Config.neuralKineticPropelMax >= 0.1F && Config.neuralKineticPropelMax <= 10.0F);
-        assertFalse(Config.neuralKineticTargetingEnabled, "kinetic targeting defaults off");
+        assertTrue(Config.neuralKineticTargetingEnabled, "kinetic targeting defaults on");
         assertEquals(32.0F, Config.neuralKineticTargetRange, 0.0F);
         assertTrue(Config.neuralKineticTargetRange >= 1.0F && Config.neuralKineticTargetRange <= 64.0F);
     }
 
     @Test
-    void kineticK3CategoryKeysRoundTripThroughConfigFile() throws Exception {
+    void kineticK4CategoryKeysRoundTripThroughConfigFile() throws Exception {
         Path file = Files.createTempFile("fuzziperipherals-neural-k3-", ".cfg");
         Field configurationField = Config.class.getDeclaredField("configuration");
         configurationField.setAccessible(true);
@@ -58,6 +60,8 @@ class NeuralConfigTest {
         float oldPropelMax = Config.neuralKineticPropelMax;
         boolean oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
         float oldTargetRange = Config.neuralKineticTargetRange;
+        boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
+        boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
@@ -66,9 +70,10 @@ class NeuralConfigTest {
                 configuration.getCategoryNames()
                     .contains(Config.CATEGORY_NEURAL));
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
-            String[] keys = new String[] { "kineticTeleportEnabled", "kineticTeleportRange", "kineticExplodeEnabled",
-                "kineticShootEnabled", "kineticShootMaxPotency", "kineticPropelEnabled", "kineticPropelMax",
-                "kineticTargetingEnabled", "kineticTargetRange" };
+            String[] keys = new String[] { "kineticSwingAttackEnabled", "kineticUseWorldInteractionEnabled",
+                "kineticTeleportEnabled", "kineticTeleportRange", "kineticExplodeEnabled", "kineticShootEnabled",
+                "kineticShootMaxPotency", "kineticPropelEnabled", "kineticPropelMax", "kineticTargetingEnabled",
+                "kineticTargetRange" };
             for (String key : keys) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
@@ -81,6 +86,10 @@ class NeuralConfigTest {
             assertRange(category, "kineticPropelMax", "0.1", "10.0");
             assertRange(category, "kineticTargetRange", "1.0", "64.0");
 
+            category.get("kineticSwingAttackEnabled")
+                .setValue("false");
+            category.get("kineticUseWorldInteractionEnabled")
+                .setValue("false");
             category.get("kineticTeleportEnabled")
                 .setValue("true");
             category.get("kineticTeleportRange")
@@ -101,6 +110,8 @@ class NeuralConfigTest {
                 .setValue("48.0");
             configuration.save();
 
+            Config.neuralKineticSwingAttackEnabled = true;
+            Config.neuralKineticUseWorldInteractionEnabled = true;
             Config.neuralKineticTeleportEnabled = false;
             Config.neuralKineticTeleportRange = 8.0F;
             Config.neuralKineticExplodeEnabled = false;
@@ -112,6 +123,8 @@ class NeuralConfigTest {
             Config.neuralKineticTargetRange = 32.0F;
             Config.synchronizeConfiguration(file.toFile());
 
+            assertFalse(Config.neuralKineticSwingAttackEnabled);
+            assertFalse(Config.neuralKineticUseWorldInteractionEnabled);
             assertTrue(Config.neuralKineticTeleportEnabled);
             assertEquals(16.0F, Config.neuralKineticTeleportRange, 0.0F);
             assertTrue(Config.neuralKineticExplodeEnabled);
@@ -134,6 +147,8 @@ class NeuralConfigTest {
             Config.neuralKineticPropelMax = oldPropelMax;
             Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
             Config.neuralKineticTargetRange = oldTargetRange;
+            Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
+            Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
             Files.deleteIfExists(file);
         }
     }

@@ -64,7 +64,7 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "swing",
-        description = "Play the authorized host's arm/item swing animation without attacking, digging, or interacting with the world.",
+        description = "Swing the authorized host's arm/item. When kineticSwingAttackEnabled is true (default), attacks a valid living entity in the look direction within reach (players and mob hosts; no block digging); when false, animation only.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean swing(KineticModuleTarget target) throws LuaException {
         return target.swing();
@@ -72,7 +72,7 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "use",
-        description = "Start a bounded item-use animation/pose for the authorized player host's held item without block/entity interaction or item completion; returns false when the hand is empty.",
+        description = "Use the authorized player host's held item for a bounded duration. When kineticUseWorldInteractionEnabled is true (default), performs real item/block/entity interaction including bow charge/release and food/potion completion (durations covering the item maximum finish immediately); when false, animation only. Returns false when the hand is empty.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean use(KineticModuleTarget target,
         @Arg(

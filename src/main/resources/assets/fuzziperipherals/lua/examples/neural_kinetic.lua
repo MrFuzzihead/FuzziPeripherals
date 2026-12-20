@@ -10,10 +10,13 @@
 --       kineticEnabled=true
 --     kineticEnabled defaults to false. The physical Kinetic Augment item is required;
 --     config alone no longer activates kinetic.
---   * K3 advanced actions are config-gated and default off:
---       kineticTeleportEnabled=false, kineticExplodeEnabled=false, kineticShootEnabled=false,
---       kineticPropelEnabled=false, kineticTargetingEnabled=false
---     Keep them at their defaults for selftest; enable individual gates only for action checks.
+--   * K4 advanced actions are config-gated and default ON (opt-out):
+--       kineticTeleportEnabled=true, kineticExplodeEnabled=true, kineticShootEnabled=true,
+--       kineticPropelEnabled=true, kineticTargetingEnabled=true
+--     Set any gate to false to disable that action. selftest tolerates either state.
+--   * K4 swing attacks living entities in the look direction (kineticSwingAttackEnabled=true)
+--     and use performs real player-host item/world interaction
+--     (kineticUseWorldInteractionEnabled=true); set either to false for animation-only behavior.
 --
 -- Usage:
 --   neural_kinetic.lua status
@@ -70,8 +73,8 @@ local function printUsage()
     print("  isWalking")
     print("  look <yaw> <pitch>")
     print("  launch <yaw> <pitch> <power>")
-    print("  swing")
-    print("  use <duration>")
+    print("  swing")  -- attacks a living target in the look direction when kineticSwingAttackEnabled (default true)
+    print("  use <duration>")  -- real item/world interaction when kineticUseWorldInteractionEnabled (default true)
     print("  walk <x> <y> <z> <speed>")
     print("  teleport <x> <y> <z>            (config: kineticTeleportEnabled)")
     print("  explode                         (config: kineticExplodeEnabled, creeper host)")
@@ -370,7 +373,7 @@ elseif command == "use" then
     if duration == nil then
         return
     end
-    print("Note: kinetic.use requires a held item on a player host; an empty hand returns false.")
+    print("Note: kinetic.use requires a held item on a player host; an empty hand returns false. With kineticUseWorldInteractionEnabled (default true), durations covering the item maximum finish immediately (bow release, food/potion completion); shorter durations complete on a later server tick.")
     runAction(kinetic, "use", function()
         return kinetic.use(duration)
     end)

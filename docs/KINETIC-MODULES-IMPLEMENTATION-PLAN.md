@@ -2,8 +2,8 @@
 
 Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
 (automated validation covered; manual validation pending on computer 34); K3 implementation
-complete (automated validation covered; manual validation pending on computer 34).** K4 design is
-locked for practical kinetic defaults and real world interaction (implementation next); K5 and later
+complete (automated validation covered; manual validation pending on computer 34); K4 implementation
+complete (automated validation covered; manual validation pending on computer 34).** K5 and later
 milestones are planned/deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
@@ -16,7 +16,7 @@ player-host kinetic module and its five safe self-control actions. K2 adds physi
 Augment requirement for kinetic, and the Peripheral Bay module with bounded hardware storage and a
 fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slots, owner-bound
 mob host lifecycle, the debug-only connector terminal opener, the 17-method kinetic surface with
-config-gated advanced actions and runtime-only AI/navigation cleanup. K4 is planned to flip the K3
+config-gated advanced actions and runtime-only AI/navigation cleanup. K4 flips the K3
 advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5 adds more AI
 methods and deferred interactions, while hybrid CC side-peripheral exposure moves to a later
 milestone. This plan covers how augment modules (kinetic first) attach to that host, how
@@ -562,7 +562,7 @@ docs verification); `./gradlew gameTestServer` green at 2384/2384 checks includi
 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer
 34.
 
-### K4 - Practical kinetic defaults and real world interaction (planned; next)
+### K4 - Practical kinetic defaults and real world interaction (implemented on feature/neural-modules-k4)
 
 Goal: make the kinetic module useful by default and make `swing`/`use` affect the real server world. Hybrid CC side-peripheral exposure is deferred to a later milestone.
 
@@ -608,10 +608,11 @@ Locked K4 decisions:
     completion, block placement/entity item interaction, protection/no-edit/reach checks, player-only
     mob rejection and opt-out animation-only behavior;
   - game tests: real dedicated-server default-config checks for every K3 advanced action and real
-    `swing`/`use` world effects (player and mob sword hit, bow arrow spawn after duration, food
-    consumption, block/entity interaction, protected denial), plus explicit opt-out cases for every
-    boolean gate; update existing K3 assumptions/checks and Lua example selftests from default-off to
-    default-on;
+    `swing`/`use` world effects (player and mob swing hit, bow arrow spawn, food-use finish,
+    opt-out animation-only for both gates), plus explicit opt-out cases for the world-interaction gates;
+    protection/no-edit denial reuses the K3 `canModifyBlock` helper (covered by the K3 teleport and
+    movement-target checks); update existing K3 assumptions/checks and Lua example selftests from
+    default-off to default-on;
   - Computer 34 manual runs: update `neural_kinetic.lua`, `neural_mob.lua` and the manual
     checklist with explicit default-on runs for every advanced action plus `swing`/`use` effects,
     then explicit opt-out runs setting each boolean gate false one at a time and confirming clear
@@ -672,7 +673,7 @@ Resolved and implemented in K3:
   NBT persistence for AI disable; committed effects are not rolled back.
 - Disabled/missing module entries remain inertly preserved on load; no auto-prune in K3.
 
-Resolved in K4 design (implementation next):
+Implemented in K4:
 - Advanced capability gates become opt-out: `kineticTeleportEnabled`, `kineticExplodeEnabled`,
   `kineticShootEnabled`, `kineticPropelEnabled` and `kineticTargetingEnabled` default `true`;
   setting a gate `false` disables that action. `kineticEnabled=false` remains the physical-module

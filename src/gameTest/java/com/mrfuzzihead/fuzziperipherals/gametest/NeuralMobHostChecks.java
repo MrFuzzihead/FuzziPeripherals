@@ -100,6 +100,8 @@ final class NeuralMobHostChecks {
         float oldPropelMax = Config.neuralKineticPropelMax;
         boolean oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
         float oldTargetRange = Config.neuralKineticTargetRange;
+        boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
+        boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
@@ -145,6 +147,8 @@ final class NeuralMobHostChecks {
             Config.neuralKineticPropelMax = 2.0F;
             Config.neuralKineticTargetingEnabled = false;
             Config.neuralKineticTargetRange = 32.0F;
+            Config.neuralKineticSwingAttackEnabled = true;
+            Config.neuralKineticUseWorldInteractionEnabled = true;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -372,6 +376,35 @@ final class NeuralMobHostChecks {
                         && close(mainMob.motionZ, 0.4D));
                 boolean swingOk = Boolean.TRUE.equals(callModule(mainHost.handle, "swing"));
                 GameTestChecks.check("K3 mob swing succeeds", swingOk);
+
+                // K4: real mob swing attacks the living entity in the look direction; opt-out is animation only.
+                mainMob.rotationYaw = 0.0F;
+                mainMob.rotationPitch = 0.0F;
+                mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                EntityPig swingPig = track(
+                    world,
+                    tracked,
+                    new EntityPig(world),
+                    PLATFORM_X,
+                    PLATFORM_Y,
+                    PLATFORM_Z + 2.0D);
+                boolean swingHit = Boolean.TRUE.equals(callModule(mainHost.handle, "swing"));
+                GameTestChecks.check(
+                    "K4 mob swing attacks a living target in the look direction",
+                    swingHit && swingPig.getHealth() < 10.0F);
+                Config.neuralKineticSwingAttackEnabled = false;
+                EntityPig swingPigOptOut = track(
+                    world,
+                    tracked,
+                    new EntityPig(world),
+                    PLATFORM_X,
+                    PLATFORM_Y,
+                    PLATFORM_Z + 2.0D);
+                boolean swingOptOut = Boolean.TRUE.equals(callModule(mainHost.handle, "swing"));
+                GameTestChecks.check(
+                    "K4 mob swing opt-out is animation only",
+                    swingOptOut && swingPigOptOut.getHealth() == 10.0F);
+                Config.neuralKineticSwingAttackEnabled = true;
 
                 EntityLookHelperRef lookRef = captureLookHelper(mainMob);
                 int tasksBefore = mainMob.tasks.taskEntries.size();
@@ -686,6 +719,8 @@ final class NeuralMobHostChecks {
             Config.neuralKineticPropelMax = oldPropelMax;
             Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
             Config.neuralKineticTargetRange = oldTargetRange;
+            Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
+            Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralModuleAllowlist = oldAllowlist;

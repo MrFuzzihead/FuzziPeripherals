@@ -13,10 +13,12 @@
 --   * Enable kinetic on the server:
 --       [neural]
 --       kineticEnabled=true
---     kineticEnabled defaults to false. K3 advanced actions are config-gated and default off:
---       kineticTeleportEnabled=false, kineticExplodeEnabled=false, kineticShootEnabled=false,
---       kineticPropelEnabled=false, kineticTargetingEnabled=false
---     Keep them at their defaults for selftest; enable individual gates only for action checks.
+--     kineticEnabled defaults to false. K4 advanced actions are config-gated and default ON (opt-out):
+--       kineticTeleportEnabled=true, kineticExplodeEnabled=true, kineticShootEnabled=true,
+--       kineticPropelEnabled=true, kineticTargetingEnabled=true
+--     Set any gate to false to disable that action. selftest tolerates either state.
+--     K4 mob swing attacks living entities in the look direction (kineticSwingAttackEnabled=true);
+--     mob use remains player-host-only.
 --
 -- Usage:
 --   neural_mob.lua status

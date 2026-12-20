@@ -278,22 +278,32 @@ public final class Config {
     public static float neuralKineticWalkMaxSpeed = 1.0F;
     /** Maximum item use duration in ticks accepted by kinetic use. */
     public static int neuralKineticUseMaxDuration = 200;
-    /** Opt-in gate for kinetic teleport advanced action. */
-    public static boolean neuralKineticTeleportEnabled = false;
+    /**
+     * Opt-out gate for real kinetic swing entity attacks (enabled by default in K4); false restores animation-only
+     * swing.
+     */
+    public static boolean neuralKineticSwingAttackEnabled = true;
+    /**
+     * Opt-out gate for real player-host kinetic use world interaction (enabled by default in K4); false restores
+     * animation-only use.
+     */
+    public static boolean neuralKineticUseWorldInteractionEnabled = true;
+    /** Opt-out gate for kinetic teleport advanced action (enabled by default in K4). */
+    public static boolean neuralKineticTeleportEnabled = true;
     /** Maximum absolute per-axis kinetic teleport offset in blocks. */
     public static float neuralKineticTeleportRange = 8.0F;
-    /** Opt-in gate for kinetic creeper explosion advanced action. */
-    public static boolean neuralKineticExplodeEnabled = false;
-    /** Opt-in gate for host-specific kinetic shoot advanced actions. */
-    public static boolean neuralKineticShootEnabled = false;
+    /** Opt-out gate for kinetic creeper explosion advanced action (enabled by default in K4). */
+    public static boolean neuralKineticExplodeEnabled = true;
+    /** Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default in K4). */
+    public static boolean neuralKineticShootEnabled = true;
     /** Maximum kinetic shoot potency for skeleton and witch hosts. */
     public static float neuralKineticShootMaxPotency = 1.0F;
-    /** Opt-in gate for kinetic minecart propel advanced action. */
-    public static boolean neuralKineticPropelEnabled = false;
+    /** Opt-out gate for kinetic minecart propel advanced action (enabled by default in K4). */
+    public static boolean neuralKineticPropelEnabled = true;
     /** Maximum absolute kinetic minecart propel value. */
     public static float neuralKineticPropelMax = 2.0F;
-    /** Opt-in gate for kinetic target, navigation, turn and jump advanced actions. */
-    public static boolean neuralKineticTargetingEnabled = false;
+    /** Opt-out gate for kinetic target, navigation, turn and jump advanced actions (enabled by default in K4). */
+    public static boolean neuralKineticTargetingEnabled = true;
     /** Maximum kinetic targeting and relative movement target range in blocks. */
     public static float neuralKineticTargetRange = 32.0F;
     public static boolean commandsRequireOp = true;
@@ -1244,11 +1254,21 @@ public final class Config {
             1,
             1200,
             "Maximum item use duration in ticks accepted by kinetic use (1-1200).");
+        neuralKineticSwingAttackEnabled = config.getBoolean(
+            "kineticSwingAttackEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticSwingAttackEnabled,
+            "Opt-out gate for real kinetic swing entity attacks (enabled by default). Set false for animation-only swing.");
+        neuralKineticUseWorldInteractionEnabled = config.getBoolean(
+            "kineticUseWorldInteractionEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticUseWorldInteractionEnabled,
+            "Opt-out gate for real player-host kinetic use world interaction (enabled by default). Set false for animation-only use.");
         neuralKineticTeleportEnabled = config.getBoolean(
             "kineticTeleportEnabled",
             CATEGORY_NEURAL,
             neuralKineticTeleportEnabled,
-            "Opt-in gate for kinetic teleport advanced action (disabled by default).");
+            "Opt-out gate for kinetic teleport advanced action (enabled by default).");
         neuralKineticTeleportRange = config.getFloat(
             "kineticTeleportRange",
             CATEGORY_NEURAL,
@@ -1260,12 +1280,12 @@ public final class Config {
             "kineticExplodeEnabled",
             CATEGORY_NEURAL,
             neuralKineticExplodeEnabled,
-            "Opt-in gate for kinetic creeper explosion advanced action (disabled by default).");
+            "Opt-out gate for kinetic creeper explosion advanced action (enabled by default).");
         neuralKineticShootEnabled = config.getBoolean(
             "kineticShootEnabled",
             CATEGORY_NEURAL,
             neuralKineticShootEnabled,
-            "Opt-in gate for host-specific kinetic shoot advanced actions (disabled by default).");
+            "Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default).");
         neuralKineticShootMaxPotency = config.getFloat(
             "kineticShootMaxPotency",
             CATEGORY_NEURAL,
@@ -1277,7 +1297,7 @@ public final class Config {
             "kineticPropelEnabled",
             CATEGORY_NEURAL,
             neuralKineticPropelEnabled,
-            "Opt-in gate for kinetic minecart propel advanced action (disabled by default).");
+            "Opt-out gate for kinetic minecart propel advanced action (enabled by default).");
         neuralKineticPropelMax = config.getFloat(
             "kineticPropelMax",
             CATEGORY_NEURAL,
@@ -1289,7 +1309,7 @@ public final class Config {
             "kineticTargetingEnabled",
             CATEGORY_NEURAL,
             neuralKineticTargetingEnabled,
-            "Opt-in gate for kinetic targeting, navigation, turn and jump advanced actions (disabled by default).");
+            "Opt-out gate for kinetic targeting, navigation, turn and jump advanced actions (enabled by default).");
         neuralKineticTargetRange = config.getFloat(
             "kineticTargetRange",
             CATEGORY_NEURAL,

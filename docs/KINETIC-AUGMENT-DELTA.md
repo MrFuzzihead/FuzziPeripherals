@@ -35,8 +35,8 @@ applicable. AI/navigation/target/look/jump overrides are runtime-only transient 
 all source/module/host invalidation paths with no entity/module NBT persistence of AI disable and no
 rollback of committed effects; disabled/missing module entries remain inertly preserved without
 auto-prune. Chip variants, hybrid CC side-peripheral exposure and nano/swarm remain deferred;
-infection persistence, mixins, remote OS input and chat injection are excluded. K4 is planned to add real `swing` entity attacks (players and mob hosts; block digging deferred to
-K5) and real player-host `use` item/block/entity interactions (including bow charge/release and
+infection persistence, mixins, remote OS input and chat injection are excluded. K4 (implemented on `feature/neural-modules-k4`) adds real `swing` entity attacks (players and mob hosts; block digging deferred
+to K5) and real player-host `use` item/block/entity interactions (including bow charge/release and
 item completion), while flipping the five K3 advanced gates to opt-out defaults (`true`). Hybrid CC
 side-peripheral exposure and further AI expansion are deferred to later milestones.
 

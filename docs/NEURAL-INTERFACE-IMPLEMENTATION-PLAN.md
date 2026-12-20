@@ -10,7 +10,7 @@ K1 player-host kinetic module is implemented and automated-validated on
 owner-only Neural Module Bay GUI and Peripheral Bay module are implemented on
 `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34);
 K3 mob hosts and advanced kinetic expansion are implemented on `feature/neural-modules-k3`
-(automated validation covered; manual validation pending on computer 34); K4 is planned to make the
+(automated validation covered; manual validation pending on computer 34); K4 makes the
 advanced kinetic gates opt-out defaults and add real `swing`/`use` world interaction, while hybrid CC
 side-peripheral exposure is deferred to a later milestone. See
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -54,7 +54,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, debug-only `neural_debug_connector` mob terminal opener (GUI id 53), mob capabilities `host=mob`, and 17-method kinetic expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 is planned to flip the five advanced gates to opt-out defaults and add real `swing`/`use` world interaction, with hybrid CC side-peripheral exposure deferred to a later milestone per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, debug-only `neural_debug_connector` mob terminal opener (GUI id 53), mob capabilities `host=mob`, and 17-method kinetic expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 (implemented on `feature/neural-modules-k4`) flips the five advanced gates to opt-out defaults and adds real `swing`/`use` world interaction, with hybrid CC side-peripheral exposure deferred to a later milestone per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -651,7 +651,7 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (K0-K3 implemented; K4 planned; K5+ deferred)
+### Phase 2 (K0-K4 implemented; K5+ deferred)
 - K0 neural module seam and storage are implemented and automated-validated on
   `feature/neural-modules-k0` (manual validation complete on computer 34); see
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -683,7 +683,7 @@ update `docs/CONFIG.md`):
   module entries remain inertly preserved without auto-prune. Implemented on
   `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer
   34) with updated `neural_kinetic.lua` and new `neural_mob.lua` examples.
-- K4 is planned to make the kinetic module useful by default and interactive in the real world:
+- K4 (implemented on `feature/neural-modules-k4`) makes the kinetic module useful by default and interactive in the real world:
   flip the five K3 advanced gates to default `true` (opt-out), add opt-out
   `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`, implement real
   player/mob `swing` entity attacks (block digging deferred to K5), and implement player-host real
@@ -760,7 +760,7 @@ update `docs/CONFIG.md`):
    Bay GUI and Peripheral Bay are implemented; K3 mob hosts and advanced kinetic expansion are
    implemented (persistent custom mob slot, claim flow, debug connector GUI id 53, mob capabilities
    `host=mob`, 17-method kinetic surface with default-off advanced gates, runtime-only AI/navigation
-   cleanup); K4 is planned as opt-out advanced defaults plus real `swing`/`use` world interaction;
+   cleanup); K4 is implemented as opt-out advanced defaults plus real `swing`/`use` world interaction;
    hybrid CC side-exposure is deferred to a later milestone; no cross-player control in this slice.
 
 ## 14. Critical source files for implementation

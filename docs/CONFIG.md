@@ -233,29 +233,35 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Maximum item use duration in ticks accepted by kinetic use (1-1200).
     kineticUseMaxDuration = 200
 
-    # Opt-in gate for kinetic teleport advanced action (disabled by default).
-    kineticTeleportEnabled = false
+    # Opt-out gate for real kinetic swing entity attacks (enabled by default).
+    kineticSwingAttackEnabled = true
+
+    # Opt-out gate for real player-host kinetic use world interaction (enabled by default).
+    kineticUseWorldInteractionEnabled = true
+
+    # Opt-out gate for kinetic teleport advanced action (enabled by default).
+    kineticTeleportEnabled = true
 
     # Maximum absolute per-axis kinetic teleport offset in blocks (1.0-32.0).
     kineticTeleportRange = 8.0
 
-    # Opt-in gate for kinetic creeper explosion advanced action (disabled by default).
-    kineticExplodeEnabled = false
+    # Opt-out gate for kinetic creeper explosion advanced action (enabled by default).
+    kineticExplodeEnabled = true
 
-    # Opt-in gate for host-specific kinetic shoot advanced actions (disabled by default).
-    kineticShootEnabled = false
+    # Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default).
+    kineticShootEnabled = true
 
     # Maximum kinetic shoot potency for skeleton and witch hosts (0.1-4.0).
     kineticShootMaxPotency = 1.0
 
-    # Opt-in gate for kinetic minecart propel advanced action (disabled by default).
-    kineticPropelEnabled = false
+    # Opt-out gate for kinetic minecart propel advanced action (enabled by default).
+    kineticPropelEnabled = true
 
     # Maximum absolute kinetic minecart propel value (0.1-10.0).
     kineticPropelMax = 2.0
 
-    # Opt-in gate for kinetic targeting, navigation, turn and jump advanced actions (disabled by default).
-    kineticTargetingEnabled = false
+    # Opt-out gate for kinetic targeting, navigation, turn and jump advanced actions (enabled by default).
+    kineticTargetingEnabled = true
 
     # Maximum kinetic targeting and relative movement target range in blocks (1.0-64.0).
     kineticTargetRange = 32.0
@@ -275,9 +281,10 @@ while holding a claimed owned Neural Interface, and bounded hardware storage on 
 item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
 variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure.
 
-K3 adds the nine kinetic expansion keys above. `kineticTeleportEnabled`, `kineticExplodeEnabled`,
-`kineticShootEnabled`, `kineticPropelEnabled` and `kineticTargetingEnabled` are opt-in advanced
-action gates that all default to `false`; the companion numeric keys are `kineticTeleportRange=8.0`
+K3 added the nine kinetic expansion keys above. K4 flips the five advanced action gates
+(`kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`
+and `kineticTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
+gates, `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`; the companion numeric keys are `kineticTeleportRange=8.0`
 (range 1.0-32.0 blocks per axis), `kineticShootMaxPotency=1.0` (range 0.1-4.0),
 `kineticPropelMax=2.0` (range 0.1-10.0) and `kineticTargetRange=32.0` (range 1.0-64.0 blocks).
 All existing K0/K1/K2 keys remain. The `kinetic` module now supports both worn player hosts and
@@ -308,10 +315,13 @@ implicit mob host permission, the debug-only `neural_debug_connector` mob termin
 53), the `host="mob"` capability surface, the 17-method kinetic fixed surface with config-gated
 `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
 `setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
-override cleanup. K4 is planned to flip the five K3 advanced gates to default `true` (opt-out),
-add opt-out `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`, and enable
-real player/mob `swing` entity attacks and player-host `use` item/world interaction; hybrid CC
-side-peripheral exposure remains a later milestone.
+override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to default
+`true` (opt-out), adds opt-out `kineticSwingAttackEnabled=true` and
+`kineticUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
+and player-host `use` item/world interaction (immediate right-click/block/entity callbacks, bow
+charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
+excluded; block digging and mob `use` deferred to K5); hybrid CC side-peripheral exposure remains a
+later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

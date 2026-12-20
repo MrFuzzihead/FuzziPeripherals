@@ -89,6 +89,8 @@ class KineticModuleTest {
     private float oldPropelMax;
     private boolean oldTargetingEnabled;
     private float oldTargetRange;
+    private boolean oldSwingAttackEnabled;
+    private boolean oldUseWorldInteractionEnabled;
     private String[] oldAllowlist;
     private String[] oldDenylist;
 
@@ -117,6 +119,8 @@ class KineticModuleTest {
         oldPropelMax = Config.neuralKineticPropelMax;
         oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
         oldTargetRange = Config.neuralKineticTargetRange;
+        oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
+        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
         oldAllowlist = Config.neuralModuleAllowlist;
         oldDenylist = Config.neuralModuleDenylist;
 
@@ -143,6 +147,8 @@ class KineticModuleTest {
         Config.neuralKineticPropelMax = 2.0F;
         Config.neuralKineticTargetingEnabled = false;
         Config.neuralKineticTargetRange = 32.0F;
+        Config.neuralKineticSwingAttackEnabled = false;
+        Config.neuralKineticUseWorldInteractionEnabled = false;
         Config.neuralModuleAllowlist = new String[0];
         Config.neuralModuleDenylist = new String[0];
 
@@ -192,6 +198,8 @@ class KineticModuleTest {
         Config.neuralKineticPropelMax = oldPropelMax;
         Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
         Config.neuralKineticTargetRange = oldTargetRange;
+        Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
+        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
         Config.neuralModuleAllowlist = oldAllowlist;
         Config.neuralModuleDenylist = oldDenylist;
     }

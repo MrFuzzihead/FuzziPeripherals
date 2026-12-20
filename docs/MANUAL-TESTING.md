@@ -1254,6 +1254,53 @@ green at 2384/2384 checks including the new `NeuralMobHostChecks` and updated
 green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Bundled `/fuzzip/examples/neural_kinetic.lua` and
 `neural_mob.lua` are packaged for manual validation.
 
+## Neural modules K4 — opt-out defaults and real swing/use world interaction
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_mob.lua`. K4 flips the five
+K3 advanced gates to opt-out defaults of `true` (`kineticTeleportEnabled`,
+`kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`,
+`kineticTargetingEnabled`), adds opt-out `kineticSwingAttackEnabled=true` and
+`kineticUseWorldInteractionEnabled=true`, and makes `swing` attack living entities and `use`
+perform real player-host item/world interaction. `[neural] kineticEnabled=true` and a physical
+Kinetic Augment remain required. Block digging, mob `use`, new AI methods and hybrid CC
+side-peripheral exposure are deferred to K5/later.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`
+  and leave all seven boolean K4 gates at their new `true` defaults, restart, wear the claimed
+  Neural Interface with a Kinetic Augment installed, and run
+  `/fuzzip/examples/neural_kinetic.lua selftest`; confirm `K1_KINETIC_SELFTEST_OK` (the
+  default-off gate cases pass as "gate enabled; skipped").
+- [ ] **Default-on advanced actions (player host):** with all gates `true`, confirm
+  `teleport 1 0 0`, `setTurnAngle 90` and `toggleJumping` print `K1_KINETIC_ACTION_OK` with
+  the expected movement/turn/jump effects. On mob hosts (debug connector terminal), confirm the
+  K3 action checks now pass with no gate edits: creeper `explode`, skeleton/witch `shoot`,
+  blaze `shoot 0 0`, minecart `propel 1`, and targeting/navigation actions print
+  `K3_MOB_ACTION_OK <action>=true`.
+- [ ] **Player swing (real attack):** hold a sword, aim at a zombie/pig within reach, run
+  `swing`; confirm the mob takes damage (health drops, hurt flash) and the swing animation plays.
+  Aim at empty air and confirm `swing` still returns `true` with only the animation. Confirm
+  swinging at a player with PvP disabled does not damage them.
+- [ ] **Mob swing (real attack):** attach a Neural Interface with a Kinetic Augment to a zombie
+  (or other mob), open its terminal with the debug connector, aim it at a pig within 3 blocks
+  with `look`, run `swing`; confirm the pig takes damage. Confirm a tamed wolf is not attacked.
+- [ ] **Player use (real interaction):** hold a bow with arrows in inventory and run `use 20`;
+  confirm an arrow is fired. Hold an apple (hunger below full) and run `use 40`; confirm the
+  apple is consumed and hunger rises. Hold a block item, aim at a replaceable/placeable surface
+  and run `use 10`; confirm the block is placed. Aim at a chest/crafting table and run
+  `use 10`; confirm no GUI opens. Hold a non-use item (e.g. a torch) and run `use 10`; confirm
+  the right-click effect occurs. Run `use 10` with an empty hand and confirm it returns `false`.
+- [ ] **Opt-out checks:** set each boolean gate to `false` one at a time and restart:
+  `kineticTeleportEnabled=false` rejects `teleport` with a clear disabled error;
+  `kineticExplodeEnabled=false` rejects `explode`; `kineticShootEnabled=false` rejects
+  `shoot`; `kineticPropelEnabled=false` rejects `propel`; `kineticTargetingEnabled=false`
+  rejects `setTarget`/`setAttackTarget`/`setMovementTarget`/`setTurnAngle`/`toggleJumping`;
+  `kineticSwingAttackEnabled=false` makes `swing` animation-only (no damage); and
+  `kineticUseWorldInteractionEnabled=false` makes `use` animation-only (no arrow, no apple
+  consumption). Restore all gates to `true` afterwards.
+- [ ] **K0-K3 regressions:** repeat the K3 selftest and one K2 Peripheral Bay `list`/`wrap` run;
+  confirm no behavior change apart from the new K4 defaults.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.

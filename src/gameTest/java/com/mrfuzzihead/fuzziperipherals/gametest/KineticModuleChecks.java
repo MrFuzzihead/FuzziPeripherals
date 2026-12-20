@@ -76,6 +76,8 @@ final class KineticModuleChecks {
         float oldWalkRange = Config.neuralKineticWalkRange;
         float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
         int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
+        boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         int oldRackSlots = Config.neuralRackSlots;
@@ -109,6 +111,8 @@ final class KineticModuleChecks {
             Config.neuralKineticWalkRange = 8.0F;
             Config.neuralKineticWalkMaxSpeed = 1.0F;
             Config.neuralKineticUseMaxDuration = 200;
+            Config.neuralKineticSwingAttackEnabled = true;
+            Config.neuralKineticUseWorldInteractionEnabled = true;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -306,8 +310,56 @@ final class KineticModuleChecks {
             owner.inventory.mainInventory[0] = held;
             owner.inventory.currentItem = 0;
             boolean heldUse = Boolean.TRUE.equals(callModule(kinetic, "use", 40.0D));
+            GameTestChecks.check(
+                "K4 typed use finishes a real held item when duration covers the item maximum",
+                heldUse && !owner.isUsingItem());
+
+            // K4: bow use fires a real arrow through the item stop/finish path.
+            owner.inventory.mainInventory[0] = new ItemStack(Items.bow);
+            owner.inventory.mainInventory[1] = new ItemStack(Items.arrow, 4);
+            owner.inventory.currentItem = 0;
+            int arrowsBefore = countEntityArrows(world);
+            boolean bowUse = Boolean.TRUE.equals(callModule(kinetic, "use", 20.0D));
             GameTestChecks
-                .check("K1 typed use with a real held item starts bounded item use", heldUse && owner.isUsingItem());
+                .check("K4 typed bow use fires a real arrow", bowUse && countEntityArrows(world) > arrowsBefore);
+
+            // K4: opt-out restores the K3 animation-only use behavior.
+            Config.neuralKineticUseWorldInteractionEnabled = false;
+            owner.inventory.mainInventory[0] = new ItemStack(Items.apple);
+            owner.inventory.currentItem = 0;
+            boolean optOutUse = Boolean.TRUE.equals(callModule(kinetic, "use", 40.0D));
+            GameTestChecks.check("K4 typed use opt-out is animation only", optOutUse && owner.isUsingItem());
+            if (owner.isUsingItem()) {
+                owner.clearItemInUse();
+            }
+            Config.neuralKineticUseWorldInteractionEnabled = true;
+
+            // K4: real player swing attacks the living entity in the look direction; opt-out is animation only.
+            owner.setPosition(0.5D, 64.0D, 0.5D);
+            owner.rotationYaw = 0.0F;
+            owner.rotationPitch = 0.0F;
+            net.minecraft.entity.monster.EntityZombie swingTarget = new net.minecraft.entity.monster.EntityZombie(
+                world);
+            swingTarget.setPosition(0.5D, 64.0D, 2.5D);
+            world.spawnEntityInWorld(swingTarget);
+            boolean swingHit = Boolean.TRUE.equals(callModule(kinetic, "swing"));
+            GameTestChecks.check(
+                "K4 player swing attacks a living target in the look direction",
+                swingHit && swingTarget.getHealth() < 20.0F);
+            swingTarget.setDead();
+            world.removeEntity(swingTarget);
+            Config.neuralKineticSwingAttackEnabled = false;
+            net.minecraft.entity.monster.EntityZombie swingTargetOptOut = new net.minecraft.entity.monster.EntityZombie(
+                world);
+            swingTargetOptOut.setPosition(0.5D, 64.0D, 2.5D);
+            world.spawnEntityInWorld(swingTargetOptOut);
+            boolean swingOptOut = Boolean.TRUE.equals(callModule(kinetic, "swing"));
+            GameTestChecks.check(
+                "K4 player swing opt-out is animation only",
+                swingOptOut && swingTargetOptOut.getHealth() == 20.0F);
+            swingTargetOptOut.setDead();
+            world.removeEntity(swingTargetOptOut);
+            Config.neuralKineticSwingAttackEnabled = true;
 
             owner.motionX = 0.0D;
             owner.motionY = 0.25D;
@@ -474,7 +526,8 @@ final class KineticModuleChecks {
             owner.inventory.mainInventory[0] = useStack;
             owner.inventory.currentItem = 0;
             boolean preUnwearUse = Boolean.TRUE.equals(callModule(restoredHandle, "use", 40.0D));
-            GameTestChecks.check("K1 pre-unwear module item use starts", preUnwearUse && owner.isUsingItem());
+            GameTestChecks
+                .check("K4 pre-unwear module item use finishes synchronously", preUnwearUse && !owner.isUsingItem());
             NeuralComputer preUnwearComputer = NeuralHostManager.getActiveComputer(ownerId);
             int preUnwearInstance = preUnwearComputer == null ? -1 : preUnwearComputer.getInstanceID();
             BaublesNeuralCompat.setNeural(owner, null);
@@ -512,7 +565,8 @@ final class KineticModuleChecks {
             owner.inventory.mainInventory[0] = resetUseStack;
             owner.inventory.currentItem = 0;
             boolean preResetUse = Boolean.TRUE.equals(callModule(rewearHandle, "use", 40.0D));
-            GameTestChecks.check("K1 pre-reset module item use starts", preResetUse && owner.isUsingItem());
+            GameTestChecks
+                .check("K4 pre-reset module item use finishes synchronously", preResetUse && !owner.isUsingItem());
             NeuralComputer preResetComputer = NeuralHostManager.getActiveComputer(ownerId);
             int preResetInstance = preResetComputer == null ? -1 : preResetComputer.getInstanceID();
             NeuralHostManager.resetForTest();
@@ -576,12 +630,24 @@ final class KineticModuleChecks {
             Config.neuralKineticWalkRange = oldWalkRange;
             Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
             Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
+            Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
         }
+    }
+
+    private static int countEntityArrows(WorldServer world) {
+        int count = 0;
+        for (Object entity : world.loadedEntityList) {
+            if (entity instanceof net.minecraft.entity.projectile.EntityArrow) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static NBTTagCompound dataValue(String value) {

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
@@ -21,20 +22,28 @@ import net.minecraft.entity.monster.EntityBlaze;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.monster.EntityWitch;
+import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityPotion;
 import net.minecraft.entity.projectile.EntitySmallFireball;
+import net.minecraft.item.EnumAction;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
 import net.minecraft.pathfinding.PathEntity;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.Facing;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
@@ -52,11 +61,14 @@ import dan200.computercraft.api.lua.LuaException;
  * <p>
  * Kinetic is authorized implicitly while the owner has the matching active neural host with the module enabled and
  * allowed. Every action re-validates the live context, config gates and host identity before consuming budget or
- * cooldown. Advanced actions are config-gated and opt-in. Transient AI, look helper, target, navigation and jump
- * overrides are runtime-only and are restored synchronously on invalidation; no entity or module NBT is written.
+ * cooldown. Advanced actions are config-gated and opt-out (enabled by default in K4). When the swing/use world
+ * interaction gates are enabled, swing attacks living entities and use performs real player-host item/world
+ * interaction; when opted out both fall back to the K3 animation-only behavior. Transient AI, look helper, target,
+ * navigation and jump overrides are runtime-only and are restored synchronously on invalidation; no entity or
+ * module NBT is written.
  * </p>
  */
-public final class KineticModuleTarget implements NeuralModuleLifecycle {
+public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralModuleTicker {
 
     interface WearerResolver {
 
@@ -130,6 +142,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
     private boolean moduleStartedUse;
     private ItemStack startedUseStack;
     private EntityPlayer transientWearer;
+    private EntityPlayer pendingUsePlayer;
+    private ItemStack pendingUseStack;
+    private long pendingUseFinishTick;
+    private int pendingUseDuration;
+    private int pendingUseMaxDuration;
 
     private EntityLiving aiDisabledEntity;
     private EntityAIBase aiBlocker;
@@ -244,12 +261,27 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         }
         long now = currentTick();
         checkActionBudget(now);
-        ((EntityLivingBase) actor).swingItem();
+        EntityLivingBase living = (EntityLivingBase) actor;
+        living.swingItem();
         if (actor instanceof EntityPlayer) {
             sendFeedback((EntityPlayer) actor, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
         }
+        if (Config.neuralKineticSwingAttackEnabled) {
+            attackSwingTarget(living);
+        }
         recordAction(now);
         return true;
+    }
+
+    @Override
+    public synchronized void onServerTick(NeuralModuleContext tickContext) {
+        if (tickContext == null || tickContext != context || pendingUsePlayer == null) {
+            return;
+        }
+        if (currentTick() < pendingUseFinishTick) {
+            return;
+        }
+        finishPendingUse();
     }
 
     public synchronized boolean use(int duration) throws LuaException {
@@ -268,13 +300,425 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         }
         long now = currentTick();
         checkActionBudget(now);
-        wearer.setItemInUse(held, duration);
+        if (!Config.neuralKineticUseWorldInteractionEnabled) {
+            wearer.setItemInUse(held, duration);
+            moduleStartedUse = true;
+            startedUseStack = held.copy();
+            transientWearer = wearer;
+            sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+            recordAction(now);
+            return true;
+        }
+        boolean result = performRealUse(wearer, held, duration, now);
+        recordAction(now);
+        return result;
+    }
+
+    /**
+     * Real player-host item/world interaction. Items with a use action are started with
+     * {@code setItemInUse} for the effective duration (capped at the item maximum): a duration that covers the
+     * item maximum finishes synchronously through {@code onItemUseFinish} (bow release, food/potion completion),
+     * while a shorter duration completes on the next server tick through the item's stop-using path. Items with no
+     * use action interact immediately with the entity or block under the look ray, or fall back to
+     * {@code onItemRightClick}. Block GUI-opening activation (tile-entity blocks) is excluded.
+     */
+    private boolean performRealUse(EntityPlayer wearer, ItemStack held, int duration, long now) {
+        World world = wearer.worldObj;
+        Item item = held.getItem();
+        if (world == null || world.isRemote || item == null) {
+            wearer.setItemInUse(held, duration);
+            moduleStartedUse = true;
+            startedUseStack = held.copy();
+            transientWearer = wearer;
+            sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+            return true;
+        }
+        int maxDuration = held.getMaxItemUseDuration();
+        if (maxDuration <= 0) {
+            return immediateUse(wearer, held);
+        }
+        int effective = Math.min(duration, maxDuration);
+        cancelPendingUse();
+        // Start the use at the item's full maximum so the vanilla countdown reflects the elapsed
+        // duration when the pending finish fires; finishing early is driven by the pending timer.
+        wearer.setItemInUse(held, maxDuration);
         moduleStartedUse = true;
         startedUseStack = held.copy();
         transientWearer = wearer;
-        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
-        recordAction(now);
+        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, effective);
+        if (effective >= completionDuration(held, maxDuration)) {
+            finishUseNow(wearer, held, effective, maxDuration);
+            return true;
+        }
+        pendingUsePlayer = wearer;
+        pendingUseStack = held.copy();
+        pendingUseFinishTick = now + effective;
+        pendingUseDuration = effective;
+        pendingUseMaxDuration = maxDuration;
         return true;
+    }
+
+    /**
+     * Duration at which a use completes synchronously. Bows report a 72000-tick maximum but their
+     * charge saturates after 20 ticks (the {@code ItemBow} charge formula divides by 20), so a
+     * 20-tick (or longer) use releases immediately at full charge.
+     */
+    private static int completionDuration(ItemStack stack, int maxDuration) {
+        return stack.getItemUseAction() == EnumAction.bow ? Math.min(maxDuration, 20) : maxDuration;
+    }
+
+    private void finishUseNow(EntityPlayer wearer, ItemStack stack, int effectiveDuration, int maxDuration) {
+        if (!wearer.isUsingItem() || !sameItem(activeItemInUse(wearer), stack)) {
+            return;
+        }
+        // Items such as bows compute their charge from the remaining use count; advance it by the
+        // elapsed duration before finishing so a synchronous finish fires at the right power.
+        // Food and drinks complete through the base EntityPlayer.onItemUseFinish (the
+        // EntityPlayerMP override sends a network packet and is unsafe for fake players); all
+        // other items release through stopUsingItem, which fires onPlayerStoppedUsing.
+        setItemInUseCount(wearer, Math.max(0, maxDuration - effectiveDuration));
+        try {
+            if (isEatOrDrink(stack)) {
+                finishEatOrDrink(wearer, stack, Math.max(0, maxDuration - effectiveDuration));
+            } else {
+                wearer.stopUsingItem();
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic use finish failed", e);
+        }
+        try {
+            wearer.clearItemInUse();
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic use clear failed", e);
+        }
+        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+        auditAction("use", "finish duration=" + maxDuration);
+    }
+
+    private static void setItemInUseCount(EntityPlayer wearer, int remaining) {
+        Class<?> type = wearer.getClass();
+        while (type != null) {
+            for (String name : new String[] { "itemInUseCount", "field_71075_f" }) {
+                try {
+                    Field field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    field.setInt(wearer, remaining);
+                    return;
+                } catch (NoSuchFieldException ignored) {
+                    // Try the next development/production field name.
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    return;
+                }
+            }
+            type = type.getSuperclass();
+        }
+    }
+
+    private static boolean isEatOrDrink(ItemStack stack) {
+        EnumAction action = stack.getItemUseAction();
+        return action == EnumAction.eat || action == EnumAction.drink;
+    }
+
+    /**
+     * Completes an eat/drink item use by replicating the base
+     * {@code EntityPlayer#onItemUseFinish()} logic: reflectively invoking that method would
+     * virtually dispatch to the {@code EntityPlayerMP} override, which sends a network packet
+     * and fails for fake players. The cosmetic {@code updateItemUse} particle/sound step is
+     * intentionally skipped.
+     */
+    private static void finishEatOrDrink(EntityPlayer wearer, ItemStack stack, int remainingCount) {
+        int originalSize = stack.stackSize;
+        ItemStack result = stack.onFoodEaten(wearer.worldObj, wearer);
+        result = ForgeEventFactory.onItemUseFinish(wearer, stack, remainingCount, result);
+        if (result != stack || result != null && result.stackSize != originalSize) {
+            wearer.inventory.mainInventory[wearer.inventory.currentItem] = result;
+            if (result != null && result.stackSize == 0) {
+                wearer.inventory.mainInventory[wearer.inventory.currentItem] = null;
+            }
+        }
+        wearer.clearItemInUse();
+    }
+
+    private void finishPendingUse() {
+        EntityPlayer wearer = pendingUsePlayer;
+        ItemStack stack = pendingUseStack;
+        int duration = pendingUseDuration;
+        int maxDuration = pendingUseMaxDuration;
+        cancelPendingUse();
+        if (wearer == null || stack == null) {
+            return;
+        }
+        if (!wearer.isUsingItem() || !sameItem(activeItemInUse(wearer), stack)) {
+            return;
+        }
+        if (duration >= maxDuration) {
+            finishUseNow(wearer, stack, duration, maxDuration);
+            return;
+        }
+        int remaining = Math.max(0, maxDuration - duration);
+        try {
+            if (isEatOrDrink(stack)) {
+                finishEatOrDrink(wearer, stack, remaining);
+            } else if (!ForgeEventFactory.onUseItemStop(wearer, stack, remaining)) {
+                stack.onPlayerStoppedUsing(wearer.worldObj, wearer, remaining);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic use stop failed", e);
+        }
+        try {
+            wearer.clearItemInUse();
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic use clear failed", e);
+        }
+        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+        auditAction("use", "stop duration=" + duration);
+    }
+
+    private void cancelPendingUse() {
+        pendingUsePlayer = null;
+        pendingUseStack = null;
+        pendingUseFinishTick = 0L;
+        pendingUseDuration = 0;
+        pendingUseMaxDuration = 0;
+    }
+
+    private boolean immediateUse(EntityPlayer wearer, ItemStack held) {
+        Item item = held.getItem();
+        if (item == null) {
+            return false;
+        }
+        wearer.swingItem();
+        World world = wearer.worldObj;
+        Entity entityTarget = findUseEntityTarget(wearer);
+        if (entityTarget instanceof EntityLivingBase) {
+            try {
+                if (item.itemInteractionForEntity(held, wearer, (EntityLivingBase) entityTarget)) {
+                    auditAction("use", "entity " + describeEntity(entityTarget));
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic use entity interaction failed", e);
+            }
+        }
+        MovingObjectPosition blockHit = findUseBlockTarget(wearer);
+        if (blockHit != null && blockHit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) {
+            int x = blockHit.blockX;
+            int y = blockHit.blockY;
+            int z = blockHit.blockZ;
+            int side = blockHit.sideHit;
+            try {
+                if (!canModifyBlock(wearer, world, x, y, z)) {
+                    return false;
+                }
+                Block block = world.getBlock(x, y, z);
+                if (block != null && !block.isAir(world, x, y, z)) {
+                    if (item instanceof ItemBlock) {
+                        int placeX = x + Facing.offsetsXForSide[side];
+                        int placeY = y + Facing.offsetsYForSide[side];
+                        int placeZ = z + Facing.offsetsZForSide[side];
+                        if (block.isReplaceable(world, x, y, z)) {
+                            placeX = x;
+                            placeY = y;
+                            placeZ = z;
+                        }
+                        if (!canModifyBlock(wearer, world, placeX, placeY, placeZ)) {
+                            return false;
+                        }
+                    } else if (block.hasTileEntity(world.getBlockMetadata(x, y, z))) {
+                        return false;
+                    }
+                    if (item.onItemUseFirst(
+                        held,
+                        wearer,
+                        world,
+                        x,
+                        y,
+                        z,
+                        side,
+                        (float) (blockHit.hitVec.xCoord - x),
+                        (float) (blockHit.hitVec.yCoord - y),
+                        (float) (blockHit.hitVec.zCoord - z))) {
+                        auditAction("use", "block-first " + x + "," + y + "," + z);
+                        return true;
+                    }
+                    boolean used = item.onItemUse(
+                        held,
+                        wearer,
+                        world,
+                        x,
+                        y,
+                        z,
+                        side,
+                        (float) (blockHit.hitVec.xCoord - x),
+                        (float) (blockHit.hitVec.yCoord - y),
+                        (float) (blockHit.hitVec.zCoord - z));
+                    auditAction("use", "block " + x + "," + y + "," + z);
+                    return used;
+                }
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic use block interaction failed", e);
+                return false;
+            }
+        }
+        try {
+            ItemStack result = item.onItemRightClick(held, world, wearer);
+            auditAction("use", "right-click");
+            return result != null;
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic use right-click failed", e);
+            return false;
+        }
+    }
+
+    private Entity findUseEntityTarget(EntityPlayer wearer) {
+        return findRayTarget(wearer, 4.5D);
+    }
+
+    private MovingObjectPosition findUseBlockTarget(EntityPlayer wearer) {
+        World world = wearer.worldObj;
+        if (world == null) {
+            return null;
+        }
+        try {
+            Vec3 look = wearer.getLook(1.0F);
+            if (look == null) {
+                return null;
+            }
+            Vec3 start = Vec3.createVectorHelper(wearer.posX, wearer.posY + wearer.getEyeHeight(), wearer.posZ);
+            Vec3 end = start.addVector(look.xCoord * 4.5D, look.yCoord * 4.5D, look.zCoord * 4.5D);
+            return world.rayTraceBlocks(start, end, false);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private Entity findRayTarget(EntityLivingBase actor, double reach) {
+        World world = actor == null ? null : actor.worldObj;
+        if (world == null) {
+            return null;
+        }
+        try {
+            Vec3 look = actor.getLook(1.0F);
+            if (look == null) {
+                return null;
+            }
+            Vec3 eye = Vec3.createVectorHelper(actor.posX, actor.posY + actor.getEyeHeight(), actor.posZ);
+            Vec3 end = eye.addVector(look.xCoord * reach, look.yCoord * reach, look.zCoord * reach);
+            AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
+                Math.min(eye.xCoord, end.xCoord) - 1.0D,
+                Math.min(eye.yCoord, end.yCoord) - 1.0D,
+                Math.min(eye.zCoord, end.zCoord) - 1.0D,
+                Math.max(eye.xCoord, end.xCoord) + 1.0D,
+                Math.max(eye.yCoord, end.yCoord) + 1.0D,
+                Math.max(eye.zCoord, end.zCoord) + 1.0D);
+            List<?> found = world.getEntitiesWithinAABB(EntityLivingBase.class, box);
+            if (found == null) {
+                return null;
+            }
+            EntityLivingBase best = null;
+            double bestProjection = Double.MAX_VALUE;
+            for (Object object : found) {
+                if (!(object instanceof EntityLivingBase)) {
+                    continue;
+                }
+                EntityLivingBase candidate = (EntityLivingBase) object;
+                if (candidate == actor || candidate.isDead) {
+                    continue;
+                }
+                double dx = candidate.posX - eye.xCoord;
+                double dy = (candidate.posY + candidate.height / 2.0D) - eye.yCoord;
+                double dz = candidate.posZ - eye.zCoord;
+                double projection = dx * look.xCoord + dy * look.yCoord + dz * look.zCoord;
+                if (projection < 0.5D || projection > reach) {
+                    continue;
+                }
+                double perpendicularSq = dx * dx + dy * dy + dz * dz - projection * projection;
+                if (perpendicularSq > 1.0D) {
+                    continue;
+                }
+                if (projection < bestProjection) {
+                    bestProjection = projection;
+                    best = candidate;
+                }
+            }
+            return best;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void attackSwingTarget(EntityLivingBase actor) {
+        Entity target = findRayTarget(actor, actor instanceof EntityPlayer ? 4.5D : 3.0D);
+        if (!(target instanceof EntityLivingBase) || !isSwingTargetAllowed(actor, (EntityLivingBase) target)) {
+            return;
+        }
+        EntityLivingBase livingTarget = (EntityLivingBase) target;
+        if (actor instanceof EntityPlayer) {
+            ((EntityPlayer) actor).attackTargetEntityWithCurrentItem(livingTarget);
+        } else {
+            float damage = mobSwingDamage(actor, livingTarget);
+            if (livingTarget.attackEntityFrom(DamageSource.causeMobDamage(actor), damage)) {
+                damageHeldItem(actor);
+            }
+        }
+        auditAction("swing", describeEntity(livingTarget));
+    }
+
+    private boolean isSwingTargetAllowed(EntityLivingBase actor, EntityLivingBase target) {
+        if (target == null || target == actor || target.isDead || target.hurtResistantTime > 0) {
+            return false;
+        }
+        if (actor instanceof EntityPlayer) {
+            return !(target instanceof EntityPlayer) || isPvpEnabled(actor.worldObj);
+        }
+        EntityPlayer owner = resolveProtectionPlayer(actor);
+        if (target instanceof EntityPlayer && owner != null && target == owner) {
+            return false;
+        }
+        if (target instanceof EntityTameable && ((EntityTameable) target).isTamed()) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isPvpEnabled(World world) {
+        try {
+            return world == null || world.getGameRules() == null
+                || world.getGameRules()
+                    .getGameRuleBooleanValue("pvp");
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    private static float mobSwingDamage(EntityLivingBase actor, EntityLivingBase target) {
+        ItemStack held = actor.getHeldItem();
+        if (held != null && held.getItem() instanceof ItemSword) {
+            for (String name : new String[] { "damageVsEntity", "damage" }) {
+                try {
+                    Field field = ItemSword.class.getDeclaredField(name);
+                    field.setAccessible(true);
+                    Object value = field.get(held.getItem());
+                    if (value instanceof Number) {
+                        return ((Number) value).floatValue();
+                    }
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // Try the next candidate field name.
+                }
+            }
+        }
+        return 1.0F;
+    }
+
+    private static void damageHeldItem(EntityLivingBase actor) {
+        try {
+            ItemStack held = actor.getHeldItem();
+            if (held != null && held.getMaxDamage() > 0) {
+                held.damageItem(1, actor);
+            }
+        } catch (RuntimeException ignored) {
+            // Held-item durability is best-effort for mob hosts.
+        }
     }
 
     public synchronized boolean walk(double x, double y, double z, double speed) throws LuaException {
@@ -1399,6 +1843,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle {
         moduleStartedUse = false;
         startedUseStack = null;
         transientWearer = null;
+        cancelPendingUse();
     }
 
     /**

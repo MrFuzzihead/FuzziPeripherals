@@ -77,6 +77,8 @@ class KineticExpansionTest {
     private float oldPropelMax;
     private boolean oldTargetingEnabled;
     private float oldTargetRange;
+    private boolean oldSwingAttackEnabled;
+    private boolean oldUseWorldInteractionEnabled;
 
     @BeforeEach
     void setUp() {
@@ -97,6 +99,8 @@ class KineticExpansionTest {
         oldPropelMax = Config.neuralKineticPropelMax;
         oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
         oldTargetRange = Config.neuralKineticTargetRange;
+        oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
+        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
 
         Config.neuralKineticEnabled = true;
         Config.neuralKineticMaxActionsPerSecond = 20;
@@ -115,6 +119,8 @@ class KineticExpansionTest {
         Config.neuralKineticPropelMax = 2.0F;
         Config.neuralKineticTargetingEnabled = false;
         Config.neuralKineticTargetRange = 32.0F;
+        Config.neuralKineticSwingAttackEnabled = false;
+        Config.neuralKineticUseWorldInteractionEnabled = false;
 
         KineticModuleTarget.resetTestSeams();
         KineticModuleTarget.setTickSourceForTest(world -> clock.get());
@@ -140,6 +146,8 @@ class KineticExpansionTest {
         Config.neuralKineticPropelMax = oldPropelMax;
         Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
         Config.neuralKineticTargetRange = oldTargetRange;
+        Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
+        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
     }
 
     @Test
