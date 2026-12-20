@@ -35,9 +35,10 @@ applicable. AI/navigation/target/look/jump overrides are runtime-only transient 
 all source/module/host invalidation paths with no entity/module NBT persistence of AI disable and no
 rollback of committed effects; disabled/missing module entries remain inertly preserved without
 auto-prune. Chip variants, hybrid CC side-peripheral exposure and nano/swarm remain deferred;
-infection persistence, mixins, remote OS input and chat injection are excluded. Full
-world-interacting kinetic `swing`/`use` (melee/dig hits, block/entity item use, bow release/projectiles
-and item completion) remains deferred beyond K3; K1-K3 emit animation/pose feedback only.
+infection persistence, mixins, remote OS input and chat injection are excluded. K4 is planned to add real `swing` entity attacks (players and mob hosts; block digging deferred to
+K5) and real player-host `use` item/block/entity interactions (including bow charge/release and
+item completion), while flipping the five K3 advanced gates to opt-out defaults (`true`). Hybrid CC
+side-peripheral exposure and further AI expansion are deferred to later milestones.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

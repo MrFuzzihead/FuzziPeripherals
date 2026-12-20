@@ -308,7 +308,10 @@ implicit mob host permission, the debug-only `neural_debug_connector` mob termin
 53), the `host="mob"` capability surface, the 17-method kinetic fixed surface with config-gated
 `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
 `setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
-override cleanup. K4 hybrid CC side-peripheral exposure remains a later milestone.
+override cleanup. K4 is planned to flip the five K3 advanced gates to default `true` (opt-out),
+add opt-out `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`, and enable
+real player/mob `swing` entity attacks and player-host `use` item/world interaction; hybrid CC
+side-peripheral exposure remains a later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

@@ -2,8 +2,9 @@
 
 Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
 (automated validation covered; manual validation pending on computer 34); K3 implementation
-complete (automated validation covered; manual validation pending on computer 34).** K4 remains
-planned/deferred, and the remaining open decisions in §7 are preserved. This is the phase-2 plan for
+complete (automated validation covered; manual validation pending on computer 34).** K4 design is
+locked for practical kinetic defaults and real world interaction (implementation next); K5 and later
+milestones are planned/deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -15,8 +16,10 @@ player-host kinetic module and its five safe self-control actions. K2 adds physi
 Augment requirement for kinetic, and the Peripheral Bay module with bounded hardware storage and a
 fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slots, owner-bound
 mob host lifecycle, the debug-only connector terminal opener, the 17-method kinetic surface with
-config-gated advanced actions and runtime-only AI/navigation cleanup; K4 hybrid CC side-peripheral
-exposure remains deferred. This plan covers how augment modules (kinetic first) attach to that host, how
+config-gated advanced actions and runtime-only AI/navigation cleanup. K4 is planned to flip the K3
+advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5 adds more AI
+methods and deferred interactions, while hybrid CC side-peripheral exposure moves to a later
+milestone. This plan covers how augment modules (kinetic first) attach to that host, how
 physical module items are installed and removed, how module data is stored, and how existing
 ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
@@ -559,12 +562,81 @@ docs verification); `./gradlew gameTestServer` green at 2384/2384 checks includi
 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer
 34.
 
-### K4 - Hybrid CC peripheral exposure (stretch)
+### K4 - Practical kinetic defaults and real world interaction (planned; next)
 
-- Optionally expose a Neural Rack peripheral entry or bridge module as a stable `IPeripheral` on a
-  fixed CC side; never aggregate dynamic module methods onto one peripheral.
-- Add dedicated chip-style bridge modules if they provide clear UX over the generic bay.
-- Keep all peripheral support out of K0 and independent of the kinetic Lua contract.
+Goal: make the kinetic module useful by default and make `swing`/`use` affect the real server world. Hybrid CC side-peripheral exposure is deferred to a later milestone.
+
+Locked K4 decisions:
+- **Opt-out advanced gates:** Flip the five K3 advanced action gates to default `true`:
+  `kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`,
+  `kineticPropelEnabled` and `kineticTargetingEnabled`. Setting any gate to `false` keeps the K3
+  disabled/rejection behavior and must give a clear error. The `[neural] kineticEnabled=false`
+  physical-module master gate remains the opt-in module activation gate (the physical Kinetic Augment
+  is still required); only the five advanced capability gates change defaults in K4 unless explicitly
+  changed before implementation.
+- **Real swing attacks (players and mob hosts):** `swing()` performs a server-authoritative melee
+  attack against a valid living entity in the host's look direction within reach for both player and
+  mob hosts, respecting self/owner/tamed/PvP/protection rules, vanilla cooldowns/invulnerability,
+  weapon damage and durability/exhaustion. If no valid target is found, the swing animation still
+  plays and returns `true`. Block digging is deferred to K5: proper server block breaking
+  (hardness/progress, drops, tools/durability, protection, adventure/no-edit handling) is materially
+  more complex than the entity-attack path and does not meet the "same code amount" condition.
+- **Real use interaction (player hosts only):** `use(duration)` becomes a server-authoritative
+  held-item/world interaction for player hosts; mob `use` remains capability-rejected as K3. Scope:
+  - immediate right-click use of the held item (including block/item/entity targets at the current
+    look target within reach);
+  - item callbacks for block placement and item-on-entity interaction;
+  - bounded charge/use lifecycle for items such as bows (charge then release/fire an arrow through
+    the item's stop-using path), food/potions (finish/consume at duration), shields/other use
+    actions, respecting item max duration and `kineticUseMaxDuration`;
+  - exclude block GUI-opening activation (chests, crafting, machines) initially so a neural action
+    does not unexpectedly open the owner's container UI; GUI-opening interactions remain deferred;
+  - consider griefing with protection checks (`world.canMineBlock`, `ComputerCraft.isBlockEditable`),
+    adventure/no-edit and reach checks, and item durability/consumption rules; no block placement or
+    world mutation when blocked;
+  - do not perform world interaction when the opt-out gate is false; the K3 animation/pose-only
+    behavior remains.
+- **New opt-out world-interaction gates:** Add `kineticSwingAttackEnabled=true` and
+  `kineticUseWorldInteractionEnabled=true`. Setting either to `false` restores K3 animation-only
+  `swing`/`use` behavior without world effects. Validation, action budget/cooldown, audit logging,
+  host/owner checks and cleanup continue to apply to both enabled and opt-out paths.
+- **Explicit test runs designed for K4:**
+  - unit tests: config defaults (five advanced gates and both world gates true); every advanced
+    action works by default; each gate false produces the clear disabled rejection; `swing` covers
+    player/mob hit, no-target animation, reach, PvP/owner/protection, durability and opt-out
+    animation-only behavior; `use` covers instant use, bow charge/release arrow, food/potion
+    completion, block placement/entity item interaction, protection/no-edit/reach checks, player-only
+    mob rejection and opt-out animation-only behavior;
+  - game tests: real dedicated-server default-config checks for every K3 advanced action and real
+    `swing`/`use` world effects (player and mob sword hit, bow arrow spawn after duration, food
+    consumption, block/entity interaction, protected denial), plus explicit opt-out cases for every
+    boolean gate; update existing K3 assumptions/checks and Lua example selftests from default-off to
+    default-on;
+  - Computer 34 manual runs: update `neural_kinetic.lua`, `neural_mob.lua` and the manual
+    checklist with explicit default-on runs for every advanced action plus `swing`/`use` effects,
+    then explicit opt-out runs setting each boolean gate false one at a time and confirming clear
+    disabled errors or animation-only behavior; verify audit/budget/cleanup and K0-K3 regressions.
+- **Out of K4:** block digging, mob `use`/mob item use, new AI methods beyond K3's 17, hybrid CC
+  side-peripheral exposure/chip bridge modules, cross-player/remote consent/control, multi-host/swarm
+  leases, remote input/chat, arbitrary damage/heal and infection/swarm.
+
+### K5 - Advanced AI expansion and deferred interaction work
+
+- Add more advanced AI/entity-control methods beyond K3's 17 fixed methods (lock the concrete method
+  list before starting K5), with the same host checks, budgets/cooldowns, audit and runtime cleanup.
+- Add deferred interaction work: block digging for `swing`, mob item/`use` interactions where
+  sensible, and other K4-deferred world interaction.
+- K5-or-later candidates: cross-player neural access consent and remote terminal control through the
+  owner's Neural Interface, multi-host/swarm lease association and explicit attach/lease API, remote
+  input/chat, arbitrary damage/heal and infection/swarm projects.
+
+### K6/later - Hybrid CC peripheral exposure (deferred stretch)
+
+- Revisit optional stable `IPeripheral` side exposure for Neural Rack entries or dedicated chip-style
+  bridge modules only after K4/K5 priorities.
+- Never aggregate dynamic module methods onto one peripheral; keep kinetic off side peripherals;
+  rack-style `list`/`wrap` remains primary; preserve owner/host lifecycle checks and do not add
+  dynamic side mapping without a separate locked decision.
 
 ## 7. Open decisions for later phases
 
@@ -600,18 +672,31 @@ Resolved and implemented in K3:
   NBT persistence for AI disable; committed effects are not rolled back.
 - Disabled/missing module entries remain inertly preserved on load; no auto-prune in K3.
 
+Resolved in K4 design (implementation next):
+- Advanced capability gates become opt-out: `kineticTeleportEnabled`, `kineticExplodeEnabled`,
+  `kineticShootEnabled`, `kineticPropelEnabled` and `kineticTargetingEnabled` default `true`;
+  setting a gate `false` disables that action. `kineticEnabled=false` remains the physical-module
+  opt-in master gate.
+- Real `swing` attacks entities for both player and mob hosts; block digging is deferred to K5.
+- Real `use` interaction is player-host-only and covers held-item right-click, block/entity item
+  callbacks, and bounded charge/release/completion (bows, food, potions, shields, etc.), with
+  protection/no-edit/reach and durability handling; block GUI-opening interactions are excluded
+  initially.
+- Add opt-out `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`;
+  `false` restores K3 animation-only behavior.
+- K4 requires explicit default-on and opt-out automated/game-test runs plus Computer 34 manual runs;
+  AI method expansion moves to K5; hybrid CC side exposure is deferred beyond K4.
+
 Remaining open decisions:
+- K5 concrete advanced AI/entity-control method list and scope.
+- K5 block digging details and mob item/`use` interaction scope.
 - Cross-player neural access/control consent mechanism and remote terminal control through the
-  player's own Neural Interface (deferred beyond K3).
-- Multi-host/swarm lease association and explicit attach/lease Lua API (deferred beyond K3).
+  player's own Neural Interface (deferred to K5 or later).
+- Multi-host/swarm lease association and explicit attach/lease Lua API (deferred to K5 or later).
 - Remote input/chat, arbitrary damage/heal, infection/swarm projects and any leftover exotic host
-  actions (deferred to a later K milestone).
-- World-interacting kinetic `swing`/`use` (melee/dig hits, block/entity item use, bow charge/release
-  projectiles and item completion/consumption) remains deferred beyond K3. K1-K3 `swing` and `use`
-  are intentionally animation/pose-only under the locked safety contract and need a separate
-  config-gated protection/consent design before enabling world effects.
-- Chip-style bridge modules and hybrid CC side-peripheral exposure remain deferred to K4; K2/K3 add
-  no CC side peripheral.
+  actions (deferred to K5 or later).
+- Hybrid CC side-peripheral exposure and chip-style bridge modules remain deferred beyond K4 (later
+  milestone); no CC side peripheral is added in K4/K5 unless separately locked.
 
 ## 8. References
 
