@@ -479,8 +479,12 @@ Implemented K3 details:
   interface maps to one host/computer. Backhand's duplicate client entity-interact packet is deduplicated
   server-side, and client item callbacks report eligible mob interactions as handled so one click
   cannot eject-and-reattach, consume twice, or open the connector terminal twice. The custom slot is
-  synchronized to tracking clients and rendered on the entity's head where its model supports one
-  (`NeuralAttachmentSyncMessage`, `NeuralAttachmentClientState`, `MobNeuralInterfaceRenderer`).
+  synchronized to tracking clients and rendered on the entity's live head renderer
+  (`NeuralAttachmentSyncMessage`, `NeuralAttachmentClientState`, `MobNeuralInterfaceRenderer`). The
+  renderer replays the living renderer's model-space transform (including model-specific callbacks), maps
+  the shared biped-head interface geometry into the target head's primary box and applies the head's live
+  pivot and rotation, so it scales to and tracks standard biped, quadruped, bird, creeper, spider, wolf,
+  villager, golem, snowman, horse and ocelot heads; headless/unsupported custom models skip safely.
 - **Ownership claim:** wearing/attaching the Neural Interface or the first non-sneak right-click
   open claims an unowned interface to that player through `NeuralHostManager.ensureOwnedBy` /
   `NeuralModuleBayService.tryOpen`. The first right-click on an unowned interface claims it and
@@ -533,8 +537,8 @@ Implemented K3 details:
   activation and data persistence, duplicate identity, detach/death/logout/dimension/world-unload/
   config cleanup, creeper explode drop, kinetic transient-state restoration),
   `NeuralMobTerminalServiceTest`/`NeuralAttachmentSyncMessageTest`/`MobNeuralInterfaceRendererTest`
-  (connector owner/range/dimension/session/packet checks, GUI id 53 routing, sync codec/handler and
-  client cache safety), `NeuralConfigTest` (K3 key defaults/ranges/round-trip), and updated
+  (connector owner/range/dimension/session/packet checks, GUI id 53 routing, sync codec/handler,
+  client cache safety, model families, head-box scaling/mapping and live head rotation), `NeuralConfigTest` (K3 key defaults/ranges/round-trip), and updated
   17-method metadata/docs/coercion checks in `KineticModuleTest`. Game-test coverage in
   `NeuralMobHostChecks` exercises real item/entity serialization and reload, survival attach/eject/death
   drops, child/tamed-owner rules, real host activation and 17-method kinetic actions, runtime

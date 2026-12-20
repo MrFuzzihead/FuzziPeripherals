@@ -1146,8 +1146,11 @@ action effects are not rolled back.
   Kinetic Augment) installed, right-click any non-player mob (test both an adult and a child such as a
   baby cow/pig) and confirm chat `Neural Interface attached to <name>.`. Confirm the interface is not
   in the mob's head armor slot, is removed from the player stack (or not consumed in creative), and
-  renders on the mob's head where its model supports one for tracked clients (test a biped zombie and
-  a quadruped pig). Right-click the same mob again and confirm `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
+  renders on the mob's head for tracked clients (test biped zombie/skeleton, quadruped pig/cow/sheep,
+  chicken, creeper, and optionally spider/wolf/villager/horse). Confirm it scales to the head and follows
+  the mob's live head yaw/pitch while it looks/moves (for example during `neural_mob.lua look 90 15`),
+  then confirm it stays attached while the mob walks/turns. Right-click the same mob again and confirm
+  `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
   hand and confirm `Neural Interface removed from host.` plus return of the exact interface stack and
   module NBT. Reattach and kill the mob; confirm the exact interface stack and installed modules drop
   at the mob's death location.

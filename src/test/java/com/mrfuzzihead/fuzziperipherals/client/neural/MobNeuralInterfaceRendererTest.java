@@ -8,8 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.model.ModelChicken;
 import net.minecraft.client.model.ModelPig;
-import net.minecraft.client.model.ModelQuadruped;
+import net.minecraft.client.model.ModelSpider;
+import net.minecraft.client.model.ModelVillager;
+import net.minecraft.client.model.ModelWolf;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
@@ -82,19 +86,59 @@ class MobNeuralInterfaceRendererTest {
     }
 
     @Test
-    void quadrupedHeadOffsetMapsPigHeadPivotForSharedInterfaceGeometry() {
+    void headRendererDetectionAndBoxMappingCoverBipedQuadrupedBirdAndOtherPassiveMobs() {
         ModelPig pig = new ModelPig();
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(pig) == pig.head);
         assertArrayEquals(
-            new float[] { 0.0F, 16.0F, -10.0F },
-            MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(pig),
+            new float[] { -4.0F, -4.0F, -8.0F, 1.0F, 1.0F, 1.0F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(pig.head),
             0.001F);
-        assertNull(MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(null));
-        assertNull(MobNeuralInterfaceRenderer.quadrupedHeadOffsetPixels(new ModelQuadruped(6, 0.0F) {
 
-            {
-                head = null;
-            }
-        }));
+        ModelChicken chicken = new ModelChicken();
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(chicken) == chicken.head);
+        assertArrayEquals(
+            new float[] { -2.0F, -6.0F, -2.0F, 0.5F, 0.75F, 0.375F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(chicken.head),
+            0.001F);
+
+        ModelBiped biped = new ModelBiped();
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(biped) == biped.bipedHead);
+        assertArrayEquals(
+            new float[] { -4.0F, -8.0F, -4.0F, 1.0F, 1.0F, 1.0F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(biped.bipedHead),
+            0.001F);
+        biped.bipedHead.rotateAngleZ = 0.5F;
+        biped.bipedHead.rotateAngleY = 0.25F;
+        biped.bipedHead.rotateAngleX = 0.125F;
+        assertArrayEquals(
+            new float[] { 0.5F * (180.0F / (float) Math.PI), 0.25F * (180.0F / (float) Math.PI),
+                0.125F * (180.0F / (float) Math.PI) },
+            MobNeuralInterfaceRenderer.headRotationDegrees(biped.bipedHead),
+            0.001F);
+
+        ModelWolf wolf = new ModelWolf();
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(wolf) == wolf.wolfHeadMain);
+        assertArrayEquals(
+            new float[] { -3.0F, -3.0F, -2.0F, 0.75F, 0.75F, 0.5F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(wolf.wolfHeadMain),
+            0.001F);
+
+        ModelSpider spider = new ModelSpider();
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(spider) == spider.spiderHead);
+        assertArrayEquals(
+            new float[] { -4.0F, -4.0F, -8.0F, 1.0F, 1.0F, 1.0F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(spider.spiderHead),
+            0.001F);
+
+        ModelVillager villager = new ModelVillager(0.0F);
+        assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(villager) == villager.villagerHead);
+        assertArrayEquals(
+            new float[] { -4.0F, -10.0F, -4.0F, 1.0F, 1.25F, 1.0F },
+            MobNeuralInterfaceRenderer.headBoxMappingPixels(villager.villagerHead),
+            0.001F);
+
+        assertNull(MobNeuralInterfaceRenderer.findHeadRenderer(null));
+        assertNull(MobNeuralInterfaceRenderer.headBoxMappingPixels(null));
     }
 
     @Test
