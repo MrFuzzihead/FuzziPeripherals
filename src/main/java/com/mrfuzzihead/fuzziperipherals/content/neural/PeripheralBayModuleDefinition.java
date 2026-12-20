@@ -41,7 +41,7 @@ public final class PeripheralBayModuleDefinition implements NeuralModuleDefiniti
         if (context == null || !context.isActive()) {
             return false;
         }
-        if (!(context.getHost() instanceof PlayerNeuralHost)) {
+        if (!(context.getHost() instanceof PlayerNeuralHost) && !(context.getHost() instanceof MobNeuralHost)) {
             return false;
         }
         if (context.getOwnerId() == null || context.getWorld() == null

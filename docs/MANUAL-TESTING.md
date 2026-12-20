@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 — manual validation pending on computer 34** (K0/K1 manual validation complete).
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 and K3 — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (K2): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
+Automated baseline (last recorded K2 run): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 automated validation is covered by the lead's updated unit/game checks and example packaging; record final counts when those K3 checks run.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -973,8 +973,9 @@ physical module items/GUI and Peripheral Bay.
   `N`).
 - [ ] Confirm `/fuzzip/examples/neural_kinetic.lua` is listed in the `/fuzzip/examples` mount and run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34. Confirm it reports that the
-  neural kinetic module exists and exposes the fixed five methods (`look`, `launch`, `swing`, `use`,
-  `walk`); it prints `K1_KINETIC_MISSING` if the module is disabled or absent.
+  neural kinetic module exists; K1 originally validated the five safe methods (`look`, `launch`,
+  `swing`, `use`, `walk`), and the current K3 example reports all 17 fixed methods. It prints
+  `K1_KINETIC_MISSING` if the module is disabled or absent.
 - [ ] Run `/fuzzip/examples/neural_kinetic.lua selftest`. Confirm it checks that invalid calls reject
   cleanly and finishes with `K1_KINETIC_SELFTEST_OK`; on failure it prints
   `K1_KINETIC_SELFTEST_FAILED failures=<n>` after the failing checks.
@@ -1041,16 +1042,17 @@ side-peripheral exposure.
   opens with 5 module slots (default `maxModules=5`), 3 hardware slots (default `rackSlots=3`) and
   the player inventory. Confirm sneak-right-click/held glasses pairing still follows the existing
   glasses pairing path instead of opening the bay. Right-clicking a fresh unclaimed Neural Interface
-  or a module item should show the helper chat hint and not open a GUI; a Neural Interface owned by
-  another player is rejected server-side with no item loss.
+  without sneaking claims it and opens the bay with chat confirmation (K3 supersedes the K2 rejection
+  flow); right-clicking a module item shows its helper hint and does not open a GUI. A Neural
+  Interface owned by another player is rejected server-side with no item loss.
 - [ ] Install the Kinetic Augment and Peripheral Bay items in module slots. Close and reopen the bay
   GUI, then restart the server/client and reopen it; confirm both modules and their exact NBT stacks
   are still installed in their slots. Remove each module and confirm the exact item stack (including
   NBT) returns to the player inventory and the slot clears; reinsert to confirm persistence.
 - [ ] With the Kinetic Augment installed and `kineticEnabled=true`, run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34 and confirm it reports the
-  module (five fixed methods `look`, `launch`, `swing`, `use`, `walk`), not
-  `K1_KINETIC_MISSING`. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
+  module (K2 originally exposed five fixed methods; the current K3 example reports all 17 fixed
+  methods), not `K1_KINETIC_MISSING`. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
   `K1_KINETIC_SELFTEST_OK`, then run one or two quick actions (for example
   `/fuzzip/examples/neural_kinetic.lua look 90 15` and
   `/fuzzip/examples/neural_kinetic.lua swing`) and confirm `K1_KINETIC_ACTION_OK look=true` /
@@ -1100,6 +1102,158 @@ docs verification); `./gradlew gameTestServer` green at 2344/2344 checks includi
 `./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K2 manual validation
 uses Neural Computer 34 for `/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_bay.lua`.
 
+## Neural modules K3 — mob hosts, claim flow, debug connector and advanced kinetic actions
+
+Manual validation pending on **Neural Computer 34** for player-host checks and on a **mob host
+terminal** opened with the held debug connector for mob-host checks. Sources
+`neural_kinetic.lua`, `neural_mob.lua`, `neural_bay.lua` and `k3_manual_checklist.txt` are copied to
+`run/client/saves/Test World/computer/34/`; the bundled mount exposes
+`/fuzzip/examples/neural_kinetic.lua`, `/fuzzip/examples/neural_mob.lua` and
+`/fuzzip/examples/neural_bay.lua`. K3 adds persistent custom per-entity mob neural slots in Forge
+entity data (`fuzziperipherals_neural_host.stack`, not head armor; any non-player entity including
+children; right-click attach with a claimed/owned Neural Interface; sneak-right-click empty-hand
+eject; death drops the exact interface stack/modules; tamed/owned mobs owner-restricted; head render
+where supported), the unowned-interface claim flow (first wear/attach or first non-sneak right-click/
+open claims; first right-click claims and opens the Neural Module Bay with chat confirmation; tooltip
+`Unclaimed - wear or right-click to claim`; sneak-right-click glasses pairing still requires a
+claimed interface), and the temporary debug-only `fuzziperipherals:neural_debug_connector` item
+("Neural Debug Connector", creative tab, no recipe) that opens a mob host terminal for the owner
+(GUI id 53; owner/range 8 blocks/dimension/lifetime/held-connector checks; mob capabilities
+`host=mob`, `computer=true`, `glasses=false`, `modules=true`). K3 kinetic has 17 fixed methods:
+existing `look`, `launch`, `swing`, `use`, `walk`; new safe `disableAI`, `enableAI`, read-only
+`isWalking`; and config-gated `teleport`, `explode`, `shoot`, `propel`, `setTarget`,
+`setAttackTarget`, `setMovementTarget`, `setTurnAngle`, `toggleJumping` behind default-off
+`kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`,
+`kineticTargetingEnabled` plus numeric defaults `kineticTeleportRange=8.0` (1-32),
+`kineticShootMaxPotency=1.0` (0.1-4), `kineticPropelMax=2.0` (0.1-10) and
+`kineticTargetRange=32.0` (1-64). AI/navigation/target/look/jump overrides are runtime-only
+state; disabled/missing module entries remain inertly preserved without auto-prune; committed
+action effects are not rolled back.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`, keep
+  all K3 boolean gates at their default `false` values and keep the K3 numeric defaults
+  (`kineticTeleportRange=8.0`, `kineticShootMaxPotency=1.0`, `kineticPropelMax=2.0`,
+  `kineticTargetRange=32.0`), restart/reload, and confirm the `neural` config category shows all K0-K3
+  keys and ranges. Do not use `-Dfuzziperipherals.debug=true` for config-off checks.
+- [ ] **Claim flow and tooltip:** obtain a fresh unowned Neural Interface and confirm its tooltip
+  reads `Unclaimed - wear or right-click to claim`. Hold it in either hand (main or Backhand offhand)
+  and right-click air or a block (not sneaking); confirm chat shows `Neural Interface claimed by
+  <player>.` and the Neural Module Bay GUI (GUI id 51) opens in the same interaction. Confirm a second
+  player cannot claim/open a foreign-owned interface, and that sneak-right-click glasses pairing still
+  follows the glasses path and requires a claimed interface. Confirm wearing an unowned interface
+  also claims it.
+- [ ] **Mob attach/eject/custom slot:** with a claimed Neural Interface and a module (for example the
+  Kinetic Augment) installed, right-click any non-player mob (test both an adult and a child such as a
+  baby cow/pig) and confirm chat `Neural Interface attached to <name>.`. Confirm the interface is not
+  in the mob's head armor slot, is removed from the player stack (or not consumed in creative), and
+  renders on the mob's head for tracked clients (test biped zombie/skeleton, quadruped pig/cow/sheep,
+  chicken, creeper, and optionally spider/wolf/villager/horse). Confirm it scales to the head and follows
+  the mob's live head yaw/pitch while it looks/moves (for example during `neural_mob.lua look 90 15`),
+  then confirm it stays attached while the mob walks/turns. Right-click the same mob again and confirm
+  `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
+  hand and confirm `Neural Interface removed from host.` plus return of the exact interface stack and
+  module NBT. Reattach and kill the mob; confirm the exact interface stack and installed modules drop
+  at the mob's death location.
+- [ ] **Tamed/owned restriction:** with a tamed mob owned by player A, confirm player B cannot attach,
+  eject or access the host (`This entity belongs to another player.` / `You do not control this Neural
+  Interface.`) while player A can.
+- [ ] **Debug connector item and terminal:** confirm `fuzziperipherals:neural_debug_connector` is in
+  the creative tab as **Neural Debug Connector** with its debug tooltip and has no crafting recipe.
+  Hold it and right-click the owned mob host within 8 blocks; confirm the mob host neural terminal
+  opens at GUI id 53. Confirm it rejects when more than 8 blocks away (`Move closer to the neural host
+  to connect.`), for another player's mob (`You do not control this neural host.`), and when the held
+  connector is removed/swapped, the session closes, the player changes dimension, the host dies/detaches,
+  or the computer is not live.
+- [ ] On the mob host terminal run `/fuzzip/examples/neural_mob.lua capabilities` and confirm
+  `K3_MOB_CAPABILITIES_OK host=mob computer=true glasses=false modules=true`. Run
+  `/fuzzip/examples/neural_mob.lua status` and confirm `K3_MOB_STATUS_OK ... capabilities.host=mob`
+  with all 17 sorted fixed methods listed (`disableAI,enableAI,explode,isWalking,launch,look,propel,setAttackTarget,setMovementTarget,setTarget,setTurnAngle,shoot,swing,teleport,toggleJumping,use,walk`).
+  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=17`.
+- [ ] Run `/fuzzip/examples/neural_mob.lua selftest` and confirm method presence, invalid argument
+  rejection and default-off gate rejection finish with `K3_MOB_SELFTEST_OK`; on failure expect
+  `K3_MOB_SELFTEST_FAILED failures=<n>`. Remove the Kinetic Augment or disable `kineticEnabled` and
+  confirm `status`/`selftest` report `K3_MOB_MISSING` with the attach/Augment/connector hint.
+- [ ] **Mob safe actions:** run `/fuzzip/examples/neural_mob.lua look 90 15`, `launch 0 0 0.5`,
+  `swing`, and `walk 1 0 0 0.5`; confirm each prints `K3_MOB_ACTION_OK <action>=true` with the expected
+  mob view/velocity/swing/motion effect. Run `isWalking` and confirm `K3_MOB_ACTION_OK isWalking=true`
+  or `false` succeeds without consuming actions. Run `use 20` and confirm it reports
+  `K3_MOB_ACTION_FAILED use=false error=... player neural host` because `use` is player-only.
+  Note: `swing` and `use` are intentionally animation/pose-only in K1-K3: they do not attack or dig,
+  do not interact with blocks/entities, and do not complete item use or fire bows. Full world-interacting
+  swing/use remains deferred beyond K3.
+- [ ] **AI disable/runtime cleanup:** run `/fuzzip/examples/neural_mob.lua disableAI` and confirm
+  `K3_MOB_ACTION_OK disableAI=true` and that the mob's autonomous AI/look/navigation/target behavior
+  stops. Start/rerun another program or reopen a program while the source remains active and confirm
+  AI stays disabled across new program runs. Run `enableAI` and confirm
+  `K3_MOB_ACTION_OK enableAI=true` restores AI/look behavior. Re-disable AI and verify restoration on
+  each invalidation path: source removed/off, Kinetic Augment/module removed, `kineticEnabled=false`
+  config disable, sneak-eject/detach/interface unwear, mob death, owner logout/login, dimension change,
+  world unload and server stop. Confirm AI disable is not persisted in entity/module NBT (after a
+  server restart while disabled, AI is restored) and that committed action effects (launch/teleport/
+  explosion) are not rolled back.
+- [ ] **Config-gated advanced actions (default off first):** with all K3 gates at default `false`, run
+  `teleport 0 0 0`, `explode`, `shoot 0.5`, `propel 1`, `setTarget 0 0 0`, `setAttackTarget 0 0 0`,
+  `setMovementTarget 0 0 0`, `setTurnAngle 0`, and `toggleJumping`; confirm each is rejected with a clear
+  disabled/capability error and no world/entity effect. Also confirm `teleport 99 0 0`, `propel 99`,
+  `shoot` with no value, `setMovementTarget 999 0 0` and non-numeric arguments are rejected even when
+  gates are enabled, and rejected calls do not consume action budget.
+- [ ] **Teleport gate:** set `kineticTeleportEnabled=true`, restart, and run
+  `/fuzzip/examples/neural_mob.lua teleport 1 0 0`; confirm `K3_MOB_ACTION_OK teleport=true` and the mob
+  moves relative by (1,0,0). Confirm offsets beyond `kineticTeleportRange` (default 8), world-height
+  violations, unloaded destinations and non-finite arguments are rejected without moving the mob.
+- [ ] **Creeper explode gate:** on a creeper mob host with `kineticExplodeEnabled=true`, run `explode`
+  and confirm `K3_MOB_ACTION_OK explode=true`, explosion radius behavior (3 unpowered / 6 powered),
+  the creeper dies, and `mobGriefing=false` prevents block damage while `true` allows it. Confirm
+  non-creeper hosts reject `explode` with a clear EntityCreeper capability error.
+- [ ] **Shoot gate:** enable `kineticShootEnabled=true`; on a skeleton host run `shoot 0.5` and confirm
+  `K3_MOB_ACTION_OK shoot=true` plus arrow spawn; on a witch host run `shoot 0.25` and confirm potion
+  spawn; on a blaze host run `shoot 0 0` (yaw/pitch) and confirm small fireball spawn. Confirm wrong
+  signatures (skeleton/witch `shoot yaw pitch`, blaze `shoot potency`), out-of-range potency
+  (`<0.1` or `>kineticShootMaxPotency`), out-of-range pitch, and non-skeleton/blaze/witch hosts are
+  rejected clearly.
+- [ ] **Propel gate:** on a minecart host with `kineticPropelEnabled=true`, run `propel 1` and confirm
+  `K3_MOB_ACTION_OK propel=true` and scaled forward motion (velocity * 0.1 along facing); confirm
+  `propel 99` (beyond `kineticPropelMax=2`) and non-minecart hosts are rejected clearly.
+- [ ] **Targeting/navigation/turn/jump gate:** enable `kineticTargetingEnabled=true`; on a compatible
+  EntityLiving mob host run `setTarget <playerName>` and `setTarget 1 0 0`, then `setAttackTarget
+  <playerName>`/`setAttackTarget 1 0 0`, `setMovementTarget 1 0 0`, `setTurnAngle 90` and
+  `toggleJumping`, confirming each prints `K3_MOB_ACTION_OK <action>=true` with the expected target,
+  path, normalized turn angle and jump-state effect. Confirm out-of-range offsets, empty/missing
+  targets, unreachable paths, non-EntityLiving/non-EntityLivingBase hosts and invalid arguments are
+  rejected; confirm override restoration on `enableAI` and all invalidation paths, and that `setTarget`
+  name lookup returns a clear false/error when no matching target exists in range.
+- [ ] **Module preservation and audit:** set `moduleDenylist=fuzziperipherals:kinetic` (or
+  `kineticEnabled=false`), restart, and confirm the stored Kinetic Augment entry remains installed and
+  inert (disabled/missing module entries are inertly preserved, no auto-prune); restore config and
+  confirm the module works again. With `[neural] auditLog=true`, trigger allowed/denied advanced
+  actions and confirm structured `[neural] ...` audit log entries (rate-limited denials) are written.
+- [ ] **Player K0-K2 regression on Computer 34:** on Computer 34 run
+  `/fuzzip/examples/neural_kinetic.lua status` and confirm `K1_KINETIC_STATUS_OK` lists all 17 methods
+  and player capabilities `host=player`, then `selftest` -> `K1_KINETIC_SELFTEST_OK`; run K1 `look 90 15`,
+  `launch 0 0 0.5`, `swing`, `use 40` with a held item, and `walk 1 0 0 0.5` and confirm
+  `K1_KINETIC_ACTION_OK ...=true`. Confirm player `disableAI` is rejected with a clear EntityLiving
+  capability error, and default-off K3 gates reject until enabled. Confirm `/fuzzip/examples/neural.lua`,
+  `neural_glasses.lua`, `neural_modules.lua` and `neural_bay.lua` behavior is unchanged from N5/K0/K2.
+- [ ] **Cleanup/restart:** with mob terminal open and AI/targeting overrides active, stop and restart
+  the server; confirm no stale host/terminal/override remains, the mob AI is restored, and reattaching/
+  reopening the connector works cleanly. Unwear/eject/detach/death/dimension/config-off paths restore all
+  AI/look/nav/target/jump overrides as above.
+- [ ] Expected K3 markers: `K3_MOB_STATUS_OK`, `K3_MOB_CAPABILITIES_OK`, `K3_MOB_METHODS_OK`,
+  `K3_MOB_SELFTEST_OK`/`K3_MOB_SELFTEST_FAILED failures=<n>`,
+  `K3_MOB_ACTION_OK <action>=true`/`K3_MOB_ACTION_OK isWalking=true|false`,
+  `K3_MOB_ACTION_FAILED <action>=...`, and `K3_MOB_MISSING` when the module is unavailable. K3 player
+  checks preserve `K1_KINETIC_STATUS_OK`, `K1_KINETIC_SELFTEST_OK`, `K1_KINETIC_ACTION_OK`,
+  `K1_KINETIC_ACTION_FAILED` and `K1_KINETIC_MISSING`.
+
+K3 automated verification: `./gradlew check` green (1,651 unit tests including `KineticExpansionTest`,
+`MobNeuralSlotTest`, `MobNeuralHostEventsTest`, `NeuralHostManagerMobTest`,
+`NeuralMobTerminalServiceTest`, `NeuralAttachmentSyncMessageTest`, `MobNeuralInterfaceRendererTest`
+and `NeuralConfigTest`, plus coverage/checkstyle/spotless/docs verification); `./gradlew gameTestServer`
+green at 2384/2384 checks including the new `NeuralMobHostChecks` and updated
+`KineticModuleChecks`/`NeuralModuleBayChecks`/`LuaGameChecks`; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Bundled `/fuzzip/examples/neural_kinetic.lua` and
+`neural_mob.lua` are packaged for manual validation.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
@@ -1107,8 +1261,9 @@ uses Neural Computer 34 for `/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/e
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
-- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` and an installed Kinetic Augment on Neural Computer 34 (see the K1/K2 checklists above).
+- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` and an installed Kinetic Augment on Neural Computer 34 (see the K1/K2/K3 checklists above; K3 adds all 17 methods and action commands).
 - [ ] Run `/fuzzip/examples/neural_bay.lua` with a Peripheral Bay installed on Neural Computer 34 (see the K2 checklist above).
+- [ ] Run `/fuzzip/examples/neural_mob.lua` on a mob host terminal opened with the held debug Neural Debug Connector within 8 blocks (see the K3 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.

@@ -75,6 +75,8 @@ glasses.widget.placeholder=Type here...
 
 item.fuzziperipherals.neural_interface.name=Neural Interface
 item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble; equips in a Baubles brain or head slot.
+item.fuzziperipherals.neural_debug_connector.name=Neural Debug Connector
+item.fuzziperipherals.neural_debug_connector.tooltip=Debug-only item: right-click an owned mob Neural Interface host to open its terminal.
 item.fuzziperipherals.kinetic_augment.name=Kinetic Augment
 item.fuzziperipherals.kinetic_augment.tooltip=Physical neural module: install in a Neural Module Bay to enable owner-only kinetic self-control when enabled.
 item.fuzziperipherals.peripheral_bay.name=Peripheral Bay

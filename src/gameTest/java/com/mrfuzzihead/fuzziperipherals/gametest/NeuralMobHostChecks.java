@@ -1,0 +1,1071 @@
+package com.mrfuzzihead.fuzziperipherals.gametest;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityMinecartEmpty;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntityWolf;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.projectile.EntityArrow;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.DamageSource;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+
+import com.mojang.authlib.GameProfile;
+import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerMobNeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
+import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralHost;
+import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralHostEvents;
+import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralSlot;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleRegistry;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleStorage;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralNbt;
+import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
+import com.mrfuzzihead.fuzziperipherals.core.gui.FuzziGuiHandler;
+
+import dan200.computercraft.ComputerCraft;
+import dan200.computercraft.api.filesystem.IMount;
+import dan200.computercraft.api.filesystem.IWritableMount;
+import dan200.computercraft.api.lua.ILuaContext;
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.lua.ILuaTask;
+import dan200.computercraft.api.lua.LuaException;
+import dan200.computercraft.api.lua.MethodResult;
+import dan200.computercraft.api.peripheral.IComputerAccess;
+
+/**
+ * K3 server-thread checks for mob neural hosts, real item/entity serialization, attach/eject/drop interactions,
+ * kinetic actions and config gates on real mobs, runtime restoration, connector terminal authorization and cleanup.
+ */
+final class NeuralMobHostChecks {
+
+    private static final ILuaContext SYNC_CONTEXT = new SyncLuaContext();
+    private static final double PLATFORM_X = 200.5D;
+    private static final double PLATFORM_Y = 101.0D;
+    private static final double PLATFORM_Z = 200.5D;
+    private static final int FLOOR_Y = 100;
+    private static final int FLOOR_MIN = 196;
+    private static final int FLOOR_MAX = 212;
+
+    private NeuralMobHostChecks() {}
+
+    static void run(WorldServer world) {
+        if (world == null || ContentRegistry.neuralInterface == null
+            || !Config.neuralEnabled
+            || ContentRegistry.kineticAugment == null
+            || ContentRegistry.neuralDebugConnector == null) {
+            return;
+        }
+
+        boolean oldCore = Config.coreEnabled;
+        boolean oldAdapters = Config.adaptersEnabled;
+        boolean oldNeural = Config.neuralEnabled;
+        boolean oldDocs = Config.docsEnabled;
+        boolean oldKineticEnabled = Config.neuralKineticEnabled;
+        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
+        int oldCooldown = Config.neuralKineticActionCooldownTicks;
+        int oldLookPitch = Config.neuralKineticLookMaxPitch;
+        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
+        float oldWalkRange = Config.neuralKineticWalkRange;
+        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
+        int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        boolean oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
+        float oldTeleportRange = Config.neuralKineticTeleportRange;
+        boolean oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
+        boolean oldShootEnabled = Config.neuralKineticShootEnabled;
+        float oldShootMax = Config.neuralKineticShootMaxPotency;
+        boolean oldPropelEnabled = Config.neuralKineticPropelEnabled;
+        float oldPropelMax = Config.neuralKineticPropelMax;
+        boolean oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
+        float oldTargetRange = Config.neuralKineticTargetRange;
+        int oldMaxModules = Config.neuralMaxModules;
+        int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
+        String[] oldAllowlist = Config.neuralModuleAllowlist;
+        String[] oldDenylist = Config.neuralModuleDenylist;
+
+        EntityPlayerMP owner = FakePlayerFactory.get(world, new GameProfile(UUID.randomUUID(), "K3MobHostOwner"));
+        EntityPlayerMP foreign = FakePlayerFactory.get(world, new GameProfile(UUID.randomUUID(), "K3MobHostForeign"));
+        UUID ownerId = owner.getUniqueID();
+        ItemStack[] previousOwnerMain = owner.inventory.mainInventory.clone();
+        ItemStack[] previousForeignMain = foreign.inventory.mainInventory.clone();
+        int previousOwnerCurrent = owner.inventory.currentItem;
+        int previousForeignCurrent = foreign.inventory.currentItem;
+        boolean previousOwnerCreative = owner.capabilities.isCreativeMode;
+        boolean previousForeignCreative = foreign.capabilities.isCreativeMode;
+
+        List<Entity> tracked = new ArrayList<>();
+        boolean kineticDefinitionAdded = false;
+        boolean kineticAdapterAdded = false;
+
+        try {
+            Config.coreEnabled = true;
+            Config.adaptersEnabled = true;
+            Config.neuralEnabled = true;
+            Config.docsEnabled = false;
+            Config.neuralModuleAllowlist = new String[0];
+            Config.neuralModuleDenylist = new String[0];
+            Config.neuralMaxModules = 5;
+            Config.neuralMaxModuleDataBytes = 4096;
+            Config.neuralKineticEnabled = true;
+            Config.neuralKineticMaxActionsPerSecond = 20;
+            Config.neuralKineticActionCooldownTicks = 0;
+            Config.neuralKineticLookMaxPitch = 90;
+            Config.neuralKineticLaunchMaxPower = 1.0F;
+            Config.neuralKineticWalkRange = 8.0F;
+            Config.neuralKineticWalkMaxSpeed = 1.0F;
+            Config.neuralKineticUseMaxDuration = 200;
+            Config.neuralKineticTeleportEnabled = false;
+            Config.neuralKineticTeleportRange = 8.0F;
+            Config.neuralKineticExplodeEnabled = false;
+            Config.neuralKineticShootEnabled = false;
+            Config.neuralKineticShootMaxPotency = 1.0F;
+            Config.neuralKineticPropelEnabled = false;
+            Config.neuralKineticPropelMax = 2.0F;
+            Config.neuralKineticTargetingEnabled = false;
+            Config.neuralKineticTargetRange = 32.0F;
+
+            boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
+            boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            KineticModuleDefinition.register();
+            kineticDefinitionAdded = !kineticDefinitionBefore
+                && NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
+            kineticAdapterAdded = !kineticAdapterBefore && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+
+            clearInventory(owner);
+            clearInventory(foreign);
+            owner.inventory.currentItem = 0;
+            foreign.inventory.currentItem = 0;
+            owner.capabilities.isCreativeMode = false;
+            foreign.capabilities.isCreativeMode = false;
+            NeuralHostManager.resetForTest();
+            NeuralMobTerminalService.reset();
+
+            buildPlatform(world);
+
+            GameTestChecks.check(
+                "K3 mob slot eligibility allows non-player child/nonliving and excludes players",
+                MobNeuralSlot.isEligible(new EntityPig(world)) && !MobNeuralSlot.isEligible(owner)
+                    && MobNeuralSlot.isEligible(new net.minecraft.entity.item.EntityItem(world)));
+            EntityPig child = new EntityPig(world);
+            child.setGrowingAge(-24000);
+            GameTestChecks.check(
+                "K3 child mob is eligible for a neural interface",
+                child.isChild() && MobNeuralSlot.isEligible(child));
+
+            // Real custom-slot item serialization and entity NBT reload.
+            ItemStack slotStack = neuralWithKinetic(ownerId, "k3-slot-marker");
+            GameTestChecks.check(
+                "K3 mob slot saves and reloads real neural interface with kinetic module NBT",
+                MobNeuralSlot.save(child, slotStack) && MobNeuralSlot.has(child));
+            ItemStack reloadedStack = MobNeuralSlot.get(child);
+            GameTestChecks.check(
+                "K3 reloaded mob slot preserves item, owner and physical module marker",
+                reloadedStack != null && reloadedStack.getItem() == ContentRegistry.neuralInterface
+                    && reloadedStack.stackSize == 1
+                    && ownerId.equals(NeuralNbt.getOwner(reloadedStack))
+                    && "k3-slot-marker".equals(
+                        NeuralModuleStorage.getStack(reloadedStack, KineticModuleDefinition.ID)
+                            .getTagCompound()
+                            .getString("marker")));
+            NBTTagCompound childNbt = new NBTTagCompound();
+            child.writeToNBT(childNbt);
+            EntityPig reloadedChild = new EntityPig(world);
+            reloadedChild.readFromNBT(childNbt);
+            GameTestChecks.check(
+                "K3 mob slot persists across entity NBT write/read",
+                MobNeuralSlot.has(reloadedChild)
+                    && ownerId.equals(NeuralNbt.getOwner(MobNeuralSlot.get(reloadedChild))));
+            MobNeuralSlot.clear(child);
+            GameTestChecks.check(
+                "K3 mob slot clear removes custom entity data without touching equipment",
+                !MobNeuralSlot.has(child) && MobNeuralSlot.get(child) == null);
+            GameTestChecks.check(
+                "K3 mob slot rejects players as hosts",
+                !MobNeuralSlot.save(owner, slotStack) && MobNeuralSlot.get(owner) == null);
+
+            // Real survival attach/eject and tamed owner restriction.
+            EntityPig attachPig = track(world, tracked, new EntityPig(world), PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+            ItemStack attachStack = neuralWithKinetic(ownerId, "k3-attach-marker");
+            attachStack.stackSize = 1;
+            boolean attached = MobNeuralHostEvents.tryAttach(owner, attachPig, attachStack);
+            GameTestChecks.check(
+                "K3 survival attach claims/consumes the interface and stores it in the custom slot",
+                attached && attachStack.stackSize == 0
+                    && MobNeuralSlot.has(attachPig)
+                    && ownerId.equals(NeuralNbt.getOwner(MobNeuralSlot.get(attachPig))));
+            boolean ejected = MobNeuralHostEvents.tryEject(owner, attachPig);
+            ItemStack ejectedStack = findNeuralStack(owner);
+            GameTestChecks.check(
+                "K3 eject returns the exact interface and module NBT and clears the slot without duplication",
+                ejected && !MobNeuralSlot.has(attachPig)
+                    && ejectedStack != null
+                    && ownerId.equals(NeuralNbt.getOwner(ejectedStack))
+                    && "k3-attach-marker".equals(
+                        NeuralModuleStorage.getStack(ejectedStack, KineticModuleDefinition.ID)
+                            .getTagCompound()
+                            .getString("marker"))
+                    && countNeuralStacks(owner) == 1);
+            clearInventory(owner);
+
+            EntityWolf wolf = track(world, tracked, new EntityWolf(world), PLATFORM_X + 4, PLATFORM_Y, PLATFORM_Z);
+            wolf.setTamed(true);
+            wolf.func_152115_b(
+                foreign.getUniqueID()
+                    .toString());
+            ItemStack wolfDenied = neuralWithKinetic(ownerId, "k3-wolf-denied");
+            boolean ownerDenied = !MobNeuralHostEvents.tryAttach(owner, wolf, wolfDenied) && !MobNeuralSlot.has(wolf)
+                && wolfDenied.stackSize == 1;
+            ItemStack wolfAllowed = neuralWithKinetic(foreign.getUniqueID(), "k3-wolf-allowed");
+            boolean wolfOwnerAllowed = MobNeuralHostEvents.tryAttach(foreign, wolf, wolfAllowed)
+                && MobNeuralSlot.has(wolf)
+                && foreign.getUniqueID()
+                    .equals(NeuralNbt.getOwner(MobNeuralSlot.get(wolf)));
+            GameTestChecks.check(
+                "K3 tamed wolf rejects a non-owner and allows its owner to attach",
+                ownerDenied && wolfOwnerAllowed);
+            MobNeuralSlot.clear(wolf);
+            clearInventory(foreign);
+
+            // Child attach/eject and death drops.
+            EntityPig childMob = track(world, tracked, child, PLATFORM_X + 6, PLATFORM_Y, PLATFORM_Z);
+            ItemStack childStack = neuralWithKinetic(ownerId, "k3-child-marker");
+            boolean childAttached = MobNeuralHostEvents.tryAttach(owner, childMob, childStack)
+                && MobNeuralSlot.has(childMob);
+            boolean childEjected = MobNeuralHostEvents.tryEject(owner, childMob);
+            GameTestChecks.check(
+                "K3 child mob can attach and eject a neural interface without loss",
+                childAttached && childEjected && !MobNeuralSlot.has(childMob) && findNeuralStack(owner) != null);
+            clearInventory(owner);
+
+            EntityPig dropPig = track(world, tracked, new EntityPig(world), PLATFORM_X + 8, PLATFORM_Y, PLATFORM_Z);
+            ItemStack dropStack = neuralWithKinetic(ownerId, "k3-drop-marker");
+            dropStack.stackSize = 1;
+            boolean dropAttached = MobNeuralHostEvents.tryAttach(owner, dropPig, dropStack);
+            clearInventory(owner);
+            ArrayList<EntityItem> drops = new ArrayList<>();
+            LivingDropsEvent dropsEvent = new LivingDropsEvent(dropPig, DamageSource.generic, drops, 0, false, 0);
+            new MobNeuralHostEvents().onLivingDrops(dropsEvent);
+            ItemStack droppedStack = drops.size() == 1 ? drops.get(0)
+                .getEntityItem() : null;
+            GameTestChecks.check(
+                "K3 mob death drops the exact interface stack and clears the slot",
+                dropAttached && drops.size() == 1
+                    && !MobNeuralSlot.has(dropPig)
+                    && droppedStack != null
+                    && droppedStack.getItem() == ContentRegistry.neuralInterface
+                    && "k3-drop-marker".equals(
+                        NeuralModuleStorage.getStack(droppedStack, KineticModuleDefinition.ID)
+                            .getTagCompound()
+                            .getString("marker")));
+            if (!drops.isEmpty()) {
+                Entity dropEntity = drops.get(0);
+                dropEntity.setDead();
+                world.removeEntity(dropEntity);
+            }
+            dropPig.setDead();
+            world.removeEntity(dropPig);
+
+            // Main mob host: activation, module list/kind, actions, terminal auth, config gates and restoration.
+            EntityPig mainMob = track(world, tracked, new EntityPig(world), PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+            HostFixture mainHost = activateMobHost(world, owner, mainMob, ownerId, "k3-main-marker");
+            GameTestChecks.check(
+                "K3 real mob activates a NeuralComputer host with mob capabilities and kinetic module",
+                mainHost.host != null && mainHost.computer instanceof NeuralComputer
+                    && mainHost.computer.getID() > 0
+                    && mainHost.host.isActive()
+                    && mainHost.host.getOwnerUuid()
+                        .equals(ownerId)
+                    && "mob".equals(
+                        mainHost.host.getCapabilities()
+                            .get("host"))
+                    && mainHost.host.hasModule(KineticModuleDefinition.ID)
+                    && mainHost.host.listModules()
+                        .contains(KineticModuleDefinition.ID)
+                    && ComputerCraft.serverComputerRegistry.get(mainHost.computer.getInstanceID())
+                        == mainHost.computer);
+            GameTestChecks.check(
+                "K3 mob host kinetic handle exposes the fixed 17-method surface",
+                mainHost.handle != null && mainHost.handle.getMethodNames().length == 17
+                    && Arrays.asList(mainHost.handle.getMethodNames())
+                        .containsAll(
+                            Arrays.asList(
+                                "disableAI",
+                                "enableAI",
+                                "explode",
+                                "isWalking",
+                                "launch",
+                                "look",
+                                "propel",
+                                "setAttackTarget",
+                                "setMovementTarget",
+                                "setTarget",
+                                "setTurnAngle",
+                                "shoot",
+                                "swing",
+                                "teleport",
+                                "toggleJumping",
+                                "use",
+                                "walk")));
+            GameTestChecks.check(
+                "K3 mob host rejects player-only use with a clear capability error",
+                luaErrorContains(mainHost.handle, "player neural host", "use", 10.0D));
+
+            if (mainHost.handle != null) {
+                ItemStack storedSlot = MobNeuralSlot.get(mainMob);
+                String moduleMarkerBefore = NeuralModuleStorage.getStack(storedSlot, KineticModuleDefinition.ID)
+                    .getTagCompound()
+                    .getString("marker");
+                String entityDataBefore = mainMob.getEntityData()
+                    .toString();
+
+                mainMob.motionX = 0.0D;
+                mainMob.motionY = 0.0D;
+                mainMob.motionZ = 0.0D;
+                mainMob.fallDistance = 4.0F;
+                mainMob.rotationYaw = 0.0F;
+                mainMob.rotationPitch = 0.0F;
+                mainMob.velocityChanged = false;
+                boolean lookOk = Boolean.TRUE.equals(callModule(mainHost.handle, "look", 370.0D, 15.0D));
+                GameTestChecks.check(
+                    "K3 mob look rotates body/head safely",
+                    lookOk && close(mainMob.rotationYaw, 10.0F)
+                        && close(mainMob.rotationPitch, 15.0F)
+                        && close(mainMob.rotationYawHead, 10.0F));
+
+                boolean launchOk = Boolean.TRUE.equals(callModule(mainHost.handle, "launch", 0.0D, -90.0D, 1.0D));
+                GameTestChecks.check(
+                    "K3 mob launch applies bounded velocity and clears fall distance",
+                    launchOk && close(mainMob.motionY, 0.5D)
+                        && mainMob.fallDistance == 0.0F
+                        && mainMob.velocityChanged);
+
+                mainMob.motionX = 0.0D;
+                mainMob.motionY = 0.25D;
+                mainMob.motionZ = 0.0D;
+                boolean walkOk = Boolean.TRUE.equals(callModule(mainHost.handle, "walk", 3.0D, 0.0D, 4.0D, 0.5D));
+                GameTestChecks.check(
+                    "K3 mob walk applies normalized horizontal motion",
+                    walkOk && close(mainMob.motionX, 0.3D)
+                        && close(mainMob.motionY, 0.25D)
+                        && close(mainMob.motionZ, 0.4D));
+                boolean swingOk = Boolean.TRUE.equals(callModule(mainHost.handle, "swing"));
+                GameTestChecks.check("K3 mob swing succeeds", swingOk);
+
+                EntityLookHelperRef lookRef = captureLookHelper(mainMob);
+                int tasksBefore = mainMob.tasks.taskEntries.size();
+                boolean disabled = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));
+                boolean disableState = disabled && mainMob.tasks.taskEntries.size() == tasksBefore + 1
+                    && lookRef.changed(mainMob);
+                boolean enabled = Boolean.TRUE.equals(callModule(mainHost.handle, "enableAI"));
+                GameTestChecks.check(
+                    "K3 mob disableAI/enableAI transiently suspend and restore tasks and look helper",
+                    disableState && enabled
+                        && mainMob.tasks.taskEntries.size() == tasksBefore
+                        && lookRef.restored(mainMob));
+
+                boolean walkingBefore = Boolean.FALSE.equals(callModule(mainHost.handle, "isWalking"));
+
+                // Default-off config gates reject without state changes.
+                boolean gatesOff = expectsLua(mainHost.handle, "teleport", 1.0D, 0.0D, 1.0D)
+                    && expectsLua(mainHost.handle, "setTurnAngle", 30.0D)
+                    && expectsLua(mainHost.handle, "toggleJumping")
+                    && expectsLua(mainHost.handle, "setTarget", 2.0D, 0.0D, 0.0D)
+                    && expectsLua(mainHost.handle, "setAttackTarget", 2.0D, 0.0D, 0.0D)
+                    && expectsLua(mainHost.handle, "setMovementTarget", 2.0D, 0.0D, 0.0D);
+                GameTestChecks.check("K3 advanced kinetic actions default off and reject via config gates", gatesOff);
+
+                Config.neuralKineticTeleportEnabled = true;
+                mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                boolean teleportOk = Boolean.TRUE.equals(callModule(mainHost.handle, "teleport", 1.0D, 0.0D, 1.0D));
+                GameTestChecks.check(
+                    "K3 config-gated mob teleport moves by bounded offsets",
+                    teleportOk && close(mainMob.posX, PLATFORM_X + 1.0D)
+                        && close(mainMob.posY, PLATFORM_Y)
+                        && close(mainMob.posZ, PLATFORM_Z + 1.0D));
+
+                EntityPig targetPig = track(
+                    world,
+                    tracked,
+                    new EntityPig(world),
+                    mainMob.posX + 2.0D,
+                    PLATFORM_Y,
+                    mainMob.posZ);
+                Config.neuralKineticTargetingEnabled = true;
+                boolean turnOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setTurnAngle", 90.0D));
+                boolean jumpOn = Boolean.TRUE.equals(callModule(mainHost.handle, "toggleJumping"))
+                    && isJumping(mainMob);
+                boolean targetOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setTarget", 2.0D, 0.0D, 0.0D))
+                    && mainMob.getAttackTarget() == targetPig;
+                boolean attackOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setAttackTarget", 2.0D, 0.0D, 0.0D))
+                    && mainMob.getAttackTarget() == targetPig;
+                mainMob.onGround = true;
+                boolean moveOk = Boolean.TRUE
+                    .equals(callModule(mainHost.handle, "setMovementTarget", 0.0D, 0.0D, 2.0D));
+                boolean walkingAfter = Boolean.TRUE.equals(callModule(mainHost.handle, "isWalking"));
+                GameTestChecks.check(
+                    "K3 config-gated setTurnAngle/toggleJumping/target/attack/movement work on a mob",
+                    turnOk && close(mainMob.rotationYaw, 90.0F)
+                        && jumpOn
+                        && targetOk
+                        && attackOk
+                        && moveOk
+                        && walkingBefore
+                        && walkingAfter);
+
+                boolean enableRestores = Boolean.TRUE.equals(callModule(mainHost.handle, "enableAI"));
+                GameTestChecks.check(
+                    "K3 enableAI restores target, navigation and jumping overrides",
+                    enableRestores && mainMob.getAttackTarget() == null
+                        && !isJumping(mainMob)
+                        && mainMob.getNavigator()
+                            .noPath());
+
+                GameTestChecks.check(
+                    "K3 mob kinetic actions preserve item module NBT and entity custom data",
+                    moduleMarkerBefore.equals(
+                        NeuralModuleStorage.getStack(MobNeuralSlot.get(mainMob), KineticModuleDefinition.ID)
+                            .getTagCompound()
+                            .getString("marker"))
+                        && entityDataBefore.equals(
+                            mainMob.getEntityData()
+                                .toString()));
+
+                // Connector terminal open/container/packet auth with real host.
+                owner.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                foreign.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                ItemStack connector = new ItemStack(ContentRegistry.neuralDebugConnector);
+                owner.inventory.mainInventory[0] = connector;
+                owner.inventory.currentItem = 0;
+                boolean opened = NeuralMobTerminalService.openTerminal(owner, mainMob);
+                ContainerMobNeuralComputer container = NeuralMobTerminalService.createServerContainer(
+                    owner,
+                    mainHost.computer.getInstanceID(),
+                    mainHost.computer.getID(),
+                    mainMob.getEntityId());
+                FuzziGuiHandler handler = new FuzziGuiHandler();
+                Object gui = handler.getServerGuiElement(
+                    NeuralMobTerminalService.GUI_ID,
+                    owner,
+                    world,
+                    mainHost.computer.getInstanceID(),
+                    mainHost.computer.getID(),
+                    mainMob.getEntityId());
+                boolean packetAuth = NeuralMobTerminalService.isAuthorizedPacketSender(owner, mainHost.computer)
+                    && NeuralHostManager.isAuthorizedPacketSender(mainHost.computer, owner)
+                    && !NeuralHostManager.isAuthorizedPacketSender(mainHost.computer, foreign);
+                GameTestChecks.check(
+                    "K3 held debug connector opens owner terminal and routes GUI 53 container with session auth",
+                    opened && container != null
+                        && container.canInteractWith(owner)
+                        && gui instanceof ContainerMobNeuralComputer
+                        && NeuralMobTerminalService.GUI_ID == 53
+                        && packetAuth);
+                owner.inventory.mainInventory[0] = null;
+                GameTestChecks.check(
+                    "K3 removing the held connector closes the terminal container session",
+                    container != null && !container.canInteractWith(owner)
+                        && !NeuralMobTerminalService.isAuthorizedPacketSender(owner, mainHost.computer));
+
+                // Config disable invalidates module and restores transient runtime state.
+                boolean disableAgain = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));
+                boolean jumpOverride = Boolean.TRUE.equals(callModule(mainHost.handle, "toggleJumping"));
+                Config.neuralKineticEnabled = false;
+                NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.singletonList(owner));
+                GameTestChecks.check(
+                    "K3 kinetic config disable invalidates mob handle and restores AI/jump state",
+                    disableAgain && jumpOverride
+                        && mainHost.host != null
+                        && !mainHost.host.hasModule(KineticModuleDefinition.ID)
+                        && throwsLua(mainHost.handle, "look", 0.0D, 0.0D)
+                        && mainMob.tasks.taskEntries.size() == tasksBefore
+                        && lookRef.restored(mainMob)
+                        && !isJumping(mainMob));
+
+                // Re-enable and test source removal restoration on a fresh handle.
+                Config.neuralKineticEnabled = true;
+                Config.neuralKineticTargetingEnabled = true;
+                NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.singletonList(owner));
+                ILuaObject freshHandle = mainHost.host == null ? null
+                    : mainHost.host.getModule(KineticModuleDefinition.ID, computerAccess(mainHost.computer));
+                boolean freshDisable = freshHandle != null && Boolean.TRUE.equals(callModule(freshHandle, "disableAI"));
+                boolean freshJump = freshHandle != null
+                    && Boolean.TRUE.equals(callModule(freshHandle, "toggleJumping"));
+                NeuralHostManager.setPlayerSourceForTest(Collections::emptyList);
+                NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.<EntityPlayerMP>emptyList());
+                GameTestChecks.check(
+                    "K3 owner source removal deactivates mob host and restores transient overrides",
+                    freshDisable && freshJump
+                        && !NeuralHostManager.hasActiveMobHost(mainMob.getUniqueID())
+                        && lookRef.restored(mainMob)
+                        && !isJumping(mainMob));
+                NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(owner));
+                NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.singletonList(owner));
+                GameTestChecks.check(
+                    "K3 mob host reactivates after owner source returns",
+                    NeuralHostManager.hasActiveMobHost(mainMob.getUniqueID())
+                        && NeuralModuleStorage.hasModule(MobNeuralSlot.get(mainMob), KineticModuleDefinition.ID));
+            }
+
+            // Config-gated creeper explode detaches and drops the interface.
+            MobNeuralSlot.clear(mainMob);
+            mainMob.setDead();
+            world.removeEntity(mainMob);
+            Config.neuralKineticTargetingEnabled = false;
+            Config.neuralKineticTeleportEnabled = false;
+            Config.neuralKineticExplodeEnabled = false;
+            EntityCreeper creeper = track(
+                world,
+                tracked,
+                new EntityCreeper(world),
+                PLATFORM_X + 4,
+                PLATFORM_Y,
+                PLATFORM_Z + 4);
+            HostFixture creeperHost = activateMobHost(world, owner, creeper, ownerId, "k3-creeper-marker");
+            boolean explodeDisabled = creeperHost.handle != null && expectsLua(creeperHost.handle, "explode");
+            Config.neuralKineticExplodeEnabled = true;
+            String oldMobGriefing = world.getGameRules()
+                .getGameRuleStringValue("mobGriefing");
+            boolean explodeOk = false;
+            if (creeperHost.handle != null) {
+                try {
+                    world.getGameRules()
+                        .setOrCreateGameRule("mobGriefing", "false");
+                    explodeOk = Boolean.TRUE.equals(callModule(creeperHost.handle, "explode"));
+                } finally {
+                    world.getGameRules()
+                        .setOrCreateGameRule("mobGriefing", oldMobGriefing);
+                }
+            }
+            ItemStack explodeDrop = findDroppedNeuralStack(world, creeper);
+            GameTestChecks.check(
+                "K3 config-gated creeper explode detaches and drops the exact interface stack",
+                explodeDisabled && explodeOk
+                    && creeper.isDead
+                    && !MobNeuralSlot.has(creeper)
+                    && !NeuralHostManager.hasActiveMobHost(creeper.getUniqueID())
+                    && explodeDrop != null
+                    && ownerId.equals(NeuralNbt.getOwner(explodeDrop))
+                    && "k3-creeper-marker".equals(
+                        NeuralModuleStorage.getStack(explodeDrop, KineticModuleDefinition.ID)
+                            .getTagCompound()
+                            .getString("marker"))
+                    && !NeuralNbt.hasInstanceId(explodeDrop)
+                    && !NeuralNbt.hasSessionId(explodeDrop));
+            clearInventory(owner);
+
+            // Config-gated skeleton shoot.
+            Config.neuralKineticExplodeEnabled = false;
+            Config.neuralKineticShootEnabled = false;
+            EntitySkeleton skeleton = track(
+                world,
+                tracked,
+                new EntitySkeleton(world),
+                PLATFORM_X - 4,
+                PLATFORM_Y,
+                PLATFORM_Z + 2);
+            HostFixture skeletonHost = activateMobHost(world, owner, skeleton, ownerId, "k3-skeleton-marker");
+            boolean shootDisabled = skeletonHost.handle != null && expectsLua(skeletonHost.handle, "shoot", 0.5D);
+            Config.neuralKineticShootEnabled = true;
+            int arrowsBefore = countEntities(world, EntityArrow.class);
+            boolean shootOk = skeletonHost.handle != null
+                && Boolean.TRUE.equals(callModule(skeletonHost.handle, "shoot", 0.5D));
+            int arrowsAfter = countEntities(world, EntityArrow.class);
+            GameTestChecks.check(
+                "K3 config-gated skeleton shoot spawns a projectile only when enabled",
+                shootDisabled && shootOk && arrowsAfter > arrowsBefore);
+
+            // Config-gated minecart propel.
+            Config.neuralKineticShootEnabled = false;
+            Config.neuralKineticPropelEnabled = false;
+            EntityMinecartEmpty cart = track(
+                world,
+                tracked,
+                new EntityMinecartEmpty(world),
+                PLATFORM_X + 2,
+                PLATFORM_Y,
+                PLATFORM_Z - 4);
+            cart.rotationYaw = 0.0F;
+            HostFixture cartHost = activateMobHost(world, owner, cart, ownerId, "k3-cart-marker");
+            boolean propelDisabled = cartHost.handle != null && expectsLua(cartHost.handle, "propel", 1.0D);
+            Config.neuralKineticPropelEnabled = true;
+            cart.motionX = 0.0D;
+            cart.motionY = 0.0D;
+            cart.motionZ = 0.0D;
+            boolean propelOk = cartHost.handle != null
+                && Boolean.TRUE.equals(callModule(cartHost.handle, "propel", 2.0D));
+            GameTestChecks.check(
+                "K3 config-gated minecart propel applies scaled motion only when enabled",
+                propelDisabled && propelOk && close(cart.motionZ, 0.2D) && cart.velocityChanged);
+
+            // Duplicate identity protection on real attached mobs.
+            EntityPig dupPig = track(world, tracked, new EntityPig(world), PLATFORM_X - 6, PLATFORM_Y, PLATFORM_Z - 4);
+            HostFixture dupHost = activateMobHost(world, owner, dupPig, ownerId, "k3-dup-marker");
+            ItemStack dupLive = MobNeuralSlot.get(dupPig);
+            if (dupLive != null && dupHost.host != null) {
+                owner.inventory.mainInventory[0] = dupLive.copy();
+                owner.inventory.mainInventory[1] = dupLive.copy();
+                NeuralHostManager.scanMobs(Collections.singletonList(dupPig), Collections.singletonList(owner));
+                GameTestChecks.check(
+                    "K3 duplicate interface copies deactivate the live mob host",
+                    !NeuralHostManager.hasActiveMobHost(dupPig.getUniqueID()) && !dupHost.host.isActive());
+                clearInventory(owner);
+                NeuralHostManager.scanMobs(Collections.singletonList(dupPig), Collections.singletonList(owner));
+                GameTestChecks.check(
+                    "K3 removing duplicate copies reactivates the mob host without item loss",
+                    NeuralHostManager.hasActiveMobHost(dupPig.getUniqueID()) && MobNeuralSlot.has(dupPig));
+            }
+        } catch (Exception e) {
+            System.out.println(GameTestMod.PREFIX + " FAIL K3 mob host checks threw " + e);
+            GameTestChecks.check("K3 mob host checks complete without exception", false);
+        } finally {
+            NeuralHostManager.resetForTest();
+            NeuralMobTerminalService.reset();
+            clearInventory(owner);
+            clearInventory(foreign);
+            owner.capabilities.isCreativeMode = previousOwnerCreative;
+            foreign.capabilities.isCreativeMode = previousForeignCreative;
+            restoreInventory(owner, previousOwnerMain, previousOwnerCurrent);
+            restoreInventory(foreign, previousForeignMain, previousForeignCurrent);
+            for (Entity entity : tracked) {
+                if (entity != null) {
+                    MobNeuralSlot.clear(entity);
+                    if (!entity.isDead) {
+                        entity.setDead();
+                    }
+                    world.removeEntity(entity);
+                }
+            }
+            removeLocalEntities(world, tracked);
+            clearPlatform(world);
+            if (kineticDefinitionAdded && NeuralModuleRegistry.contains(KineticModuleDefinition.ID)) {
+                NeuralModuleRegistry.unregister(KineticModuleDefinition.ID);
+            }
+            if (kineticAdapterAdded && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)) {
+                AdapterRegistry.unregister(KineticModuleAdapter.SOURCE_ID);
+            }
+            Config.coreEnabled = oldCore;
+            Config.adaptersEnabled = oldAdapters;
+            Config.neuralEnabled = oldNeural;
+            Config.docsEnabled = oldDocs;
+            Config.neuralKineticEnabled = oldKineticEnabled;
+            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
+            Config.neuralKineticActionCooldownTicks = oldCooldown;
+            Config.neuralKineticLookMaxPitch = oldLookPitch;
+            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
+            Config.neuralKineticWalkRange = oldWalkRange;
+            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
+            Config.neuralKineticTeleportRange = oldTeleportRange;
+            Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
+            Config.neuralKineticShootEnabled = oldShootEnabled;
+            Config.neuralKineticShootMaxPotency = oldShootMax;
+            Config.neuralKineticPropelEnabled = oldPropelEnabled;
+            Config.neuralKineticPropelMax = oldPropelMax;
+            Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
+            Config.neuralKineticTargetRange = oldTargetRange;
+            Config.neuralMaxModules = oldMaxModules;
+            Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
+            Config.neuralModuleAllowlist = oldAllowlist;
+            Config.neuralModuleDenylist = oldDenylist;
+        }
+    }
+
+    private static HostFixture activateMobHost(WorldServer world, EntityPlayerMP owner, Entity mob, UUID ownerId,
+        String marker) {
+        NeuralHostManager.resetForTest();
+        NeuralMobTerminalService.reset();
+        ItemStack stack = neuralWithKinetic(ownerId, marker);
+        if (!MobNeuralSlot.save(mob, stack)) {
+            return new HostFixture(null, null, null);
+        }
+        NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(owner));
+        NeuralHostManager.setMobSourceForTest(() -> Collections.singletonList(mob));
+        NeuralHostManager.scanMobs(Collections.singletonList(mob), Collections.singletonList(owner));
+        MobNeuralHost host = NeuralHostManager.getActiveMobHost(mob);
+        NeuralComputer computer = NeuralHostManager.getActiveMobComputer(mob);
+        ILuaObject handle = host == null || computer == null ? null
+            : host.getModule(KineticModuleDefinition.ID, computerAccess(computer));
+        return new HostFixture(host, computer, handle);
+    }
+
+    private static ItemStack neuralWithKinetic(UUID ownerId, String marker) {
+        ItemStack stack = new ItemStack(ContentRegistry.neuralInterface);
+        NeuralNbt.setOwner(stack, ownerId);
+        NeuralNbt.setOwnerName(stack, "K3MobHostOwner");
+        ItemStack augment = new ItemStack(ContentRegistry.kineticAugment);
+        if (marker != null) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("marker", marker);
+            augment.setTagCompound(tag);
+        }
+        if (!NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, augment, null)) {
+            return stack;
+        }
+        return stack;
+    }
+
+    private static EntityPig track(WorldServer world, List<Entity> tracked, EntityPig entity, double x, double y,
+        double z) {
+        entity.setPosition(x, y, z);
+        world.spawnEntityInWorld(entity);
+        tracked.add(entity);
+        return entity;
+    }
+
+    private static EntityMinecartEmpty track(WorldServer world, List<Entity> tracked, EntityMinecartEmpty entity,
+        double x, double y, double z) {
+        entity.setPosition(x, y, z);
+        world.spawnEntityInWorld(entity);
+        tracked.add(entity);
+        return entity;
+    }
+
+    private static EntitySkeleton track(WorldServer world, List<Entity> tracked, EntitySkeleton entity, double x,
+        double y, double z) {
+        entity.setPosition(x, y, z);
+        world.spawnEntityInWorld(entity);
+        tracked.add(entity);
+        return entity;
+    }
+
+    private static EntityCreeper track(WorldServer world, List<Entity> tracked, EntityCreeper entity, double x,
+        double y, double z) {
+        entity.setPosition(x, y, z);
+        world.spawnEntityInWorld(entity);
+        tracked.add(entity);
+        return entity;
+    }
+
+    private static EntityWolf track(WorldServer world, List<Entity> tracked, EntityWolf entity, double x, double y,
+        double z) {
+        entity.setPosition(x, y, z);
+        world.spawnEntityInWorld(entity);
+        tracked.add(entity);
+        return entity;
+    }
+
+    private static void buildPlatform(WorldServer world) {
+        for (int x = FLOOR_MIN; x <= FLOOR_MAX; x++) {
+            for (int z = FLOOR_MIN; z <= FLOOR_MAX; z++) {
+                world.getChunkFromBlockCoords(x, z);
+                world.setBlock(x, FLOOR_Y, z, Blocks.stone);
+                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+                    world.setBlockToAir(x, y, z);
+                }
+            }
+        }
+    }
+
+    private static void clearPlatform(WorldServer world) {
+        for (int x = FLOOR_MIN; x <= FLOOR_MAX; x++) {
+            for (int z = FLOOR_MIN; z <= FLOOR_MAX; z++) {
+                world.setBlockToAir(x, FLOOR_Y, z);
+            }
+        }
+    }
+
+    private static void removeLocalEntities(WorldServer world, List<Entity> tracked) {
+        AxisAlignedBB box = AxisAlignedBB
+            .getBoundingBox(FLOOR_MIN, FLOOR_Y, FLOOR_MIN, FLOOR_MAX + 1, FLOOR_Y + 6, FLOOR_MAX + 1);
+        List<?> entities = world.getEntitiesWithinAABB(Entity.class, box);
+        for (Object object : entities) {
+            if (!(object instanceof Entity)) {
+                continue;
+            }
+            Entity entity = (Entity) object;
+            if (entity instanceof EntityPlayerMP) {
+                continue;
+            }
+            MobNeuralSlot.clear(entity);
+            if (!entity.isDead) {
+                entity.setDead();
+            }
+            world.removeEntity(entity);
+        }
+    }
+
+    private static ItemStack findNeuralStack(EntityPlayerMP player) {
+        if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
+            return null;
+        }
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (stack != null && stack.getItem() == ContentRegistry.neuralInterface) {
+                return stack;
+            }
+        }
+        return null;
+    }
+
+    private static int countNeuralStacks(EntityPlayerMP player) {
+        int count = 0;
+        if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
+            return 0;
+        }
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (stack != null && stack.getItem() == ContentRegistry.neuralInterface) {
+                count += stack.stackSize;
+            }
+        }
+        return count;
+    }
+
+    private static ItemStack findDroppedNeuralStack(WorldServer world, Entity center) {
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
+            center.posX - 4.0D,
+            center.posY - 4.0D,
+            center.posZ - 4.0D,
+            center.posX + 4.0D,
+            center.posY + 4.0D,
+            center.posZ + 4.0D);
+        List<?> entities = world.getEntitiesWithinAABB(EntityItem.class, box);
+        for (Object object : entities) {
+            EntityItem item = (EntityItem) object;
+            ItemStack stack = item.getEntityItem();
+            if (stack != null && stack.getItem() == ContentRegistry.neuralInterface) {
+                return stack;
+            }
+        }
+        return null;
+    }
+
+    private static int countEntities(WorldServer world, Class<?> type) {
+        int count = 0;
+        for (Object object : world.loadedEntityList) {
+            if (type.isInstance(object)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static void clearInventory(EntityPlayerMP player) {
+        if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
+            return;
+        }
+        for (int i = 0; i < player.inventory.mainInventory.length; i++) {
+            player.inventory.mainInventory[i] = null;
+        }
+    }
+
+    private static void restoreInventory(EntityPlayerMP player, ItemStack[] previous, int previousCurrent) {
+        if (player == null || player.inventory == null || player.inventory.mainInventory == null) {
+            return;
+        }
+        for (int i = 0; i < player.inventory.mainInventory.length && i < previous.length; i++) {
+            player.inventory.mainInventory[i] = previous[i];
+        }
+        player.inventory.currentItem = previousCurrent;
+    }
+
+    private static IComputerAccess computerAccess(NeuralComputer computer) {
+        return new StubComputerAccess(computer == null ? 2026 : computer.getID());
+    }
+
+    private static EntityLookHelperRef captureLookHelper(EntityLiving entity) {
+        return new EntityLookHelperRef(entity.getLookHelper());
+    }
+
+    private static boolean isJumping(EntityLivingBase entity) {
+        try {
+            Field field = EntityLivingBase.class.getDeclaredField("isJumping");
+            field.setAccessible(true);
+            return field.getBoolean(entity);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    private static void setJumping(EntityLivingBase entity, boolean jumping) {
+        entity.setJumping(jumping);
+    }
+
+    private static boolean close(double actual, double expected) {
+        return Math.abs(actual - expected) < 0.0001D;
+    }
+
+    private static Object callModule(ILuaObject object, String method, Object... args) throws Exception {
+        int index = Arrays.asList(object.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            throw new IllegalArgumentException("Missing method " + method);
+        }
+        return unwrapSingle(object.callMethodResult(SYNC_CONTEXT, index, args));
+    }
+
+    private static Object unwrapSingle(Object result) throws Exception {
+        Object current = result;
+        for (int depth = 0; depth < 8; depth++) {
+            if (current instanceof MethodResult) {
+                MethodResult methodResult = (MethodResult) current;
+                if (!methodResult.isImmediate()) {
+                    throw new IllegalStateException("Expected an immediate MethodResult in a synchronous check");
+                }
+                Object[] values = methodResult.getResults();
+                if (values == null || values.length == 0) {
+                    return null;
+                }
+                if (values.length == 1) {
+                    current = values[0];
+                    continue;
+                }
+                return values;
+            }
+            if (current instanceof Object[]) {
+                Object[] values = (Object[]) current;
+                if (values.length == 0) {
+                    return null;
+                }
+                if (values.length == 1) {
+                    current = values[0];
+                    continue;
+                }
+                return values;
+            }
+            return current;
+        }
+        return current;
+    }
+
+    private static boolean throwsLua(ILuaObject object, String method, Object... args) {
+        try {
+            callModule(object, method, args);
+            return false;
+        } catch (LuaException e) {
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean expectsLua(ILuaObject object, String method, Object... args) {
+        return throwsLua(object, method, args);
+    }
+
+    private static String luaError(ILuaObject object, String method, Object... args) {
+        try {
+            callModule(object, method, args);
+            return null;
+        } catch (LuaException e) {
+            return e.getMessage() == null ? "" : e.getMessage();
+        } catch (Exception e) {
+            return "unexpected: " + e;
+        }
+    }
+
+    private static boolean luaErrorContains(ILuaObject object, String fragment, String method, Object... args) {
+        String error = luaError(object, method, args);
+        return error != null && error.contains(fragment);
+    }
+
+    private static final class HostFixture {
+
+        private final MobNeuralHost host;
+        private final NeuralComputer computer;
+        private final ILuaObject handle;
+
+        private HostFixture(MobNeuralHost host, NeuralComputer computer, ILuaObject handle) {
+            this.host = host;
+            this.computer = computer;
+            this.handle = handle;
+        }
+    }
+
+    private static final class EntityLookHelperRef {
+
+        private final net.minecraft.entity.ai.EntityLookHelper original;
+
+        private EntityLookHelperRef(net.minecraft.entity.ai.EntityLookHelper original) {
+            this.original = original;
+        }
+
+        private boolean changed(EntityLiving entity) {
+            return entity.getLookHelper() != original;
+        }
+
+        private boolean restored(EntityLiving entity) {
+            return entity.getLookHelper() == original;
+        }
+    }
+
+    private static final class SyncLuaContext implements ILuaContext {
+
+        @Override
+        public MethodResult executeMainThreadTask(ILuaTask task) throws LuaException {
+            return MethodResult.of(task.execute());
+        }
+
+        @Override
+        public long issueMainThreadTask(ILuaTask task) throws LuaException {
+            task.execute();
+            return 1L;
+        }
+    }
+
+    private static final class StubComputerAccess implements IComputerAccess {
+
+        private final int id;
+
+        private StubComputerAccess(int id) {
+            this.id = id;
+        }
+
+        @Override
+        public String mount(String name, IMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mount(String name, IMount mount, String location) {
+            return location;
+        }
+
+        @Override
+        public String mountWritable(String name, IWritableMount mount) {
+            return name;
+        }
+
+        @Override
+        public String mountWritable(String name, IWritableMount mount, String location) {
+            return location;
+        }
+
+        @Override
+        public void unmount(String location) {}
+
+        @Override
+        public int getID() {
+            return id;
+        }
+
+        @Override
+        public void queueEvent(String event, Object[] args) {}
+
+        @Override
+        public String getAttachmentName() {
+            return "k3-mob-host-test";
+        }
+    }
+}

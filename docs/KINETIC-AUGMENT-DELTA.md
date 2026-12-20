@@ -1,6 +1,7 @@
 # P++ Nano Bots → Kinetic-Augment Delta
 
-Status: partially implemented for player hosts in K1 and K2. This is a design note for the later,
+Status: implemented for player hosts in K1/K2 and extended to mob hosts and config-gated advanced
+actions in K3. This is a design note for the later,
 separate entity-control track (phase 2 in
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md)); see
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) for the locked
@@ -16,9 +17,27 @@ manual validation complete on computer 34). K2 adds physical module items `kinet
 Neural Module Bay GUI, the physical Kinetic Augment requirement under the opt-in `[neural]
 kineticEnabled` master gate, and the Peripheral Bay fixed `list`/`wrap` hardware surface with
 explicit rack-registered block hardware and NBT hardware preservation (automated validation
-covered; manual validation pending on computer 34). Chip variants, mob hosts, advanced kinetic
-actions, hybrid CC side-peripheral exposure and nano/swarm remain deferred; infection persistence,
-mixins, remote OS input and chat injection are excluded.
+covered; manual validation pending on computer 34). K3 (implemented on `feature/neural-modules-k3`;
+automated validation covered, manual validation pending on computer 34) adds persistent custom
+per-entity mob neural slots (Forge entity data, not head armor; any non-player entity including
+children; right-click attach/eject/death drop; tamed/owned owner restriction; head render where
+supported), claim on wear/attach or first non-sneak right-click/open, the temporary debug-only
+`neural_debug_connector` mob terminal opener (GUI id 53; owner/range/dimension/lifetime/held checks),
+mob host capabilities `host=mob`/`computer=true`/`glasses=false`/`modules=true`, single-host
+owner-bound implicit permission, and the 17-method kinetic surface: existing `look`/`launch`/`swing`/
+`use`/`walk`, new safe `disableAI`/`enableAI`/read-only `isWalking`, and config-gated `teleport`/
+`explode`/`shoot`/`propel`/`setTarget`/`setAttackTarget`/`setMovementTarget`/`setTurnAngle`/
+`toggleJumping` behind default-off `kineticTeleportEnabled`/`kineticExplodeEnabled`/
+`kineticShootEnabled`/`kineticPropelEnabled`/`kineticTargetingEnabled` plus `kineticTeleportRange=8.0`,
+`kineticShootMaxPotency=1.0`, `kineticPropelMax=2.0` and `kineticTargetRange=32.0`. Advanced actions
+are audited, share budget/cooldown, and validate host capability/protection/range/LOS where
+applicable. AI/navigation/target/look/jump overrides are runtime-only transient state restored on
+all source/module/host invalidation paths with no entity/module NBT persistence of AI disable and no
+rollback of committed effects; disabled/missing module entries remain inertly preserved without
+auto-prune. Chip variants, hybrid CC side-peripheral exposure and nano/swarm remain deferred;
+infection persistence, mixins, remote OS input and chat injection are excluded. Full
+world-interacting kinetic `swing`/`use` (melee/dig hits, block/entity item use, bow release/projectiles
+and item completion) remains deferred beyond K3; K1-K3 emit animation/pose feedback only.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

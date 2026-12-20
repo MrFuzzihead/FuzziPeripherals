@@ -80,6 +80,15 @@ class KineticModuleTest {
     private int oldUseDuration;
     private int oldMaxModules;
     private int oldMaxDataBytes;
+    private boolean oldTeleportEnabled;
+    private float oldTeleportRange;
+    private boolean oldExplodeEnabled;
+    private boolean oldShootEnabled;
+    private float oldShootMaxPotency;
+    private boolean oldPropelEnabled;
+    private float oldPropelMax;
+    private boolean oldTargetingEnabled;
+    private float oldTargetRange;
     private String[] oldAllowlist;
     private String[] oldDenylist;
 
@@ -99,6 +108,15 @@ class KineticModuleTest {
         oldUseDuration = Config.neuralKineticUseMaxDuration;
         oldMaxModules = Config.neuralMaxModules;
         oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
+        oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
+        oldTeleportRange = Config.neuralKineticTeleportRange;
+        oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
+        oldShootEnabled = Config.neuralKineticShootEnabled;
+        oldShootMaxPotency = Config.neuralKineticShootMaxPotency;
+        oldPropelEnabled = Config.neuralKineticPropelEnabled;
+        oldPropelMax = Config.neuralKineticPropelMax;
+        oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
+        oldTargetRange = Config.neuralKineticTargetRange;
         oldAllowlist = Config.neuralModuleAllowlist;
         oldDenylist = Config.neuralModuleDenylist;
 
@@ -116,6 +134,15 @@ class KineticModuleTest {
         Config.neuralKineticUseMaxDuration = 200;
         Config.neuralMaxModules = 5;
         Config.neuralMaxModuleDataBytes = 4096;
+        Config.neuralKineticTeleportEnabled = false;
+        Config.neuralKineticTeleportRange = 8.0F;
+        Config.neuralKineticExplodeEnabled = false;
+        Config.neuralKineticShootEnabled = false;
+        Config.neuralKineticShootMaxPotency = 1.0F;
+        Config.neuralKineticPropelEnabled = false;
+        Config.neuralKineticPropelMax = 2.0F;
+        Config.neuralKineticTargetingEnabled = false;
+        Config.neuralKineticTargetRange = 32.0F;
         Config.neuralModuleAllowlist = new String[0];
         Config.neuralModuleDenylist = new String[0];
 
@@ -156,6 +183,15 @@ class KineticModuleTest {
         Config.neuralKineticUseMaxDuration = oldUseDuration;
         Config.neuralMaxModules = oldMaxModules;
         Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
+        Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
+        Config.neuralKineticTeleportRange = oldTeleportRange;
+        Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
+        Config.neuralKineticShootEnabled = oldShootEnabled;
+        Config.neuralKineticShootMaxPotency = oldShootMaxPotency;
+        Config.neuralKineticPropelEnabled = oldPropelEnabled;
+        Config.neuralKineticPropelMax = oldPropelMax;
+        Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
+        Config.neuralKineticTargetRange = oldTargetRange;
         Config.neuralModuleAllowlist = oldAllowlist;
         Config.neuralModuleDenylist = oldDenylist;
     }
@@ -233,7 +269,26 @@ class KineticModuleTest {
         assertTrue(host.hasModule(KineticModuleDefinition.ID));
         ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer(1000));
         assertNotNull(handle);
-        assertEquals(Arrays.asList("launch", "look", "swing", "use", "walk"), Arrays.asList(handle.getMethodNames()));
+        assertEquals(
+            Arrays.asList(
+                "disableAI",
+                "enableAI",
+                "explode",
+                "isWalking",
+                "launch",
+                "look",
+                "propel",
+                "setAttackTarget",
+                "setMovementTarget",
+                "setTarget",
+                "setTurnAngle",
+                "shoot",
+                "swing",
+                "teleport",
+                "toggleJumping",
+                "use",
+                "walk"),
+            Arrays.asList(handle.getMethodNames()));
         assertEquals(
             Arrays.asList(TEST_MODULE_ID, KineticModuleDefinition.ID),
             NeuralModuleStorage.listModules(stack),
@@ -338,14 +393,28 @@ class KineticModuleTest {
         ILuaObject kinetic = host.getModule(KineticModuleDefinition.ID, computer(1000));
         assertNotNull(kinetic);
         List<String> methods = Arrays.asList(kinetic.getMethodNames());
-        assertEquals(Arrays.asList("launch", "look", "swing", "use", "walk"), methods);
+        assertEquals(
+            Arrays.asList(
+                "disableAI",
+                "enableAI",
+                "explode",
+                "isWalking",
+                "launch",
+                "look",
+                "propel",
+                "setAttackTarget",
+                "setMovementTarget",
+                "setTarget",
+                "setTurnAngle",
+                "shoot",
+                "swing",
+                "teleport",
+                "toggleJumping",
+                "use",
+                "walk"),
+            methods);
         assertFalse(methods.contains("attach"));
         assertFalse(methods.contains("release"));
-        assertFalse(methods.contains("disableAI"));
-        assertFalse(methods.contains("teleport"));
-        assertFalse(methods.contains("explode"));
-        assertFalse(methods.contains("shoot"));
-        assertFalse(methods.contains("setTarget"));
 
         assertEquals(Boolean.TRUE, call(kinetic, "look", 370.0D, 15.0D));
         assertEquals(10.0F, alice.rotationYaw, 0.001F);
@@ -717,24 +786,42 @@ class KineticModuleTest {
     }
 
     @Test
-    void adapterExposesFixedFiveMethodsWithDocsAndStrictArgumentCoercion() throws Exception {
+    void adapterExposesFixedK3MethodsWithDocsAndStrictArgumentCoercion() throws Exception {
         ComposedAdapter composed = MethodComposer.compose(new KineticModuleAdapter());
         assertEquals(KineticModuleAdapter.SOURCE_ID, composed.getSourceId());
         assertEquals("kinetic", composed.getType());
+        List<String> allMethods = Arrays.asList(
+            "disableAI",
+            "enableAI",
+            "explode",
+            "isWalking",
+            "launch",
+            "look",
+            "propel",
+            "setAttackTarget",
+            "setMovementTarget",
+            "setTarget",
+            "setTurnAngle",
+            "shoot",
+            "swing",
+            "teleport",
+            "toggleJumping",
+            "use",
+            "walk");
         assertEquals(
-            5,
+            17,
             composed.getDocs()
                 .size());
         assertEquals(
-            5,
+            17,
             composed.getMethods()
                 .getNames().length);
         assertEquals(
-            Arrays.asList("launch", "look", "swing", "use", "walk"),
+            allMethods,
             Arrays.asList(
                 composed.getMethods()
                     .getNames()));
-        for (String name : new String[] { "look", "launch", "swing", "use", "walk" }) {
+        for (String name : allMethods) {
             assertTrue(
                 composed.getDocs()
                     .stream()
@@ -767,7 +854,19 @@ class KineticModuleTest {
         assertEquals(0, docArgs(composed, "swing"));
         assertEquals(1, docArgs(composed, "use"));
         assertEquals(4, docArgs(composed, "walk"));
-        for (String name : new String[] { "look", "launch", "swing", "use", "walk" }) {
+        assertEquals(0, docArgs(composed, "disableAI"));
+        assertEquals(0, docArgs(composed, "enableAI"));
+        assertEquals(0, docArgs(composed, "isWalking"));
+        assertEquals(3, docArgs(composed, "teleport"));
+        assertEquals(0, docArgs(composed, "explode"));
+        assertEquals(2, docArgs(composed, "shoot"));
+        assertEquals(1, docArgs(composed, "propel"));
+        assertEquals(3, docArgs(composed, "setTarget"));
+        assertEquals(3, docArgs(composed, "setAttackTarget"));
+        assertEquals(3, docArgs(composed, "setMovementTarget"));
+        assertEquals(1, docArgs(composed, "setTurnAngle"));
+        assertEquals(0, docArgs(composed, "toggleJumping"));
+        for (String name : allMethods) {
             assertEquals(
                 Collections.singletonList(ReturnType.BOOLEAN.getName()),
                 composed.getDocs()
@@ -788,7 +887,7 @@ class KineticModuleTest {
         KineticModuleTarget target = targetWithWearer(world, wearer);
         IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
         assertNotNull(peripheral);
-        assertEquals(5, peripheral.getMethodNames().length);
+        assertEquals(17, peripheral.getMethodNames().length);
 
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", "bad", 0.0D));
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", true, 0.0D));
@@ -818,7 +917,24 @@ class KineticModuleTest {
         assertEquals(Boolean.TRUE, callPeripheral(peripheral, "walk", 1.0D, 0.0D, 0.0D, 0.5D));
         assertTrue(wearer.motionX > 0.0D);
         assertEquals(
-            Arrays.asList("launch", "look", "swing", "use", "walk"),
+            Arrays.asList(
+                "disableAI",
+                "enableAI",
+                "explode",
+                "isWalking",
+                "launch",
+                "look",
+                "propel",
+                "setAttackTarget",
+                "setMovementTarget",
+                "setTarget",
+                "setTurnAngle",
+                "shoot",
+                "swing",
+                "teleport",
+                "toggleJumping",
+                "use",
+                "walk"),
             Arrays.asList(peripheral.getMethodNames()));
     }
 

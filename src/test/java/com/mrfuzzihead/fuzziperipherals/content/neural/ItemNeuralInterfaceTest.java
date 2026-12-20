@@ -56,7 +56,7 @@ class ItemNeuralInterfaceTest {
         item.addInformation(stack, null, unclaimed, false);
         assertEquals(2, unclaimed.size());
         assertEquals(tooltipKey, unclaimed.get(0));
-        assertEquals("\u00a7eUnclaimed - wear to bind", unclaimed.get(1));
+        assertEquals("\u00a7eUnclaimed - wear or right-click to claim", unclaimed.get(1));
 
         UUID owner = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         NeuralNbt.setOwner(stack, owner);

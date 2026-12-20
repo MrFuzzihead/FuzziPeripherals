@@ -1,0 +1,169 @@
+package com.mrfuzzihead.fuzziperipherals.content.neural;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import net.minecraftforge.common.config.ConfigCategory;
+import net.minecraftforge.common.config.Configuration;
+
+import org.junit.jupiter.api.Test;
+
+import com.mrfuzzihead.fuzziperipherals.Config;
+
+/** K3 kinetic config defaults, bounds and round-trip for the neural category. */
+class NeuralConfigTest {
+
+    @Test
+    void kineticK3DefaultsAreSafeAndOptIn() {
+        assertFalse(Config.neuralKineticTeleportEnabled, "kinetic teleport defaults off");
+        assertEquals(8.0F, Config.neuralKineticTeleportRange, 0.0F);
+        assertTrue(Config.neuralKineticTeleportRange >= 1.0F && Config.neuralKineticTeleportRange <= 32.0F);
+        assertFalse(Config.neuralKineticExplodeEnabled, "kinetic explode defaults off");
+        assertFalse(Config.neuralKineticShootEnabled, "kinetic shoot defaults off");
+        assertEquals(1.0F, Config.neuralKineticShootMaxPotency, 0.0F);
+        assertTrue(Config.neuralKineticShootMaxPotency >= 0.1F && Config.neuralKineticShootMaxPotency <= 4.0F);
+        assertFalse(Config.neuralKineticPropelEnabled, "kinetic propel defaults off");
+        assertEquals(2.0F, Config.neuralKineticPropelMax, 0.0F);
+        assertTrue(Config.neuralKineticPropelMax >= 0.1F && Config.neuralKineticPropelMax <= 10.0F);
+        assertFalse(Config.neuralKineticTargetingEnabled, "kinetic targeting defaults off");
+        assertEquals(32.0F, Config.neuralKineticTargetRange, 0.0F);
+        assertTrue(Config.neuralKineticTargetRange >= 1.0F && Config.neuralKineticTargetRange <= 64.0F);
+    }
+
+    @Test
+    void kineticK3CategoryKeysRoundTripThroughConfigFile() throws Exception {
+        Path file = Files.createTempFile("fuzziperipherals-neural-k3-", ".cfg");
+        Field configurationField = Config.class.getDeclaredField("configuration");
+        configurationField.setAccessible(true);
+        Object previousConfiguration = configurationField.get(null);
+        Field minecraftHomeField = cpw.mods.fml.relauncher.FMLInjectionData.class.getDeclaredField("minecraftHome");
+        minecraftHomeField.setAccessible(true);
+        Object previousHome = minecraftHomeField.get(null);
+        Path tempDir = Files.createTempDirectory("fuzziperipherals-k3-config-");
+        minecraftHomeField.set(null, tempDir.toFile());
+
+        boolean oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
+        float oldTeleportRange = Config.neuralKineticTeleportRange;
+        boolean oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
+        boolean oldShootEnabled = Config.neuralKineticShootEnabled;
+        float oldShootMax = Config.neuralKineticShootMaxPotency;
+        boolean oldPropelEnabled = Config.neuralKineticPropelEnabled;
+        float oldPropelMax = Config.neuralKineticPropelMax;
+        boolean oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
+        float oldTargetRange = Config.neuralKineticTargetRange;
+        try {
+            Config.synchronizeConfiguration(file.toFile());
+            Configuration configuration = Config.getConfiguration();
+            assertNotNull(configuration);
+            assertTrue(
+                configuration.getCategoryNames()
+                    .contains(Config.CATEGORY_NEURAL));
+            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
+            String[] keys = new String[] { "kineticTeleportEnabled", "kineticTeleportRange", "kineticExplodeEnabled",
+                "kineticShootEnabled", "kineticShootMaxPotency", "kineticPropelEnabled", "kineticPropelMax",
+                "kineticTargetingEnabled", "kineticTargetRange" };
+            for (String key : keys) {
+                assertNotNull(category.get(key), "missing neural config key " + key);
+                assertNotNull(category.get(key).comment);
+                assertFalse(
+                    category.get(key).comment.trim()
+                        .isEmpty());
+            }
+            assertRange(category, "kineticTeleportRange", "1.0", "32.0");
+            assertRange(category, "kineticShootMaxPotency", "0.1", "4.0");
+            assertRange(category, "kineticPropelMax", "0.1", "10.0");
+            assertRange(category, "kineticTargetRange", "1.0", "64.0");
+
+            category.get("kineticTeleportEnabled")
+                .setValue("true");
+            category.get("kineticTeleportRange")
+                .setValue("16.0");
+            category.get("kineticExplodeEnabled")
+                .setValue("true");
+            category.get("kineticShootEnabled")
+                .setValue("true");
+            category.get("kineticShootMaxPotency")
+                .setValue("2.5");
+            category.get("kineticPropelEnabled")
+                .setValue("true");
+            category.get("kineticPropelMax")
+                .setValue("5.5");
+            category.get("kineticTargetingEnabled")
+                .setValue("true");
+            category.get("kineticTargetRange")
+                .setValue("48.0");
+            configuration.save();
+
+            Config.neuralKineticTeleportEnabled = false;
+            Config.neuralKineticTeleportRange = 8.0F;
+            Config.neuralKineticExplodeEnabled = false;
+            Config.neuralKineticShootEnabled = false;
+            Config.neuralKineticShootMaxPotency = 1.0F;
+            Config.neuralKineticPropelEnabled = false;
+            Config.neuralKineticPropelMax = 2.0F;
+            Config.neuralKineticTargetingEnabled = false;
+            Config.neuralKineticTargetRange = 32.0F;
+            Config.synchronizeConfiguration(file.toFile());
+
+            assertTrue(Config.neuralKineticTeleportEnabled);
+            assertEquals(16.0F, Config.neuralKineticTeleportRange, 0.0F);
+            assertTrue(Config.neuralKineticExplodeEnabled);
+            assertTrue(Config.neuralKineticShootEnabled);
+            assertEquals(2.5F, Config.neuralKineticShootMaxPotency, 0.0F);
+            assertTrue(Config.neuralKineticPropelEnabled);
+            assertEquals(5.5F, Config.neuralKineticPropelMax, 0.0F);
+            assertTrue(Config.neuralKineticTargetingEnabled);
+            assertEquals(48.0F, Config.neuralKineticTargetRange, 0.0F);
+        } finally {
+            configurationField.set(null, previousConfiguration);
+            minecraftHomeField.set(null, previousHome);
+            deleteRecursively(tempDir.toFile());
+            Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
+            Config.neuralKineticTeleportRange = oldTeleportRange;
+            Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
+            Config.neuralKineticShootEnabled = oldShootEnabled;
+            Config.neuralKineticShootMaxPotency = oldShootMax;
+            Config.neuralKineticPropelEnabled = oldPropelEnabled;
+            Config.neuralKineticPropelMax = oldPropelMax;
+            Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
+            Config.neuralKineticTargetRange = oldTargetRange;
+            Files.deleteIfExists(file);
+        }
+    }
+
+    private static void assertRange(ConfigCategory category, String key, String min, String max) {
+        assertNotNull(category.get(key), "missing neural config key " + key);
+        assertEquals(
+            Double.parseDouble(min),
+            Double.parseDouble(
+                category.get(key)
+                    .getMinValue()),
+            0.000001D);
+        assertEquals(
+            Double.parseDouble(max),
+            Double.parseDouble(
+                category.get(key)
+                    .getMaxValue()),
+            0.000001D);
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        file.delete();
+    }
+}

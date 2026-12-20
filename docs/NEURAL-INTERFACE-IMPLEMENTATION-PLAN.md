@@ -9,7 +9,9 @@ K1 player-host kinetic module is implemented and automated-validated on
 `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items,
 owner-only Neural Module Bay GUI and Peripheral Bay module are implemented on
 `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34);
-K3-K4 remain deferred. See
+K3 mob hosts and advanced kinetic expansion are implemented on `feature/neural-modules-k3`
+(automated validation covered; manual validation pending on computer 34); K4 hybrid CC
+side-peripheral exposure remains deferred. See
 [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 This is the v1 contract for the item-hosted neural interface computer and Brain bauble, based on
 the merged terminal-glasses architecture.
@@ -51,7 +53,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3-K4 kinetic expansion/mob hosts and hybrid CC side exposure remain deferred per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, debug-only `neural_debug_connector` mob terminal opener (GUI id 53), mob capabilities `host=mob`, and 17-method kinetic expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 hybrid CC side-peripheral exposure remains deferred per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -512,6 +514,11 @@ update `docs/CONFIG.md`):
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 - Registered by K2 for the physical Peripheral Bay module: `rackSlots` (Config `neuralRackSlots`,
   default 3, range 1-6); see [`CONFIG.md`](CONFIG.md).
+- Registered by K3 for mob hosts and advanced kinetic actions: default-off gates
+  `kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`
+  and `kineticTargetingEnabled`, plus `kineticTeleportRange=8.0` (1-32),
+  `kineticShootMaxPotency=1.0` (0.1-4), `kineticPropelMax=2.0` (0.1-10) and
+  `kineticTargetRange=32.0` (1-64); see [`CONFIG.md`](CONFIG.md).
 
 ## 10. Phased milestones and acceptance criteria
 
@@ -643,7 +650,7 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (K0-K2 implemented; K3-K4 deferred)
+### Phase 2 (K0-K3 implemented; K4 deferred)
 - K0 neural module seam and storage are implemented and automated-validated on
   `feature/neural-modules-k0` (manual validation complete on computer 34); see
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -656,11 +663,30 @@ update `docs/CONFIG.md`):
   explicit rack-registered block hardware and NBT hardware preservation; implemented on
   `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer
   34).
-- K3 kinetic expansion/mob hosts and K4 hybrid CC side-peripheral exposure/chip-style bridge
-  modules remain deferred; kinetic augment/entity-control features beyond K1/K2 (advanced actions,
-  mob/explicit cross-entity controls, AI restoration, audit) stay per
-  [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no `java.awt.Robot`, keylogging, blind chat
-  injection or client-authoritative control. Nano/swarm partial merge remains deferred.
+- K3 adds persistent custom per-entity mob neural slots (Forge entity data, not head armor; any
+  non-player entity including children; right-click attach/eject/death drop; tamed/owned owner
+  restriction; head render where supported), claim on wear/attach or first non-sneak right-click/
+  open (first right-click claims and opens the Neural Module Bay with chat confirmation; tooltip
+  `Unclaimed - wear or right-click to claim`), the temporary debug-only
+  `neural_debug_connector` mob terminal opener (GUI id 53; owner/range 8 blocks/dimension/lifetime/
+  held-connector checks), mob capabilities `host=mob`/`computer=true`/`glasses=false`/`modules=true`,
+  single-host owner-bound implicit permission (one interface = one host/computer; no cards/leases/
+  Lua attach API; player K0-K2 unchanged), and the 17-method kinetic surface: existing `look`/
+  `launch`/`swing`/`use`/`walk`, new safe `disableAI`/`enableAI`/read-only `isWalking`, and
+  config-gated `teleport`/`explode`/`shoot`/`propel`/`setTarget`/`setAttackTarget`/
+  `setMovementTarget`/`setTurnAngle`/`toggleJumping` behind default-off gates with accompanying
+  range/potency/propel/target config keys. Advanced actions are audited and share budget/cooldown
+  with host capability/protection/range/LOS validation; AI/navigation/target/look/jump overrides
+  are runtime-only transient state restored on all source/module/host invalidation paths, with no
+  entity/module NBT persistence of AI disable and no rollback of committed effects; disabled/missing
+  module entries remain inertly preserved without auto-prune. Implemented on
+  `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer
+  34) with updated `neural_kinetic.lua` and new `neural_mob.lua` examples.
+- K4 hybrid CC side-peripheral exposure/chip-style bridge modules remain deferred; remaining kinetic
+  augment/entity-control features beyond K3 (remote input/chat, arbitrary damage/heal, infection/
+  swarm, cross-player control) stay per [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no
+  `java.awt.Robot`, keylogging, blind chat injection or client-authoritative control. Nano/swarm
+  partial merge remains deferred.
 
 ## 11. Required documentation updates (at implementation time)
 
@@ -723,8 +749,11 @@ update `docs/CONFIG.md`):
 7. **Addon boundary:** ranked recommendation in §6 is locked as guidance only; concrete modules
    remain undecided/deferred per user decision.
 8. **Phase 2:** K0-K2 player-host module seam, kinetic module, physical module items/Neural Module
-   Bay GUI and Peripheral Bay are implemented; K3-K4 mob hosts/advanced actions and hybrid CC
-   side-peripheral exposure remain deferred; no entity-control behavior in this slice.
+   Bay GUI and Peripheral Bay are implemented; K3 mob hosts and advanced kinetic expansion are
+   implemented (persistent custom mob slot, claim flow, debug connector GUI id 53, mob capabilities
+   `host=mob`, 17-method kinetic surface with default-off advanced gates, runtime-only AI/navigation
+   cleanup); K4 hybrid CC side-peripheral exposure remains deferred; no cross-player control in this
+   slice.
 
 ## 14. Critical source files for implementation
 

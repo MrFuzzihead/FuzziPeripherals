@@ -197,9 +197,10 @@ final class NeuralModuleBayChecks {
             ItemStack unowned = new ItemStack(ContentRegistry.neuralInterface);
             owner.inventory.mainInventory[0] = unowned;
             GameTestChecks.check(
-                "K2 unowned neural interface cannot open module bay",
-                !NeuralModuleBayService.canModify(owner, unowned) && !NeuralModuleBayService.tryOpen(owner, unowned)
-                    && handler.getServerGuiElement(NeuralModuleBayService.GUI_ID, owner, world, 0, 0, 0) == null);
+                "K2 unowned neural interface right-click claims and opens module bay",
+                !NeuralModuleBayService.canModify(owner, unowned) && NeuralModuleBayService.tryOpen(owner, unowned)
+                    && ownerId.equals(NeuralNbt.getOwner(unowned))
+                    && handler.getServerGuiElement(NeuralModuleBayService.GUI_ID, owner, world, 0, 0, 0) != null);
             owner.inventory.mainInventory[0] = neural;
 
             if (container == null) {
@@ -355,9 +356,28 @@ final class NeuralModuleBayChecks {
                     .equals(host.listModules()));
             ILuaObject kineticHandle = host.getModule(KINETIC_ID, access);
             GameTestChecks.check(
-                "K2 physical kinetic handle exposes exactly five fixed methods",
-                kineticHandle != null && Arrays.asList("launch", "look", "swing", "use", "walk")
-                    .equals(Arrays.asList(kineticHandle.getMethodNames())));
+                "K2 physical kinetic handle exposes all seventeen K3 fixed methods",
+                kineticHandle != null && kineticHandle.getMethodNames().length == 17
+                    && Arrays.asList(kineticHandle.getMethodNames())
+                        .containsAll(
+                            Arrays.asList(
+                                "disableAI",
+                                "enableAI",
+                                "explode",
+                                "isWalking",
+                                "launch",
+                                "look",
+                                "propel",
+                                "setAttackTarget",
+                                "setMovementTarget",
+                                "setTarget",
+                                "setTurnAngle",
+                                "shoot",
+                                "swing",
+                                "teleport",
+                                "toggleJumping",
+                                "use",
+                                "walk")));
             if (kineticHandle == null) {
                 return;
             }

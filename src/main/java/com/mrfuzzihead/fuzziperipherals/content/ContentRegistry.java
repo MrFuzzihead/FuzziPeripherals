@@ -55,6 +55,7 @@ public final class ContentRegistry {
     public static final String GLASSES_NAME = "glasses";
     public static final String GLASSES_DEBUG_HOST_NAME = "glasses_debug_host";
     public static final String NEURAL_INTERFACE_NAME = "neural_interface";
+    public static final String NEURAL_DEBUG_CONNECTOR_NAME = "neural_debug_connector";
     public static final String KINETIC_AUGMENT_NAME = NeuralModuleItems.KINETIC_ITEM_NAME;
     public static final String PERIPHERAL_BAY_NAME = NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME;
 
@@ -75,6 +76,7 @@ public final class ContentRegistry {
     public static Item wirelessKeyboard;
     public static Block glassesDebugHost;
     public static Item neuralInterface;
+    public static Item neuralDebugConnector;
     public static Item kineticAugment;
     public static Item peripheralBay;
 
@@ -122,6 +124,10 @@ public final class ContentRegistry {
         if (peripheralBay == null) {
             peripheralBay = new ItemNeuralModule(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_NAME);
             GameRegistry.registerItem(peripheralBay, PERIPHERAL_BAY_NAME);
+        }
+        if (neuralDebugConnector == null) {
+            neuralDebugConnector = new com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralDebugConnector();
+            GameRegistry.registerItem(neuralDebugConnector, NEURAL_DEBUG_CONNECTOR_NAME);
         }
     }
 

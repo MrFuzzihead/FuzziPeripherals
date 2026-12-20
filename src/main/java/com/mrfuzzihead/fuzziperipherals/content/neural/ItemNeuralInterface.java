@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.neural;
 import java.util.List;
 import java.util.UUID;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -89,6 +90,19 @@ public class ItemNeuralInterface extends Item implements BindableItem {
     }
 
     @Override
+    public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase target) {
+        if (player == null || target == null || player.worldObj == null) {
+            return false;
+        }
+        if (player.worldObj.isRemote) {
+            // Suppress Backhand's duplicate entity-use packet on the client; the server event handler performs the
+            // authoritative attach/claim and sends the one chat confirmation.
+            return MobNeuralSlot.isEligible(target);
+        }
+        return MobNeuralHostEvents.tryAttach(player, target, stack);
+    }
+
+    @Override
     public boolean canBindBlock(ItemStack stack, EntityPlayer player, World world, int x, int y, int z) {
         return false;
     }
@@ -134,7 +148,7 @@ public class ItemNeuralInterface extends Item implements BindableItem {
         }
         UUID owner = NeuralNbt.getOwner(stack);
         if (owner == null) {
-            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear to bind");
+            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear or right-click to claim");
         } else {
             String ownerName = resolveOwnerName(stack, player, owner);
             tooltip.add(EnumChatFormatting.GREEN + "Bound to " + (ownerName == null ? owner : ownerName));

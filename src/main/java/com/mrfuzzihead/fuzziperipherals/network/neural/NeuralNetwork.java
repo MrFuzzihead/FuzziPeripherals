@@ -18,6 +18,12 @@ public final class NeuralNetwork {
     private static final String CHANNEL_NAME = "fuzzip_neural";
     private static volatile SimpleNetworkWrapper channel;
     private static volatile NeuralKineticClientSink kineticClientSink;
+    private static volatile AttachmentClientSink attachmentClientSink;
+
+    public interface AttachmentClientSink {
+
+        void setAttachment(int entityId, boolean attached);
+    }
 
     private NeuralNetwork() {}
 
@@ -28,11 +34,29 @@ public final class NeuralNetwork {
         SimpleNetworkWrapper created = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL_NAME);
         created.registerMessage(OpenRequestHandler.class, NeuralOpenRequestMessage.class, 0, Side.SERVER);
         created.registerMessage(KineticFeedbackHandler.class, NeuralKineticFeedbackMessage.class, 1, Side.CLIENT);
+        created.registerMessage(AttachmentSyncHandler.class, NeuralAttachmentSyncMessage.class, 2, Side.CLIENT);
         channel = created;
     }
 
     public static void setKineticClientSink(NeuralKineticClientSink sink) {
         kineticClientSink = sink;
+    }
+
+    public static void setAttachmentClientSink(AttachmentClientSink sink) {
+        attachmentClientSink = sink;
+    }
+
+    public static void sendAttachmentSync(EntityPlayerMP player, int entityId, boolean attached) {
+        if (player == null || player.playerNetServerHandler == null) {
+            return;
+        }
+        if (channel == null) {
+            init();
+        }
+        SimpleNetworkWrapper current = channel;
+        if (current != null) {
+            current.sendTo(new NeuralAttachmentSyncMessage(entityId, attached), player);
+        }
     }
 
     /** S2C owner-only visual feedback for a server-authorized kinetic swing/use lifecycle event. */
@@ -83,6 +107,21 @@ public final class NeuralNetwork {
                     break;
                 default:
                     break;
+            }
+            return null;
+        }
+    }
+
+    public static final class AttachmentSyncHandler implements IMessageHandler<NeuralAttachmentSyncMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(NeuralAttachmentSyncMessage message, MessageContext context) {
+            if (message == null || context == null || context.side != Side.CLIENT || !message.isSupportedVersion()) {
+                return null;
+            }
+            AttachmentClientSink sink = attachmentClientSink;
+            if (sink != null) {
+                sink.setAttachment(message.getEntityId(), message.isAttached());
             }
             return null;
         }

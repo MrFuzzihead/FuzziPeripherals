@@ -35,6 +35,7 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/neural_modules.lua"));
         assertTrue(mount.exists("examples/neural_kinetic.lua"));
         assertTrue(mount.exists("examples/neural_bay.lua"));
+        assertTrue(mount.exists("examples/neural_mob.lua"));
         assertTrue(mount.exists("examples/neural_glasses.lua"));
         assertTrue(mount.isDirectory(""));
         assertTrue(mount.isDirectory("examples"));
@@ -64,6 +65,7 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("neural_modules.lua"));
         assertTrue(examples.contains("neural_kinetic.lua"));
         assertTrue(examples.contains("neural_bay.lua"));
+        assertTrue(examples.contains("neural_mob.lua"));
         assertTrue(examples.contains("neural_glasses.lua"));
 
         try (InputStream stream = mount.openForRead("README")) {
@@ -101,6 +103,18 @@ class FuzzipResourceMountTest {
         assertTrue(neuralBay.contains("K2_PERIPHERAL_BAY_METHODS_OK"));
         assertTrue(neuralBay.contains("K2_PERIPHERAL_BAY_CALL_OK"));
         assertTrue(neuralBay.contains("fuzziperipherals:peripheral_bay"));
+
+        String neuralMob = readAll(mount, "examples/neural_mob.lua");
+        assertTrue(neuralMob.contains("K3_MOB_MISSING"));
+        assertTrue(neuralMob.contains("K3_MOB_SELFTEST_OK"));
+        assertTrue(neuralMob.contains("K3_MOB_SELFTEST_FAILED"));
+        assertTrue(neuralMob.contains("K3_MOB_STATUS_OK"));
+        assertTrue(neuralMob.contains("K3_MOB_METHODS_OK"));
+        assertTrue(neuralMob.contains("fuzziperipherals:kinetic"));
+        assertTrue(neuralMob.contains("neural_debug_connector"));
+        assertTrue(neuralMob.contains("teleport"));
+        assertTrue(neuralMob.contains("setMovementTarget"));
+        assertTrue(neuralMob.contains("toggleJumping"));
 
         String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");
         assertTrue(neuralGlasses.contains("neural."));

@@ -85,7 +85,7 @@ public final class NeuralComputer extends ServerComputer {
         if (packet == null) {
             return;
         }
-        if (!NeuralHostManager.isAuthorizedOwner(this, sender)) {
+        if (!NeuralHostManager.isAuthorizedPacketSender(this, sender)) {
             NeuralHostManager.auditDenied(
                 ownerUuid,
                 "packet-denied",
