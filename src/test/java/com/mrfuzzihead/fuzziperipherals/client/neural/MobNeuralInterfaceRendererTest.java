@@ -96,9 +96,14 @@ class MobNeuralInterfaceRendererTest {
 
         ModelChicken chicken = new ModelChicken();
         assertTrue(MobNeuralInterfaceRenderer.findHeadRenderer(chicken) == chicken.head);
+        float[] chickenMapping = MobNeuralInterfaceRenderer.headBoxMappingPixels(chicken.head);
+        assertArrayEquals(new float[] { -2.0F, -6.0F, -2.0F, 0.5F, 0.75F, 0.375F }, chickenMapping, 0.001F);
+        // The bill protrudes to Z=-4 while the head front is Z=-2; the front plate must clear the bill by 0.75px.
+        float[] chickenAdjustment = MobNeuralInterfaceRenderer.headMountAdjustmentPixels(chicken, chickenMapping);
+        assertArrayEquals(new float[] { 0.0F, 0.0F, -2.3375F }, chickenAdjustment, 0.001F);
         assertArrayEquals(
-            new float[] { -2.0F, -6.0F, -2.0F, 0.5F, 0.75F, 0.375F },
-            MobNeuralInterfaceRenderer.headBoxMappingPixels(chicken.head),
+            new float[] { 0.0F, 0.0F, 0.0F },
+            MobNeuralInterfaceRenderer.headMountAdjustmentPixels(pig, chickenMapping),
             0.001F);
 
         ModelBiped biped = new ModelBiped();
