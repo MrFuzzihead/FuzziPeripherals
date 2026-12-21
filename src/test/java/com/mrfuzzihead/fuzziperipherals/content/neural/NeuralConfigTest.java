@@ -40,6 +40,14 @@ class NeuralConfigTest {
     }
 
     @Test
+    void kineticK5aDefaultsAreOptOut() {
+        assertTrue(Config.neuralKineticDiggingEnabled, "kinetic digging defaults on");
+        assertEquals(200, Config.neuralKineticDigMaxDuration);
+        assertTrue(Config.neuralKineticDigMaxDuration >= 1 && Config.neuralKineticDigMaxDuration <= 1200);
+        assertTrue(Config.neuralKineticMobUseEnabled, "kinetic mob use defaults on");
+    }
+
+    @Test
     void kineticK4CategoryKeysRoundTripThroughConfigFile() throws Exception {
         Path file = Files.createTempFile("fuzziperipherals-neural-k3-", ".cfg");
         Field configurationField = Config.class.getDeclaredField("configuration");
@@ -62,6 +70,9 @@ class NeuralConfigTest {
         float oldTargetRange = Config.neuralKineticTargetRange;
         boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
         boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
+        int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
+        boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
@@ -71,9 +82,9 @@ class NeuralConfigTest {
                     .contains(Config.CATEGORY_NEURAL));
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
             String[] keys = new String[] { "kineticSwingAttackEnabled", "kineticUseWorldInteractionEnabled",
-                "kineticTeleportEnabled", "kineticTeleportRange", "kineticExplodeEnabled", "kineticShootEnabled",
-                "kineticShootMaxPotency", "kineticPropelEnabled", "kineticPropelMax", "kineticTargetingEnabled",
-                "kineticTargetRange" };
+                "kineticDiggingEnabled", "kineticDigMaxDuration", "kineticMobUseEnabled", "kineticTeleportEnabled",
+                "kineticTeleportRange", "kineticExplodeEnabled", "kineticShootEnabled", "kineticShootMaxPotency",
+                "kineticPropelEnabled", "kineticPropelMax", "kineticTargetingEnabled", "kineticTargetRange" };
             for (String key : keys) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
@@ -85,10 +96,17 @@ class NeuralConfigTest {
             assertRange(category, "kineticShootMaxPotency", "0.1", "4.0");
             assertRange(category, "kineticPropelMax", "0.1", "10.0");
             assertRange(category, "kineticTargetRange", "1.0", "64.0");
+            assertRange(category, "kineticDigMaxDuration", "1.0", "1200.0");
 
             category.get("kineticSwingAttackEnabled")
                 .setValue("false");
             category.get("kineticUseWorldInteractionEnabled")
+                .setValue("false");
+            category.get("kineticDiggingEnabled")
+                .setValue("false");
+            category.get("kineticDigMaxDuration")
+                .setValue("150");
+            category.get("kineticMobUseEnabled")
                 .setValue("false");
             category.get("kineticTeleportEnabled")
                 .setValue("true");
@@ -112,6 +130,9 @@ class NeuralConfigTest {
 
             Config.neuralKineticSwingAttackEnabled = true;
             Config.neuralKineticUseWorldInteractionEnabled = true;
+            Config.neuralKineticDiggingEnabled = true;
+            Config.neuralKineticDigMaxDuration = 200;
+            Config.neuralKineticMobUseEnabled = true;
             Config.neuralKineticTeleportEnabled = false;
             Config.neuralKineticTeleportRange = 8.0F;
             Config.neuralKineticExplodeEnabled = false;
@@ -125,6 +146,9 @@ class NeuralConfigTest {
 
             assertFalse(Config.neuralKineticSwingAttackEnabled);
             assertFalse(Config.neuralKineticUseWorldInteractionEnabled);
+            assertFalse(Config.neuralKineticDiggingEnabled);
+            assertEquals(150, Config.neuralKineticDigMaxDuration);
+            assertFalse(Config.neuralKineticMobUseEnabled);
             assertTrue(Config.neuralKineticTeleportEnabled);
             assertEquals(16.0F, Config.neuralKineticTeleportRange, 0.0F);
             assertTrue(Config.neuralKineticExplodeEnabled);
@@ -149,6 +173,9 @@ class NeuralConfigTest {
             Config.neuralKineticTargetRange = oldTargetRange;
             Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
             Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+            Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
+            Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
+            Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
             Files.deleteIfExists(file);
         }
     }

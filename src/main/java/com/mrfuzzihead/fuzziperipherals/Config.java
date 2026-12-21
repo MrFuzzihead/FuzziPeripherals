@@ -279,6 +279,17 @@ public final class Config {
     /** Maximum item use duration in ticks accepted by kinetic use. */
     public static int neuralKineticUseMaxDuration = 200;
     /**
+     * Opt-out gate for real kinetic block digging (enabled by default in K5a); false disables dig with a clear error.
+     */
+    public static boolean neuralKineticDiggingEnabled = true;
+    /** Maximum dig duration in ticks accepted by kinetic dig. */
+    public static int neuralKineticDigMaxDuration = 200;
+    /**
+     * Opt-out gate for real kinetic mob use capability interactions (enabled by default in K5a); false disables mob
+     * use with a clear error.
+     */
+    public static boolean neuralKineticMobUseEnabled = true;
+    /**
      * Opt-out gate for real kinetic swing entity attacks (enabled by default in K4); false restores animation-only
      * swing.
      */
@@ -1254,6 +1265,23 @@ public final class Config {
             1,
             1200,
             "Maximum item use duration in ticks accepted by kinetic use (1-1200).");
+        neuralKineticDiggingEnabled = config.getBoolean(
+            "kineticDiggingEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticDiggingEnabled,
+            "Opt-out gate for real kinetic block digging (enabled by default). Set false to disable dig with a clear error.");
+        neuralKineticDigMaxDuration = config.getInt(
+            "kineticDigMaxDuration",
+            CATEGORY_NEURAL,
+            neuralKineticDigMaxDuration,
+            1,
+            1200,
+            "Maximum dig duration in ticks accepted by kinetic dig (1-1200).");
+        neuralKineticMobUseEnabled = config.getBoolean(
+            "kineticMobUseEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticMobUseEnabled,
+            "Opt-out gate for real kinetic mob use capability interactions (enabled by default). Set false to disable mob use.");
         neuralKineticSwingAttackEnabled = config.getBoolean(
             "kineticSwingAttackEnabled",
             CATEGORY_NEURAL,

@@ -17,6 +17,9 @@
 --   * K4 swing attacks living entities in the look direction (kineticSwingAttackEnabled=true)
 --     and use performs real player-host item/world interaction
 --     (kineticUseWorldInteractionEnabled=true); set either to false for animation-only behavior.
+--   * K5a adds opt-out gates kineticDiggingEnabled=true (dig/stopDigging) and
+--     kineticMobUseEnabled=true (capability-based mob use: food consumption and bow release).
+--     Set either false to disable with a clear error.
 --
 -- Usage:
 --   neural_kinetic.lua status
@@ -25,6 +28,8 @@
 --   neural_kinetic.lua launch <yaw> <pitch> <power>
 --   neural_kinetic.lua swing
 --   neural_kinetic.lua use <duration>
+--   neural_kinetic.lua dig <duration>
+--   neural_kinetic.lua stopDigging
 --   neural_kinetic.lua walk <x> <y> <z> <speed>
 --   neural_kinetic.lua disableAI
 --   neural_kinetic.lua enableAI
@@ -42,6 +47,7 @@
 local args = { ... }
 local MODULE_ID = "fuzziperipherals:kinetic"
 local FIXED_METHODS = {
+    "dig",
     "disableAI",
     "enableAI",
     "explode",
@@ -54,6 +60,7 @@ local FIXED_METHODS = {
     "setTarget",
     "setTurnAngle",
     "shoot",
+    "stopDigging",
     "swing",
     "teleport",
     "toggleJumping",
@@ -75,6 +82,8 @@ local function printUsage()
     print("  launch <yaw> <pitch> <power>")
     print("  swing")  -- attacks a living target in the look direction when kineticSwingAttackEnabled (default true)
     print("  use <duration>")  -- real item/world interaction when kineticUseWorldInteractionEnabled (default true)
+    print("  dig <duration>                  (config: kineticDiggingEnabled)")
+    print("  stopDigging                     (config: kineticDiggingEnabled)")
     print("  walk <x> <y> <z> <speed>")
     print("  teleport <x> <y> <z>            (config: kineticTeleportEnabled)")
     print("  explode                         (config: kineticExplodeEnabled, creeper host)")
@@ -204,6 +213,8 @@ local function runSelftest()
         { name = "walk rejects zero direction", method = "walk", values = { 0, 0, 0, 1 } },
         { name = "use rejects zero duration", method = "use", values = { 0 } },
         { name = "use rejects out-of-range duration", method = "use", values = { 999999 } },
+        { name = "dig rejects zero duration", method = "dig", values = { 0 } },
+        { name = "dig rejects out-of-range duration", method = "dig", values = { 999999 } },
         { name = "teleport rejects out-of-range offset", method = "teleport", values = { 999, 0, 0 } },
         { name = "teleport rejects default-off config gate", method = "teleport", values = { 0, 0, 0 } },
         { name = "propel rejects out-of-range velocity", method = "propel", values = { 999 } },
@@ -373,9 +384,21 @@ elseif command == "use" then
     if duration == nil then
         return
     end
-    print("Note: kinetic.use requires a held item on a player host; an empty hand returns false. With kineticUseWorldInteractionEnabled (default true), durations covering the item maximum finish immediately (bow release, food/potion completion); shorter durations complete on a later server tick.")
+    print("Note: kinetic.use needs a held item. Player hosts perform real item interaction when kineticUseWorldInteractionEnabled (default true; durations covering the item maximum finish immediately, shorter durations complete on a later server tick). Mob hosts require a capability-supported item (food or bow) when kineticMobUseEnabled (default true); unsupported items reject.")
     runAction(kinetic, "use", function()
         return kinetic.use(duration)
+    end)
+elseif command == "dig" then
+    local duration = parseNumber(args[2], "duration")
+    if duration == nil then
+        return
+    end
+    runAction(kinetic, "dig", function()
+        return kinetic.dig(duration)
+    end)
+elseif command == "stopDigging" then
+    runAction(kinetic, "stopDigging", function()
+        return kinetic.stopDigging()
     end)
 elseif command == "walk" then
     local x = parseNumber(args[2], "x")

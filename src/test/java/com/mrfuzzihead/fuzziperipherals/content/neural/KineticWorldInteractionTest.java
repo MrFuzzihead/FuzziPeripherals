@@ -1,5 +1,6 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -308,17 +309,20 @@ class KineticWorldInteractionTest {
     }
 
     @Test
-    void useRejectsMobHost() throws Exception {
+    void mobUseReturnsFalseWithEmptyHandAndRejectsUnsupportedItem() throws Exception {
         World world = world(0);
         EntityLiving living = mock(EntityLiving.class);
         living.worldObj = world;
         living.isDead = false;
+        when(living.getHeldItem()).thenReturn(null);
         Session session = mobSession(living, world);
+        assertFalse(session.target.use(10));
+        when(living.getHeldItem()).thenReturn(new ItemStack(new ProbeItem()));
         LuaException error = org.junit.jupiter.api.Assertions
             .assertThrows(LuaException.class, () -> session.target.use(10));
         assertTrue(
             error.getMessage()
-                .contains("player neural host"));
+                .contains("not supported"));
     }
 
     private Session mobSession(EntityLiving entity, World world) {

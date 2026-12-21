@@ -279,7 +279,7 @@ class NeuralHostManagerMobTest {
         assertTrue(host.hasModule(KineticModuleDefinition.ID));
         ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
         assertNotNull(handle);
-        assertEquals(17, handle.getMethodNames().length);
+        assertEquals(19, handle.getMethodNames().length);
 
         assertEquals(Boolean.TRUE, callModule(handle, "look", 370.0D, 15.0D));
         assertEquals(10.0F, mob.rotationYaw, 0.001F);
@@ -297,10 +297,8 @@ class NeuralHostManagerMobTest {
         verify(mob).swingItem();
         assertEquals(Boolean.TRUE, callModule(handle, "disableAI"));
         assertEquals(Boolean.TRUE, callModule(handle, "enableAI"));
-        LuaException use = assertThrows(LuaException.class, () -> callModule(handle, "use", 10.0D));
-        assertTrue(
-            use.getMessage()
-                .contains("player neural host"));
+        when(mob.getHeldItem()).thenReturn(null);
+        assertEquals(Boolean.FALSE, callModule(handle, "use", 10.0D));
 
         // Module NBT on the attached item survives activation and actions unchanged.
         assertEquals(

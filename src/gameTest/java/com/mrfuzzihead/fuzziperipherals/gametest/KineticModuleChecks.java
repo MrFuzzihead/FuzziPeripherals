@@ -6,10 +6,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 
@@ -43,6 +47,7 @@ import dan200.computercraft.api.lua.ILuaTask;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.IComputerAccess;
+import dan200.computercraft.api.permissions.ITurtlePermissionProvider;
 
 /**
  * K1 server-thread checks for the built-in player-host kinetic neural module. Exercises a real worn Baubles neural
@@ -78,6 +83,9 @@ final class KineticModuleChecks {
         int oldUseDuration = Config.neuralKineticUseMaxDuration;
         boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
         boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
+        int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
+        boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         int oldRackSlots = Config.neuralRackSlots;
@@ -104,7 +112,7 @@ final class KineticModuleChecks {
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
             Config.neuralKineticEnabled = true;
-            Config.neuralKineticMaxActionsPerSecond = 20;
+            Config.neuralKineticMaxActionsPerSecond = 40;
             Config.neuralKineticActionCooldownTicks = 0;
             Config.neuralKineticLookMaxPitch = 90;
             Config.neuralKineticLaunchMaxPower = 1.0F;
@@ -113,6 +121,9 @@ final class KineticModuleChecks {
             Config.neuralKineticUseMaxDuration = 200;
             Config.neuralKineticSwingAttackEnabled = true;
             Config.neuralKineticUseWorldInteractionEnabled = true;
+            Config.neuralKineticDiggingEnabled = true;
+            Config.neuralKineticDigMaxDuration = 200;
+            Config.neuralKineticMobUseEnabled = true;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -219,10 +230,11 @@ final class KineticModuleChecks {
                 return;
             }
             GameTestChecks.check(
-                "K1 typed handle exposes all seventeen fixed K3 kinetic methods",
-                kinetic.getMethodNames().length == 17 && Arrays.asList(kinetic.getMethodNames())
+                "K1 typed handle exposes all nineteen K5a kinetic methods",
+                kinetic.getMethodNames().length == 19 && Arrays.asList(kinetic.getMethodNames())
                     .containsAll(
                         Arrays.asList(
+                            "dig",
                             "disableAI",
                             "enableAI",
                             "explode",
@@ -235,6 +247,7 @@ final class KineticModuleChecks {
                             "setTarget",
                             "setTurnAngle",
                             "shoot",
+                            "stopDigging",
                             "swing",
                             "teleport",
                             "toggleJumping",
@@ -360,6 +373,54 @@ final class KineticModuleChecks {
             swingTargetOptOut.setDead();
             world.removeEntity(swingTargetOptOut);
             Config.neuralKineticSwingAttackEnabled = true;
+
+            // K5a: real player block digging (hardness-zero TNT block) with vanilla drops and protection denial.
+            int digX = 16;
+            int digY = 80;
+            int digZ = 16;
+            world.getChunkFromBlockCoords(digX, digZ);
+            world.setBlock(digX, digY, digZ, Blocks.tnt, 0, 3);
+            int tntItemId = Item.getIdFromItem(Item.getItemFromBlock(Blocks.tnt));
+            int tntDropsBefore = countTntDrops(world, tntItemId);
+            owner.setPosition(digX + 2.5D, digY, digZ + 0.5D);
+            owner.rotationYaw = 90.0F;
+            owner.rotationPitch = 28.0F;
+            boolean digOk = Boolean.TRUE.equals(callModule(kinetic, "dig", 10.0D));
+            GameTestChecks.check(
+                "K5a player dig breaks a hardness-zero block and spawns drops",
+                digOk && world.getBlock(digX, digY, digZ) == Blocks.air
+                    && countTntDrops(world, tntItemId) > tntDropsBefore);
+            boolean digStopOk = Boolean.TRUE.equals(callModule(kinetic, "stopDigging"));
+            GameTestChecks.check("K5a stopDigging succeeds after an instant dig", digStopOk);
+
+            world.setBlock(digX, digY, digZ, Blocks.tnt, 0, 3);
+            int tntDropsBeforeProtected = countTntDrops(world, tntItemId);
+            boolean oldTurtleProtection = ComputerCraft.turtlesObeyBlockProtection;
+            ComputerCraft.turtlesObeyBlockProtection = true;
+            ComputerCraft.registerPermissionProvider(new ITurtlePermissionProvider() {
+
+                @Override
+                public boolean isBlockEditable(World testWorld, int testX, int testY, int testZ) {
+                    return !(testX == digX && testY == digY && testZ == digZ);
+                }
+
+                @Override
+                public boolean isBlockEnterable(World testWorld, int testX, int testY, int testZ) {
+                    return true;
+                }
+            });
+            String digProtectedError = luaError(kinetic, "dig", 10.0D);
+            GameTestChecks.check(
+                "K5a protected block dig is denied without world mutation",
+                digProtectedError != null && digProtectedError.toLowerCase(Locale.ENGLISH)
+                    .contains("protected")
+                    && world.getBlock(digX, digY, digZ) == Blocks.tnt
+                    && countTntDrops(world, tntItemId) == tntDropsBeforeProtected);
+            ComputerCraft.turtlesObeyBlockProtection = oldTurtleProtection;
+            world.setBlockToAir(digX, digY, digZ);
+            owner.setPosition(0.5D, 64.0D, 0.5D);
+            owner.rotationYaw = 0.0F;
+            owner.rotationPitch = 0.0F;
 
             owner.motionX = 0.0D;
             owner.motionY = 0.25D;
@@ -632,12 +693,29 @@ final class KineticModuleChecks {
             Config.neuralKineticUseMaxDuration = oldUseDuration;
             Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
             Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+            Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
+            Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
+            Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
         }
+    }
+
+    private static int countTntDrops(WorldServer world, int tntItemId) {
+        int count = 0;
+        for (Object entity : world.loadedEntityList) {
+            if (!(entity instanceof EntityItem)) {
+                continue;
+            }
+            ItemStack stack = ((EntityItem) entity).getEntityItem();
+            if (stack != null && stack.getItem() != null && Item.getIdFromItem(stack.getItem()) == tntItemId) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static int countEntityArrows(WorldServer world) {

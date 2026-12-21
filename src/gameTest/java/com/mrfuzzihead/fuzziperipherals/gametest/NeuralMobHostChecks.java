@@ -19,6 +19,7 @@ import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
@@ -102,6 +103,9 @@ final class NeuralMobHostChecks {
         float oldTargetRange = Config.neuralKineticTargetRange;
         boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
         boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
+        int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
+        boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
@@ -131,7 +135,7 @@ final class NeuralMobHostChecks {
             Config.neuralMaxModules = 5;
             Config.neuralMaxModuleDataBytes = 4096;
             Config.neuralKineticEnabled = true;
-            Config.neuralKineticMaxActionsPerSecond = 20;
+            Config.neuralKineticMaxActionsPerSecond = 100;
             Config.neuralKineticActionCooldownTicks = 0;
             Config.neuralKineticLookMaxPitch = 90;
             Config.neuralKineticLaunchMaxPower = 1.0F;
@@ -149,6 +153,9 @@ final class NeuralMobHostChecks {
             Config.neuralKineticTargetRange = 32.0F;
             Config.neuralKineticSwingAttackEnabled = true;
             Config.neuralKineticUseWorldInteractionEnabled = true;
+            Config.neuralKineticDiggingEnabled = true;
+            Config.neuralKineticDigMaxDuration = 200;
+            Config.neuralKineticMobUseEnabled = true;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -310,31 +317,51 @@ final class NeuralMobHostChecks {
                     && ComputerCraft.serverComputerRegistry.get(mainHost.computer.getInstanceID())
                         == mainHost.computer);
             GameTestChecks.check(
-                "K3 mob host kinetic handle exposes the fixed 17-method surface",
-                mainHost.handle != null && mainHost.handle.getMethodNames().length == 17
+                "K3 mob host kinetic handle exposes the fixed 19-method surface",
+                mainHost.handle != null && mainHost.handle.getMethodNames().length == 19
                     && Arrays.asList(mainHost.handle.getMethodNames())
                         .containsAll(
                             Arrays.asList(
+                                "dig",
+
                                 "disableAI",
+
                                 "enableAI",
+
                                 "explode",
+
                                 "isWalking",
+
                                 "launch",
+
                                 "look",
+
                                 "propel",
+
                                 "setAttackTarget",
+
                                 "setMovementTarget",
+
                                 "setTarget",
+
                                 "setTurnAngle",
+
                                 "shoot",
+
+                                "stopDigging",
+
                                 "swing",
+
                                 "teleport",
+
                                 "toggleJumping",
+
                                 "use",
+
                                 "walk")));
             GameTestChecks.check(
-                "K3 mob host rejects player-only use with a clear capability error",
-                luaErrorContains(mainHost.handle, "player neural host", "use", 10.0D));
+                "K5a mob host use with an empty hand returns false",
+                mainHost.handle != null && Boolean.FALSE.equals(callModule(mainHost.handle, "use", 10.0D)));
 
             if (mainHost.handle != null) {
                 ItemStack storedSlot = MobNeuralSlot.get(mainMob);
@@ -405,6 +432,32 @@ final class NeuralMobHostChecks {
                     "K4 mob swing opt-out is animation only",
                     swingOptOut && swingPigOptOut.getHealth() == 10.0F);
                 Config.neuralKineticSwingAttackEnabled = true;
+
+                // K5a: capability-based mob use (food consumption and bow release) plus unsupported/opt-out errors.
+                mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.cooked_beef, 2));
+                mainMob.setHealth(4.0F);
+                boolean mobFoodUse = Boolean.TRUE.equals(callModule(mainHost.handle, "use", 40.0D));
+                ItemStack foodAfter = mainMob.getHeldItem();
+                GameTestChecks.check(
+                    "K5a mob food use consumes one item and heals",
+                    mobFoodUse && mainMob.getHealth() > 4.0F && foodAfter != null && foodAfter.stackSize == 1);
+                mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.bow));
+                int mobArrowsBefore = countEntities(world, EntityArrow.class);
+                boolean mobBowUse = Boolean.TRUE.equals(callModule(mainHost.handle, "use", 20.0D));
+                int mobArrowsAfter = countEntities(world, EntityArrow.class);
+                GameTestChecks
+                    .check("K5a mob bow use fires a real arrow", mobBowUse && mobArrowsAfter > mobArrowsBefore);
+                mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.stick));
+                GameTestChecks.check(
+                    "K5a mob use rejects an unsupported held item",
+                    luaErrorContains(mainHost.handle, "not supported", "use", 10.0D));
+                Config.neuralKineticMobUseEnabled = false;
+                mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.cooked_beef, 1));
+                GameTestChecks.check(
+                    "K5a mob use opt-out rejects with a clear disabled error",
+                    luaErrorContains(mainHost.handle, "disabled", "use", 10.0D));
+                Config.neuralKineticMobUseEnabled = true;
+                mainMob.setCurrentItemOrArmor(0, null);
 
                 EntityLookHelperRef lookRef = captureLookHelper(mainMob);
                 int tasksBefore = mainMob.tasks.taskEntries.size();
@@ -721,6 +774,9 @@ final class NeuralMobHostChecks {
             Config.neuralKineticTargetRange = oldTargetRange;
             Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
             Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+            Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
+            Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
+            Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralModuleAllowlist = oldAllowlist;

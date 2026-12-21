@@ -3,9 +3,11 @@
 Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
 (automated validation covered; manual validation pending on computer 34); K3 implementation
 complete (automated validation covered; manual validation pending on computer 34); K4 implementation
-complete (automated validation covered; manual validation pending on computer 34).** K5a (deferred
-interaction), K5b (AI/control expansion), K6 (external-mod capability seam) and later milestones
-are planned/deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
+complete (automated validation covered; manual validation pending on computer 34); K5a deferred
+interaction implementation complete on `feature/neural-modules-k5a` (automated validation covered;
+manual validation pending on computer 34).** K5b (AI/control expansion), K6 (external-mod capability
+seam) and later milestones are planned/deferred, and remaining open decisions in §7 are preserved.
+This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -622,9 +624,19 @@ Locked K4 decisions:
   side-peripheral exposure/chip bridge modules, cross-player/remote consent/control, multi-host/swarm
   leases, remote input/chat, arbitrary damage/heal (opt-in gated in K5b) and infection/swarm.
 
-### K5a - Deferred interaction: block digging and mob `use` (planned; next slice)
+### K5a - Deferred interaction: block digging and mob `use` (implemented on feature/neural-modules-k5a)
 
 Goal: finish the K4 interaction story before expanding the AI surface, keeping each slice small.
+
+Implemented K5a details: `dig(int duration)` / `stopDigging()` are exposed on the fixed kinetic surface
+(19 methods total) behind opt-out `kineticDiggingEnabled=true` with `kineticDigMaxDuration=200`
+(1-1200), support `EntityLivingBase` player and mob hosts, break hardness-zero blocks immediately, and
+accumulate vanilla hardness/tool/harvest progress over requested server ticks with tool durability and
+vanilla drops; active dig state is cleared on `stopDigging`, target/world/host loss, config disable and
+invalidation. Mob `use` uses explicit internal capability handlers (food consumption and bow release)
+behind opt-out `kineticMobUseEnabled=true`, supports scheduled/instant durations, returns false on an
+empty hand, and rejects unsupported items or non-`EntityLiving` hosts clearly. Bundled examples,
+generated kinetic docs, config docs, tests and manual checklist are updated; K5b/K6 remain planned.
 
 Locked K5a decisions:
 - **Block digging uses dedicated methods, not overloaded `swing`.** Add `dig(duration)` and

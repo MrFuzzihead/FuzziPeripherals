@@ -974,7 +974,7 @@ physical module items/GUI and Peripheral Bay.
 - [ ] Confirm `/fuzzip/examples/neural_kinetic.lua` is listed in the `/fuzzip/examples` mount and run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34. Confirm it reports that the
   neural kinetic module exists; K1 originally validated the five safe methods (`look`, `launch`,
-  `swing`, `use`, `walk`), and the current K3 example reports all 17 fixed methods. It prints
+  `swing`, `use`, `walk`), and the current K5a example reports all 19 fixed methods. It prints
   `K1_KINETIC_MISSING` if the module is disabled or absent.
 - [ ] Run `/fuzzip/examples/neural_kinetic.lua selftest`. Confirm it checks that invalid calls reject
   cleanly and finishes with `K1_KINETIC_SELFTEST_OK`; on failure it prints
@@ -1051,7 +1051,7 @@ side-peripheral exposure.
   NBT) returns to the player inventory and the slot clears; reinsert to confirm persistence.
 - [ ] With the Kinetic Augment installed and `kineticEnabled=true`, run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34 and confirm it reports the
-  module (K2 originally exposed five fixed methods; the current K3 example reports all 17 fixed
+  module (K2 originally exposed five fixed methods; the current K5a example reports all 19 fixed
   methods), not `K1_KINETIC_MISSING`. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
   `K1_KINETIC_SELFTEST_OK`, then run one or two quick actions (for example
   `/fuzzip/examples/neural_kinetic.lua look 90 15` and
@@ -1167,8 +1167,8 @@ action effects are not rolled back.
 - [ ] On the mob host terminal run `/fuzzip/examples/neural_mob.lua capabilities` and confirm
   `K3_MOB_CAPABILITIES_OK host=mob computer=true glasses=false modules=true`. Run
   `/fuzzip/examples/neural_mob.lua status` and confirm `K3_MOB_STATUS_OK ... capabilities.host=mob`
-  with all 17 sorted fixed methods listed (`disableAI,enableAI,explode,isWalking,launch,look,propel,setAttackTarget,setMovementTarget,setTarget,setTurnAngle,shoot,swing,teleport,toggleJumping,use,walk`).
-  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=17`.
+  with all 19 sorted fixed methods listed (`dig,disableAI,enableAI,explode,isWalking,launch,look,propel,setAttackTarget,setMovementTarget,setTarget,setTurnAngle,shoot,stopDigging,swing,teleport,toggleJumping,use,walk`).
+  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=19`.
 - [ ] Run `/fuzzip/examples/neural_mob.lua selftest` and confirm method presence, invalid argument
   rejection and default-off gate rejection finish with `K3_MOB_SELFTEST_OK`; on failure expect
   `K3_MOB_SELFTEST_FAILED failures=<n>`. Remove the Kinetic Augment or disable `kineticEnabled` and
@@ -1176,11 +1176,10 @@ action effects are not rolled back.
 - [ ] **Mob safe actions:** run `/fuzzip/examples/neural_mob.lua look 90 15`, `launch 0 0 0.5`,
   `swing`, and `walk 1 0 0 0.5`; confirm each prints `K3_MOB_ACTION_OK <action>=true` with the expected
   mob view/velocity/swing/motion effect. Run `isWalking` and confirm `K3_MOB_ACTION_OK isWalking=true`
-  or `false` succeeds without consuming actions. Run `use 20` and confirm it reports
-  `K3_MOB_ACTION_FAILED use=false error=... player neural host` because `use` is player-only.
-  Note: `swing` and `use` are intentionally animation/pose-only in K1-K3: they do not attack or dig,
-  do not interact with blocks/entities, and do not complete item use or fire bows. Full world-interacting
-  swing/use remains deferred beyond K3.
+  or `false` succeeds without consuming actions. Run `use 20` with an empty hand and confirm it
+  returns `false` (K5a adds capability-based mob use for supported held items; see the K5a checklist).
+  K3 was animation-only for swing/use; K4 added real entity swings and player-host use, and K5a adds
+  digging and mob capability use.
 - [ ] **AI disable/runtime cleanup:** run `/fuzzip/examples/neural_mob.lua disableAI` and confirm
   `K3_MOB_ACTION_OK disableAI=true` and that the mob's autonomous AI/look/navigation/target behavior
   stops. Start/rerun another program or reopen a program while the source remains active and confirm
@@ -1228,11 +1227,11 @@ action effects are not rolled back.
   confirm the module works again. With `[neural] auditLog=true`, trigger allowed/denied advanced
   actions and confirm structured `[neural] ...` audit log entries (rate-limited denials) are written.
 - [ ] **Player K0-K2 regression on Computer 34:** on Computer 34 run
-  `/fuzzip/examples/neural_kinetic.lua status` and confirm `K1_KINETIC_STATUS_OK` lists all 17 methods
+  `/fuzzip/examples/neural_kinetic.lua status` and confirm `K1_KINETIC_STATUS_OK` lists all 19 methods
   and player capabilities `host=player`, then `selftest` -> `K1_KINETIC_SELFTEST_OK`; run K1 `look 90 15`,
   `launch 0 0 0.5`, `swing`, `use 40` with a held item, and `walk 1 0 0 0.5` and confirm
   `K1_KINETIC_ACTION_OK ...=true`. Confirm player `disableAI` is rejected with a clear EntityLiving
-  capability error, and default-off K3 gates reject until enabled. Confirm `/fuzzip/examples/neural.lua`,
+  capability error, and advanced gates reject only when set false (K4 opt-out defaults). Confirm `/fuzzip/examples/neural.lua`,
   `neural_glasses.lua`, `neural_modules.lua` and `neural_bay.lua` behavior is unchanged from N5/K0/K2.
 - [ ] **Cleanup/restart:** with mob terminal open and AI/targeting overrides active, stop and restart
   the server; confirm no stale host/terminal/override remains, the mob AI is restored, and reattaching/
@@ -1301,6 +1300,54 @@ side-peripheral exposure are deferred to K5a/K5b/K6/later.
 - [ ] **K0-K3 regressions:** repeat the K3 selftest and one K2 Peripheral Bay `list`/`wrap` run;
   confirm no behavior change apart from the new K4 defaults.
 
+## Neural modules K5a — block digging and capability-based mob use
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_mob.lua`. K5a adds dedicated
+server-side block digging (`dig(duration)` / `stopDigging()`; `swing` remains entity-only) behind
+opt-out `kineticDiggingEnabled=true` with `kineticDigMaxDuration=200` (range 1-1200), and extends
+`use(duration)` to mob hosts through explicit item capability handlers (food consumption and bow
+release) behind opt-out `kineticMobUseEnabled=true`. Hardness-zero blocks break immediately; other
+blocks require enough active dig time for vanilla hardness/tool progress, apply tool durability and
+vanilla drops, and deny protected, adventure/no-edit and unbreakable blocks without mutation. Mob
+use is limited to capability items; unsupported items reject clearly and an empty hand returns false.
+K5b AI/host-control methods, K6 external-mod capabilities and hybrid CC side exposure remain
+deferred.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`,
+  leave `kineticDiggingEnabled=true`, `kineticDigMaxDuration=200` and `kineticMobUseEnabled=true`,
+  restart, wear the claimed Neural Interface with a Kinetic Augment, and run
+  `/fuzzip/examples/neural_kinetic.lua selftest`; confirm `K1_KINETIC_SELFTEST_OK` (dig duration
+  rejection cases pass).
+- [ ] **Player dig (instant hardness-zero):** place a hardness-zero full block such as TNT within
+  reach, aim at it (or look at any hardness-zero block), and run
+  `/fuzzip/examples/neural_kinetic.lua dig 10`; confirm `K1_KINETIC_ACTION_OK dig=true`, the block
+  becomes air immediately, and its item drops.
+- [ ] **Player dig (hardness/tool progress):** aim at a stone block with a pickaxe and run
+  `dig 100`; confirm `K1_KINETIC_ACTION_OK dig=true` and that the block breaks after enough active
+  dig time with stone drops and one point of pickaxe durability. Confirm a wrong tool or bare hand
+  breaks noticeably slower, and `dig 10` on a hard block expires without breaking it.
+  Use `stopDigging` during an active dig; confirm `K1_KINETIC_ACTION_OK stopDigging=true` and the
+  block remains. Confirm `swing` still only attacks entities and never digs blocks.
+- [ ] **Dig denial and opt-out:** aim at bedrock and run `dig 10`; confirm a clear `unbreakable`
+  error and no block change. Test a protected block (permission provider/spawn protection) or
+  adventure/no-edit mode and confirm a clear `protected` / `adventure or no-edit` error, no block
+  change and no drop. Set `kineticDiggingEnabled=false`, restart, and confirm `dig 10` rejects with
+  a clear `disabled` error; restore `true`.
+- [ ] **Mob use (food and bow capabilities):** attach a Neural Interface with a Kinetic Augment to a
+  pig/zombie (for example `/summon EntityZombie ~ ~ ~ {Equipment:[{id:"minecraft:cooked_beef",Count:2}]}`),
+  damage it, open its terminal with the held debug Neural Debug Connector within 8 blocks, and run
+  `/fuzzip/examples/neural_mob.lua use 40`; confirm `K3_MOB_ACTION_OK use=true`, one food item is
+  consumed and health increases. Equip a bow and run `use 20`; confirm an arrow fires and bow
+  durability increases. Equip an unsupported item (for example a stick) and run `use 10`; confirm a
+  clear `not supported` error; with an empty hand confirm `use 10` returns `false`.
+  Set `kineticMobUseEnabled=false`, restart and confirm `use 40` rejects with a clear `disabled`
+  error; restore `true`.
+- [ ] **Dig lifecycle and regressions:** start `dig 100` on stone, then unwear/eject the interface,
+  remove the Kinetic Augment, or disable `kineticEnabled`; confirm active digging stops and the
+  block remains unchanged. Repeat the K4 swing/use checks and K3 selftest; confirm no regressions
+  apart from the two new fixed methods and mob capability use.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
@@ -1308,7 +1355,7 @@ side-peripheral exposure are deferred to K5a/K5b/K6/later.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
-- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` and an installed Kinetic Augment on Neural Computer 34 (see the K1/K2/K3 checklists above; K3 adds all 17 methods and action commands).
+- [ ] Run `/fuzzip/examples/neural_kinetic.lua` with `kineticEnabled=true` and an installed Kinetic Augment on Neural Computer 34 (see the K1/K2/K3/K5a checklists above; K5a adds `dig`/`stopDigging` and mob capability use).
 - [ ] Run `/fuzzip/examples/neural_bay.lua` with a Peripheral Bay installed on Neural Computer 34 (see the K2 checklist above).
 - [ ] Run `/fuzzip/examples/neural_mob.lua` on a mob host terminal opened with the held debug Neural Debug Connector within 8 blocks (see the K3 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.

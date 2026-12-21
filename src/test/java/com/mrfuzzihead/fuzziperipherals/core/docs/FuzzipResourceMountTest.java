@@ -94,6 +94,9 @@ class FuzzipResourceMountTest {
         assertTrue(neuralKinetic.contains("kineticEnabled=true"));
         assertTrue(neuralKinetic.contains("fuzziperipherals:kinetic"));
         assertTrue(neuralKinetic.contains("kinetic_augment"));
+        assertTrue(neuralKinetic.contains("kineticDiggingEnabled"));
+        assertTrue(neuralKinetic.contains("kineticMobUseEnabled"));
+        assertTrue(neuralKinetic.contains("stopDigging"));
 
         String neuralBay = readAll(mount, "examples/neural_bay.lua");
         assertTrue(neuralBay.contains("K2_PERIPHERAL_BAY_MISSING"));
@@ -115,6 +118,9 @@ class FuzzipResourceMountTest {
         assertTrue(neuralMob.contains("teleport"));
         assertTrue(neuralMob.contains("setMovementTarget"));
         assertTrue(neuralMob.contains("toggleJumping"));
+        assertTrue(neuralMob.contains("dig"));
+        assertTrue(neuralMob.contains("stopDigging"));
+        assertTrue(neuralMob.contains("kineticMobUseEnabled"));
 
         String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");
         assertTrue(neuralGlasses.contains("neural."));

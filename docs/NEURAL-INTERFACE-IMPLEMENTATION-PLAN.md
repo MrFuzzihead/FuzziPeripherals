@@ -54,7 +54,7 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, debug-only `neural_debug_connector` mob terminal opener (GUI id 53), mob capabilities `host=mob`, and 17-method kinetic expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 (implemented on `feature/neural-modules-k4`) flips the five advanced gates to opt-out defaults and adds real `swing`/`use` world interaction, with hybrid CC side-peripheral exposure deferred to a later milestone per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; K5a deferred interaction (block digging and capable mob use) implemented on `feature/neural-modules-k5a` (automated validation covered; manual validation pending on computer 34); phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host kinetic module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, debug-only `neural_debug_connector` mob terminal opener (GUI id 53), mob capabilities `host=mob`, and 17-method kinetic expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 (implemented on `feature/neural-modules-k4`) flips the five advanced gates to opt-out defaults and adds real `swing`/`use` world interaction, with hybrid CC side-peripheral exposure deferred to a later milestone per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -651,7 +651,7 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (K0-K4 implemented; K5a/K5b/K6+ planned)
+### Phase 2 (K0-K5a implemented; K5b/K6+ planned)
 - K0 neural module seam and storage are implemented and automated-validated on
   `feature/neural-modules-k0` (manual validation complete on computer 34); see
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -689,10 +689,11 @@ update `docs/CONFIG.md`):
   player/mob `swing` entity attacks (block digging deferred to K5a), and implement player-host real
   `use` item/block/entity interactions including bow charge/release, food/potion completion and
   protected block placement; add explicit default-on and opt-out unit/game/manual test runs.
-- K5a will add deferred interaction (block digging via dedicated `dig`/`stopDigging` methods and
-  mob `use` via explicit capability paths), K5b will add the AI/host-control expansion (read-only
-  queries, movement/steering, combat, mob capabilities and opt-in-gated `damage`/`heal`), and K6
-  will add the external-mod kinetic capability seam. Hybrid CC side-peripheral exposure/chip-style
+- K5a (implemented on `feature/neural-modules-k5a`) adds deferred interaction: block digging via
+  dedicated `dig`/`stopDigging` methods and mob `use` via explicit capability paths (food/bow),
+  with opt-out `kineticDiggingEnabled=true` and `kineticMobUseEnabled=true`. K5b will add the
+  AI/host-control expansion (read-only queries, movement/steering, combat, mob capabilities and
+  opt-in-gated `damage`/`heal`), and K6 will add the external-mod kinetic capability seam. Hybrid CC side-peripheral exposure/chip-style
   bridge modules are deferred to K7/later. Cross-player consent/remote terminal control, multi-host/
   swarm leases, remote input/chat and infection/swarm remain deferred to K7 or later per
   [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no `java.awt.Robot`, keylogging, blind

@@ -4,12 +4,14 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 import net.minecraft.block.Block;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
@@ -63,9 +65,10 @@ import dan200.computercraft.api.lua.LuaException;
  * allowed. Every action re-validates the live context, config gates and host identity before consuming budget or
  * cooldown. Advanced actions are config-gated and opt-out (enabled by default in K4). When the swing/use world
  * interaction gates are enabled, swing attacks living entities and use performs real player-host item/world
- * interaction; when opted out both fall back to the K3 animation-only behavior. Transient AI, look helper, target,
- * navigation and jump overrides are runtime-only and are restored synchronously on invalidation; no entity or
- * module NBT is written.
+ * interaction; when opted out both fall back to the K3 animation-only behavior. K5a adds server-side block digging
+ * through dedicated dig/stopDigging methods and bounded mob use capability handlers (vanilla item-use callbacks are
+ * player-bound in 1.7.10). Transient AI, look helper, target, navigation, jump and active dig/use state are
+ * runtime-only and are restored or stopped synchronously on invalidation; no entity or module NBT is written.
  * </p>
  */
 public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralModuleTicker {
@@ -147,6 +150,23 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private long pendingUseFinishTick;
     private int pendingUseDuration;
     private int pendingUseMaxDuration;
+
+    private boolean digging;
+    private EntityLivingBase digHost;
+    private int digX;
+    private int digY;
+    private int digZ;
+    private Block digBlock;
+    private int digMeta;
+    private float digProgress;
+    private long digLastTick;
+    private long digEndTick;
+
+    private EntityLiving pendingMobUseHost;
+    private ItemStack pendingMobUseStack;
+    private MobUseCapabilities.Handler pendingMobUseHandler;
+    private long pendingMobUseFinishTick;
+    private int pendingMobUseDuration;
 
     private EntityLiving aiDisabledEntity;
     private EntityAIBase aiBlocker;
@@ -275,13 +295,19 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     @Override
     public synchronized void onServerTick(NeuralModuleContext tickContext) {
-        if (tickContext == null || tickContext != context || pendingUsePlayer == null) {
+        if (tickContext == null || tickContext != context) {
             return;
         }
-        if (currentTick() < pendingUseFinishTick) {
-            return;
+        long now = currentTick();
+        if (digging) {
+            tickDig(now);
         }
-        finishPendingUse();
+        if (pendingMobUseHost != null && now >= pendingMobUseFinishTick) {
+            finishPendingMobUse();
+        }
+        if (pendingUsePlayer != null && now >= pendingUseFinishTick) {
+            finishPendingUse();
+        }
     }
 
     public synchronized boolean use(int duration) throws LuaException {
@@ -290,28 +316,117 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 "Kinetic use duration " + duration + " is outside [1, " + Config.neuralKineticUseMaxDuration + "]");
         }
         Entity actor = resolveAuthorizedActor();
-        if (!(actor instanceof EntityPlayer)) {
-            throw new LuaException("Kinetic use requires a player neural host");
+        if (actor instanceof EntityPlayer) {
+            EntityPlayer wearer = (EntityPlayer) actor;
+            ItemStack held = heldItem(wearer);
+            if (held == null) {
+                return false;
+            }
+            long now = currentTick();
+            checkActionBudget(now);
+            if (!Config.neuralKineticUseWorldInteractionEnabled) {
+                wearer.setItemInUse(held, duration);
+                moduleStartedUse = true;
+                startedUseStack = held.copy();
+                transientWearer = wearer;
+                sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+                recordAction(now);
+                return true;
+            }
+            boolean result = performRealUse(wearer, held, duration, now);
+            recordAction(now);
+            return result;
         }
-        EntityPlayer wearer = (EntityPlayer) actor;
-        ItemStack held = heldItem(wearer);
+        if (!(actor instanceof EntityLiving)) {
+            reject("Kinetic use requires a player or EntityLiving neural host", "use-host");
+        }
+        return mobUse((EntityLiving) actor, duration);
+    }
+
+    private boolean mobUse(EntityLiving host, int duration) throws LuaException {
+        requireEnabled(
+            Config.neuralKineticMobUseEnabled,
+            "Kinetic mob use is disabled in server configuration",
+            "mob-use-disabled");
+        ItemStack held = heldItemFor(host);
         if (held == null) {
             return false;
         }
+        MobUseCapabilities.Handler handler = MobUseCapabilities.handlerFor(host, held);
+        if (handler == null) {
+            String itemName;
+            try {
+                itemName = String.valueOf(
+                    held.getItem()
+                        .getUnlocalizedName(held));
+            } catch (RuntimeException e) {
+                itemName = String.valueOf(Item.getIdFromItem(held.getItem()));
+            }
+            reject(
+                "Kinetic mob use is not supported for held item " + itemName + " on " + describeEntity(host),
+                "mob-use-unsupported");
+        }
         long now = currentTick();
         checkActionBudget(now);
-        if (!Config.neuralKineticUseWorldInteractionEnabled) {
-            wearer.setItemInUse(held, duration);
-            moduleStartedUse = true;
-            startedUseStack = held.copy();
-            transientWearer = wearer;
-            sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+        cancelPendingMobUse();
+        int maxDuration = handler.maxUseDuration(host, held);
+        int effective = Math.min(duration, maxDuration);
+        int completion = handler.completionDuration(host, held, maxDuration);
+        if (effective >= completion) {
+            boolean result;
+            try {
+                result = handler.finish(host, held, effective);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic mob use finish failed", e);
+                result = false;
+            }
             recordAction(now);
-            return true;
+            if (result) {
+                auditAction("use", "mob " + describeEntity(host) + " duration=" + effective);
+            }
+            return result;
         }
-        boolean result = performRealUse(wearer, held, duration, now);
+        pendingMobUseHost = host;
+        pendingMobUseStack = held.copy();
+        pendingMobUseHandler = handler;
+        pendingMobUseFinishTick = now + effective;
+        pendingMobUseDuration = effective;
         recordAction(now);
-        return result;
+        auditAction("use", "mob-start " + describeEntity(host) + " duration=" + effective);
+        return true;
+    }
+
+    private void finishPendingMobUse() {
+        EntityLiving host = pendingMobUseHost;
+        ItemStack stack = pendingMobUseStack;
+        MobUseCapabilities.Handler handler = pendingMobUseHandler;
+        int duration = pendingMobUseDuration;
+        cancelPendingMobUse();
+        if (host == null || stack == null || handler == null) {
+            return;
+        }
+        if (host.isDead || host.worldObj == null) {
+            return;
+        }
+        ItemStack current = heldItemFor(host);
+        if (!sameItem(current, stack)) {
+            return;
+        }
+        try {
+            if (handler.finish(host, current, duration)) {
+                auditAction("use", "mob " + describeEntity(host) + " stop duration=" + duration);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic mob use stop failed", e);
+        }
+    }
+
+    private void cancelPendingMobUse() {
+        pendingMobUseHost = null;
+        pendingMobUseStack = null;
+        pendingMobUseHandler = null;
+        pendingMobUseFinishTick = 0L;
+        pendingMobUseDuration = 0;
     }
 
     /**
@@ -575,17 +690,21 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     private MovingObjectPosition findUseBlockTarget(EntityPlayer wearer) {
-        World world = wearer.worldObj;
+        return findBlockTarget(wearer, 4.5D);
+    }
+
+    private MovingObjectPosition findBlockTarget(EntityLivingBase actor, double reach) {
+        World world = actor == null ? null : actor.worldObj;
         if (world == null) {
             return null;
         }
         try {
-            Vec3 look = wearer.getLook(1.0F);
+            Vec3 look = actor.getLook(1.0F);
             if (look == null) {
                 return null;
             }
-            Vec3 start = Vec3.createVectorHelper(wearer.posX, wearer.posY + wearer.getEyeHeight(), wearer.posZ);
-            Vec3 end = start.addVector(look.xCoord * 4.5D, look.yCoord * 4.5D, look.zCoord * 4.5D);
+            Vec3 start = Vec3.createVectorHelper(actor.posX, actor.posY + actor.getEyeHeight(), actor.posZ);
+            Vec3 end = start.addVector(look.xCoord * reach, look.yCoord * reach, look.zCoord * reach);
             return world.rayTraceBlocks(start, end, false);
         } catch (RuntimeException e) {
             return null;
@@ -719,6 +838,384 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         } catch (RuntimeException ignored) {
             // Held-item durability is best-effort for mob hosts.
         }
+    }
+
+    public synchronized boolean dig(int duration) throws LuaException {
+        if (duration < 1 || duration > Config.neuralKineticDigMaxDuration) {
+            throw new LuaException(
+                "Kinetic dig duration " + duration + " is outside [1, " + Config.neuralKineticDigMaxDuration + "]");
+        }
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            reject("Kinetic dig requires an EntityLivingBase host", "dig-host");
+        }
+        requireEnabled(
+            Config.neuralKineticDiggingEnabled,
+            "Kinetic digging is disabled in server configuration",
+            "dig-disabled");
+        EntityLivingBase host = (EntityLivingBase) actor;
+        World world = host.worldObj;
+        if (world == null || world.isRemote) {
+            reject("Kinetic dig requires a server world", "dig-world");
+        }
+        MovingObjectPosition hit = findBlockTarget(host, 4.5D);
+        if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
+            reject("Kinetic dig requires a block within reach in the look direction", "dig-no-target");
+        }
+        int x = hit.blockX;
+        int y = hit.blockY;
+        int z = hit.blockZ;
+        Block block = world.getBlock(x, y, z);
+        if (block == null || block.isAir(world, x, y, z)) {
+            reject("Kinetic dig requires a block within reach in the look direction", "dig-no-target");
+        }
+        int meta = world.getBlockMetadata(x, y, z);
+        float hardness = block.getBlockHardness(world, x, y, z);
+        if (hardness < 0.0F) {
+            reject("Kinetic dig cannot break unbreakable blocks", "dig-unbreakable");
+        }
+        EntityPlayer protector = resolveProtectionPlayer(host);
+        if (protector != null && protector.capabilities != null && !protector.capabilities.allowEdit) {
+            reject("Kinetic dig is not allowed in adventure or no-edit mode", "dig-no-edit");
+        }
+        if (!canModifyBlock(protector, world, x, y, z)) {
+            reject("Kinetic dig target is protected", "dig-protected");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        if (hardness == 0.0F) {
+            clearActiveDig();
+            boolean broken = breakDigBlock(host, world, x, y, z, block, meta);
+            recordAction(now);
+            auditAction("dig", "break " + x + "," + y + "," + z);
+            return broken;
+        }
+        if (!digging || digHost != host
+            || digX != x
+            || digY != y
+            || digZ != z
+            || digBlock != block
+            || digMeta != meta) {
+            digProgress = 0.0F;
+        }
+        digging = true;
+        digHost = host;
+        digX = x;
+        digY = y;
+        digZ = z;
+        digBlock = block;
+        digMeta = meta;
+        digLastTick = now;
+        digEndTick = now + duration;
+        recordAction(now);
+        auditAction("dig", "start " + x + "," + y + "," + z + " duration=" + duration);
+        return true;
+    }
+
+    public synchronized boolean stopDigging() throws LuaException {
+        Entity actor = resolveAuthorizedActor();
+        if (!(actor instanceof EntityLivingBase)) {
+            reject("Kinetic stopDigging requires an EntityLivingBase host", "dig-host");
+        }
+        long now = currentTick();
+        checkActionBudget(now);
+        boolean wasActive = digging;
+        clearActiveDig();
+        recordAction(now);
+        auditAction("dig", "stop active=" + wasActive);
+        return true;
+    }
+
+    private void tickDig(long now) {
+        EntityLivingBase host = digHost;
+        if (host == null || !digging) {
+            clearActiveDig();
+            return;
+        }
+        World world = host.worldObj;
+        NeuralModuleContext current = context;
+        if (host.isDead || world == null
+            || world.isRemote
+            || current == null
+            || !current.isActive()
+            || current.getWorld() != null && current.getWorld() != world) {
+            clearActiveDig();
+            return;
+        }
+        if (!Config.neuralKineticDiggingEnabled) {
+            clearActiveDig();
+            return;
+        }
+        Block currentBlock = world.getBlock(digX, digY, digZ);
+        int currentMeta = world.getBlockMetadata(digX, digY, digZ);
+        if (currentBlock != digBlock || currentMeta != digMeta
+            || currentBlock == null
+            || currentBlock.isAir(world, digX, digY, digZ)) {
+            clearActiveDig();
+            return;
+        }
+        EntityPlayer protector = resolveProtectionPlayer(host);
+        if (protector != null && protector.capabilities != null && !protector.capabilities.allowEdit) {
+            clearActiveDig();
+            return;
+        }
+        if (!canModifyBlock(protector, world, digX, digY, digZ)) {
+            clearActiveDig();
+            return;
+        }
+        long elapsed = now - digLastTick;
+        if (elapsed <= 0) {
+            return;
+        }
+        long remaining = digEndTick - digLastTick;
+        if (remaining <= 0) {
+            clearActiveDig();
+            return;
+        }
+        long activeTicks = Math.min(elapsed, remaining);
+        float perTick = digProgressPerTick(host, world, digX, digY, digZ, digBlock, digMeta);
+        digProgress += activeTicks * perTick;
+        digLastTick = now;
+        if (digProgress >= 1.0F) {
+            Block target = digBlock;
+            int x = digX;
+            int y = digY;
+            int z = digZ;
+            int meta = digMeta;
+            clearActiveDig();
+            if (breakDigBlock(host, world, x, y, z, target, meta)) {
+                auditAction("dig", "break " + x + "," + y + "," + z);
+            }
+            return;
+        }
+        if (now >= digEndTick) {
+            int x = digX;
+            int y = digY;
+            int z = digZ;
+            clearActiveDig();
+            auditAction("dig", "expire " + x + "," + y + "," + z);
+        }
+    }
+
+    private static float digProgressPerTick(EntityLivingBase host, World world, int x, int y, int z, Block block,
+        int meta) {
+        if (host instanceof EntityPlayer) {
+            try {
+                return Math.max(0.0F, block.getPlayerRelativeBlockHardness((EntityPlayer) host, world, x, y, z));
+            } catch (RuntimeException e) {
+                return 0.0F;
+            }
+        }
+        float hardness = block.getBlockHardness(world, x, y, z);
+        if (hardness <= 0.0F) {
+            return 1.0F;
+        }
+        ItemStack held = heldItemFor(host);
+        float speed = 1.0F;
+        if (held != null && held.getItem() != null) {
+            try {
+                speed = held.getItem()
+                    .getDigSpeed(held, block, meta);
+            } catch (RuntimeException e) {
+                speed = 1.0F;
+            }
+        }
+        if (speed <= 0.0F) {
+            speed = 1.0F;
+        }
+        try {
+            int efficiency = EnchantmentHelper.getEfficiencyModifier(host);
+            if (efficiency > 0 && speed > 1.0F) {
+                speed += efficiency * efficiency + 1;
+            }
+        } catch (RuntimeException ignored) {
+            // Efficiency is best-effort when the host inventory is unavailable.
+        }
+        boolean canHarvest = canHarvestBlockForMob(held, block, meta);
+        return speed / hardness / (canHarvest ? 30.0F : 100.0F);
+    }
+
+    private static boolean canHarvestBlockForMob(ItemStack held, Block block, int meta) {
+        try {
+            if (block.getMaterial() != null && block.getMaterial()
+                .isToolNotRequired()) {
+                return true;
+            }
+            if (held == null || held.getItem() == null) {
+                return false;
+            }
+            String tool = block.getHarvestTool(meta);
+            if (tool == null) {
+                return held.getItem()
+                    .canHarvestBlock(block, held);
+            }
+            int level = held.getItem()
+                .getHarvestLevel(held, tool);
+            if (level < 0) {
+                return held.getItem()
+                    .canHarvestBlock(block, held);
+            }
+            return level >= block.getHarvestLevel(meta);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private boolean breakDigBlock(EntityLivingBase host, World world, int x, int y, int z, Block block, int meta) {
+        if (host == null || world == null || block == null) {
+            return false;
+        }
+        EntityPlayer protector = resolveProtectionPlayer(host);
+        if (protector != null && protector.capabilities != null && !protector.capabilities.allowEdit) {
+            return false;
+        }
+        if (!canModifyBlock(protector, world, x, y, z)) {
+            return false;
+        }
+        ItemStack held = heldItemFor(host);
+        if (held != null && held.getItem() != null) {
+            try {
+                held.getItem()
+                    .onBlockDestroyed(held, world, block, x, y, z, host);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic dig tool damage failed", e);
+            }
+        }
+        boolean removed;
+        if (protector != null) {
+            try {
+                block.onBlockHarvested(world, x, y, z, meta, protector);
+            } catch (RuntimeException ignored) {
+                // Harvest hooks are best-effort before removal.
+            }
+            try {
+                removed = block.removedByPlayer(world, protector, x, y, z, true);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic dig block removal failed", e);
+                removed = false;
+            }
+        } else {
+            removed = world.setBlockToAir(x, y, z);
+        }
+        if (!removed) {
+            return false;
+        }
+        try {
+            block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+        } catch (RuntimeException ignored) {
+            // Post-destroy hooks are best-effort after removal.
+        }
+        try {
+            if (host instanceof EntityPlayer) {
+                block.harvestBlock(world, (EntityPlayer) host, x, y, z, meta);
+            } else {
+                dropMobBlock(world, host, block, x, y, z, meta);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic dig harvest failed", e);
+        }
+        if (held != null && held.stackSize <= 0) {
+            clearHeldItem(host);
+        }
+        return true;
+    }
+
+    private static void dropMobBlock(World world, EntityLivingBase host, Block block, int x, int y, int z, int meta) {
+        if (world == null || world.isRemote || block == null) {
+            return;
+        }
+        try {
+            GameRules rules = world.getGameRules();
+            if (rules != null && !rules.getGameRuleBooleanValue("doTileDrops")) {
+                return;
+            }
+        } catch (RuntimeException ignored) {
+            // Missing game rules are treated as default drops enabled.
+        }
+        List<ItemStack> drops;
+        try {
+            boolean silk = EnchantmentHelper.getSilkTouchModifier(host);
+            int fortune = EnchantmentHelper.getFortuneModifier(host);
+            if (silk && block.canSilkHarvest(world, null, x, y, z, meta)) {
+                Item item = block.getItem(world, x, y, z);
+                if (item == null) {
+                    drops = Collections.emptyList();
+                } else {
+                    List<ItemStack> silkDrops = new ArrayList<>();
+                    silkDrops.add(new ItemStack(item, 1, block.getDamageValue(world, x, y, z)));
+                    drops = silkDrops;
+                }
+            } else {
+                drops = block.getDrops(world, x, y, z, meta, fortune);
+            }
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic mob dig drops failed", e);
+            return;
+        }
+        if (drops == null) {
+            return;
+        }
+        for (ItemStack drop : drops) {
+            if (drop != null && drop.stackSize > 0) {
+                spawnMobDrop(world, x, y, z, drop);
+            }
+        }
+    }
+
+    private static void spawnMobDrop(World world, int x, int y, int z, ItemStack stack) {
+        float xRand = 0.5F;
+        float yRand = 0.5F;
+        float zRand = 0.5F;
+        try {
+            if (world.rand != null) {
+                xRand = world.rand.nextFloat();
+                yRand = world.rand.nextFloat();
+                zRand = world.rand.nextFloat();
+            }
+        } catch (RuntimeException ignored) {
+            xRand = 0.5F;
+            yRand = 0.5F;
+            zRand = 0.5F;
+        }
+        double dx = xRand * 0.5F + 0.25F;
+        double dy = yRand * 0.5F + 0.25F;
+        double dz = zRand * 0.5F + 0.25F;
+        try {
+            EntityItem entityItem = new EntityItem(world, x + dx, y + dy, z + dz, stack);
+            entityItem.delayBeforeCanPickup = 10;
+            world.spawnEntityInWorld(entityItem);
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic mob dig drop spawn failed", e);
+        }
+    }
+
+    private static void clearHeldItem(EntityLivingBase host) {
+        if (host instanceof EntityPlayer) {
+            try {
+                ((EntityPlayer) host).destroyCurrentEquippedItem();
+            } catch (RuntimeException ignored) {
+                // Player inventory cleanup is best-effort.
+            }
+            return;
+        }
+        try {
+            host.setCurrentItemOrArmor(0, null);
+        } catch (RuntimeException ignored) {
+            // Mob equipment cleanup is best-effort.
+        }
+    }
+
+    private void clearActiveDig() {
+        digging = false;
+        digHost = null;
+        digX = 0;
+        digY = 0;
+        digZ = 0;
+        digBlock = null;
+        digMeta = 0;
+        digProgress = 0.0F;
+        digLastTick = 0L;
+        digEndTick = 0L;
     }
 
     public synchronized boolean walk(double x, double y, double z, double speed) throws LuaException {
@@ -1741,6 +2238,17 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 + System.identityHashCode(entity);
     }
 
+    private static ItemStack heldItemFor(EntityLivingBase host) {
+        if (host instanceof EntityPlayer) {
+            return heldItem((EntityPlayer) host);
+        }
+        if (host == null) {
+            return null;
+        }
+        ItemStack held = host.getHeldItem();
+        return held != null && held.stackSize > 0 ? held : null;
+    }
+
     private static ItemStack heldItem(EntityPlayer wearer) {
         ItemStack held = wearer.getHeldItem();
         if (held != null && held.stackSize > 0) {
@@ -1844,6 +2352,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         startedUseStack = null;
         transientWearer = null;
         cancelPendingUse();
+        cancelPendingMobUse();
+        clearActiveDig();
     }
 
     /**

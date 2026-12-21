@@ -577,7 +577,7 @@ class KineticExpansionTest {
     }
 
     @Test
-    void mobHostSafeActionsWorkAndPlayerOnlyUseIsRejected() throws Exception {
+    void mobHostSafeActionsWorkAndMobUseReturnsFalseWithEmptyHand() throws Exception {
         World world = world(0);
         EntityLiving living = mock(EntityLiving.class);
         living.worldObj = world;
@@ -593,10 +593,8 @@ class KineticExpansionTest {
         assertEquals(0.5D, living.motionX, 0.0001D);
         assertTrue(session.target.swing());
         verify(living).swingItem();
-        LuaException use = assertThrows(LuaException.class, () -> session.target.use(10));
-        assertTrue(
-            use.getMessage()
-                .contains("player neural host"));
+        when(living.getHeldItem()).thenReturn(null);
+        assertFalse(session.target.use(10));
     }
 
     @Test

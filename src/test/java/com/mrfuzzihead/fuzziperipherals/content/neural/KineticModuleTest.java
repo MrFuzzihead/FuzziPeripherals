@@ -279,6 +279,7 @@ class KineticModuleTest {
         assertNotNull(handle);
         assertEquals(
             Arrays.asList(
+                "dig",
                 "disableAI",
                 "enableAI",
                 "explode",
@@ -291,6 +292,7 @@ class KineticModuleTest {
                 "setTarget",
                 "setTurnAngle",
                 "shoot",
+                "stopDigging",
                 "swing",
                 "teleport",
                 "toggleJumping",
@@ -403,6 +405,7 @@ class KineticModuleTest {
         List<String> methods = Arrays.asList(kinetic.getMethodNames());
         assertEquals(
             Arrays.asList(
+                "dig",
                 "disableAI",
                 "enableAI",
                 "explode",
@@ -415,6 +418,7 @@ class KineticModuleTest {
                 "setTarget",
                 "setTurnAngle",
                 "shoot",
+                "stopDigging",
                 "swing",
                 "teleport",
                 "toggleJumping",
@@ -799,6 +803,7 @@ class KineticModuleTest {
         assertEquals(KineticModuleAdapter.SOURCE_ID, composed.getSourceId());
         assertEquals("kinetic", composed.getType());
         List<String> allMethods = Arrays.asList(
+            "dig",
             "disableAI",
             "enableAI",
             "explode",
@@ -811,17 +816,18 @@ class KineticModuleTest {
             "setTarget",
             "setTurnAngle",
             "shoot",
+            "stopDigging",
             "swing",
             "teleport",
             "toggleJumping",
             "use",
             "walk");
         assertEquals(
-            17,
+            19,
             composed.getDocs()
                 .size());
         assertEquals(
-            17,
+            19,
             composed.getMethods()
                 .getNames().length);
         assertEquals(
@@ -874,6 +880,8 @@ class KineticModuleTest {
         assertEquals(3, docArgs(composed, "setMovementTarget"));
         assertEquals(1, docArgs(composed, "setTurnAngle"));
         assertEquals(0, docArgs(composed, "toggleJumping"));
+        assertEquals(1, docArgs(composed, "dig"));
+        assertEquals(0, docArgs(composed, "stopDigging"));
         for (String name : allMethods) {
             assertEquals(
                 Collections.singletonList(ReturnType.BOOLEAN.getName()),
@@ -895,7 +903,7 @@ class KineticModuleTest {
         KineticModuleTarget target = targetWithWearer(world, wearer);
         IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
         assertNotNull(peripheral);
-        assertEquals(17, peripheral.getMethodNames().length);
+        assertEquals(19, peripheral.getMethodNames().length);
 
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", "bad", 0.0D));
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", true, 0.0D));
@@ -926,6 +934,7 @@ class KineticModuleTest {
         assertTrue(wearer.motionX > 0.0D);
         assertEquals(
             Arrays.asList(
+                "dig",
                 "disableAI",
                 "enableAI",
                 "explode",
@@ -938,6 +947,7 @@ class KineticModuleTest {
                 "setTarget",
                 "setTurnAngle",
                 "shoot",
+                "stopDigging",
                 "swing",
                 "teleport",
                 "toggleJumping",

@@ -727,7 +727,7 @@ public final class DocGenerator {
 
         String kineticPage = renderPage(
             "kinetic",
-            "Player- and mob-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 17 fixed methods: safe player/mob actions plus opt-out config-gated advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
+            "Player- and mob-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 19 fixed methods: safe player/mob actions plus opt-out config-gated advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
             null,
             Collections.singletonList(compose(new KineticModuleAdapter())),
             Arrays.asList(
@@ -751,10 +751,14 @@ public final class DocGenerator {
                 + "protection, range and line of sight where applicable on every call, share the configured 20-tick "
                 + "action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after "
                 + "invalidation. Safe methods are `look`, `launch`, `swing` (real entity attacks when "
-                + "`kineticSwingAttackEnabled` is true, default; animation only when false), `use` (player hosts "
-                + "only; real item/block/entity interaction when `kineticUseWorldInteractionEnabled` is true, "
-                + "default; returns `false` with an empty hand), `walk` (horizontal only; `y` must be 0), "
-                + "`disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions "
+                + "`kineticSwingAttackEnabled` is true, default; animation only when false; entity-only, block "
+                + "digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when "
+                + "`kineticUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food "
+                + "consumption and bow release) when `kineticMobUseEnabled` is true, default; unsupported mob items "
+                + "reject clearly; returns `false` with an empty hand), `dig` (config-gated `kineticDiggingEnabled`, "
+                + "default true; server-side hardness/tool progress up to `kineticDigMaxDuration`, tool durability, "
+                + "vanilla drops, protection/adventure/no-edit denial), `stopDigging`, `walk` (horizontal only; "
+                + "`y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions "
                 + "default on (opt-out): `teleport`, `explode` (creeper "
                 + "host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), "
                 + "`propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), "

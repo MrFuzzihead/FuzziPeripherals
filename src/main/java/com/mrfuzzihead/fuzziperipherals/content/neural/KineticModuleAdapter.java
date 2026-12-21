@@ -64,7 +64,7 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "swing",
-        description = "Swing the authorized host's arm/item. When kineticSwingAttackEnabled is true (default), attacks a valid living entity in the look direction within reach (players and mob hosts; no block digging); when false, animation only.",
+        description = "Swing the authorized host's arm/item. When kineticSwingAttackEnabled is true (default), attacks a valid living entity in the look direction within reach (players and mob hosts; block digging uses dig); when false, animation only.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean swing(KineticModuleTarget target) throws LuaException {
         return target.swing();
@@ -72,7 +72,7 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "use",
-        description = "Use the authorized player host's held item for a bounded duration. When kineticUseWorldInteractionEnabled is true (default), performs real item/block/entity interaction including bow charge/release and food/potion completion (durations covering the item maximum finish immediately); when false, animation only. Returns false when the hand is empty.",
+        description = "Use the authorized host's held item for a bounded duration. Player hosts use real item/block/entity interaction when kineticUseWorldInteractionEnabled is true (default; including bow charge/release and food/potion completion, with durations covering the item maximum finishing immediately) and animation only when false. Mob hosts use explicit item capability handlers (food consumption and bow release) when kineticMobUseEnabled is true (default); unsupported mob items reject clearly. Returns false when the hand is empty.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean use(KineticModuleTarget target,
         @Arg(
@@ -80,6 +80,26 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
             description = "Use duration in integer ticks within the configured maximum.") int duration)
         throws LuaException {
         return target.use(duration);
+    }
+
+    @ScriptCallable(
+        name = "dig",
+        description = "Config-gated server-side block digging toward the block under the host's look ray within block reach (EntityLivingBase host). Hardness-zero blocks break immediately; other blocks accumulate vanilla hardness/tool progress over the requested duration in ticks, apply tool durability and vanilla drops, and deny protected/adventure/no-edit blocks without world mutation. Active dig state is stopped on stopDigging, target change, host loss or invalidation. swing remains entity-only.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean dig(KineticModuleTarget target,
+        @Arg(
+            name = "duration",
+            description = "Maximum dig duration in integer ticks within kineticDigMaxDuration.") int duration)
+        throws LuaException {
+        return target.dig(duration);
+    }
+
+    @ScriptCallable(
+        name = "stopDigging",
+        description = "Stop and clear any active kinetic dig state for the authorized host without mutating the world.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean stopDigging(KineticModuleTarget target) throws LuaException {
+        return target.stopDigging();
     }
 
     @ScriptCallable(

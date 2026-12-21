@@ -356,27 +356,47 @@ final class NeuralModuleBayChecks {
                     .equals(host.listModules()));
             ILuaObject kineticHandle = host.getModule(KINETIC_ID, access);
             GameTestChecks.check(
-                "K2 physical kinetic handle exposes all seventeen K3 fixed methods",
-                kineticHandle != null && kineticHandle.getMethodNames().length == 17
+                "K2 physical kinetic handle exposes all nineteen K5a fixed methods",
+                kineticHandle != null && kineticHandle.getMethodNames().length == 19
                     && Arrays.asList(kineticHandle.getMethodNames())
                         .containsAll(
                             Arrays.asList(
+                                "dig",
+
                                 "disableAI",
+
                                 "enableAI",
+
                                 "explode",
+
                                 "isWalking",
+
                                 "launch",
+
                                 "look",
+
                                 "propel",
+
                                 "setAttackTarget",
+
                                 "setMovementTarget",
+
                                 "setTarget",
+
                                 "setTurnAngle",
+
                                 "shoot",
+
+                                "stopDigging",
+
                                 "swing",
+
                                 "teleport",
+
                                 "toggleJumping",
+
                                 "use",
+
                                 "walk")));
             if (kineticHandle == null) {
                 return;

@@ -2,13 +2,23 @@
 
 # kinetic
 
-Player- and mob-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 17 fixed methods: safe player/mob actions plus opt-out config-gated advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
+Player- and mob-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 19 fixed methods: safe player/mob actions plus opt-out config-gated advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
 
-**Methods:** 17
+**Methods:** 19
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_neural_kinetic` · feature group `fuzziperipherals-neural`
+
+### `dig(duration)`
+
+Config-gated server-side block digging toward the block under the host's look ray within block reach (EntityLivingBase host). Hardness-zero blocks break immediately; other blocks accumulate vanilla hardness/tool progress over the requested duration in ticks, apply tool durability and vanilla drops, and deny protected/adventure/no-edit blocks without world mutation. Active dig state is stopped on stopDigging, target change, host loss or invalidation. swing remains entity-only.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `duration` | `number` | no | Maximum dig duration in integer ticks within kineticDigMaxDuration. |
+
+Returns: `boolean`
 
 ### `disableAI()`
 
@@ -124,9 +134,15 @@ Config-gated host-specific projectile shot. Skeleton and witch hosts take shoot(
 
 Returns: `boolean`
 
+### `stopDigging()`
+
+Stop and clear any active kinetic dig state for the authorized host without mutating the world.
+
+Returns: `boolean`
+
 ### `swing()`
 
-Swing the authorized host's arm/item. When kineticSwingAttackEnabled is true (default), attacks a valid living entity in the look direction within reach (players and mob hosts; no block digging); when false, animation only.
+Swing the authorized host's arm/item. When kineticSwingAttackEnabled is true (default), attacks a valid living entity in the look direction within reach (players and mob hosts; block digging uses dig); when false, animation only.
 
 Returns: `boolean`
 
@@ -150,7 +166,7 @@ Returns: `boolean`
 
 ### `use(duration)`
 
-Use the authorized player host's held item for a bounded duration. When kineticUseWorldInteractionEnabled is true (default), performs real item/block/entity interaction including bow charge/release and food/potion completion (durations covering the item maximum finish immediately); when false, animation only. Returns false when the hand is empty.
+Use the authorized host's held item for a bounded duration. Player hosts use real item/block/entity interaction when kineticUseWorldInteractionEnabled is true (default; including bow charge/release and food/potion completion, with durations covering the item maximum finishing immediately) and animation only when false. Mob hosts use explicit item capability handlers (food consumption and bow release) when kineticMobUseEnabled is true (default); unsupported mob items reject clearly. Returns false when the hand is empty.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
@@ -186,7 +202,7 @@ end
 
 ## Access and behavior
 
-Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface or an attached non-player mob host with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaced K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate; K3 extends the same single-host, owner-bound implicit permission to attached mob hosts with no attach, lease or release method and no permission cards. Actions revalidate config, owner, host, protection, range and line of sight where applicable on every call, share the configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after invalidation. Safe methods are `look`, `launch`, `swing` (real entity attacks when `kineticSwingAttackEnabled` is true, default; animation only when false), `use` (player hosts only; real item/block/entity interaction when `kineticUseWorldInteractionEnabled` is true, default; returns `false` with an empty hand), `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` (creeper host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), `propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, target and jump overrides are runtime-only transient state restored on explicit `enableAI` and on source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; no AI disable is persisted to entity/module NBT and committed action effects are not rolled back. Disabled or missing module entries remain inertly preserved without auto-prune. K3 excludes cross-player control, remote input/chat, arbitrary damage/heal, infection/swarm, chip variants and CC side-peripheral exposure.
+Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface or an attached non-player mob host with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaced K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate; K3 extends the same single-host, owner-bound implicit permission to attached mob hosts with no attach, lease or release method and no permission cards. Actions revalidate config, owner, host, protection, range and line of sight where applicable on every call, share the configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after invalidation. Safe methods are `look`, `launch`, `swing` (real entity attacks when `kineticSwingAttackEnabled` is true, default; animation only when false; entity-only, block digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when `kineticUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food consumption and bow release) when `kineticMobUseEnabled` is true, default; unsupported mob items reject clearly; returns `false` with an empty hand), `dig` (config-gated `kineticDiggingEnabled`, default true; server-side hardness/tool progress up to `kineticDigMaxDuration`, tool durability, vanilla drops, protection/adventure/no-edit denial), `stopDigging`, `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` (creeper host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), `propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, target and jump overrides are runtime-only transient state restored on explicit `enableAI` and on source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; no AI disable is persisted to entity/module NBT and committed action effects are not rolled back. Disabled or missing module entries remain inertly preserved without auto-prune. K3 excludes cross-player control, remote input/chat, arbitrary damage/heal, infection/swarm, chip variants and CC side-peripheral exposure.
 
 ## Runtime metadata
 
