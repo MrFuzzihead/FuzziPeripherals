@@ -1264,7 +1264,7 @@ K3 advanced gates to opt-out defaults of `true` (`kineticTeleportEnabled`,
 `kineticUseWorldInteractionEnabled=true`, and makes `swing` attack living entities and `use`
 perform real player-host item/world interaction. `[neural] kineticEnabled=true` and a physical
 Kinetic Augment remain required. Block digging, mob `use`, new AI methods and hybrid CC
-side-peripheral exposure are deferred to K5/later.
+side-peripheral exposure are deferred to K5a/K5b/K6/later.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`
   and leave all seven boolean K4 gates at their new `true` defaults, restart, wear the claimed

@@ -651,7 +651,7 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (K0-K4 implemented; K5+ deferred)
+### Phase 2 (K0-K4 implemented; K5a/K5b/K6+ planned)
 - K0 neural module seam and storage are implemented and automated-validated on
   `feature/neural-modules-k0` (manual validation complete on computer 34); see
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -686,13 +686,15 @@ update `docs/CONFIG.md`):
 - K4 (implemented on `feature/neural-modules-k4`) makes the kinetic module useful by default and interactive in the real world:
   flip the five K3 advanced gates to default `true` (opt-out), add opt-out
   `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`, implement real
-  player/mob `swing` entity attacks (block digging deferred to K5), and implement player-host real
+  player/mob `swing` entity attacks (block digging deferred to K5a), and implement player-host real
   `use` item/block/entity interactions including bow charge/release, food/potion completion and
   protected block placement; add explicit default-on and opt-out unit/game/manual test runs.
-- K5 will add more advanced AI methods and deferred interactions (block digging, mob item use);
-  hybrid CC side-peripheral exposure/chip-style bridge modules are deferred to a later milestone.
-  Cross-player consent/remote terminal control, multi-host/swarm leases, remote input/chat,
-  arbitrary damage/heal and infection/swarm remain deferred to K5 or later per
+- K5a will add deferred interaction (block digging via dedicated `dig`/`stopDigging` methods and
+  mob `use` via explicit capability paths), K5b will add the AI/host-control expansion (read-only
+  queries, movement/steering, combat, mob capabilities and opt-in-gated `damage`/`heal`), and K6
+  will add the external-mod kinetic capability seam. Hybrid CC side-peripheral exposure/chip-style
+  bridge modules are deferred to K7/later. Cross-player consent/remote terminal control, multi-host/
+  swarm leases, remote input/chat and infection/swarm remain deferred to K7 or later per
   [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no `java.awt.Robot`, keylogging, blind
   chat injection or client-authoritative control. Nano/swarm partial merge remains deferred.
 

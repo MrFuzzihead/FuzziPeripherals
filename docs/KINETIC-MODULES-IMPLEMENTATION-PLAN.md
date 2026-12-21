@@ -3,8 +3,9 @@
 Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
 (automated validation covered; manual validation pending on computer 34); K3 implementation
 complete (automated validation covered; manual validation pending on computer 34); K4 implementation
-complete (automated validation covered; manual validation pending on computer 34).** K5 and later
-milestones are planned/deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
+complete (automated validation covered; manual validation pending on computer 34).** K5a (deferred
+interaction), K5b (AI/control expansion), K6 (external-mod capability seam) and later milestones
+are planned/deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -17,9 +18,9 @@ Augment requirement for kinetic, and the Peripheral Bay module with bounded hard
 fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slots, owner-bound
 mob host lifecycle, the debug-only connector terminal opener, the 17-method kinetic surface with
 config-gated advanced actions and runtime-only AI/navigation cleanup. K4 flips the K3
-advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5 adds more AI
-methods and deferred interactions, while hybrid CC side-peripheral exposure moves to a later
-milestone. This plan covers how augment modules (kinetic first) attach to that host, how
+advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5a adds block
+digging and mob `use`, K5b adds the AI/host-control expansion, K6 adds the external-mod capability
+seam, while hybrid CC side-peripheral exposure moves to a later milestone. This plan covers how augment modules (kinetic first) attach to that host, how
 physical module items are installed and removed, how module data is stored, and how existing
 ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
@@ -278,13 +279,13 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
 4. **Safe actions first.** Keep the existing safe player actions and add the safe mob baseline
    (`disableAI`, `enableAI`) plus host-capability-aware `look`, `launch`, `swing`, `use`, `walk`
    where applicable.
-5. **Advanced actions are config-gated and opt-in.** K3's bounded expansion is `teleport`,
+5. **Advanced actions are config-gated and default on (opt-out after K4).** K3's bounded expansion is `teleport`,
    `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
    `setTurnAngle`, `toggleJumping` and read-only `isWalking`, each behind config gates,
    host-capability checks, budget/cooldowns, protection/range/LOS rules and audit behavior.
-   Remote input/chat, damage/heal, infection/swarm mechanics, cross-player control and remaining
-   exotic actions stay deferred to later milestones. Blind chat/whisper/key injection remains
-   excluded by default.
+   Remote input/chat, arbitrary damage/heal (opt-in gated in K5b), infection/swarm mechanics,
+   cross-player control and remaining exotic actions stay deferred to later milestones. Blind
+   chat/whisper/key injection remains excluded by default.
 6. **Runtime control state and deterministic cleanup.** AI disable, targeting, navigation and
    look-helper overrides are transient runtime control state tied to the active host/module
    session. They persist across new Lua programs while the source remains active, clear on explicit
@@ -578,7 +579,7 @@ Locked K4 decisions:
   attack against a valid living entity in the host's look direction within reach for both player and
   mob hosts, respecting self/owner/tamed/PvP/protection rules, vanilla cooldowns/invulnerability,
   weapon damage and durability/exhaustion. If no valid target is found, the swing animation still
-  plays and returns `true`. Block digging is deferred to K5: proper server block breaking
+  plays and returns `true`. Block digging is deferred to K5a: proper server block breaking
   (hardness/progress, drops, tools/durability, protection, adventure/no-edit handling) is materially
   more complex than the entity-attack path and does not meet the "same code amount" condition.
 - **Real use interaction (player hosts only):** `use(duration)` becomes a server-authoritative
@@ -619,25 +620,152 @@ Locked K4 decisions:
     disabled errors or animation-only behavior; verify audit/budget/cleanup and K0-K3 regressions.
 - **Out of K4:** block digging, mob `use`/mob item use, new AI methods beyond K3's 17, hybrid CC
   side-peripheral exposure/chip bridge modules, cross-player/remote consent/control, multi-host/swarm
-  leases, remote input/chat, arbitrary damage/heal and infection/swarm.
+  leases, remote input/chat, arbitrary damage/heal (opt-in gated in K5b) and infection/swarm.
 
-### K5 - Advanced AI expansion and deferred interaction work
+### K5a - Deferred interaction: block digging and mob `use` (planned; next slice)
 
-- Add more advanced AI/entity-control methods beyond K3's 17 fixed methods (lock the concrete method
-  list before starting K5), with the same host checks, budgets/cooldowns, audit and runtime cleanup.
-- Add deferred interaction work: block digging for `swing`, mob item/`use` interactions where
-  sensible, and other K4-deferred world interaction.
-- K5-or-later candidates: cross-player neural access consent and remote terminal control through the
-  owner's Neural Interface, multi-host/swarm lease association and explicit attach/lease API, remote
-  input/chat, arbitrary damage/heal and infection/swarm projects.
+Goal: finish the K4 interaction story before expanding the AI surface, keeping each slice small.
 
-### K6/later - Hybrid CC peripheral exposure (deferred stretch)
+Locked K5a decisions:
+- **Block digging uses dedicated methods, not overloaded `swing`.** Add `dig(duration)` and
+  `stopDigging()`; `swing()` stays entity-only so a melee swing and a multi-tick dig cannot
+  conflict. `dig(duration)` requires an integer duration in `[1, kineticDigMaxDuration]`, an
+  `EntityLiving` host and a server world, and the block under the host's look ray within block
+  reach (not entity reach). It starts/continues server-side block breaking with hardness progress
+  (no instant break except hardness-zero blocks), applies tool speed and durability, uses vanilla
+  drops, and denies cleanly without mutating the world when protection checks
+  (`world.canMineBlock`, `ComputerCraft.isBlockEditable`), adventure/no-edit rules or owner/claim
+  checks fail. Active digging tracks the target block/progress on server ticks, consumes
+  budget/cooldown and audit, and is stopped/cleared on `stopDigging()`, target change, host loss or
+  any invalidation path.
+- **Mob `use` where sensible.** Extend K4's real `use(duration)` to mob hosts only through
+  explicit host/item capability handlers that can run without an `EntityPlayer`. Technical
+  constraint found while planning: 1.7.10's item-use lifecycle (`setItemInUse`/`isUsingItem`/
+  `itemInUse`) and the vanilla right-click/stop-using callbacks are declared on `EntityPlayer`,
+  not `EntityLivingBase`, so the player-host item-use pipeline cannot be reused for mobs. K5a
+  therefore supports mob use through bounded capability paths (for example mob-safe held-item
+  effects or dedicated handlers) and keeps the GUI-opening block exclusion, reach, durability,
+  consumption and protection rules; unsupported hosts/items reject clearly. Existing `shoot`
+  dispatch for skeleton/blaze/witch mobs is unchanged.
+- **New opt-out gates:** `kineticDiggingEnabled=true` and `kineticMobUseEnabled=true`; setting
+  either `false` disables that interaction with a clear error. Add
+  `kineticDigMaxDuration=200` (range 1-1200) for the dig duration bound.
+- **Explicit test runs:** unit tests for digging progress/hardness/tool speed/drops/protection/
+  adventure/no-edit/reach/opt-out and dig state cleanup, mob use capability success/unsupported/
+  opt-out, and config defaults/range/round-trip; real-server game checks for a real block break with
+  drops, protected-block denial, and mob use opt-out/capability behavior; Computer 34 manual runs
+  with the bundled examples extended for `dig`/`stopDigging` and mob use.
+- **Out of K5a:** AI method expansion (K5b), external-mod capabilities (K6), cross-player consent/
+  remote control, multi-host/swarm leases, remote input/chat and hybrid CC side exposure.
+
+### K5b - AI and host-control expansion (planned)
+
+Goal: expand the fixed kinetic surface with the remaining host-control methods under the same host
+checks, budget/cooldown, audit, protection/range/LOS and deterministic cleanup rules.
+
+Locked K5b method groups:
+- **Read-only host queries (ungated, budget-free, like `isWalking`):** `getHealth()` (current,
+  max), `getPosition()` (x, y, z), `getLook()` (yaw, pitch), `getVelocity()` (x, y, z),
+  `getAttackTarget()` (entity id or nil), `getEquipment(slot)` (held/head/chest/legs/feet item
+  id+meta+count or nil), `getVehicle()` (entity id or nil), `isOnGround()`, `isInWater()`,
+  `isBurning()`, `isAlive()` and `isAIEnabled()`.
+- **Movement and steering - opt-out gate `kineticMovementControlEnabled=true`:**
+  - `stop()` clears the navigator path/movement target/follow/guard state and zeroes horizontal
+    motion.
+  - `jump()` applies a one-shot jump impulse (distinct from the persistent `toggleJumping`
+    override).
+  - `lookAt(x, y, z)` turns yaw/pitch toward a point.
+  - `follow(target [, distance])`: `target` is a string online player name (same resolution as
+    `setTarget`) or a numeric loaded entity id; optional `distance` is a finite number in
+    `[0.5, kineticFollowMaxDistance]`, default `2.0`. Requires an `EntityLiving` host with a
+    navigator; rejects self, dead/other-world/out-of-range targets; re-paths periodically while
+    active and is cleared by `stop()`, `enableAI()` and every invalidation path.
+  - `guard(x, y, z, radius)` and `guard(radius)`: `x, y, z` are offsets relative to the host's
+    position at call time (matching the existing relative `setTarget`/`setMovementTarget`
+    convention); `guard(radius)` anchors at the current position. `radius` is in
+    `[1, kineticGuardMaxRadius]`, default `8.0`; the host is held near the anchor and cleared by
+    `stop()`/`enableAI()`/invalidation.
+  - `sneak(boolean)` and `sprint(boolean)` set the corresponding `EntityLivingBase` state
+    (runtime override).
+  - `mount(entityId)` and `dismount()` ride or leave a vehicle/entity.
+- **Combat/entity - opt-out gate `kineticCombatControlEnabled=true`:** `attack(target)` performs a
+  direct targeted melee attack (`target` is a player name string or entity id number) with the same
+  reach/owner/tamed/PvP/protection filters as `swing`; `ignite(seconds)` self-ignites for a
+  bounded duration (1-60 s); `extinguish()` clears fire.
+- **Mob/entity capabilities - opt-out gate `kineticCapabilitiesEnabled=true`:** capability-dispatched
+  per host with clear unsupported-host errors: `sit(boolean)` (tamed wolves/ocelots),
+  `love()`/`endLove()` (breedable animals), `setBaby(boolean)`/`grow()` (ageable mobs),
+  `shear()` (sheep), `setAngry(boolean)` (wolf/zombie pigman), `setPowered(boolean)` (creeper),
+  and `setPersistent(boolean)` (any living host). Extend existing capability dispatch for
+  `shoot` (ghast fireball, snow golem snowball) and `propel` (boats) under their existing gates.
+- **Vitals - opt-in gate `kineticVitalsEnabled=false`:** `damage(amount)` and `heal(amount)`
+  act on the host itself only, with a finite amount in `(0, kineticVitalsMaxAmount]` (default
+  `kineticVitalsMaxAmount=20.0`, range 1-100), audit logging and no effect on other entities.
+  `heal` clamps to max health; a lethal `damage` follows normal death/host-drop invalidation.
+  Keeping the gate opt-in means the default install has no arbitrary vitals mutation.
+- **Committed vs runtime state:** runtime override state (AI disabled, navigation/target/look/jump/
+  follow/guard overrides, active dig/use) is restored or stopped on every invalidation path and is
+  never persisted to entity/module NBT. Vanilla-persisted state changed by capability/vitals actions
+  (`sit`, `love`, `setBaby`, `shear`, `setAngry`, `setPowered`, `setPersistent`, fire,
+  mount/dismount, damage/heal) is a committed effect and is not rolled back after invalidation.
+- **Method ownership and future module extraction:** all K5b methods initially live on
+  `fuzziperipherals:kinetic` behind the Kinetic Augment (one install path, config namespace, gate
+  set and audit stream). Extraction later is mechanically small through the module seam (new
+  `NeuralModuleDefinition` + adapter type + optional physical item mapping + config gates); the
+  Lua-visible cost is that methods move from the kinetic handle to a new module handle, which can be
+  bridged with temporary forwarding aliases if needed. Planned future homes:
+  - `fuzziperipherals:kinetic` keeps physical actuation: `look`/`launch`/`walk`/steering,
+    `swing`/`attack`, `use`, `dig`, `teleport`/`propel`/`shoot`/`explode`, AI/target/
+    navigation controls.
+  - A future built-in `fuzziperipherals:senses` module (no physical item, available with the
+    interface) is the intended home for read-only host queries.
+  - A future `fuzziperipherals:behavior` (or `husbandry`) module with its own physical item is the
+    intended home for mob state actions (`sit`, `love`, `shear`, `setAngry`, `setPowered`,
+    `setBaby`, `setPersistent`, `mount`/`dismount`).
+  No migration happens in K5a/K5b/K6; reassess after K5b manual validation.
+- **New K5b config keys (proposed defaults):** `kineticMovementControlEnabled=true`,
+  `kineticCombatControlEnabled=true`, `kineticCapabilitiesEnabled=true`,
+  `kineticVitalsEnabled=false`, `kineticVitalsMaxAmount=20.0` (1-100),
+  `kineticFollowMaxDistance=16.0` (1-64) and `kineticGuardMaxRadius=32.0` (1-64). All gates and
+  numeric bounds are documented in [`CONFIG.md`](CONFIG.md) and round-trip tested.
+- **Explicit test runs:** unit coverage for every query and method (argument coercion, host-type
+  capability errors, opt-out gate errors, budget/audit, runtime restoration/committed persistence,
+  follow/guard pathing and bounds, vitals caps, config defaults/ranges/round-trip); real dedicated-
+  server game checks for representative movement/steering, combat, capability and vitals actions
+  with default-on and opt-out runs; updated bundled examples and Computer 34 manual validation.
+- **Out of K5b:** external-mod capabilities (K6), cross-player consent/remote control, multi-host/
+  swarm leases, remote input/chat, infection/swarm and hybrid CC side exposure.
+
+### K6 - External-mod kinetic capability seam (planned; own milestone)
+
+Goal: let mobs from other mods expose their own kinetic actions without dynamic Lua method lists or
+reflection probing.
+
+- Add a versioned Java interface `IKineticCapable` (`kineticCapabilities()` and
+  `kineticInvoke(action, args)`) plus a class-keyed `KineticCapabilityRegistry` for modded entity
+  classes that cannot implement the interface directly.
+- Expose two fixed Lua methods on the kinetic module object: `capabilities()` (list of available
+  namespaced capability strings, including built-ins) and `invoke(action, ...)` (dispatch with
+  standard argument coercion). Keep the fixed method list; never aggregate dynamic methods onto the
+  module or a peripheral.
+- Gate with opt-out `kineticExternalCapabilitiesEnabled=true`. Registered handlers share host/
+  owner/tamed/PvP/protection checks, action budget/cooldown, audit logging, bounded argument/result
+  sizes and deterministic cleanup; handler exceptions become clear `LuaException` errors.
+  Namespaced IDs avoid built-in collisions; explicit registration only (no arbitrary reflection).
+- Validation: unit tests with mock modded entities/handlers, capability dispatch/collisions/errors,
+  gate opt-out, budget/audit/invalidation, and real-server game checks for a test capability handler.
+
+### K7/later - Hybrid CC peripheral exposure (deferred stretch)
 
 - Revisit optional stable `IPeripheral` side exposure for Neural Rack entries or dedicated chip-style
-  bridge modules only after K4/K5 priorities.
+  bridge modules only after K5a/K5b/K6 priorities.
 - Never aggregate dynamic module methods onto one peripheral; keep kinetic off side peripherals;
   rack-style `list`/`wrap` remains primary; preserve owner/host lifecycle checks and do not add
   dynamic side mapping without a separate locked decision.
+- Other deferred candidates: cross-player neural access consent and remote terminal control through
+  the owner's Neural Interface, multi-host/swarm lease association and explicit attach/lease API,
+  remote input/chat, infection/swarm projects, and any future migration of methods into
+  `senses`/`behavior` modules.
 
 ## 7. Open decisions for later phases
 
@@ -678,7 +806,7 @@ Implemented in K4:
   `kineticShootEnabled`, `kineticPropelEnabled` and `kineticTargetingEnabled` default `true`;
   setting a gate `false` disables that action. `kineticEnabled=false` remains the physical-module
   opt-in master gate.
-- Real `swing` attacks entities for both player and mob hosts; block digging is deferred to K5.
+- Real `swing` attacks entities for both player and mob hosts; block digging is deferred to K5a.
 - Real `use` interaction is player-host-only and covers held-item right-click, block/entity item
   callbacks, and bounded charge/release/completion (bows, food, potions, shields, etc.), with
   protection/no-edit/reach and durability handling; block GUI-opening interactions are excluded
@@ -686,18 +814,36 @@ Implemented in K4:
 - Add opt-out `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`;
   `false` restores K3 animation-only behavior.
 - K4 requires explicit default-on and opt-out automated/game-test runs plus Computer 34 manual runs;
-  AI method expansion moves to K5; hybrid CC side exposure is deferred beyond K4.
+  AI method expansion moves to K5b; hybrid CC side exposure is deferred beyond K6.
+
+Resolved in K5 planning:
+- K5 is split into **K5a** (deferred interaction: block digging and mob `use`) and **K5b** (AI and
+  host-control expansion). The external-mod capability seam is its own milestone, **K6**; hybrid CC
+  side-peripheral exposure moves to **K7/later**.
+- Committed vanilla state changed by capability/vitals actions persists after module invalidation;
+  only runtime override state is restored/stopped.
+- `damage`/`heal` are included in K5b but remain opt-in behind `kineticVitalsEnabled=false` with
+  capped amounts.
+- All K5b methods initially belong to the kinetic module/Kinetic Augment; future extraction of
+  read-only queries to a built-in `senses` module and mob-state actions to a `behavior`/`husbandry`
+  module is planned after K5b, using the existing module seam.
+- `follow(target [, distance])` accepts a player name or numeric entity id plus an optional bounded
+  distance; `guard(x, y, z, radius)` uses host-relative offsets and `guard(radius)` anchors at the
+  current position, with bounded radii.
+- Block digging uses dedicated `dig(duration)`/`stopDigging()` methods rather than overloading
+  `swing`; mob `use` is limited to explicit capability paths because 1.7.10 item-use callbacks are
+  `EntityPlayer`-bound.
 
 Remaining open decisions:
-- K5 concrete advanced AI/entity-control method list and scope.
-- K5 block digging details and mob item/`use` interaction scope.
 - Cross-player neural access/control consent mechanism and remote terminal control through the
-  player's own Neural Interface (deferred to K5 or later).
-- Multi-host/swarm lease association and explicit attach/lease Lua API (deferred to K5 or later).
-- Remote input/chat, arbitrary damage/heal, infection/swarm projects and any leftover exotic host
-  actions (deferred to K5 or later).
-- Hybrid CC side-peripheral exposure and chip-style bridge modules remain deferred beyond K4 (later
-  milestone); no CC side peripheral is added in K4/K5 unless separately locked.
+  player's own Neural Interface (deferred to K7 or later).
+- Multi-host/swarm lease association and explicit attach/lease Lua API (deferred to K7 or later).
+- Remote input/chat, infection/swarm projects and any leftover exotic host actions (deferred to K7
+  or later).
+- Hybrid CC side-peripheral exposure and chip-style bridge modules (deferred to K7/later; no CC side
+  peripheral is added in K5a/K5b/K6 unless separately locked).
+- Timing and Lua compatibility approach for extracting read-only queries or mob-state actions out of
+  kinetic into `senses`/`behavior` modules after K5b.
 
 ## 8. References
 

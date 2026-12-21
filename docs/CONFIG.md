@@ -320,7 +320,8 @@ override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five
 `kineticUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
 and player-host `use` item/world interaction (immediate right-click/block/entity callbacks, bow
 charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
-excluded; block digging and mob `use` deferred to K5); hybrid CC side-peripheral exposure remains a
+excluded; block digging and mob `use` deferred to K5a); K5b adds the AI/host-control expansion and
+K6 adds the external-mod capability seam; hybrid CC side-peripheral exposure remains a
 later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.

@@ -36,9 +36,10 @@ all source/module/host invalidation paths with no entity/module NBT persistence 
 rollback of committed effects; disabled/missing module entries remain inertly preserved without
 auto-prune. Chip variants, hybrid CC side-peripheral exposure and nano/swarm remain deferred;
 infection persistence, mixins, remote OS input and chat injection are excluded. K4 (implemented on `feature/neural-modules-k4`) adds real `swing` entity attacks (players and mob hosts; block digging deferred
-to K5) and real player-host `use` item/block/entity interactions (including bow charge/release and
+to K5a) and real player-host `use` item/block/entity interactions (including bow charge/release and
 item completion), while flipping the five K3 advanced gates to opt-out defaults (`true`). Hybrid CC
-side-peripheral exposure and further AI expansion are deferred to later milestones.
+side-peripheral exposure is deferred to K7/later; K5a adds block digging and mob `use`, K5b adds the
+AI/host-control expansion, and K6 adds the external-mod capability seam.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the
