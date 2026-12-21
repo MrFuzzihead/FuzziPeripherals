@@ -14,6 +14,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityMinecartEmpty;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -106,6 +107,13 @@ final class NeuralMobHostChecks {
         boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
         int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
         boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
+        boolean oldMovementEnabled = Config.neuralKineticMovementControlEnabled;
+        boolean oldCombatEnabled = Config.neuralKineticCombatControlEnabled;
+        boolean oldCapabilitiesEnabled = Config.neuralKineticCapabilitiesEnabled;
+        boolean oldVitalsEnabled = Config.neuralKineticVitalsEnabled;
+        float oldVitalsMax = Config.neuralKineticVitalsMaxAmount;
+        float oldFollowMax = Config.neuralKineticFollowMaxDistance;
+        float oldGuardMax = Config.neuralKineticGuardMaxRadius;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
@@ -156,6 +164,13 @@ final class NeuralMobHostChecks {
             Config.neuralKineticDiggingEnabled = true;
             Config.neuralKineticDigMaxDuration = 200;
             Config.neuralKineticMobUseEnabled = true;
+            Config.neuralKineticMovementControlEnabled = true;
+            Config.neuralKineticCombatControlEnabled = true;
+            Config.neuralKineticCapabilitiesEnabled = true;
+            Config.neuralKineticVitalsEnabled = true;
+            Config.neuralKineticVitalsMaxAmount = 20.0F;
+            Config.neuralKineticFollowMaxDistance = 16.0F;
+            Config.neuralKineticGuardMaxRadius = 32.0F;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -318,46 +333,63 @@ final class NeuralMobHostChecks {
                         == mainHost.computer);
             GameTestChecks.check(
                 "K3 mob host kinetic handle exposes the fixed 19-method surface",
-                mainHost.handle != null && mainHost.handle.getMethodNames().length == 19
+                mainHost.handle != null && mainHost.handle.getMethodNames().length == 54
                     && Arrays.asList(mainHost.handle.getMethodNames())
                         .containsAll(
                             Arrays.asList(
+                                "attack",
+                                "damage",
                                 "dig",
-
                                 "disableAI",
-
+                                "dismount",
                                 "enableAI",
-
+                                "endLove",
                                 "explode",
-
+                                "extinguish",
+                                "follow",
+                                "getAttackTarget",
+                                "getEquipment",
+                                "getHealth",
+                                "getLook",
+                                "getPosition",
+                                "getVehicle",
+                                "getVelocity",
+                                "grow",
+                                "guard",
+                                "heal",
+                                "ignite",
+                                "isAIEnabled",
+                                "isAlive",
+                                "isBurning",
+                                "isInWater",
+                                "isOnGround",
                                 "isWalking",
-
+                                "jump",
                                 "launch",
-
                                 "look",
-
+                                "lookAt",
+                                "love",
+                                "mount",
                                 "propel",
-
+                                "setAngry",
                                 "setAttackTarget",
-
+                                "setBaby",
                                 "setMovementTarget",
-
+                                "setPersistent",
+                                "setPowered",
                                 "setTarget",
-
                                 "setTurnAngle",
-
+                                "shear",
                                 "shoot",
-
+                                "sit",
+                                "sneak",
+                                "sprint",
+                                "stop",
                                 "stopDigging",
-
                                 "swing",
-
                                 "teleport",
-
                                 "toggleJumping",
-
                                 "use",
-
                                 "walk")));
             GameTestChecks.check(
                 "K5a mob host use with an empty hand returns false",
@@ -473,17 +505,156 @@ final class NeuralMobHostChecks {
                     mobDig && world.getBlock(mobDigX, mobDigY, mobDigZ) == Blocks.air && mainMob.isSwingInProgress);
                 world.setBlockToAir(mobDigX, mobDigY, mobDigZ);
 
+                // K5b: real-server queries, movement/steering, combat, vitals and capability actions.
+                mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                mainMob.rotationYaw = 0.0F;
+                mainMob.rotationPitch = 0.0F;
+                mainMob.motionX = 0.0D;
+                mainMob.motionY = 0.0D;
+                mainMob.motionZ = 0.0D;
+                mainMob.onGround = true;
+                Object[] mobHealth = callModuleValues(mainHost.handle, "getHealth");
+                Object[] mobPosition = callModuleValues(mainHost.handle, "getPosition");
+                Object[] mobLook = callModuleValues(mainHost.handle, "getLook");
+                Object[] mobVelocity = callModuleValues(mainHost.handle, "getVelocity");
+                GameTestChecks.check(
+                    "K5b mob queries return real health, position, look and velocity",
+                    Boolean.TRUE.equals(callModule(mainHost.handle, "isAlive")) && mobHealth != null
+                        && mobHealth.length == 2
+                        && mobPosition != null
+                        && mobPosition.length == 3
+                        && mobLook != null
+                        && mobLook.length == 2
+                        && mobVelocity != null
+                        && mobVelocity.length == 3
+                        && close(((Number) mobPosition[0]).doubleValue(), mainMob.posX)
+                        && close(((Number) mobPosition[1]).doubleValue(), mainMob.posY)
+                        && close(((Number) mobPosition[2]).doubleValue(), mainMob.posZ));
+
+                boolean mobJumpOk = Boolean.TRUE.equals(callModule(mainHost.handle, "jump"))
+                    && mainMob.motionY >= 0.42D;
+                mainMob.motionX = 1.0D;
+                mainMob.motionZ = 1.0D;
+                boolean mobStopOk = Boolean.TRUE.equals(callModule(mainHost.handle, "stop"))
+                    && close(mainMob.motionX, 0.0D)
+                    && close(mainMob.motionZ, 0.0D);
+                boolean mobLookAtOk = Boolean.TRUE.equals(
+                    callModule(
+                        mainHost.handle,
+                        "lookAt",
+                        mainMob.posX + 2.0D,
+                        mainMob.posY + mainMob.getEyeHeight(),
+                        mainMob.posZ))
+                    && close(mainMob.rotationYaw, -90.0F);
+                boolean mobSneakOk = Boolean.TRUE.equals(callModule(mainHost.handle, "sneak", true))
+                    && mainMob.isSneaking();
+                boolean mobSprintOk = Boolean.TRUE.equals(callModule(mainHost.handle, "sprint", true))
+                    && mainMob.isSprinting();
+                boolean restoreMovement = Boolean.TRUE.equals(callModule(mainHost.handle, "enableAI"))
+                    && !mainMob.isSneaking()
+                    && !mainMob.isSprinting();
+                GameTestChecks.check(
+                    "K5b mob movement jump/stop/lookAt/sneak/sprint work and enableAI restores states",
+                    mobJumpOk && mobStopOk && mobLookAtOk && mobSneakOk && mobSprintOk && restoreMovement);
+
+                EntityPig followPig = track(
+                    world,
+                    tracked,
+                    new EntityPig(world),
+                    PLATFORM_X + 3.0D,
+                    PLATFORM_Y,
+                    PLATFORM_Z);
+                boolean mobFollowOk = Boolean.TRUE
+                    .equals(callModule(mainHost.handle, "follow", followPig.getEntityId(), 2.0D));
+                boolean mobGuardOk = Boolean.TRUE.equals(callModule(mainHost.handle, "guard", 8.0D));
+                boolean mobStopFollow = Boolean.TRUE.equals(callModule(mainHost.handle, "stop"));
+                GameTestChecks.check(
+                    "K5b mob follow/guard/stop actions work on a real mob",
+                    mobFollowOk && mobGuardOk && mobStopFollow);
+
+                mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                mainMob.rotationYaw = 0.0F;
+                mainMob.rotationPitch = 0.0F;
+                EntityPig attackPig = track(
+                    world,
+                    tracked,
+                    new EntityPig(world),
+                    PLATFORM_X,
+                    PLATFORM_Y,
+                    PLATFORM_Z + 2.0D);
+                boolean mobAttackOk = Boolean.TRUE.equals(
+                    callModule(mainHost.handle, "attack", attackPig.getEntityId())) && attackPig.getHealth() < 10.0F;
+                Config.neuralKineticCombatControlEnabled = false;
+                boolean mobCombatDisabled = luaErrorContains(
+                    mainHost.handle,
+                    "disabled",
+                    "attack",
+                    attackPig.getEntityId());
+                Config.neuralKineticCombatControlEnabled = true;
+                boolean mobIgniteOk = Boolean.TRUE.equals(callModule(mainHost.handle, "ignite", 2))
+                    && mainMob.isBurning();
+                boolean mobExtinguishOk = Boolean.TRUE.equals(callModule(mainHost.handle, "extinguish"))
+                    && !mainMob.isBurning();
+                GameTestChecks.check(
+                    "K5b mob attack/ignite/extinguish and combat opt-out work",
+                    mobAttackOk && mobCombatDisabled && mobIgniteOk && mobExtinguishOk);
+
+                float vitalsBefore = mainMob.getHealth();
+                boolean mobDamageOk = Boolean.TRUE.equals(callModule(mainHost.handle, "damage", 2.0D))
+                    && mainMob.getHealth() < vitalsBefore;
+                boolean mobHealOk = Boolean.TRUE.equals(callModule(mainHost.handle, "heal", 2.0D))
+                    && close(mainMob.getHealth(), vitalsBefore);
+                Config.neuralKineticVitalsEnabled = false;
+                boolean mobVitalsDisabled = luaErrorContains(mainHost.handle, "disabled", "damage", 1.0D);
+                Config.neuralKineticVitalsEnabled = true;
+                GameTestChecks.check(
+                    "K5b mob vitals damage/heal and opt-out work",
+                    mobDamageOk && mobHealOk && mobVitalsDisabled);
+
+                boolean mobBabyOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setBaby", true))
+                    && mainMob.isChild();
+                boolean mobGrowOk = Boolean.TRUE.equals(callModule(mainHost.handle, "grow")) && !mainMob.isChild();
+                boolean mobLoveOk = Boolean.TRUE.equals(callModule(mainHost.handle, "love"))
+                    && ((EntityAnimal) mainMob).isInLove();
+                boolean mobEndLoveOk = Boolean.TRUE.equals(callModule(mainHost.handle, "endLove"))
+                    && !((EntityAnimal) mainMob).isInLove();
+                boolean mobPersistentOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setPersistent", true))
+                    && mainMob.isNoDespawnRequired();
+                boolean mobNonPersistentOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setPersistent", false))
+                    && !mainMob.isNoDespawnRequired();
+                Config.neuralKineticCapabilitiesEnabled = false;
+                boolean mobCapabilitiesDisabled = luaErrorContains(mainHost.handle, "disabled", "setPersistent", true);
+                Config.neuralKineticCapabilitiesEnabled = true;
+                Config.neuralKineticMovementControlEnabled = false;
+                boolean mobMovementDisabled = luaErrorContains(mainHost.handle, "disabled", "stop");
+                Config.neuralKineticMovementControlEnabled = true;
+                GameTestChecks.check(
+                    "K5b mob capabilities and opt-out gates work on a real mob",
+                    mobBabyOk && mobGrowOk
+                        && mobLoveOk
+                        && mobEndLoveOk
+                        && mobPersistentOk
+                        && mobNonPersistentOk
+                        && mobCapabilitiesDisabled
+                        && mobMovementDisabled);
+
                 EntityLookHelperRef lookRef = captureLookHelper(mainMob);
                 int tasksBefore = mainMob.tasks.taskEntries.size();
+                boolean aiBefore = Boolean.TRUE.equals(callModule(mainHost.handle, "isAIEnabled"));
                 boolean disabled = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));
                 boolean disableState = disabled && mainMob.tasks.taskEntries.size() == tasksBefore + 1
                     && lookRef.changed(mainMob);
+                boolean aiWhileDisabled = Boolean.TRUE.equals(callModule(mainHost.handle, "isAIEnabled"));
                 boolean enabled = Boolean.TRUE.equals(callModule(mainHost.handle, "enableAI"));
+                boolean aiAfter = Boolean.TRUE.equals(callModule(mainHost.handle, "isAIEnabled"));
                 GameTestChecks.check(
                     "K3 mob disableAI/enableAI transiently suspend and restore tasks and look helper",
                     disableState && enabled
                         && mainMob.tasks.taskEntries.size() == tasksBefore
                         && lookRef.restored(mainMob));
+                GameTestChecks.check(
+                    "K5b isAIEnabled reflects real disableAI/enableAI state",
+                    aiBefore && !aiWhileDisabled && aiAfter);
 
                 boolean walkingBefore = Boolean.FALSE.equals(callModule(mainHost.handle, "isWalking"));
 
@@ -627,6 +798,23 @@ final class NeuralMobHostChecks {
                     NeuralHostManager.hasActiveMobHost(mainMob.getUniqueID())
                         && NeuralModuleStorage.hasModule(MobNeuralSlot.get(mainMob), KineticModuleDefinition.ID));
             }
+
+            // K5b lethal self-damage follows normal death and interface drop lifecycle.
+            EntityPig lethalPig = track(
+                world,
+                tracked,
+                new EntityPig(world),
+                PLATFORM_X + 10.0D,
+                PLATFORM_Y,
+                PLATFORM_Z + 10.0D);
+            HostFixture lethalHost = activateMobHost(world, owner, lethalPig, ownerId, "k5b-lethal-marker");
+            boolean lethalDamage = lethalHost.handle != null
+                && Boolean.TRUE.equals(callModule(lethalHost.handle, "damage", 20.0D));
+            GameTestChecks.check(
+                "K5b lethal mob damage follows normal death and interface drop lifecycle",
+                lethalDamage && !lethalPig.isEntityAlive()
+                    && !MobNeuralSlot.has(lethalPig)
+                    && findDroppedNeuralStack(world, lethalPig) != null);
 
             // Config-gated creeper explode detaches and drops the interface.
             MobNeuralSlot.clear(mainMob);
@@ -791,6 +979,13 @@ final class NeuralMobHostChecks {
             Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
             Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
             Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
+            Config.neuralKineticMovementControlEnabled = oldMovementEnabled;
+            Config.neuralKineticCombatControlEnabled = oldCombatEnabled;
+            Config.neuralKineticCapabilitiesEnabled = oldCapabilitiesEnabled;
+            Config.neuralKineticVitalsEnabled = oldVitalsEnabled;
+            Config.neuralKineticVitalsMaxAmount = oldVitalsMax;
+            Config.neuralKineticFollowMaxDistance = oldFollowMax;
+            Config.neuralKineticGuardMaxRadius = oldGuardMax;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralModuleAllowlist = oldAllowlist;
@@ -1009,6 +1204,26 @@ final class NeuralMobHostChecks {
 
     private static boolean close(double actual, double expected) {
         return Math.abs(actual - expected) < 0.0001D;
+    }
+
+    private static Object[] callModuleValues(ILuaObject object, String method, Object... args) throws Exception {
+        int index = Arrays.asList(object.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            throw new IllegalArgumentException("Missing method " + method);
+        }
+        Object result = object.callMethodResult(SYNC_CONTEXT, index, args);
+        if (result instanceof MethodResult) {
+            MethodResult methodResult = (MethodResult) result;
+            if (!methodResult.isImmediate()) {
+                throw new IllegalStateException("Expected an immediate MethodResult in a synchronous check");
+            }
+            return methodResult.getResults();
+        }
+        if (result instanceof Object[]) {
+            return (Object[]) result;
+        }
+        return new Object[] { result };
     }
 
     private static Object callModule(ILuaObject object, String method, Object... args) throws Exception {

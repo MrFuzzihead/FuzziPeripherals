@@ -974,7 +974,7 @@ physical module items/GUI and Peripheral Bay.
 - [ ] Confirm `/fuzzip/examples/neural_kinetic.lua` is listed in the `/fuzzip/examples` mount and run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34. Confirm it reports that the
   neural kinetic module exists; K1 originally validated the five safe methods (`look`, `launch`,
-  `swing`, `use`, `walk`), and the current K5a example reports all 19 fixed methods. It prints
+  `swing`, `use`, `walk`), and the current K5b example reports all 54 fixed methods. It prints
   `K1_KINETIC_MISSING` if the module is disabled or absent.
 - [ ] Run `/fuzzip/examples/neural_kinetic.lua selftest`. Confirm it checks that invalid calls reject
   cleanly and finishes with `K1_KINETIC_SELFTEST_OK`; on failure it prints
@@ -1051,7 +1051,7 @@ side-peripheral exposure.
   NBT) returns to the player inventory and the slot clears; reinsert to confirm persistence.
 - [ ] With the Kinetic Augment installed and `kineticEnabled=true`, run
   `/fuzzip/examples/neural_kinetic.lua status` on Neural Computer 34 and confirm it reports the
-  module (K2 originally exposed five fixed methods; the current K5a example reports all 19 fixed
+  module (K2 originally exposed five fixed methods; the current K5b example reports all 54 fixed
   methods), not `K1_KINETIC_MISSING`. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
   `K1_KINETIC_SELFTEST_OK`, then run one or two quick actions (for example
   `/fuzzip/examples/neural_kinetic.lua look 90 15` and
@@ -1167,8 +1167,8 @@ action effects are not rolled back.
 - [ ] On the mob host terminal run `/fuzzip/examples/neural_mob.lua capabilities` and confirm
   `K3_MOB_CAPABILITIES_OK host=mob computer=true glasses=false modules=true`. Run
   `/fuzzip/examples/neural_mob.lua status` and confirm `K3_MOB_STATUS_OK ... capabilities.host=mob`
-  with all 19 sorted fixed methods listed (`dig,disableAI,enableAI,explode,isWalking,launch,look,propel,setAttackTarget,setMovementTarget,setTarget,setTurnAngle,shoot,stopDigging,swing,teleport,toggleJumping,use,walk`).
-  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=19`.
+  with all 54 sorted fixed methods listed (`attack,damage,dig,disableAI,dismount,enableAI,endLove,explode,extinguish,follow,getAttackTarget,getEquipment,getHealth,getLook,getPosition,getVehicle,getVelocity,grow,guard,heal,ignite,isAIEnabled,isAlive,isBurning,isInWater,isOnGround,isWalking,jump,launch,look,lookAt,love,mount,propel,setAngry,setAttackTarget,setBaby,setMovementTarget,setPersistent,setPowered,setTarget,setTurnAngle,shear,shoot,sit,sneak,sprint,stop,stopDigging,swing,teleport,toggleJumping,use,walk`).
+  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=54`.
 - [ ] Run `/fuzzip/examples/neural_mob.lua selftest` and confirm method presence, invalid argument
   rejection and default-off gate rejection finish with `K3_MOB_SELFTEST_OK`; on failure expect
   `K3_MOB_SELFTEST_FAILED failures=<n>`. Remove the Kinetic Augment or disable `kineticEnabled` and
@@ -1227,7 +1227,7 @@ action effects are not rolled back.
   confirm the module works again. With `[neural] auditLog=true`, trigger allowed/denied advanced
   actions and confirm structured `[neural] ...` audit log entries (rate-limited denials) are written.
 - [ ] **Player K0-K2 regression on Computer 34:** on Computer 34 run
-  `/fuzzip/examples/neural_kinetic.lua status` and confirm `K1_KINETIC_STATUS_OK` lists all 19 methods
+  `/fuzzip/examples/neural_kinetic.lua status` and confirm `K1_KINETIC_STATUS_OK` lists all 54 methods
   and player capabilities `host=player`, then `selftest` -> `K1_KINETIC_SELFTEST_OK`; run K1 `look 90 15`,
   `launch 0 0 0.5`, `swing`, `use 40` with a held item, and `walk 1 0 0 0.5` and confirm
   `K1_KINETIC_ACTION_OK ...=true`. Confirm player `disableAI` is rejected with a clear EntityLiving
@@ -1351,6 +1351,66 @@ deferred.
   remove the Kinetic Augment, or disable `kineticEnabled`; confirm active digging stops and the
   block remains unchanged. Repeat the K4 swing/use checks and K3 selftest; confirm no regressions
   apart from the two new fixed methods and mob capability use.
+
+## Neural modules K5b — AI and host-control expansion
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_kinetic.lua` and `/fuzzip/examples/neural_mob.lua`. K5b expands the
+kinetic module to **54 fixed methods** (all K5b methods remain on the Kinetic Augment) with all new
+boolean gates opt-out true: `kineticMovementControlEnabled=true`,
+`kineticCombatControlEnabled=true`, `kineticCapabilitiesEnabled=true`,
+`kineticVitalsEnabled=true`; numeric `kineticVitalsMaxAmount=20.0` (1-100),
+`kineticFollowMaxDistance=16.0` (1-64) and `kineticGuardMaxRadius=32.0` (1-64). K6
+external-mod capability registration and K7 deferred items remain excluded.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`,
+  leave all K5b gates at their `true` defaults and numeric keys at the defaults above, restart, wear
+  the claimed Neural Interface with a Kinetic Augment installed, and run
+  `/fuzzip/examples/neural_kinetic.lua status`; confirm `K1_KINETIC_STATUS_OK` lists all 54
+  fixed methods. Run `/fuzzip/examples/neural_kinetic.lua selftest` and confirm
+  `K1_KINETIC_SELFTEST_OK` (new invalid-argument cases pass).
+- [ ] **Read-only queries (player host):** run `getHealth`, `getPosition`, `getLook`,
+  `getVelocity`, `getEquipment held` (after holding an item), `getAttackTarget`, `getVehicle`,
+  `isOnGround`, `isInWater`, `isBurning`, `isAlive` and `isAIEnabled`; confirm each prints
+  `K1_KINETIC_ACTION_OK <name>=...` with the expected values and consumes no action budget.
+  Confirm `getEquipment invalid` rejects with a clear slot error and an empty slot returns nil.
+- [ ] **Movement and steering (player host):** run `stop` after `launch`/`walk` and confirm
+  horizontal motion stops; `jump` while on ground and confirm upward motion; `lookAt <x> <y> <z>`
+  and confirm view turns toward the point (clamped by `kineticLookMaxPitch`); `sneak true`/`false`
+  and `sprint true`/`false` and confirm sneaking/sprinting states change.
+- [ ] **Mob movement and steering:** attach a Neural Interface with a Kinetic Augment to a pig or
+  zombie, open its terminal with the debug connector within 8 blocks, and run `jump`, `stop`,
+  `lookAt <x> <y> <z>`, `follow <playerName|entityId> [distance]`, `guard <radius>`,
+  `guard <x> <y> <z> <radius>`, `sneak true`, `sprint true`, `mount <entityId>` and
+  `dismount`; confirm `K3_MOB_ACTION_OK <action>=true` with the expected movement/pathing/riding
+  effects and that `stop` clears follow/guard. Run `enableAI` and confirm follow/guard, sneak and
+  sprint overrides restore. Confirm out-of-range/invalid radius/distance/arguments reject clearly.
+- [ ] **Combat:** on a mob host terminal, run `attack <playerName|entityId>` against a mob within
+  melee reach and confirm it takes damage; confirm the mob host cannot attack its owner, PvP-off
+  players are protected, tamed mobs are not attacked and out-of-reach targets return false.
+  Run `ignite 5` and confirm the host burns; run `extinguish` and confirm it clears. Confirm
+  `ignite 0`/`ignite 61` reject. Set `kineticCombatControlEnabled=false`, restart, and confirm
+  `attack`/`ignite`/`extinguish` reject with clear disabled errors; restore `true`.
+- [ ] **Vitals:** on a player host set health below max (or use a disposable mob host) and run
+  `damage 5`, confirming health drops; run `heal 5` and confirm health rises (clamped to max).
+  Confirm `damage 0`, `damage 21` and `heal -1` reject. Set `kineticVitalsEnabled=false`,
+  restart, and confirm both reject with a clear disabled error; restore `true`. Optional: on a
+  disposable mob host run lethal `damage 20` and confirm normal death drops the interface stack.
+- [ ] **Capabilities:** test each supported host: tamed wolf/ocelot `sit true`/`false`; cow or pig
+  `love`/`endLove`; pig/cow `setBaby true`/`grow`; adult unsheared sheep `shear` (drops wool;
+  second call returns false); wolf and zombie pigman `setAngry true`/`false`; creeper
+  `setPowered true`/`false` (then `explode` radius reflects powered state); any EntityLiving
+  `setPersistent true`/`false`. Confirm committed state persists after unwear/removal, unsupported
+  hosts reject with clear capability errors, and `kineticCapabilitiesEnabled=false` (restart)
+  rejects capability actions as disabled; restore `true`.
+- [ ] **Shoot/propel extensions:** on a ghast host run `shoot 0.5` and confirm a large fireball
+  spawns; on a snow golem host run `shoot 0.5` and confirm a snowball spawns; both reject the
+  yaw/pitch form and out-of-range potency. On a boat host run `propel 1` and confirm forward motion;
+  existing skeleton/witch/blaze/minecart behavior remains unchanged.
+- [ ] **Opt-out and regressions:** set `kineticMovementControlEnabled=false`, restart, and confirm
+  `stop`/`jump`/`lookAt`/`follow`/`guard`/`sneak`/`sprint`/`mount`/`dismount` reject
+  with clear disabled errors; restore `true`. Run the K5a selftest, K4 swing/use checks and K3
+  selftest; confirm no regressions apart from the new methods and opt-out gates.
 
 ## Examples
 

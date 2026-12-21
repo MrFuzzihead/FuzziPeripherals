@@ -2,13 +2,33 @@
 
 # kinetic
 
-Player- and mob-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 19 fixed methods: safe player/mob actions plus opt-out config-gated advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
+Player- and mob-host kinetic neural module returned by neural.getModule("fuzziperipherals:kinetic") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 54 fixed methods: read-only budget-free queries, safe player/mob actions, opt-out config-gated movement/combat/vitals/capability actions and advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.
 
-**Methods:** 19
+**Methods:** 54
 
 ## FuzziPeripherals methods
 
 Source adapter: `fuzziperipherals_neural_kinetic` · feature group `fuzziperipherals-neural`
+
+### `attack(target)`
+
+Opt-out config-gated direct melee attack on a player name string or numeric entity id within swing reach, using the same owner/tamed/PvP protections as swing.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `target` | `object` | no | Player name string or numeric entity id to attack. |
+
+Returns: `boolean`
+
+### `damage(amount)`
+
+Opt-out config-gated self-only damage in (0, kineticVitalsMaxAmount]; lethal damage follows normal host death/drop lifecycle.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `amount` | `number` | no | Damage amount from above 0 up to kineticVitalsMaxAmount. |
+
+Returns: `boolean`
 
 ### `dig(duration)`
 
@@ -26,9 +46,21 @@ Transiently suspend an EntityLiving host's autonomous AI, navigation, targeting 
 
 Returns: `boolean`
 
+### `dismount()`
+
+Opt-out config-gated dismount from the current vehicle; returns false when not riding.
+
+Returns: `boolean`
+
 ### `enableAI()`
 
 Restore the transient AI task and look helper suspension applied by disableAI.
+
+Returns: `boolean`
+
+### `endLove()`
+
+Opt-out config-gated clear breeding love mode for an EntityAnimal host.
 
 Returns: `boolean`
 
@@ -38,9 +70,147 @@ Config-gated creeper-host explosion using the host's powered state and mobGriefi
 
 Returns: `boolean`
 
+### `extinguish()`
+
+Opt-out config-gated fire extinguish on the host.
+
+Returns: `boolean`
+
+### `follow(target, distance?)`
+
+Opt-out config-gated follow for an EntityLiving host: target is a player name string or numeric entity id; optional distance defaults to 2.0 within [0.5, kineticFollowMaxDistance]. Runtime override cleared by stop/enableAI/invalidation.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `target` | `object` | no | Player name string or numeric entity id to follow. |
+| `distance` | `number` | yes | Optional follow distance in blocks, default 2.0. |
+
+Returns: `boolean`
+
+### `getAttackTarget()`
+
+Read-only current attack target entity id, or nil when none is targeted. Consumes no action budget.
+
+Returns: `number`
+
+### `getEquipment(slot)`
+
+Read-only equipment query. slot is held, head, chest, legs, or feet; returns a table with id, meta, count and optional name, or nil when empty/unsupported. Consumes no action budget.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `slot` | `string` | no | Equipment slot: held, head, chest, legs, or feet. |
+
+Returns: `table`
+
+### `getHealth()`
+
+Read-only host health: returns current health and maximum health; returns 0, 0 for a non-EntityLivingBase host. Consumes no action budget.
+
+Returns: `number`, `number`
+
+### `getLook()`
+
+Read-only host view rotation (yaw, pitch) in degrees. Consumes no action budget.
+
+Returns: `number`, `number`
+
+### `getPosition()`
+
+Read-only host world position (x, y, z). Consumes no action budget.
+
+Returns: `number`, `number`, `number`
+
+### `getVehicle()`
+
+Read-only ridden entity id, or nil when not riding. Consumes no action budget.
+
+Returns: `number`
+
+### `getVelocity()`
+
+Read-only host motion velocity (motionX, motionY, motionZ). Consumes no action budget.
+
+Returns: `number`, `number`, `number`
+
+### `grow()`
+
+Opt-out config-gated grow an EntityAgeable host to adult.
+
+Returns: `boolean`
+
+### `guard(xOrRadius, y?, z?, radius?)`
+
+Opt-out config-gated guard for an EntityLiving host: guard(radius) anchors at the current position; guard(x, y, z, radius) uses host-relative offsets bounded by kineticTargetRange. Radius is in [1, kineticGuardMaxRadius]. Runtime override cleared by stop/enableAI/invalidation.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `xOrRadius` | `number` | no | Radius for guard(radius), or relative X offset for guard(x, y, z, radius). |
+| `y` | `number` | yes | Relative Y offset when using the four-argument form. |
+| `z` | `number` | yes | Relative Z offset when using the four-argument form. |
+| `radius` | `number` | yes | Guard radius when using the four-argument form. |
+
+Returns: `boolean`
+
+### `heal(amount)`
+
+Opt-out config-gated self-only heal in (0, kineticVitalsMaxAmount], clamped to maximum health.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `amount` | `number` | no | Heal amount from above 0 up to kineticVitalsMaxAmount. |
+
+Returns: `boolean`
+
+### `ignite(seconds)`
+
+Opt-out config-gated self-ignition for 1-60 seconds.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `seconds` | `number` | no | Ignition duration in seconds from 1 to 60. |
+
+Returns: `boolean`
+
+### `isAIEnabled()`
+
+Read-only host AI enabled state; false for non-EntityLiving hosts and while module disableAI is active. Consumes no action budget.
+
+Returns: `boolean`
+
+### `isAlive()`
+
+Read-only alive state (true when the host is not dead). Consumes no action budget.
+
+Returns: `boolean`
+
+### `isBurning()`
+
+Read-only burning state. Consumes no action budget.
+
+Returns: `boolean`
+
+### `isInWater()`
+
+Read-only in-water state. Consumes no action budget.
+
+Returns: `boolean`
+
+### `isOnGround()`
+
+Read-only on-ground state. Consumes no action budget.
+
+Returns: `boolean`
+
 ### `isWalking()`
 
 Read-only navigation check: true only for an EntityLiving host with an active path; false for other hosts. Consumes no action budget.
+
+Returns: `boolean`
+
+### `jump()`
+
+Opt-out config-gated one-shot jump impulse when the EntityLivingBase host is on ground or in water.
 
 Returns: `boolean`
 
@@ -67,6 +237,34 @@ Rotate the authorized host's view yaw and pitch, synchronized to a player client
 
 Returns: `boolean`
 
+### `lookAt(x, y, z)`
+
+Opt-out config-gated look toward an absolute world point (x, y, z), bounded by kineticLookMaxPitch and synced to a player client when connected.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `x` | `number` | no | Absolute target X coordinate. |
+| `y` | `number` | no | Absolute target Y coordinate. |
+| `z` | `number` | no | Absolute target Z coordinate. |
+
+Returns: `boolean`
+
+### `love()`
+
+Opt-out config-gated breeding love mode for an EntityAnimal host; persisted vanilla state.
+
+Returns: `boolean`
+
+### `mount(entityId)`
+
+Opt-out config-gated mount of a loaded entity by id within kineticTargetRange; rejects self, dead/other-world, occupied, or out-of-range targets.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `entityId` | `number` | no | Numeric entity id of the vehicle/entity to ride. |
+
+Returns: `boolean`
+
 ### `propel(velocity)`
 
 Config-gated EntityMinecart propulsion along current facing; velocity is bounded and scaled by 0.1 internally.
@@ -74,6 +272,16 @@ Config-gated EntityMinecart propulsion along current facing; velocity is bounded
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `velocity` | `number` | no | Propulsion value bounded by the configured propel maximum. |
+
+Returns: `boolean`
+
+### `setAngry(angry)`
+
+Opt-out config-gated angry state for an EntityWolf or EntityPigZombie host; persisted vanilla state.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `angry` | `boolean` | no | True to become angry, false to calm down. |
 
 Returns: `boolean`
 
@@ -89,6 +297,16 @@ Config-gated EntityLivingBase attack/revenge target selection. Fixed signature s
 
 Returns: `boolean`
 
+### `setBaby(baby)`
+
+Opt-out config-gated child/adult state for an EntityAgeable host; persisted vanilla state.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `baby` | `boolean` | no | True to make a child, false to make an adult. |
+
+Returns: `boolean`
+
 ### `setMovementTarget(x, y, z)`
 
 Config-gated EntityLiving navigation target by relative offsets bounded by kineticTargetRange; computes a navigator path, rejects null or empty paths, and checks destination protection.
@@ -98,6 +316,26 @@ Config-gated EntityLiving navigation target by relative offsets bounded by kinet
 | `x` | `number` | no | Relative X offset bounded by kineticTargetRange. |
 | `y` | `number` | no | Relative Y offset bounded by kineticTargetRange. |
 | `z` | `number` | no | Relative Z offset bounded by kineticTargetRange. |
+
+Returns: `boolean`
+
+### `setPersistent(persistent)`
+
+Opt-out config-gated despawn persistence state for an EntityLiving host (player hosts are a no-op true); persisted vanilla state.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `persistent` | `boolean` | no | True to prevent natural despawning, false to allow it. |
+
+Returns: `boolean`
+
+### `setPowered(powered)`
+
+Opt-out config-gated powered state for an EntityCreeper host; persisted vanilla state.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `powered` | `boolean` | no | True to power the creeper, false to unpower it. |
 
 Returns: `boolean`
 
@@ -123,6 +361,12 @@ Config-gated normalized body and head turn angle for an EntityLivingBase host, s
 
 Returns: `boolean`
 
+### `shear()`
+
+Opt-out config-gated shear an unsheared adult EntitySheep host, setting sheared state and dropping wool; returns false if already sheared or a child.
+
+Returns: `boolean`
+
 ### `shoot(potencyOrYaw?, pitch?)`
 
 Config-gated host-specific projectile shot. Skeleton and witch hosts take shoot(potency); blaze hosts take shoot(yaw, pitch) and not potency.
@@ -131,6 +375,42 @@ Config-gated host-specific projectile shot. Skeleton and witch hosts take shoot(
 | --- | --- | --- | --- |
 | `potencyOrYaw` | `number` | yes | Potency for skeleton/witch (0.1 to kineticShootMaxPotency), or yaw in degrees for blaze. |
 | `pitch` | `number` | yes | Pitch in degrees for blaze only; omit for skeleton and witch potency shots. |
+
+Returns: `boolean`
+
+### `sit(sitting)`
+
+Opt-out config-gated sitting state for a tamed EntityTameable host (wolf/ocelot); persisted vanilla state.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `sitting` | `boolean` | no | True to sit, false to stand. |
+
+Returns: `boolean`
+
+### `sneak(sneaking)`
+
+Opt-out config-gated transient sneaking override for an EntityLivingBase host; restored on enableAI/invalidation.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `sneaking` | `boolean` | no | True to sneak, false to stand. |
+
+Returns: `boolean`
+
+### `sprint(sprinting)`
+
+Opt-out config-gated transient sprinting override for an EntityLivingBase host; restored on enableAI/invalidation.
+
+| Argument | Type | Optional | Description |
+| --- | --- | --- | --- |
+| `sprinting` | `boolean` | no | True to sprint, false to stop sprinting. |
+
+Returns: `boolean`
+
+### `stop()`
+
+Opt-out config-gated movement stop: clears navigator path, movement target, follow/guard state and zeroes horizontal motion.
 
 Returns: `boolean`
 
@@ -202,7 +482,7 @@ end
 
 ## Access and behavior
 
-Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface or an attached non-player mob host with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. K2 replaced K1 built-in auto-activation with the physical item requirement while `kineticEnabled` remains the opt-in master gate; K3 extends the same single-host, owner-bound implicit permission to attached mob hosts with no attach, lease or release method and no permission cards. Actions revalidate config, owner, host, protection, range and line of sight where applicable on every call, share the configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after invalidation. Safe methods are `look`, `launch`, `swing` (real entity attacks when `kineticSwingAttackEnabled` is true, default; animation only when false; entity-only, block digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when `kineticUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food consumption and bow release) when `kineticMobUseEnabled` is true, default; unsupported mob items reject clearly; returns `false` with an empty hand), `dig` (config-gated `kineticDiggingEnabled`, default true; server-side hardness/tool progress up to `kineticDigMaxDuration`, tool durability, vanilla drops, protection/adventure/no-edit denial), `stopDigging`, `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` (creeper host; drops the attached interface stack), `shoot` (skeleton/witch potency or blaze yaw/pitch), `propel` (minecart), `setTarget`/`setAttackTarget` (player name or relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, target and jump overrides are runtime-only transient state restored on explicit `enableAI` and on source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; no AI disable is persisted to entity/module NBT and committed action effects are not rolled back. Disabled or missing module entries remain inertly preserved without auto-prune. K3 excludes cross-player control, remote input/chat, arbitrary damage/heal, infection/swarm, chip variants and CC side-peripheral exposure.
+Access the module object through `neural.getModule("fuzziperipherals:kinetic")` on an active worn neural interface or an attached non-player mob host with the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and supported; `neural.listModules()` and `hasModule()` report availability. `kineticEnabled` remains the opt-in master gate; K2 requires the physical item and K3 extends single-host, owner-bound implicit permission to attached mob hosts with no attach, lease or release method. Actions revalidate config, owner, host, protection, range and line of sight where applicable on every call, share the configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and fail cleanly after invalidation. Read-only ungated budget-free queries are `getHealth`, `getPosition`, `getLook`, `getVelocity`, `getAttackTarget`, `getEquipment` (held/head/chest/legs/feet), `getVehicle`, `isOnGround`, `isInWater`, `isBurning`, `isAlive` and `isAIEnabled`. Safe actions are `look`, `launch`, `swing` (real entity attacks when `kineticSwingAttackEnabled` is true, default; animation only when false; entity-only, block digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when `kineticUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food consumption and bow release) when `kineticMobUseEnabled` is true, default; unsupported mob items reject clearly; returns `false` with an empty hand), `dig` (config-gated `kineticDiggingEnabled`, default true; server-side hardness/tool progress up to `kineticDigMaxDuration`, arm-swing and block-break progress broadcasts, tool durability, vanilla drops, protection/adventure/no-edit denial), `stopDigging`, `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only budget-free `isWalking`. K5b opt-out groups default true: movement/steering (`kineticMovementControlEnabled`) adds `stop`, `jump`, `lookAt`, `follow`, `guard`, `sneak`, `sprint`, `mount` and `dismount`; combat (`kineticCombatControlEnabled`) adds `attack`, `ignite` and `extinguish`; vitals (`kineticVitalsEnabled`) adds self-only capped `damage` and `heal` (max `kineticVitalsMaxAmount`); capabilities (`kineticCapabilitiesEnabled`) adds `sit`, `love`, `endLove`, `setBaby`, `grow`, `shear`, `setAngry`, `setPowered` and `setPersistent`. `follow` accepts a player name or entity id with `kineticFollowMaxDistance`; `guard` accepts a host-relative point plus radius or current-position radius up to `kineticGuardMaxRadius`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` (creeper host; drops the attached interface stack), `shoot` (skeleton/witch/ghast/snow golem potency or blaze yaw/pitch), `propel` (minecart/boat), `setTarget`/`setAttackTarget` (player name or relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds `kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. AI, look-helper, navigation, target, follow/guard, sneak/sprint, jumping and active dig/use overrides are runtime-only transient state restored or stopped on explicit `enableAI` and on source/module removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; vanilla-persisted capability/vitals/fire/mount effects are committed and not rolled back, and no AI disable is persisted to entity/module NBT. Disabled or missing module entries remain inertly preserved without auto-prune. K5b excludes external-mod capability registration (K6), cross-player control, remote input/chat, infection/swarm, chip variants and CC side-peripheral exposure.
 
 ## Runtime metadata
 

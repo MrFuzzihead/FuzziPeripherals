@@ -279,7 +279,7 @@ class NeuralHostManagerMobTest {
         assertTrue(host.hasModule(KineticModuleDefinition.ID));
         ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
         assertNotNull(handle);
-        assertEquals(19, handle.getMethodNames().length);
+        assertEquals(54, handle.getMethodNames().length);
 
         assertEquals(Boolean.TRUE, callModule(handle, "look", 370.0D, 15.0D));
         assertEquals(10.0F, mob.rotationYaw, 0.001F);

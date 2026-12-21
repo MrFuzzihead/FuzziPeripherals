@@ -39,8 +39,9 @@ infection persistence, mixins, remote OS input and chat injection are excluded. 
 to K5a) and real player-host `use` item/block/entity interactions (including bow charge/release and
 item completion), while flipping the five K3 advanced gates to opt-out defaults (`true`). Hybrid CC
 side-peripheral exposure is deferred to K7/later; K5a (implemented on `feature/neural-modules-k5a`)
-adds block digging via `dig`/`stopDigging` and capability-based mob `use` (food/bow), K5b adds the
-AI/host-control expansion, and K6 adds the external-mod capability seam.
+adds block digging via `dig`/`stopDigging` and capability-based mob `use` (food/bow); K5b
+(implemented on `feature/neural-modules-k5b`) adds the AI/host-control expansion (54 fixed kinetic
+methods total, all K5b gates opt-out true), and K6 adds the external-mod capability seam.
 
 P++ nano bots are **not being ported as a separate feature**. The useful concepts are
 merged into the future entity-control/kinetic-augment track. This note records only the

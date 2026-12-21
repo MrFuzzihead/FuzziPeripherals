@@ -289,6 +289,20 @@ public final class Config {
      * use with a clear error.
      */
     public static boolean neuralKineticMobUseEnabled = true;
+    /** Opt-out gate for K5b movement and steering actions (enabled by default). */
+    public static boolean neuralKineticMovementControlEnabled = true;
+    /** Opt-out gate for K5b combat/entity actions (enabled by default). */
+    public static boolean neuralKineticCombatControlEnabled = true;
+    /** Opt-out gate for K5b mob capability actions (enabled by default). */
+    public static boolean neuralKineticCapabilitiesEnabled = true;
+    /** Opt-out gate for K5b self-only damage/heal actions (enabled by default). */
+    public static boolean neuralKineticVitalsEnabled = true;
+    /** Maximum kinetic damage/heal amount per action. */
+    public static float neuralKineticVitalsMaxAmount = 20.0F;
+    /** Maximum kinetic follow distance in blocks. */
+    public static float neuralKineticFollowMaxDistance = 16.0F;
+    /** Maximum kinetic guard radius in blocks. */
+    public static float neuralKineticGuardMaxRadius = 32.0F;
     /**
      * Opt-out gate for real kinetic swing entity attacks (enabled by default in K4); false restores animation-only
      * swing.
@@ -1282,6 +1296,47 @@ public final class Config {
             CATEGORY_NEURAL,
             neuralKineticMobUseEnabled,
             "Opt-out gate for real kinetic mob use capability interactions (enabled by default). Set false to disable mob use.");
+        neuralKineticMovementControlEnabled = config.getBoolean(
+            "kineticMovementControlEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticMovementControlEnabled,
+            "Opt-out gate for K5b kinetic movement and steering actions (enabled by default). Set false to disable stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount.");
+        neuralKineticCombatControlEnabled = config.getBoolean(
+            "kineticCombatControlEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticCombatControlEnabled,
+            "Opt-out gate for K5b kinetic combat actions (enabled by default). Set false to disable attack/ignite/extinguish.");
+        neuralKineticCapabilitiesEnabled = config.getBoolean(
+            "kineticCapabilitiesEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticCapabilitiesEnabled,
+            "Opt-out gate for K5b kinetic mob capability actions (enabled by default). Set false to disable sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent.");
+        neuralKineticVitalsEnabled = config.getBoolean(
+            "kineticVitalsEnabled",
+            CATEGORY_NEURAL,
+            neuralKineticVitalsEnabled,
+            "Opt-out gate for K5b self-only kinetic damage/heal actions (enabled by default). Set false to disable damage/heal.");
+        neuralKineticVitalsMaxAmount = config.getFloat(
+            "kineticVitalsMaxAmount",
+            CATEGORY_NEURAL,
+            neuralKineticVitalsMaxAmount,
+            1.0F,
+            100.0F,
+            "Maximum kinetic damage/heal amount per action (1.0-100.0).");
+        neuralKineticFollowMaxDistance = config.getFloat(
+            "kineticFollowMaxDistance",
+            CATEGORY_NEURAL,
+            neuralKineticFollowMaxDistance,
+            1.0F,
+            64.0F,
+            "Maximum kinetic follow distance in blocks (1.0-64.0).");
+        neuralKineticGuardMaxRadius = config.getFloat(
+            "kineticGuardMaxRadius",
+            CATEGORY_NEURAL,
+            neuralKineticGuardMaxRadius,
+            1.0F,
+            64.0F,
+            "Maximum kinetic guard radius in blocks (1.0-64.0).");
         neuralKineticSwingAttackEnabled = config.getBoolean(
             "kineticSwingAttackEnabled",
             CATEGORY_NEURAL,

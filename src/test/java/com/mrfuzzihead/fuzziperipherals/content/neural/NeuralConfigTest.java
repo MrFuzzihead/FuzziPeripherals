@@ -48,6 +48,20 @@ class NeuralConfigTest {
     }
 
     @Test
+    void kineticK5bDefaultsAreOptOut() {
+        assertTrue(Config.neuralKineticMovementControlEnabled, "kinetic movement control defaults on");
+        assertTrue(Config.neuralKineticCombatControlEnabled, "kinetic combat control defaults on");
+        assertTrue(Config.neuralKineticCapabilitiesEnabled, "kinetic capabilities default on");
+        assertTrue(Config.neuralKineticVitalsEnabled, "kinetic vitals defaults on");
+        assertEquals(20.0F, Config.neuralKineticVitalsMaxAmount, 0.0F);
+        assertTrue(Config.neuralKineticVitalsMaxAmount >= 1.0F && Config.neuralKineticVitalsMaxAmount <= 100.0F);
+        assertEquals(16.0F, Config.neuralKineticFollowMaxDistance, 0.0F);
+        assertTrue(Config.neuralKineticFollowMaxDistance >= 1.0F && Config.neuralKineticFollowMaxDistance <= 64.0F);
+        assertEquals(32.0F, Config.neuralKineticGuardMaxRadius, 0.0F);
+        assertTrue(Config.neuralKineticGuardMaxRadius >= 1.0F && Config.neuralKineticGuardMaxRadius <= 64.0F);
+    }
+
+    @Test
     void kineticK4CategoryKeysRoundTripThroughConfigFile() throws Exception {
         Path file = Files.createTempFile("fuzziperipherals-neural-k3-", ".cfg");
         Field configurationField = Config.class.getDeclaredField("configuration");
@@ -73,6 +87,13 @@ class NeuralConfigTest {
         boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
         int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
         boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
+        boolean oldMovementEnabled = Config.neuralKineticMovementControlEnabled;
+        boolean oldCombatEnabled = Config.neuralKineticCombatControlEnabled;
+        boolean oldCapabilitiesEnabled = Config.neuralKineticCapabilitiesEnabled;
+        boolean oldVitalsEnabled = Config.neuralKineticVitalsEnabled;
+        float oldVitalsMax = Config.neuralKineticVitalsMaxAmount;
+        float oldFollowMax = Config.neuralKineticFollowMaxDistance;
+        float oldGuardMax = Config.neuralKineticGuardMaxRadius;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
@@ -84,7 +105,9 @@ class NeuralConfigTest {
             String[] keys = new String[] { "kineticSwingAttackEnabled", "kineticUseWorldInteractionEnabled",
                 "kineticDiggingEnabled", "kineticDigMaxDuration", "kineticMobUseEnabled", "kineticTeleportEnabled",
                 "kineticTeleportRange", "kineticExplodeEnabled", "kineticShootEnabled", "kineticShootMaxPotency",
-                "kineticPropelEnabled", "kineticPropelMax", "kineticTargetingEnabled", "kineticTargetRange" };
+                "kineticPropelEnabled", "kineticPropelMax", "kineticTargetingEnabled", "kineticTargetRange",
+                "kineticMovementControlEnabled", "kineticCombatControlEnabled", "kineticCapabilitiesEnabled",
+                "kineticVitalsEnabled", "kineticVitalsMaxAmount", "kineticFollowMaxDistance", "kineticGuardMaxRadius" };
             for (String key : keys) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
@@ -97,6 +120,9 @@ class NeuralConfigTest {
             assertRange(category, "kineticPropelMax", "0.1", "10.0");
             assertRange(category, "kineticTargetRange", "1.0", "64.0");
             assertRange(category, "kineticDigMaxDuration", "1.0", "1200.0");
+            assertRange(category, "kineticVitalsMaxAmount", "1.0", "100.0");
+            assertRange(category, "kineticFollowMaxDistance", "1.0", "64.0");
+            assertRange(category, "kineticGuardMaxRadius", "1.0", "64.0");
 
             category.get("kineticSwingAttackEnabled")
                 .setValue("false");
@@ -108,6 +134,20 @@ class NeuralConfigTest {
                 .setValue("150");
             category.get("kineticMobUseEnabled")
                 .setValue("false");
+            category.get("kineticMovementControlEnabled")
+                .setValue("false");
+            category.get("kineticCombatControlEnabled")
+                .setValue("false");
+            category.get("kineticCapabilitiesEnabled")
+                .setValue("false");
+            category.get("kineticVitalsEnabled")
+                .setValue("false");
+            category.get("kineticVitalsMaxAmount")
+                .setValue("37.5");
+            category.get("kineticFollowMaxDistance")
+                .setValue("24.0");
+            category.get("kineticGuardMaxRadius")
+                .setValue("48.0");
             category.get("kineticTeleportEnabled")
                 .setValue("true");
             category.get("kineticTeleportRange")
@@ -133,6 +173,13 @@ class NeuralConfigTest {
             Config.neuralKineticDiggingEnabled = true;
             Config.neuralKineticDigMaxDuration = 200;
             Config.neuralKineticMobUseEnabled = true;
+            Config.neuralKineticMovementControlEnabled = true;
+            Config.neuralKineticCombatControlEnabled = true;
+            Config.neuralKineticCapabilitiesEnabled = true;
+            Config.neuralKineticVitalsEnabled = true;
+            Config.neuralKineticVitalsMaxAmount = 20.0F;
+            Config.neuralKineticFollowMaxDistance = 16.0F;
+            Config.neuralKineticGuardMaxRadius = 32.0F;
             Config.neuralKineticTeleportEnabled = false;
             Config.neuralKineticTeleportRange = 8.0F;
             Config.neuralKineticExplodeEnabled = false;
@@ -149,6 +196,13 @@ class NeuralConfigTest {
             assertFalse(Config.neuralKineticDiggingEnabled);
             assertEquals(150, Config.neuralKineticDigMaxDuration);
             assertFalse(Config.neuralKineticMobUseEnabled);
+            assertFalse(Config.neuralKineticMovementControlEnabled);
+            assertFalse(Config.neuralKineticCombatControlEnabled);
+            assertFalse(Config.neuralKineticCapabilitiesEnabled);
+            assertFalse(Config.neuralKineticVitalsEnabled);
+            assertEquals(37.5F, Config.neuralKineticVitalsMaxAmount, 0.0F);
+            assertEquals(24.0F, Config.neuralKineticFollowMaxDistance, 0.0F);
+            assertEquals(48.0F, Config.neuralKineticGuardMaxRadius, 0.0F);
             assertTrue(Config.neuralKineticTeleportEnabled);
             assertEquals(16.0F, Config.neuralKineticTeleportRange, 0.0F);
             assertTrue(Config.neuralKineticExplodeEnabled);
@@ -176,6 +230,13 @@ class NeuralConfigTest {
             Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
             Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
             Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
+            Config.neuralKineticMovementControlEnabled = oldMovementEnabled;
+            Config.neuralKineticCombatControlEnabled = oldCombatEnabled;
+            Config.neuralKineticCapabilitiesEnabled = oldCapabilitiesEnabled;
+            Config.neuralKineticVitalsEnabled = oldVitalsEnabled;
+            Config.neuralKineticVitalsMaxAmount = oldVitalsMax;
+            Config.neuralKineticFollowMaxDistance = oldFollowMax;
+            Config.neuralKineticGuardMaxRadius = oldGuardMax;
             Files.deleteIfExists(file);
         }
     }

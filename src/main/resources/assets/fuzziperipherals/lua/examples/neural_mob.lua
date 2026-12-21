@@ -21,6 +21,17 @@
 --     K5a adds opt-out kineticDiggingEnabled=true (dig/stopDigging) and kineticMobUseEnabled=true:
 --     mob use supports capability items (food consumption and bow release); unsupported items
 --     reject with a clear error.
+--     K5b adds opt-out gates (all default true):
+--       kineticMovementControlEnabled=true (stop, jump, lookAt, follow, guard, sneak, sprint,
+--         mount, dismount),
+--       kineticCombatControlEnabled=true (attack, ignite, extinguish),
+--       kineticVitalsEnabled=true (damage, heal; kineticVitalsMaxAmount=20.0, range 1-100),
+--       kineticCapabilitiesEnabled=true (sit, love, endLove, setBaby, grow, shear, setAngry,
+--         setPowered, setPersistent).
+--     Numeric tuning: kineticFollowMaxDistance=16.0 (1-64), kineticGuardMaxRadius=32.0 (1-64).
+--     Read-only queries (getHealth, getPosition, getLook, getVelocity, getAttackTarget,
+--     getEquipment, getVehicle, isOnGround, isInWater, isBurning, isAlive, isAIEnabled) are
+--     ungated and consume no action budget.
 --
 -- Usage:
 --   neural_mob.lua status
@@ -43,23 +54,73 @@
 --   neural_mob.lua setMovementTarget <x> <y> <z>
 --   neural_mob.lua setTurnAngle <yaw>
 --   neural_mob.lua toggleJumping
+--   neural_mob.lua getHealth | getPosition | getLook | getVelocity
+--   neural_mob.lua getAttackTarget | getVehicle | getEquipment <slot>
+--   neural_mob.lua isOnGround | isInWater | isBurning | isAlive | isAIEnabled
+--   neural_mob.lua stop | jump
+--   neural_mob.lua lookAt <x> <y> <z>
+--   neural_mob.lua follow <playerName|entityId> [distance]
+--   neural_mob.lua guard <radius> | guard <x> <y> <z> <radius>
+--   neural_mob.lua sneak <true|false> | sprint <true|false>
+--   neural_mob.lua mount <entityId> | dismount
+--   neural_mob.lua attack <playerName|entityId>
+--   neural_mob.lua ignite <seconds> | extinguish
+--   neural_mob.lua damage <amount> | heal <amount>
+--   neural_mob.lua sit <true|false> | love | endLove | setBaby <true|false>
+--   neural_mob.lua grow | shear | setAngry <true|false> | setPowered <true|false>
+--   neural_mob.lua setPersistent <true|false>
 
 local args = { ... }
 local MODULE_ID = "fuzziperipherals:kinetic"
 local FIXED_METHODS = {
+    "attack",
+    "damage",
     "dig",
     "disableAI",
+    "dismount",
     "enableAI",
+    "endLove",
     "explode",
+    "extinguish",
+    "follow",
+    "getAttackTarget",
+    "getEquipment",
+    "getHealth",
+    "getLook",
+    "getPosition",
+    "getVehicle",
+    "getVelocity",
+    "grow",
+    "guard",
+    "heal",
+    "ignite",
+    "isAIEnabled",
+    "isAlive",
+    "isBurning",
+    "isInWater",
+    "isOnGround",
     "isWalking",
+    "jump",
     "launch",
     "look",
+    "lookAt",
+    "love",
+    "mount",
     "propel",
+    "setAngry",
     "setAttackTarget",
+    "setBaby",
     "setMovementTarget",
+    "setPersistent",
+    "setPowered",
     "setTarget",
     "setTurnAngle",
+    "shear",
     "shoot",
+    "sit",
+    "sneak",
+    "sprint",
+    "stop",
     "stopDigging",
     "swing",
     "teleport",
@@ -96,6 +157,20 @@ local function printUsage()
     print("  setMovementTarget <x> <y> <z>   (config: kineticTargetingEnabled)")
     print("  setTurnAngle <yaw>              (config: kineticTargetingEnabled)")
     print("  toggleJumping                   (config: kineticTargetingEnabled)")
+    print("  getHealth | getPosition | getLook | getVelocity | getAttackTarget | getVehicle")
+    print("  getEquipment <held|head|chest|legs|feet>")
+    print("  isOnGround | isInWater | isBurning | isAlive | isAIEnabled")
+    print("  stop | jump                       (config: kineticMovementControlEnabled)")
+    print("  lookAt <x> <y> <z>               (config: kineticMovementControlEnabled)")
+    print("  follow <playerName|entityId> [distance] (config: kineticMovementControlEnabled, kineticFollowMaxDistance)")
+    print("  guard <radius> | <x> <y> <z> <radius>   (config: kineticMovementControlEnabled, kineticGuardMaxRadius)")
+    print("  sneak <true|false> | sprint <true|false> (config: kineticMovementControlEnabled)")
+    print("  mount <entityId> | dismount       (config: kineticMovementControlEnabled)")
+    print("  attack <playerName|entityId>     (config: kineticCombatControlEnabled)")
+    print("  ignite <seconds> | extinguish    (config: kineticCombatControlEnabled)")
+    print("  damage <amount> | heal <amount>  (config: kineticVitalsEnabled, kineticVitalsMaxAmount)")
+    print("  sit <true|false> | love | endLove | setBaby <true|false> (config: kineticCapabilitiesEnabled)")
+    print("  grow | shear | setAngry <true|false> | setPowered <true|false> | setPersistent <true|false> (config: kineticCapabilitiesEnabled)")
 end
 
 local function reportMissing(reason)
@@ -277,6 +352,26 @@ local function runSelftest()
         { name = "setMovementTarget rejects out-of-range offset", method = "setMovementTarget", values = { 999, 0, 0 } },
         { name = "setTurnAngle rejects non-numeric yaw", method = "setTurnAngle", values = { "bad" } },
         { name = "setTurnAngle rejects default-off config gate", method = "setTurnAngle", values = { 0 } },
+        { name = "damage rejects zero amount", method = "damage", values = { 0 } },
+        { name = "damage rejects out-of-range amount", method = "damage", values = { 999999 } },
+        { name = "heal rejects zero amount", method = "heal", values = { 0 } },
+        { name = "heal rejects out-of-range amount", method = "heal", values = { 999999 } },
+        { name = "ignite rejects zero seconds", method = "ignite", values = { 0 } },
+        { name = "ignite rejects out-of-range seconds", method = "ignite", values = { 999 } },
+        { name = "guard rejects out-of-range radius", method = "guard", values = { 999 } },
+        { name = "guard rejects zero radius", method = "guard", values = { 0 } },
+        { name = "follow rejects out-of-range distance", method = "follow", values = { 1, 999 } },
+        { name = "follow rejects too-small distance", method = "follow", values = { 1, 0 } },
+        { name = "lookAt rejects non-numeric coordinate", method = "lookAt", values = { "bad", 0, 0 } },
+        { name = "getEquipment rejects invalid slot", method = "getEquipment", values = { "bad" } },
+        { name = "mount rejects non-integer entity id", method = "mount", values = { 1.5 } },
+        { name = "sneak rejects non-boolean", method = "sneak", values = { "bad" } },
+        { name = "sprint rejects non-boolean", method = "sprint", values = { "bad" } },
+        { name = "sit rejects non-boolean", method = "sit", values = { "bad" } },
+        { name = "setBaby rejects non-boolean", method = "setBaby", values = { "bad" } },
+        { name = "setAngry rejects non-boolean", method = "setAngry", values = { "bad" } },
+        { name = "setPowered rejects non-boolean", method = "setPowered", values = { "bad" } },
+        { name = "setPersistent rejects non-boolean", method = "setPersistent", values = { "bad" } },
     }
     for _, case in ipairs(invalidCases) do
         local called, result = pcall(function()
@@ -341,6 +436,94 @@ local function runReadBoolean(kinetic, name)
         return false
     end
     print("K3_MOB_ACTION_OK " .. name .. "=" .. tostring(result == true))
+    return true
+end
+
+local function parseBoolean(value, label)
+    if value == nil then
+        print("K3_MOB_USAGE_ERROR: missing " .. label)
+        return nil
+    end
+    local text = tostring(value)
+    if text == "true" or text == "1" then
+        return true
+    end
+    if text == "false" or text == "0" then
+        return false
+    end
+    print("K3_MOB_USAGE_ERROR: " .. label .. " must be true or false (got " .. tostring(value) .. ")")
+    return nil
+end
+
+local function parseTargetSpec(value, label)
+    if value == nil then
+        print("K3_MOB_USAGE_ERROR: missing " .. label)
+        return nil
+    end
+    local text = tostring(value)
+    if text == "" then
+        print("K3_MOB_USAGE_ERROR: " .. label .. " must not be empty")
+        return nil
+    end
+    if string.match(text, "^%-?%d+$") then
+        return tonumber(text)
+    end
+    return text
+end
+
+local function parseInteger(value, label)
+    local number = parseNumber(value, label)
+    if number == nil then
+        return nil
+    end
+    if number ~= math.floor(number) then
+        print("K3_MOB_USAGE_ERROR: " .. label .. " must be an integer (got " .. tostring(value) .. ")")
+        return nil
+    end
+    return number
+end
+
+local function formatQueryValue(value)
+    if value == nil then
+        return "nil"
+    end
+    if type(value) == "table" then
+        local keys = {}
+        for key in pairs(value) do
+            keys[#keys + 1] = key
+        end
+        table.sort(keys, function(a, b)
+            return tostring(a) < tostring(b)
+        end)
+        local parts = {}
+        for _, key in ipairs(keys) do
+            parts[#parts + 1] = tostring(key) .. "=" .. formatQueryValue(value[key])
+        end
+        return "{" .. table.concat(parts, ",") .. "}"
+    end
+    return tostring(value)
+end
+
+local function runQuery(kinetic, name, call)
+    local called, packed = pcall(function()
+        local function pack(...)
+            return { n = select("#", ...), ... }
+        end
+        return pack(call())
+    end)
+    if not called then
+        print("K3_MOB_ACTION_FAILED " .. name .. "=nil error=" .. tostring(packed))
+        return false
+    end
+    if packed.n == 0 then
+        print("K3_MOB_ACTION_OK " .. name .. "=nil")
+        return true
+    end
+    local parts = {}
+    for i = 1, packed.n do
+        parts[#parts + 1] = formatQueryValue(packed[i])
+    end
+    print("K3_MOB_ACTION_OK " .. name .. "=" .. table.concat(parts, ","))
     return true
 end
 
@@ -534,6 +717,146 @@ elseif command == "setTurnAngle" then
     end
     runAction(kinetic, "setTurnAngle", function()
         return kinetic.setTurnAngle(yaw)
+    end)
+elseif command == "getHealth" or command == "getPosition" or command == "getLook"
+    or command == "getVelocity" or command == "getAttackTarget" or command == "getVehicle" then
+    runQuery(kinetic, command, function()
+        return kinetic[command]()
+    end)
+elseif command == "getEquipment" then
+    if args[2] == nil then
+        print("K3_MOB_USAGE_ERROR: missing slot")
+        return
+    end
+    runQuery(kinetic, "getEquipment", function()
+        return kinetic.getEquipment(tostring(args[2]))
+    end)
+elseif command == "isOnGround" or command == "isInWater" or command == "isBurning"
+    or command == "isAlive" or command == "isAIEnabled" then
+    runReadBoolean(kinetic, command)
+elseif command == "stop" then
+    runAction(kinetic, "stop", function()
+        return kinetic.stop()
+    end)
+elseif command == "jump" then
+    runAction(kinetic, "jump", function()
+        return kinetic.jump()
+    end)
+elseif command == "lookAt" then
+    local x = parseNumber(args[2], "x")
+    local y = parseNumber(args[3], "y")
+    local z = parseNumber(args[4], "z")
+    if x == nil or y == nil or z == nil then
+        return
+    end
+    runAction(kinetic, "lookAt", function()
+        return kinetic.lookAt(x, y, z)
+    end)
+elseif command == "follow" then
+    local targetSpec = parseTargetSpec(args[2], "player name or entity id")
+    if targetSpec == nil then
+        return
+    end
+    if args[3] ~= nil then
+        local distance = parseNumber(args[3], "distance")
+        if distance == nil then
+            return
+        end
+        runAction(kinetic, "follow", function()
+            return kinetic.follow(targetSpec, distance)
+        end)
+    else
+        runAction(kinetic, "follow", function()
+            return kinetic.follow(targetSpec)
+        end)
+    end
+elseif command == "guard" then
+    if args[2] == nil then
+        print("K3_MOB_USAGE_ERROR: guard requires <radius> or <x> <y> <z> <radius>")
+        return
+    end
+    if args[3] == nil and args[4] == nil and args[5] == nil then
+        local radius = parseNumber(args[2], "radius")
+        if radius == nil then
+            return
+        end
+        runAction(kinetic, "guard", function()
+            return kinetic.guard(radius)
+        end)
+    elseif args[3] ~= nil and args[4] ~= nil and args[5] ~= nil then
+        local x = parseNumber(args[2], "x")
+        local y = parseNumber(args[3], "y")
+        local z = parseNumber(args[4], "z")
+        local radius = parseNumber(args[5], "radius")
+        if x == nil or y == nil or z == nil or radius == nil then
+            return
+        end
+        runAction(kinetic, "guard", function()
+            return kinetic.guard(x, y, z, radius)
+        end)
+    else
+        print("K3_MOB_USAGE_ERROR: guard requires <radius> or <x> <y> <z> <radius>")
+    end
+elseif command == "sneak" or command == "sprint" then
+    local value = parseBoolean(args[2], command)
+    if value == nil then
+        return
+    end
+    runAction(kinetic, command, function()
+        return kinetic[command](value)
+    end)
+elseif command == "mount" then
+    local entityId = parseInteger(args[2], "entity id")
+    if entityId == nil then
+        return
+    end
+    runAction(kinetic, "mount", function()
+        return kinetic.mount(entityId)
+    end)
+elseif command == "dismount" then
+    runAction(kinetic, "dismount", function()
+        return kinetic.dismount()
+    end)
+elseif command == "attack" then
+    local targetSpec = parseTargetSpec(args[2], "player name or entity id")
+    if targetSpec == nil then
+        return
+    end
+    runAction(kinetic, "attack", function()
+        return kinetic.attack(targetSpec)
+    end)
+elseif command == "ignite" then
+    local seconds = parseInteger(args[2], "seconds")
+    if seconds == nil then
+        return
+    end
+    runAction(kinetic, "ignite", function()
+        return kinetic.ignite(seconds)
+    end)
+elseif command == "extinguish" then
+    runAction(kinetic, "extinguish", function()
+        return kinetic.extinguish()
+    end)
+elseif command == "damage" or command == "heal" then
+    local amount = parseNumber(args[2], "amount")
+    if amount == nil then
+        return
+    end
+    runAction(kinetic, command, function()
+        return kinetic[command](amount)
+    end)
+elseif command == "sit" or command == "setBaby" or command == "setAngry"
+    or command == "setPowered" or command == "setPersistent" then
+    local value = parseBoolean(args[2], command)
+    if value == nil then
+        return
+    end
+    runAction(kinetic, command, function()
+        return kinetic[command](value)
+    end)
+elseif command == "love" or command == "endLove" or command == "grow" or command == "shear" then
+    runAction(kinetic, command, function()
+        return kinetic[command]()
     end)
 else
     print("K3_MOB_USAGE_ERROR: unknown command " .. tostring(command))

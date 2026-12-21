@@ -1,9 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import java.util.Map;
+
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ArgType;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.MultipleReturn;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Optionals;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
@@ -256,5 +259,349 @@ public final class KineticModuleAdapter implements IPeripheralAdapter {
         returnTypes = { ReturnType.BOOLEAN })
     public boolean toggleJumping(KineticModuleTarget target) throws LuaException {
         return target.toggleJumping();
+    }
+
+    // K5b read-only host queries (ungated, budget-free).
+    @MultipleReturn
+    @ScriptCallable(
+        name = "getHealth",
+        description = "Read-only host health: returns current health and maximum health; returns 0, 0 for a non-EntityLivingBase host. Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER, ReturnType.NUMBER })
+    public double[] getHealth(KineticModuleTarget target) throws LuaException {
+        return target.getHealth();
+    }
+
+    @MultipleReturn
+    @ScriptCallable(
+        name = "getPosition",
+        description = "Read-only host world position (x, y, z). Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER, ReturnType.NUMBER, ReturnType.NUMBER })
+    public double[] getPosition(KineticModuleTarget target) throws LuaException {
+        return target.getPosition();
+    }
+
+    @MultipleReturn
+    @ScriptCallable(
+        name = "getLook",
+        description = "Read-only host view rotation (yaw, pitch) in degrees. Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER, ReturnType.NUMBER })
+    public double[] getLook(KineticModuleTarget target) throws LuaException {
+        return target.getLook();
+    }
+
+    @MultipleReturn
+    @ScriptCallable(
+        name = "getVelocity",
+        description = "Read-only host motion velocity (motionX, motionY, motionZ). Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER, ReturnType.NUMBER, ReturnType.NUMBER })
+    public double[] getVelocity(KineticModuleTarget target) throws LuaException {
+        return target.getVelocity();
+    }
+
+    @ScriptCallable(
+        name = "getAttackTarget",
+        description = "Read-only current attack target entity id, or nil when none is targeted. Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER })
+    public Integer getAttackTarget(KineticModuleTarget target) throws LuaException {
+        return target.getAttackTarget();
+    }
+
+    @ScriptCallable(
+        name = "getEquipment",
+        description = "Read-only equipment query. slot is held, head, chest, legs, or feet; returns a table with id, meta, count and optional name, or nil when empty/unsupported. Consumes no action budget.",
+        returnTypes = { ReturnType.TABLE })
+    public Map<String, Object> getEquipment(KineticModuleTarget target,
+        @Arg(name = "slot", description = "Equipment slot: held, head, chest, legs, or feet.") String slot)
+        throws LuaException {
+        return target.getEquipment(slot);
+    }
+
+    @ScriptCallable(
+        name = "getVehicle",
+        description = "Read-only ridden entity id, or nil when not riding. Consumes no action budget.",
+        returnTypes = { ReturnType.NUMBER })
+    public Integer getVehicle(KineticModuleTarget target) throws LuaException {
+        return target.getVehicle();
+    }
+
+    @ScriptCallable(
+        name = "isOnGround",
+        description = "Read-only on-ground state. Consumes no action budget.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isOnGround(KineticModuleTarget target) throws LuaException {
+        return target.isOnGround();
+    }
+
+    @ScriptCallable(
+        name = "isInWater",
+        description = "Read-only in-water state. Consumes no action budget.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isInWater(KineticModuleTarget target) throws LuaException {
+        return target.isInWater();
+    }
+
+    @ScriptCallable(
+        name = "isBurning",
+        description = "Read-only burning state. Consumes no action budget.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isBurning(KineticModuleTarget target) throws LuaException {
+        return target.isBurning();
+    }
+
+    @ScriptCallable(
+        name = "isAlive",
+        description = "Read-only alive state (true when the host is not dead). Consumes no action budget.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isAlive(KineticModuleTarget target) throws LuaException {
+        return target.isAlive();
+    }
+
+    @ScriptCallable(
+        name = "isAIEnabled",
+        description = "Read-only host AI enabled state; false for non-EntityLiving hosts and while module disableAI is active. Consumes no action budget.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean isAIEnabled(KineticModuleTarget target) throws LuaException {
+        return target.isAIEnabled();
+    }
+
+    // K5b movement and steering actions.
+    @ScriptCallable(
+        name = "stop",
+        description = "Opt-out config-gated movement stop: clears navigator path, movement target, follow/guard state and zeroes horizontal motion.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean stop(KineticModuleTarget target) throws LuaException {
+        return target.stop();
+    }
+
+    @ScriptCallable(
+        name = "jump",
+        description = "Opt-out config-gated one-shot jump impulse when the EntityLivingBase host is on ground or in water.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean jump(KineticModuleTarget target) throws LuaException {
+        return target.jump();
+    }
+
+    @ScriptCallable(
+        name = "lookAt",
+        description = "Opt-out config-gated look toward an absolute world point (x, y, z), bounded by kineticLookMaxPitch and synced to a player client when connected.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean lookAt(KineticModuleTarget target,
+        @Arg(name = "x", description = "Absolute target X coordinate.") double x,
+        @Arg(name = "y", description = "Absolute target Y coordinate.") double y,
+        @Arg(name = "z", description = "Absolute target Z coordinate.") double z) throws LuaException {
+        return target.lookAt(x, y, z);
+    }
+
+    @ScriptCallable(
+        name = "follow",
+        description = "Opt-out config-gated follow for an EntityLiving host: target is a player name string or numeric entity id; optional distance defaults to 2.0 within [0.5, kineticFollowMaxDistance]. Runtime override cleared by stop/enableAI/invalidation.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean follow(KineticModuleTarget target,
+        @Arg(
+            name = "target",
+            type = ArgType.OBJECT,
+            description = "Player name string or numeric entity id to follow.") Object targetSpec,
+        @Optionals @Arg(
+            name = "distance",
+            description = "Optional follow distance in blocks, default 2.0.",
+            isNullable = true) Double distance)
+        throws LuaException {
+        return target.followFlexible(targetSpec, distance);
+    }
+
+    @ScriptCallable(
+        name = "guard",
+        description = "Opt-out config-gated guard for an EntityLiving host: guard(radius) anchors at the current position; guard(x, y, z, radius) uses host-relative offsets bounded by kineticTargetRange. Radius is in [1, kineticGuardMaxRadius]. Runtime override cleared by stop/enableAI/invalidation.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean guard(KineticModuleTarget target, @Arg(
+        name = "xOrRadius",
+        description = "Radius for guard(radius), or relative X offset for guard(x, y, z, radius).") double xOrRadius,
+        @Optionals @Arg(
+            name = "y",
+            description = "Relative Y offset when using the four-argument form.",
+            isNullable = true) Double y,
+        @Optionals @Arg(
+            name = "z",
+            description = "Relative Z offset when using the four-argument form.",
+            isNullable = true) Double z,
+        @Optionals @Arg(
+            name = "radius",
+            description = "Guard radius when using the four-argument form.",
+            isNullable = true) Double radius)
+        throws LuaException {
+        return target.guardFlexible(Double.valueOf(xOrRadius), y, z, radius);
+    }
+
+    @ScriptCallable(
+        name = "sneak",
+        description = "Opt-out config-gated transient sneaking override for an EntityLivingBase host; restored on enableAI/invalidation.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean sneak(KineticModuleTarget target,
+        @Arg(name = "sneaking", description = "True to sneak, false to stand.") boolean sneaking) throws LuaException {
+        return target.sneak(sneaking);
+    }
+
+    @ScriptCallable(
+        name = "sprint",
+        description = "Opt-out config-gated transient sprinting override for an EntityLivingBase host; restored on enableAI/invalidation.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean sprint(KineticModuleTarget target,
+        @Arg(name = "sprinting", description = "True to sprint, false to stop sprinting.") boolean sprinting)
+        throws LuaException {
+        return target.sprint(sprinting);
+    }
+
+    @ScriptCallable(
+        name = "mount",
+        description = "Opt-out config-gated mount of a loaded entity by id within kineticTargetRange; rejects self, dead/other-world, occupied, or out-of-range targets.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean mount(KineticModuleTarget target,
+        @Arg(name = "entityId", description = "Numeric entity id of the vehicle/entity to ride.") int entityId)
+        throws LuaException {
+        return target.mount(entityId);
+    }
+
+    @ScriptCallable(
+        name = "dismount",
+        description = "Opt-out config-gated dismount from the current vehicle; returns false when not riding.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean dismount(KineticModuleTarget target) throws LuaException {
+        return target.dismount();
+    }
+
+    // K5b combat, entity and vitals actions.
+    @ScriptCallable(
+        name = "attack",
+        description = "Opt-out config-gated direct melee attack on a player name string or numeric entity id within swing reach, using the same owner/tamed/PvP protections as swing.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean attack(KineticModuleTarget target,
+        @Arg(
+            name = "target",
+            type = ArgType.OBJECT,
+            description = "Player name string or numeric entity id to attack.") Object targetSpec)
+        throws LuaException {
+        return target.attack(targetSpec);
+    }
+
+    @ScriptCallable(
+        name = "ignite",
+        description = "Opt-out config-gated self-ignition for 1-60 seconds.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean ignite(KineticModuleTarget target,
+        @Arg(name = "seconds", description = "Ignition duration in seconds from 1 to 60.") int seconds)
+        throws LuaException {
+        return target.ignite(seconds);
+    }
+
+    @ScriptCallable(
+        name = "extinguish",
+        description = "Opt-out config-gated fire extinguish on the host.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean extinguish(KineticModuleTarget target) throws LuaException {
+        return target.extinguish();
+    }
+
+    @ScriptCallable(
+        name = "damage",
+        description = "Opt-out config-gated self-only damage in (0, kineticVitalsMaxAmount]; lethal damage follows normal host death/drop lifecycle.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean damage(KineticModuleTarget target,
+        @Arg(name = "amount", description = "Damage amount from above 0 up to kineticVitalsMaxAmount.") double amount)
+        throws LuaException {
+        return target.damage(amount);
+    }
+
+    @ScriptCallable(
+        name = "heal",
+        description = "Opt-out config-gated self-only heal in (0, kineticVitalsMaxAmount], clamped to maximum health.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean heal(KineticModuleTarget target,
+        @Arg(name = "amount", description = "Heal amount from above 0 up to kineticVitalsMaxAmount.") double amount)
+        throws LuaException {
+        return target.heal(amount);
+    }
+
+    // K5b capability actions (committed vanilla state changes).
+    @ScriptCallable(
+        name = "sit",
+        description = "Opt-out config-gated sitting state for a tamed EntityTameable host (wolf/ocelot); persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean sit(KineticModuleTarget target,
+        @Arg(name = "sitting", description = "True to sit, false to stand.") boolean sitting) throws LuaException {
+        return target.sit(sitting);
+    }
+
+    @ScriptCallable(
+        name = "love",
+        description = "Opt-out config-gated breeding love mode for an EntityAnimal host; persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean love(KineticModuleTarget target) throws LuaException {
+        return target.love();
+    }
+
+    @ScriptCallable(
+        name = "endLove",
+        description = "Opt-out config-gated clear breeding love mode for an EntityAnimal host.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean endLove(KineticModuleTarget target) throws LuaException {
+        return target.endLove();
+    }
+
+    @ScriptCallable(
+        name = "setBaby",
+        description = "Opt-out config-gated child/adult state for an EntityAgeable host; persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean setBaby(KineticModuleTarget target,
+        @Arg(name = "baby", description = "True to make a child, false to make an adult.") boolean baby)
+        throws LuaException {
+        return target.setBaby(baby);
+    }
+
+    @ScriptCallable(
+        name = "grow",
+        description = "Opt-out config-gated grow an EntityAgeable host to adult.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean grow(KineticModuleTarget target) throws LuaException {
+        return target.grow();
+    }
+
+    @ScriptCallable(
+        name = "shear",
+        description = "Opt-out config-gated shear an unsheared adult EntitySheep host, setting sheared state and dropping wool; returns false if already sheared or a child.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean shear(KineticModuleTarget target) throws LuaException {
+        return target.shear();
+    }
+
+    @ScriptCallable(
+        name = "setAngry",
+        description = "Opt-out config-gated angry state for an EntityWolf or EntityPigZombie host; persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean setAngry(KineticModuleTarget target,
+        @Arg(name = "angry", description = "True to become angry, false to calm down.") boolean angry)
+        throws LuaException {
+        return target.setAngry(angry);
+    }
+
+    @ScriptCallable(
+        name = "setPowered",
+        description = "Opt-out config-gated powered state for an EntityCreeper host; persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean setPowered(KineticModuleTarget target,
+        @Arg(name = "powered", description = "True to power the creeper, false to unpower it.") boolean powered)
+        throws LuaException {
+        return target.setPowered(powered);
+    }
+
+    @ScriptCallable(
+        name = "setPersistent",
+        description = "Opt-out config-gated despawn persistence state for an EntityLiving host (player hosts are a no-op true); persisted vanilla state.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean setPersistent(KineticModuleTarget target,
+        @Arg(
+            name = "persistent",
+            description = "True to prevent natural despawning, false to allow it.") boolean persistent)
+        throws LuaException {
+        return target.setPersistent(persistent);
     }
 }

@@ -279,19 +279,54 @@ class KineticModuleTest {
         assertNotNull(handle);
         assertEquals(
             Arrays.asList(
+                "attack",
+                "damage",
                 "dig",
                 "disableAI",
+                "dismount",
                 "enableAI",
+                "endLove",
                 "explode",
+                "extinguish",
+                "follow",
+                "getAttackTarget",
+                "getEquipment",
+                "getHealth",
+                "getLook",
+                "getPosition",
+                "getVehicle",
+                "getVelocity",
+                "grow",
+                "guard",
+                "heal",
+                "ignite",
+                "isAIEnabled",
+                "isAlive",
+                "isBurning",
+                "isInWater",
+                "isOnGround",
                 "isWalking",
+                "jump",
                 "launch",
                 "look",
+                "lookAt",
+                "love",
+                "mount",
                 "propel",
+                "setAngry",
                 "setAttackTarget",
+                "setBaby",
                 "setMovementTarget",
+                "setPersistent",
+                "setPowered",
                 "setTarget",
                 "setTurnAngle",
+                "shear",
                 "shoot",
+                "sit",
+                "sneak",
+                "sprint",
+                "stop",
                 "stopDigging",
                 "swing",
                 "teleport",
@@ -405,19 +440,54 @@ class KineticModuleTest {
         List<String> methods = Arrays.asList(kinetic.getMethodNames());
         assertEquals(
             Arrays.asList(
+                "attack",
+                "damage",
                 "dig",
                 "disableAI",
+                "dismount",
                 "enableAI",
+                "endLove",
                 "explode",
+                "extinguish",
+                "follow",
+                "getAttackTarget",
+                "getEquipment",
+                "getHealth",
+                "getLook",
+                "getPosition",
+                "getVehicle",
+                "getVelocity",
+                "grow",
+                "guard",
+                "heal",
+                "ignite",
+                "isAIEnabled",
+                "isAlive",
+                "isBurning",
+                "isInWater",
+                "isOnGround",
                 "isWalking",
+                "jump",
                 "launch",
                 "look",
+                "lookAt",
+                "love",
+                "mount",
                 "propel",
+                "setAngry",
                 "setAttackTarget",
+                "setBaby",
                 "setMovementTarget",
+                "setPersistent",
+                "setPowered",
                 "setTarget",
                 "setTurnAngle",
+                "shear",
                 "shoot",
+                "sit",
+                "sneak",
+                "sprint",
+                "stop",
                 "stopDigging",
                 "swing",
                 "teleport",
@@ -803,19 +873,54 @@ class KineticModuleTest {
         assertEquals(KineticModuleAdapter.SOURCE_ID, composed.getSourceId());
         assertEquals("kinetic", composed.getType());
         List<String> allMethods = Arrays.asList(
+            "attack",
+            "damage",
             "dig",
             "disableAI",
+            "dismount",
             "enableAI",
+            "endLove",
             "explode",
+            "extinguish",
+            "follow",
+            "getAttackTarget",
+            "getEquipment",
+            "getHealth",
+            "getLook",
+            "getPosition",
+            "getVehicle",
+            "getVelocity",
+            "grow",
+            "guard",
+            "heal",
+            "ignite",
+            "isAIEnabled",
+            "isAlive",
+            "isBurning",
+            "isInWater",
+            "isOnGround",
             "isWalking",
+            "jump",
             "launch",
             "look",
+            "lookAt",
+            "love",
+            "mount",
             "propel",
+            "setAngry",
             "setAttackTarget",
+            "setBaby",
             "setMovementTarget",
+            "setPersistent",
+            "setPowered",
             "setTarget",
             "setTurnAngle",
+            "shear",
             "shoot",
+            "sit",
+            "sneak",
+            "sprint",
+            "stop",
             "stopDigging",
             "swing",
             "teleport",
@@ -823,11 +928,11 @@ class KineticModuleTest {
             "use",
             "walk");
         assertEquals(
-            19,
+            54,
             composed.getDocs()
                 .size());
         assertEquals(
-            19,
+            54,
             composed.getMethods()
                 .getNames().length);
         assertEquals(
@@ -882,15 +987,62 @@ class KineticModuleTest {
         assertEquals(0, docArgs(composed, "toggleJumping"));
         assertEquals(1, docArgs(composed, "dig"));
         assertEquals(0, docArgs(composed, "stopDigging"));
+        assertEquals(0, docArgs(composed, "getHealth"));
+        assertEquals(0, docArgs(composed, "getPosition"));
+        assertEquals(0, docArgs(composed, "getLook"));
+        assertEquals(0, docArgs(composed, "getVelocity"));
+        assertEquals(0, docArgs(composed, "getAttackTarget"));
+        assertEquals(1, docArgs(composed, "getEquipment"));
+        assertEquals(0, docArgs(composed, "getVehicle"));
+        assertEquals(0, docArgs(composed, "isOnGround"));
+        assertEquals(0, docArgs(composed, "isInWater"));
+        assertEquals(0, docArgs(composed, "isBurning"));
+        assertEquals(0, docArgs(composed, "isAlive"));
+        assertEquals(0, docArgs(composed, "isAIEnabled"));
+        assertEquals(0, docArgs(composed, "stop"));
+        assertEquals(0, docArgs(composed, "jump"));
+        assertEquals(3, docArgs(composed, "lookAt"));
+        assertEquals(2, docArgs(composed, "follow"));
+        assertEquals(4, docArgs(composed, "guard"));
+        assertEquals(1, docArgs(composed, "sneak"));
+        assertEquals(1, docArgs(composed, "sprint"));
+        assertEquals(1, docArgs(composed, "mount"));
+        assertEquals(0, docArgs(composed, "dismount"));
+        assertEquals(1, docArgs(composed, "attack"));
+        assertEquals(1, docArgs(composed, "ignite"));
+        assertEquals(0, docArgs(composed, "extinguish"));
+        assertEquals(1, docArgs(composed, "damage"));
+        assertEquals(1, docArgs(composed, "heal"));
+        assertEquals(1, docArgs(composed, "sit"));
+        assertEquals(0, docArgs(composed, "love"));
+        assertEquals(0, docArgs(composed, "endLove"));
+        assertEquals(1, docArgs(composed, "setBaby"));
+        assertEquals(0, docArgs(composed, "grow"));
+        assertEquals(0, docArgs(composed, "shear"));
+        assertEquals(1, docArgs(composed, "setAngry"));
+        assertEquals(1, docArgs(composed, "setPowered"));
+        assertEquals(1, docArgs(composed, "setPersistent"));
         for (String name : allMethods) {
+            List<String> expected = Collections.singletonList(ReturnType.BOOLEAN.getName());
+            if (name.equals("getEquipment")) {
+                expected = Collections.singletonList(ReturnType.TABLE.getName());
+            } else if (name.equals("getAttackTarget") || name.equals("getVehicle")) {
+                expected = Collections.singletonList(ReturnType.NUMBER.getName());
+            } else if (name.equals("getHealth") || name.equals("getLook")) {
+                expected = Arrays.asList(ReturnType.NUMBER.getName(), ReturnType.NUMBER.getName());
+            } else if (name.equals("getPosition") || name.equals("getVelocity")) {
+                expected = Arrays
+                    .asList(ReturnType.NUMBER.getName(), ReturnType.NUMBER.getName(), ReturnType.NUMBER.getName());
+            }
             assertEquals(
-                Collections.singletonList(ReturnType.BOOLEAN.getName()),
+                expected,
                 composed.getDocs()
                     .stream()
                     .filter(doc -> name.equals(doc.getName()))
                     .findFirst()
                     .get()
-                    .getReturnTypes());
+                    .getReturnTypes(),
+                "return types for " + name);
         }
         assertEquals(
             13,
@@ -903,7 +1055,7 @@ class KineticModuleTest {
         KineticModuleTarget target = targetWithWearer(world, wearer);
         IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
         assertNotNull(peripheral);
-        assertEquals(19, peripheral.getMethodNames().length);
+        assertEquals(54, peripheral.getMethodNames().length);
 
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", "bad", 0.0D));
         assertThrows(LuaException.class, () -> callPeripheral(peripheral, "look", true, 0.0D));
@@ -934,19 +1086,54 @@ class KineticModuleTest {
         assertTrue(wearer.motionX > 0.0D);
         assertEquals(
             Arrays.asList(
+                "attack",
+                "damage",
                 "dig",
                 "disableAI",
+                "dismount",
                 "enableAI",
+                "endLove",
                 "explode",
+                "extinguish",
+                "follow",
+                "getAttackTarget",
+                "getEquipment",
+                "getHealth",
+                "getLook",
+                "getPosition",
+                "getVehicle",
+                "getVelocity",
+                "grow",
+                "guard",
+                "heal",
+                "ignite",
+                "isAIEnabled",
+                "isAlive",
+                "isBurning",
+                "isInWater",
+                "isOnGround",
                 "isWalking",
+                "jump",
                 "launch",
                 "look",
+                "lookAt",
+                "love",
+                "mount",
                 "propel",
+                "setAngry",
                 "setAttackTarget",
+                "setBaby",
                 "setMovementTarget",
+                "setPersistent",
+                "setPowered",
                 "setTarget",
                 "setTurnAngle",
+                "shear",
                 "shoot",
+                "sit",
+                "sneak",
+                "sprint",
+                "stop",
                 "stopDigging",
                 "swing",
                 "teleport",

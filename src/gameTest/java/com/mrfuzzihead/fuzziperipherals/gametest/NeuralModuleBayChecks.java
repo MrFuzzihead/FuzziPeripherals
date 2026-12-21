@@ -357,46 +357,63 @@ final class NeuralModuleBayChecks {
             ILuaObject kineticHandle = host.getModule(KINETIC_ID, access);
             GameTestChecks.check(
                 "K2 physical kinetic handle exposes all nineteen K5a fixed methods",
-                kineticHandle != null && kineticHandle.getMethodNames().length == 19
+                kineticHandle != null && kineticHandle.getMethodNames().length == 54
                     && Arrays.asList(kineticHandle.getMethodNames())
                         .containsAll(
                             Arrays.asList(
+                                "attack",
+                                "damage",
                                 "dig",
-
                                 "disableAI",
-
+                                "dismount",
                                 "enableAI",
-
+                                "endLove",
                                 "explode",
-
+                                "extinguish",
+                                "follow",
+                                "getAttackTarget",
+                                "getEquipment",
+                                "getHealth",
+                                "getLook",
+                                "getPosition",
+                                "getVehicle",
+                                "getVelocity",
+                                "grow",
+                                "guard",
+                                "heal",
+                                "ignite",
+                                "isAIEnabled",
+                                "isAlive",
+                                "isBurning",
+                                "isInWater",
+                                "isOnGround",
                                 "isWalking",
-
+                                "jump",
                                 "launch",
-
                                 "look",
-
+                                "lookAt",
+                                "love",
+                                "mount",
                                 "propel",
-
+                                "setAngry",
                                 "setAttackTarget",
-
+                                "setBaby",
                                 "setMovementTarget",
-
+                                "setPersistent",
+                                "setPowered",
                                 "setTarget",
-
                                 "setTurnAngle",
-
+                                "shear",
                                 "shoot",
-
+                                "sit",
+                                "sneak",
+                                "sprint",
+                                "stop",
                                 "stopDigging",
-
                                 "swing",
-
                                 "teleport",
-
                                 "toggleJumping",
-
                                 "use",
-
                                 "walk")));
             if (kineticHandle == null) {
                 return;

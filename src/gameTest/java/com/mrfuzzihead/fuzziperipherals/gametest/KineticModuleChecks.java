@@ -86,6 +86,13 @@ final class KineticModuleChecks {
         boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
         int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
         boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
+        boolean oldMovementEnabled = Config.neuralKineticMovementControlEnabled;
+        boolean oldCombatEnabled = Config.neuralKineticCombatControlEnabled;
+        boolean oldCapabilitiesEnabled = Config.neuralKineticCapabilitiesEnabled;
+        boolean oldVitalsEnabled = Config.neuralKineticVitalsEnabled;
+        float oldVitalsMax = Config.neuralKineticVitalsMaxAmount;
+        float oldFollowMax = Config.neuralKineticFollowMaxDistance;
+        float oldGuardMax = Config.neuralKineticGuardMaxRadius;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         int oldRackSlots = Config.neuralRackSlots;
@@ -112,7 +119,7 @@ final class KineticModuleChecks {
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
             Config.neuralKineticEnabled = true;
-            Config.neuralKineticMaxActionsPerSecond = 40;
+            Config.neuralKineticMaxActionsPerSecond = 80;
             Config.neuralKineticActionCooldownTicks = 0;
             Config.neuralKineticLookMaxPitch = 90;
             Config.neuralKineticLaunchMaxPower = 1.0F;
@@ -124,6 +131,13 @@ final class KineticModuleChecks {
             Config.neuralKineticDiggingEnabled = true;
             Config.neuralKineticDigMaxDuration = 200;
             Config.neuralKineticMobUseEnabled = true;
+            Config.neuralKineticMovementControlEnabled = true;
+            Config.neuralKineticCombatControlEnabled = true;
+            Config.neuralKineticCapabilitiesEnabled = true;
+            Config.neuralKineticVitalsEnabled = true;
+            Config.neuralKineticVitalsMaxAmount = 20.0F;
+            Config.neuralKineticFollowMaxDistance = 16.0F;
+            Config.neuralKineticGuardMaxRadius = 32.0F;
 
             boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
             boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
@@ -231,22 +245,57 @@ final class KineticModuleChecks {
             }
             GameTestChecks.check(
                 "K1 typed handle exposes all nineteen K5a kinetic methods",
-                kinetic.getMethodNames().length == 19 && Arrays.asList(kinetic.getMethodNames())
+                kinetic.getMethodNames().length == 54 && Arrays.asList(kinetic.getMethodNames())
                     .containsAll(
                         Arrays.asList(
+                            "attack",
+                            "damage",
                             "dig",
                             "disableAI",
+                            "dismount",
                             "enableAI",
+                            "endLove",
                             "explode",
+                            "extinguish",
+                            "follow",
+                            "getAttackTarget",
+                            "getEquipment",
+                            "getHealth",
+                            "getLook",
+                            "getPosition",
+                            "getVehicle",
+                            "getVelocity",
+                            "grow",
+                            "guard",
+                            "heal",
+                            "ignite",
+                            "isAIEnabled",
+                            "isAlive",
+                            "isBurning",
+                            "isInWater",
+                            "isOnGround",
                             "isWalking",
+                            "jump",
                             "launch",
                             "look",
+                            "lookAt",
+                            "love",
+                            "mount",
                             "propel",
+                            "setAngry",
                             "setAttackTarget",
+                            "setBaby",
                             "setMovementTarget",
+                            "setPersistent",
+                            "setPowered",
                             "setTarget",
                             "setTurnAngle",
+                            "shear",
                             "shoot",
+                            "sit",
+                            "sneak",
+                            "sprint",
+                            "stop",
                             "stopDigging",
                             "swing",
                             "teleport",
@@ -420,6 +469,120 @@ final class KineticModuleChecks {
                     && countTntDrops(world, tntItemId) == tntDropsBeforeProtected);
             ComputerCraft.turtlesObeyBlockProtection = oldTurtleProtection;
             world.setBlockToAir(digX, digY, digZ);
+            owner.setPosition(0.5D, 64.0D, 0.5D);
+            owner.rotationYaw = 0.0F;
+            owner.rotationPitch = 0.0F;
+
+            // K5b: real player queries, movement, combat, vitals and capability gates.
+            ItemStack previousQueryItem = owner.inventory.mainInventory[0];
+            owner.inventory.mainInventory[0] = new ItemStack(Items.apple);
+            owner.inventory.currentItem = 0;
+            Object[] pHealth = callModuleValues(kinetic, "getHealth");
+            Object[] pPos = callModuleValues(kinetic, "getPosition");
+            Object[] pLook = callModuleValues(kinetic, "getLook");
+            Object[] pVel = callModuleValues(kinetic, "getVelocity");
+            Object pEquipment = callModule(kinetic, "getEquipment", "held");
+            GameTestChecks.check(
+                "K5b player queries return real health, position, look, velocity and equipment",
+                pHealth != null && pHealth.length == 2
+                    && pPos != null
+                    && pPos.length == 3
+                    && pLook != null
+                    && pLook.length == 2
+                    && pVel != null
+                    && pVel.length == 3
+                    && close(((Number) pPos[0]).doubleValue(), owner.posX)
+                    && close(((Number) pPos[1]).doubleValue(), owner.posY)
+                    && close(((Number) pPos[2]).doubleValue(), owner.posZ)
+                    && pEquipment instanceof Map
+                    && ((Map<?, ?>) pEquipment).get("id") instanceof Number
+                    && ((Number) ((Map<?, ?>) pEquipment).get("count")).intValue() == 1
+                    && Boolean.TRUE.equals(callModule(kinetic, "isAlive"))
+                    && Boolean.FALSE.equals(callModule(kinetic, "isInWater"))
+                    && Boolean.FALSE.equals(callModule(kinetic, "isBurning"))
+                    && callModule(kinetic, "getAttackTarget") == null
+                    && callModule(kinetic, "getVehicle") == null);
+            owner.inventory.mainInventory[0] = previousQueryItem;
+
+            owner.motionX = 0.0D;
+            owner.motionY = 0.0D;
+            owner.motionZ = 0.0D;
+            owner.onGround = true;
+            boolean jumpJump = Boolean.TRUE.equals(callModule(kinetic, "jump")) && owner.motionY >= 0.42D;
+            owner.motionX = 1.0D;
+            owner.motionZ = 1.0D;
+            boolean stopStop = Boolean.TRUE.equals(callModule(kinetic, "stop")) && close(owner.motionX, 0.0D)
+                && close(owner.motionZ, 0.0D);
+            boolean lookAtOk = Boolean.TRUE
+                .equals(callModule(kinetic, "lookAt", owner.posX + 2.0D, owner.posY + owner.getEyeHeight(), owner.posZ))
+                && close(owner.rotationYaw, -90.0F)
+                && close(owner.rotationPitch, 0.0F);
+            boolean sneakOn = Boolean.TRUE.equals(callModule(kinetic, "sneak", true)) && owner.isSneaking();
+            boolean sprintOn = Boolean.TRUE.equals(callModule(kinetic, "sprint", true)) && owner.isSprinting();
+            boolean sneakOff = Boolean.TRUE.equals(callModule(kinetic, "sneak", false)) && !owner.isSneaking();
+            boolean sprintOff = Boolean.TRUE.equals(callModule(kinetic, "sprint", false)) && !owner.isSprinting();
+            Config.neuralKineticMovementControlEnabled = false;
+            String movementDisabled = luaError(kinetic, "stop");
+            Config.neuralKineticMovementControlEnabled = true;
+            GameTestChecks.check(
+                "K5b player movement actions and opt-out gate work",
+                jumpJump && stopStop
+                    && lookAtOk
+                    && sneakOn
+                    && sprintOn
+                    && sneakOff
+                    && sprintOff
+                    && movementDisabled != null
+                    && movementDisabled.toLowerCase(Locale.ENGLISH)
+                        .contains("disabled"));
+
+            owner.rotationYaw = 0.0F;
+            owner.rotationPitch = 0.0F;
+            net.minecraft.entity.monster.EntityZombie k5bTarget = new net.minecraft.entity.monster.EntityZombie(world);
+            k5bTarget.setPosition(0.5D, 64.0D, 2.5D);
+            world.spawnEntityInWorld(k5bTarget);
+            boolean attackOk = Boolean.TRUE.equals(callModule(kinetic, "attack", k5bTarget.getEntityId()))
+                && k5bTarget.getHealth() < 20.0F;
+            Config.neuralKineticCombatControlEnabled = false;
+            String combatDisabled = luaError(kinetic, "attack", k5bTarget.getEntityId());
+            Config.neuralKineticCombatControlEnabled = true;
+            boolean igniteOk = Boolean.TRUE.equals(callModule(kinetic, "ignite", 2)) && owner.isBurning();
+            boolean extinguishOk = Boolean.TRUE.equals(callModule(kinetic, "extinguish")) && !owner.isBurning();
+            GameTestChecks.check(
+                "K5b player attack/ignite/extinguish and combat opt-out work",
+                attackOk && combatDisabled != null
+                    && combatDisabled.toLowerCase(Locale.ENGLISH)
+                        .contains("disabled")
+                    && igniteOk
+                    && extinguishOk);
+            k5bTarget.setDead();
+            world.removeEntity(k5bTarget);
+
+            owner.setHealth(16.0F);
+            boolean healValue = Boolean.TRUE.equals(callModule(kinetic, "heal", 4.0D)) && owner.getHealth() >= 19.99F;
+            owner.setHealth(16.0F);
+            boolean damageValue = Boolean.FALSE.equals(callModule(kinetic, "damage", 4.0D))
+                && close(owner.getHealth(), 16.0F);
+            Config.neuralKineticVitalsEnabled = false;
+            String vitalsDisabled = luaError(kinetic, "damage", 1.0D);
+            Config.neuralKineticVitalsEnabled = true;
+            Config.neuralKineticCapabilitiesEnabled = false;
+            String capabilitiesDisabled = luaError(kinetic, "setPersistent", true);
+            Config.neuralKineticCapabilitiesEnabled = true;
+            boolean playerPersistent = Boolean.TRUE.equals(callModule(kinetic, "setPersistent", true));
+            GameTestChecks.check(
+                "K5b player heal works and invulnerable FakePlayer damage is safely false",
+                damageValue && healValue);
+            GameTestChecks.check(
+                "K5b player vitals opt-out rejects with a clear disabled error",
+                vitalsDisabled != null && vitalsDisabled.toLowerCase(Locale.ENGLISH)
+                    .contains("disabled"));
+            GameTestChecks.check(
+                "K5b player capability opt-out rejects with a clear disabled error",
+                capabilitiesDisabled != null && capabilitiesDisabled.toLowerCase(Locale.ENGLISH)
+                    .contains("disabled"));
+            GameTestChecks.check("K5b player persistence is a valid no-op", playerPersistent);
+            owner.setHealth(owner.getMaxHealth());
             owner.setPosition(0.5D, 64.0D, 0.5D);
             owner.rotationYaw = 0.0F;
             owner.rotationPitch = 0.0F;
@@ -698,6 +861,13 @@ final class KineticModuleChecks {
             Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
             Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
             Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
+            Config.neuralKineticMovementControlEnabled = oldMovementEnabled;
+            Config.neuralKineticCombatControlEnabled = oldCombatEnabled;
+            Config.neuralKineticCapabilitiesEnabled = oldCapabilitiesEnabled;
+            Config.neuralKineticVitalsEnabled = oldVitalsEnabled;
+            Config.neuralKineticVitalsMaxAmount = oldVitalsMax;
+            Config.neuralKineticFollowMaxDistance = oldFollowMax;
+            Config.neuralKineticGuardMaxRadius = oldGuardMax;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralRackSlots = oldRackSlots;
@@ -747,6 +917,26 @@ final class KineticModuleChecks {
             return null;
         }
         return firstResult(api.callMethodResult(SYNC_CONTEXT, index, args));
+    }
+
+    private static Object[] callModuleValues(ILuaObject object, String method, Object... args) throws Exception {
+        int index = Arrays.asList(object.getMethodNames())
+            .indexOf(method);
+        if (index < 0) {
+            throw new IllegalArgumentException("Missing method " + method);
+        }
+        Object result = object.callMethodResult(SYNC_CONTEXT, index, args);
+        if (result instanceof MethodResult) {
+            MethodResult methodResult = (MethodResult) result;
+            if (!methodResult.isImmediate()) {
+                throw new IllegalStateException("Expected an immediate MethodResult in a synchronous check");
+            }
+            return methodResult.getResults();
+        }
+        if (result instanceof Object[]) {
+            return (Object[]) result;
+        }
+        return new Object[] { result };
     }
 
     private static Object callModule(ILuaObject object, String method, Object... args) throws Exception {

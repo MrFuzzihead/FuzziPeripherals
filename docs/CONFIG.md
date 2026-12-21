@@ -242,6 +242,27 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Opt-out gate for real kinetic mob use capability interactions (enabled by default).
     kineticMobUseEnabled = true
 
+    # Opt-out gate for K5b kinetic movement and steering actions (enabled by default).
+    kineticMovementControlEnabled = true
+
+    # Opt-out gate for K5b kinetic combat actions (enabled by default).
+    kineticCombatControlEnabled = true
+
+    # Opt-out gate for K5b kinetic mob capability actions (enabled by default).
+    kineticCapabilitiesEnabled = true
+
+    # Opt-out gate for K5b self-only kinetic damage/heal actions (enabled by default).
+    kineticVitalsEnabled = true
+
+    # Maximum kinetic damage/heal amount per action (1.0-100.0).
+    kineticVitalsMaxAmount = 20.0
+
+    # Maximum kinetic follow distance in blocks (1.0-64.0).
+    kineticFollowMaxDistance = 16.0
+
+    # Maximum kinetic guard radius in blocks (1.0-64.0).
+    kineticGuardMaxRadius = 32.0
+
     # Opt-out gate for real kinetic swing entity attacks (enabled by default).
     kineticSwingAttackEnabled = true
 
@@ -293,7 +314,14 @@ variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure.
 K5a adds three opt-out keys: `kineticDiggingEnabled=true` (dedicated `dig(duration)` / `stopDigging()`
 server-side block digging; `swing` remains entity-only), `kineticDigMaxDuration=200` (range 1-1200)
 and `kineticMobUseEnabled=true` (mob `use` through explicit item capability handlers: food
-consumption and bow release; unsupported mob items reject clearly). K3 added the nine kinetic expansion keys above. K4 flips the five advanced action gates
+consumption and bow release; unsupported mob items reject clearly). K5b adds seven opt-out keys:
+`kineticMovementControlEnabled=true`, `kineticCombatControlEnabled=true`,
+`kineticCapabilitiesEnabled=true`, `kineticVitalsEnabled=true`,
+`kineticVitalsMaxAmount=20.0` (1-100), `kineticFollowMaxDistance=16.0` (1-64) and
+`kineticGuardMaxRadius=32.0` (1-64). All booleans default true; setting one false disables that
+category with a clear error. The kinetic fixed surface is now 54 methods (19 through K5a plus 35
+K5b methods: read-only queries, movement/steering, combat/vitals and capability actions). K3 added
+the nine kinetic expansion keys above. K4 flips the five advanced action gates
 (`kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`
 and `kineticTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
 gates, `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`; the companion numeric keys are `kineticTeleportRange=8.0`
@@ -324,7 +352,8 @@ physical Kinetic Augment requirement for kinetic and the Peripheral Bay fixed `l
 hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
 children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
 implicit mob host permission, the debug-only `neural_debug_connector` mob terminal opener (GUI id
-53), the `host="mob"` capability surface, the 17-method kinetic fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`) with config-gated
+53), the `host="mob"` capability surface, the 17-method kinetic fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
+to 54 methods) with config-gated
 `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
 `setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
 override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to default
@@ -334,7 +363,7 @@ and player-host `use` item/world interaction (immediate right-click/block/entity
 charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
 excluded; block digging and mob `use` deferred to K5a). K5a (implemented on
 `feature/neural-modules-k5a`) adds `dig`/`stopDigging` block digging and capability-based mob `use`;
-K5b adds the AI/host-control expansion and
+K5b (implemented on `feature/neural-modules-k5b`) adds the AI/host-control expansion and
 K6 adds the external-mod capability seam; hybrid CC side-peripheral exposure remains a
 later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for

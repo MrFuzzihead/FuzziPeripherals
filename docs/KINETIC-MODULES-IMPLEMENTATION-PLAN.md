@@ -5,9 +5,10 @@ Status: **K0 and K1 implementation and manual validation complete; K2 implementa
 complete (automated validation covered; manual validation pending on computer 34); K4 implementation
 complete (automated validation covered; manual validation pending on computer 34); K5a deferred
 interaction implementation complete on `feature/neural-modules-k5a` (automated validation covered;
-manual validation pending on computer 34).** K5b (AI/control expansion), K6 (external-mod capability
-seam) and later milestones are planned/deferred, and remaining open decisions in §7 are preserved.
-This is the phase-2 plan for
+manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
+`feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
+34).** K6 (external-mod capability seam) and later milestones are planned/deferred, and remaining
+open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -285,7 +286,7 @@ Initial contract principles from `KINETIC-AUGMENT-DELTA.md`:
    `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
    `setTurnAngle`, `toggleJumping` and read-only `isWalking`, each behind config gates,
    host-capability checks, budget/cooldowns, protection/range/LOS rules and audit behavior.
-   Remote input/chat, arbitrary damage/heal (opt-in gated in K5b), infection/swarm mechanics,
+   Remote input/chat, arbitrary damage/heal (opt-out gated in K5b), infection/swarm mechanics,
    cross-player control and remaining exotic actions stay deferred to later milestones. Blind
    chat/whisper/key injection remains excluded by default.
 6. **Runtime control state and deterministic cleanup.** AI disable, targeting, navigation and
@@ -622,7 +623,7 @@ Locked K4 decisions:
     disabled errors or animation-only behavior; verify audit/budget/cleanup and K0-K3 regressions.
 - **Out of K4:** block digging, mob `use`/mob item use, new AI methods beyond K3's 17, hybrid CC
   side-peripheral exposure/chip bridge modules, cross-player/remote consent/control, multi-host/swarm
-  leases, remote input/chat, arbitrary damage/heal (opt-in gated in K5b) and infection/swarm.
+  leases, remote input/chat, arbitrary damage/heal (opt-out gated in K5b) and infection/swarm.
 
 ### K5a - Deferred interaction: block digging and mob `use` (implemented on feature/neural-modules-k5a)
 
@@ -671,17 +672,30 @@ Locked K5a decisions:
 - **Out of K5a:** AI method expansion (K5b), external-mod capabilities (K6), cross-player consent/
   remote control, multi-host/swarm leases, remote input/chat and hybrid CC side exposure.
 
-### K5b - AI and host-control expansion (planned)
+### K5b - AI and host-control expansion (implemented on feature/neural-modules-k5b)
 
 Goal: expand the fixed kinetic surface with the remaining host-control methods under the same host
 checks, budget/cooldown, audit, protection/range/LOS and deterministic cleanup rules.
+
+Implemented K5b details: the kinetic module now exposes 54 fixed methods (19 through K5a plus 35
+K5b methods) with all K5b boolean gates defaulting opt-out true: ungated budget-free queries
+(`getHealth`, `getPosition`, `getLook`, `getVelocity`, `getAttackTarget`, `getEquipment`,
+`getVehicle`, `isOnGround`, `isInWater`, `isBurning`, `isAlive`, `isAIEnabled`),
+movement/steering (`stop`, `jump`, `lookAt`, `follow`, `guard`, `sneak`, `sprint`,
+`mount`, `dismount`), combat/vitals (`attack`, `ignite`, `extinguish`, `damage`, `heal`),
+and capability actions (`sit`, `love`, `endLove`, `setBaby`, `grow`, `shear`, `setAngry`,
+`setPowered`, `setPersistent`) plus extended `shoot` (ghast/snow golem) and `propel`
+(minecart/boat). `getEquipment` returns a table with `id`, `meta`, `count` and optional `name`
+or nil. Runtime overrides restore on `enableAI`/invalidation; committed vanilla state persists.
+Bundled examples, config/reference docs, unit/game coverage and manual checklist are updated.
 
 Locked K5b method groups:
 - **Read-only host queries (ungated, budget-free, like `isWalking`):** `getHealth()` (current,
   max), `getPosition()` (x, y, z), `getLook()` (yaw, pitch), `getVelocity()` (x, y, z),
   `getAttackTarget()` (entity id or nil), `getEquipment(slot)` (held/head/chest/legs/feet item
-  id+meta+count or nil), `getVehicle()` (entity id or nil), `isOnGround()`, `isInWater()`,
-  `isBurning()`, `isAlive()` and `isAIEnabled()`.
+  id+meta+count+optional name or nil), `getVehicle()` (entity id or nil), `isOnGround()`, `isInWater()`,
+  `isBurning()`, `isAlive()` and `isAIEnabled()` (false for non-EntityLiving hosts and while module
+  `disableAI` is active).
 - **Movement and steering - opt-out gate `kineticMovementControlEnabled=true`:**
   - `stop()` clears the navigator path/movement target/follow/guard state and zeroes horizontal
     motion.
@@ -711,11 +725,12 @@ Locked K5b method groups:
   `shear()` (sheep), `setAngry(boolean)` (wolf/zombie pigman), `setPowered(boolean)` (creeper),
   and `setPersistent(boolean)` (any living host). Extend existing capability dispatch for
   `shoot` (ghast fireball, snow golem snowball) and `propel` (boats) under their existing gates.
-- **Vitals - opt-in gate `kineticVitalsEnabled=false`:** `damage(amount)` and `heal(amount)`
+- **Vitals - opt-out gate `kineticVitalsEnabled=true`:** `damage(amount)` and `heal(amount)`
   act on the host itself only, with a finite amount in `(0, kineticVitalsMaxAmount]` (default
   `kineticVitalsMaxAmount=20.0`, range 1-100), audit logging and no effect on other entities.
   `heal` clamps to max health; a lethal `damage` follows normal death/host-drop invalidation.
-  Keeping the gate opt-in means the default install has no arbitrary vitals mutation.
+  Setting the gate false disables both methods with a clear error, consistent with the other K5b
+  opt-out gates.
 - **Committed vs runtime state:** runtime override state (AI disabled, navigation/target/look/jump/
   follow/guard overrides, active dig/use) is restored or stopped on every invalidation path and is
   never persisted to entity/module NBT. Vanilla-persisted state changed by capability/vitals actions
@@ -736,9 +751,9 @@ Locked K5b method groups:
     intended home for mob state actions (`sit`, `love`, `shear`, `setAngry`, `setPowered`,
     `setBaby`, `setPersistent`, `mount`/`dismount`).
   No migration happens in K5a/K5b/K6; reassess after K5b manual validation.
-- **New K5b config keys (proposed defaults):** `kineticMovementControlEnabled=true`,
+- **New K5b config keys (locked opt-out defaults):** `kineticMovementControlEnabled=true`,
   `kineticCombatControlEnabled=true`, `kineticCapabilitiesEnabled=true`,
-  `kineticVitalsEnabled=false`, `kineticVitalsMaxAmount=20.0` (1-100),
+  `kineticVitalsEnabled=true`, `kineticVitalsMaxAmount=20.0` (1-100),
   `kineticFollowMaxDistance=16.0` (1-64) and `kineticGuardMaxRadius=32.0` (1-64). All gates and
   numeric bounds are documented in [`CONFIG.md`](CONFIG.md) and round-trip tested.
 - **Explicit test runs:** unit coverage for every query and method (argument coercion, host-type
@@ -835,8 +850,8 @@ Resolved in K5 planning:
   side-peripheral exposure moves to **K7/later**.
 - Committed vanilla state changed by capability/vitals actions persists after module invalidation;
   only runtime override state is restored/stopped.
-- `damage`/`heal` are included in K5b but remain opt-in behind `kineticVitalsEnabled=false` with
-  capped amounts.
+- `damage`/`heal` are included in K5b behind opt-out `kineticVitalsEnabled=true` with capped
+  amounts, consistent with the other K5b config gates.
 - All K5b methods initially belong to the kinetic module/Kinetic Augment; future extraction of
   read-only queries to a built-in `senses` module and mob-state actions to a `behavior`/`husbandry`
   module is planned after K5b, using the existing module seam.
