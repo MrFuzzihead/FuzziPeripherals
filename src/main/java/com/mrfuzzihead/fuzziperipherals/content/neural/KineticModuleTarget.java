@@ -161,6 +161,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private float digProgress;
     private long digLastTick;
     private long digEndTick;
+    private int digBreakStage = -1;
+    private long digLastSwingTick;
 
     private EntityLiving pendingMobUseHost;
     private ItemStack pendingMobUseStack;
@@ -885,18 +887,15 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         checkActionBudget(now);
         if (hardness == 0.0F) {
             clearActiveDig();
+            playDigSwing(host, now, true);
             boolean broken = breakDigBlock(host, world, x, y, z, block, meta);
             recordAction(now);
             auditAction("dig", "break " + x + "," + y + "," + z);
             return broken;
         }
-        if (!digging || digHost != host
-            || digX != x
-            || digY != y
-            || digZ != z
-            || digBlock != block
-            || digMeta != meta) {
-            digProgress = 0.0F;
+        if (digging
+            && (digHost != host || digX != x || digY != y || digZ != z || digBlock != block || digMeta != meta)) {
+            clearActiveDig();
         }
         digging = true;
         digHost = host;
@@ -907,6 +906,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         digMeta = meta;
         digLastTick = now;
         digEndTick = now + duration;
+        digBreakStage = -1;
+        playDigSwing(host, now, true);
         recordAction(now);
         auditAction("dig", "start " + x + "," + y + "," + z + " duration=" + duration);
         return true;
@@ -976,6 +977,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         float perTick = digProgressPerTick(host, world, digX, digY, digZ, digBlock, digMeta);
         digProgress += activeTicks * perTick;
         digLastTick = now;
+        playDigSwing(host, now, false);
+        updateDigBreakStage(host, world, digX, digY, digZ, digProgress);
         if (digProgress >= 1.0F) {
             Block target = digBlock;
             int x = digX;
@@ -1206,6 +1209,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     private void clearActiveDig() {
+        EntityLivingBase host = digHost;
+        int stage = digBreakStage;
+        int x = digX;
+        int y = digY;
+        int z = digZ;
         digging = false;
         digHost = null;
         digX = 0;
@@ -1216,6 +1224,46 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         digProgress = 0.0F;
         digLastTick = 0L;
         digEndTick = 0L;
+        digBreakStage = -1;
+        digLastSwingTick = 0L;
+        if (stage >= 0 && host != null && host.worldObj != null) {
+            try {
+                host.worldObj.destroyBlockInWorldPartially(host.getEntityId(), x, y, z, -1);
+            } catch (RuntimeException e) {
+                FuzziPeripherals.LOG.warn("Kinetic dig progress clear failed", e);
+            }
+        }
+    }
+
+    private void playDigSwing(EntityLivingBase host, long now, boolean force) {
+        if (host == null) {
+            return;
+        }
+        try {
+            host.swingItem();
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic dig swing animation failed", e);
+        }
+        if (host instanceof EntityPlayer && (force || now - digLastSwingTick >= 4L)) {
+            sendFeedback((EntityPlayer) host, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
+            digLastSwingTick = now;
+        }
+    }
+
+    private void updateDigBreakStage(EntityLivingBase host, World world, int x, int y, int z, float progress) {
+        if (host == null || world == null) {
+            return;
+        }
+        int stage = Math.max(0, Math.min(9, (int) (progress * 10.0F)));
+        if (stage == digBreakStage) {
+            return;
+        }
+        try {
+            world.destroyBlockInWorldPartially(host.getEntityId(), x, y, z, stage);
+            digBreakStage = stage;
+        } catch (RuntimeException e) {
+            FuzziPeripherals.LOG.warn("Kinetic dig progress broadcast failed", e);
+        }
     }
 
     public synchronized boolean walk(double x, double y, double z, double speed) throws LuaException {

@@ -459,6 +459,20 @@ final class NeuralMobHostChecks {
                 Config.neuralKineticMobUseEnabled = true;
                 mainMob.setCurrentItemOrArmor(0, null);
 
+                mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
+                mainMob.rotationYaw = 0.0F;
+                mainMob.rotationPitch = 0.0F;
+                int mobDigX = (int) Math.floor(PLATFORM_X);
+                int mobDigY = (int) Math.floor(PLATFORM_Y);
+                int mobDigZ = (int) Math.floor(PLATFORM_Z) + 2;
+                world.setBlock(mobDigX, mobDigY, mobDigZ, Blocks.tnt, 0, 3);
+                mainMob.isSwingInProgress = false;
+                boolean mobDig = Boolean.TRUE.equals(callModule(mainHost.handle, "dig", 10.0D));
+                GameTestChecks.check(
+                    "K5a mob dig breaks a hardness-zero block and starts swing animation",
+                    mobDig && world.getBlock(mobDigX, mobDigY, mobDigZ) == Blocks.air && mainMob.isSwingInProgress);
+                world.setBlockToAir(mobDigX, mobDigY, mobDigZ);
+
                 EntityLookHelperRef lookRef = captureLookHelper(mainMob);
                 int tasksBefore = mainMob.tasks.taskEntries.size();
                 boolean disabled = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));

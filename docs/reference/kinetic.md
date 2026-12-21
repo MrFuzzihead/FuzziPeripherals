@@ -12,7 +12,7 @@ Source adapter: `fuzziperipherals_neural_kinetic` · feature group `fuzziperiphe
 
 ### `dig(duration)`
 
-Config-gated server-side block digging toward the block under the host's look ray within block reach (EntityLivingBase host). Hardness-zero blocks break immediately; other blocks accumulate vanilla hardness/tool progress over the requested duration in ticks, apply tool durability and vanilla drops, and deny protected/adventure/no-edit blocks without world mutation. Active dig state is stopped on stopDigging, target change, host loss or invalidation. swing remains entity-only.
+Config-gated server-side block digging toward the block under the host's look ray within block reach (EntityLivingBase host). Hardness-zero blocks break immediately; other blocks accumulate vanilla hardness/tool progress over the requested duration in ticks, broadcast host arm/item swing animation and vanilla block-break progress stages to tracking clients, apply tool durability and vanilla drops, and deny protected/adventure/no-edit blocks without world mutation. Active dig state is stopped on stopDigging, target change, host loss or invalidation; the final clear sends a -1 break-progress stage. swing remains entity-only.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |

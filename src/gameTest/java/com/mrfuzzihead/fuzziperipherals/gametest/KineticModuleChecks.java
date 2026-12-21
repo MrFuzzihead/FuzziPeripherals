@@ -385,11 +385,13 @@ final class KineticModuleChecks {
             owner.setPosition(digX + 2.5D, digY, digZ + 0.5D);
             owner.rotationYaw = 90.0F;
             owner.rotationPitch = 28.0F;
+            owner.isSwingInProgress = false;
             boolean digOk = Boolean.TRUE.equals(callModule(kinetic, "dig", 10.0D));
             GameTestChecks.check(
                 "K5a player dig breaks a hardness-zero block and spawns drops",
                 digOk && world.getBlock(digX, digY, digZ) == Blocks.air
                     && countTntDrops(world, tntItemId) > tntDropsBefore);
+            GameTestChecks.check("K5a player dig broadcast starts the swing animation state", owner.isSwingInProgress);
             boolean digStopOk = Boolean.TRUE.equals(callModule(kinetic, "stopDigging"));
             GameTestChecks.check("K5a stopDigging succeeds after an instant dig", digStopOk);
 

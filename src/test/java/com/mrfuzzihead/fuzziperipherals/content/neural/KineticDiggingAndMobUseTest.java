@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +18,7 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -43,6 +46,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
 
 import dan200.computercraft.api.lua.LuaException;
 
@@ -284,6 +288,66 @@ class KineticDiggingAndMobUseTest {
             noEditError.getMessage()
                 .contains("adventure or no-edit"));
         verify(world, never()).setBlockToAir(1, 64, 0);
+    }
+
+    @Test
+    void digBroadcastsSwingAndBreakProgressAnimation() throws Exception {
+        World world = world(0);
+        EntityLiving host = mob(world, 0.0D, 64.0D, 0.0D);
+        Block block = block(false, 1.0F);
+        when(world.getBlock(1, 64, 0)).thenReturn(block);
+        when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
+        when(world.setBlockToAir(1, 64, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
+        Session session = mobSession(host, world);
+
+        assertTrue(session.target.dig(10));
+        verify(host).swingItem();
+        clock.set(5);
+        session.target.onServerTick(session.context);
+        verify(host, atLeastOnce()).swingItem();
+        verify(world, atLeastOnce())
+            .destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), anyInt());
+        clearInvocations(world);
+        assertTrue(session.target.stopDigging());
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(-1));
+    }
+
+    @Test
+    void playerDigSendsClientSwingFeedbackWhileActive() throws Exception {
+        World world = world(0);
+        EntityPlayerMP player = playerMP(ALICE, world);
+        SkillCapabilities.setAllowEdit(player, true);
+        player.posX = 0.0D;
+        player.posY = 64.0D;
+        player.posZ = 0.0D;
+        when(player.getLook(1.0F)).thenReturn(Vec3.createVectorHelper(0.0D, 0.0D, 1.0D));
+        when(player.getEyeHeight()).thenReturn(0.0F);
+        Block block = block(false, 1.0F);
+        when(world.getBlock(1, 64, 0)).thenReturn(block);
+        when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
+        when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
+        when(block.getPlayerRelativeBlockHardness(player, world, 1, 64, 0)).thenReturn(0.1F);
+        List<Integer> feedbackActions = new ArrayList<>();
+        KineticModuleTarget.setFeedbackSenderForTest((sender, action, duration) -> feedbackActions.add(action));
+        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        Session session = playerSession(world, player);
+
+        assertTrue(session.target.dig(10));
+        verify(player).swingItem();
+        assertEquals(1, feedbackActions.size());
+        assertEquals(
+            NeuralKineticFeedbackMessage.ACTION_SWING,
+            feedbackActions.get(0)
+                .intValue());
+        clock.set(4);
+        session.target.onServerTick(session.context);
+        verify(player, atLeastOnce()).swingItem();
+        assertTrue(feedbackActions.size() >= 2);
+        assertTrue(
+            feedbackActions.stream()
+                .allMatch(action -> action == NeuralKineticFeedbackMessage.ACTION_SWING));
+        assertTrue(session.target.stopDigging());
     }
 
     @Test

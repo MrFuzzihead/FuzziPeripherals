@@ -1323,6 +1323,10 @@ deferred.
   reach, aim at it (or look at any hardness-zero block), and run
   `/fuzzip/examples/neural_kinetic.lua dig 10`; confirm `K1_KINETIC_ACTION_OK dig=true`, the block
   becomes air immediately, and its item drops.
+- [ ] **Dig animation visibility:** with a second player watching the digging host (or watching the
+  host while the terminal is open on another client), start a hard-block `dig` and confirm the
+  host's arm/item swing animation and block-cracking stages are visible; stop/expire the dig and
+  confirm the cracking overlay clears.
 - [ ] **Player dig (hardness/tool progress):** aim at a stone block with a pickaxe and run
   `dig 100`; confirm `K1_KINETIC_ACTION_OK dig=true` and that the block breaks after enough active
   dig time with stone drops and one point of pickaxe durability. Confirm a wrong tool or bare hand

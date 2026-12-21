@@ -632,8 +632,9 @@ Implemented K5a details: `dig(int duration)` / `stopDigging()` are exposed on th
 (19 methods total) behind opt-out `kineticDiggingEnabled=true` with `kineticDigMaxDuration=200`
 (1-1200), support `EntityLivingBase` player and mob hosts, break hardness-zero blocks immediately, and
 accumulate vanilla hardness/tool/harvest progress over requested server ticks with tool durability and
-vanilla drops; active dig state is cleared on `stopDigging`, target/world/host loss, config disable and
-invalidation. Mob `use` uses explicit internal capability handlers (food consumption and bow release)
+vanilla drops; active digging broadcasts the host arm/item swing animation and vanilla block-break
+progress stages to tracking clients (cleared with stage `-1`) and is cleared on `stopDigging`,
+target/world/host loss, config disable and invalidation. Mob `use` uses explicit internal capability handlers (food consumption and bow release)
 behind opt-out `kineticMobUseEnabled=true`, supports scheduled/instant durations, returns false on an
 empty hand, and rejects unsupported items or non-`EntityLiving` hosts clearly. Bundled examples,
 generated kinetic docs, config docs, tests and manual checklist are updated; K5b/K6 remain planned.
