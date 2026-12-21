@@ -187,6 +187,28 @@ class KineticK5bTest {
         assertEquals(Integer.valueOf(2), held.get("meta"));
         assertEquals(Integer.valueOf(3), held.get("count"));
         assertNull(session.target.getEquipment("feet"));
+        ItemStack armor = new ItemStack(probe, 2);
+        host.setCurrentItemOrArmor(1, new ItemStack(probe, 1));
+        host.setCurrentItemOrArmor(2, new ItemStack(probe, 2));
+        host.setCurrentItemOrArmor(3, new ItemStack(probe, 3));
+        host.setCurrentItemOrArmor(4, new ItemStack(probe, 4));
+        assertEquals(
+            Integer.valueOf(1),
+            session.target.getEquipment("feet")
+                .get("count"));
+        assertEquals(
+            Integer.valueOf(2),
+            session.target.getEquipment("legs")
+                .get("count"));
+        assertEquals(
+            Integer.valueOf(3),
+            session.target.getEquipment("chest")
+                .get("count"));
+        assertEquals(
+            Integer.valueOf(4),
+            session.target.getEquipment("head")
+                .get("count"));
+        assertNotNull(armor);
         LuaException slotError = assertThrows(LuaException.class, () -> session.target.getEquipment("invalid"));
         assertTrue(
             slotError.getMessage()
@@ -359,6 +381,118 @@ class KineticK5bTest {
     }
 
     @Test
+    void followAndGuardEdgeBranchesAndGate() throws Exception {
+        World world = world(0);
+        EntityLiving host = mock(EntityLiving.class);
+        host.worldObj = world;
+        host.isDead = false;
+        host.posX = 0.0D;
+        host.posY = 64.0D;
+        host.posZ = 0.0D;
+        PathNavigate navigator = mock(PathNavigate.class);
+        when(host.getNavigator()).thenReturn(navigator);
+        EntityLiving target = mock(EntityLiving.class);
+        target.worldObj = world;
+        target.isDead = false;
+        target.posX = 1.0D;
+        target.posY = 64.0D;
+        target.posZ = 0.0D;
+        when(target.getCommandSenderName()).thenReturn("Bob");
+        when(target.getEntityId()).thenReturn(77);
+        when(world.getEntityByID(77)).thenReturn(target);
+        when(world.getEntityByID(70)).thenReturn(host);
+        when(world.getEntitiesWithinAABB(eq(EntityLivingBase.class), any(AxisAlignedBB.class)))
+            .thenReturn(Collections.singletonList(target));
+        Session session = mobSession(host, world);
+
+        Config.neuralKineticMovementControlEnabled = false;
+        assertThrows(LuaException.class, () -> session.target.follow(77, 2.0D));
+        assertThrows(LuaException.class, () -> session.target.guard(8.0D));
+        assertThrows(LuaException.class, () -> session.target.lookAt(1.0D, 64.0D, 0.0D));
+        assertThrows(LuaException.class, () -> session.target.mount(77));
+        assertThrows(LuaException.class, () -> session.target.dismount());
+        Config.neuralKineticMovementControlEnabled = true;
+
+        assertTrue(session.target.follow(77, 2.0D));
+        clearInvocations(navigator);
+        clock.set(0);
+        session.target.onServerTick(session.context);
+        verify(navigator).clearPathEntity();
+        verify(navigator, never()).getPathToXYZ(any(Double.class), any(Double.class), any(Double.class));
+
+        target.isDead = true;
+        clearInvocations(navigator);
+        clock.set(10);
+        session.target.onServerTick(session.context);
+        verify(navigator, never()).getPathToXYZ(any(Double.class), any(Double.class), any(Double.class));
+        target.isDead = false;
+        assertFalse(session.target.follow(70, 2.0D));
+        target.isDead = true;
+        assertFalse(session.target.follow(77, 2.0D));
+        target.isDead = false;
+        target.posX = 999.0D;
+        assertFalse(session.target.follow(77, 2.0D));
+        target.posX = 5.0D;
+        target.worldObj = world(1);
+        assertFalse(session.target.follow(77, 2.0D));
+        target.worldObj = world;
+        target.posX = 1.0D;
+        assertFalse(session.target.follow("Nobody", 2.0D));
+        assertThrows(LuaException.class, () -> session.target.follow(new Object(), 2.0D));
+        assertThrows(LuaException.class, () -> session.target.follow(null, 2.0D));
+
+        assertTrue(session.target.guard(8.0D));
+        clearInvocations(navigator);
+        clock.set(20);
+        session.target.onServerTick(session.context);
+        verify(navigator).clearPathEntity();
+        verify(navigator, never()).getPathToXYZ(any(Double.class), any(Double.class), any(Double.class));
+        assertThrows(LuaException.class, () -> session.target.guard(Double.NaN));
+        assertThrows(LuaException.class, () -> session.target.guard(1.0D, 0.0D, 0.0D, Double.POSITIVE_INFINITY));
+
+        assertTrue(session.target.guard(8.0D));
+        Config.neuralKineticMovementControlEnabled = false;
+        clearInvocations(navigator);
+        clock.set(30);
+        session.target.onServerTick(session.context);
+        verify(navigator).clearPathEntity();
+        Config.neuralKineticMovementControlEnabled = true;
+    }
+
+    @Test
+    void sneakingSprintRestoresOnInvalidation() throws Exception {
+        World world = world(0);
+        EntityLiving host = mock(EntityLiving.class);
+        host.worldObj = world;
+        host.isDead = false;
+        when(host.isSneaking()).thenReturn(true);
+        when(host.isSprinting()).thenReturn(true);
+        Session session = mobSession(host, world);
+        assertTrue(session.target.sneak(false));
+        assertTrue(session.target.sprint(false));
+        verify(host, never()).setSneaking(true);
+        verify(host, never()).setSprinting(true);
+        session.target.onInvalidate(session.context, NeuralModuleInvalidationReason.UNWORN);
+        verify(host).setSneaking(true);
+        verify(host).setSprinting(true);
+    }
+
+    @Test
+    void capabilityUnsupportedHostsRejectClearly() throws Exception {
+        World world = world(0);
+        EntityLiving zombie = mock(EntityLiving.class);
+        zombie.worldObj = world;
+        zombie.isDead = false;
+        Session session = mobSession(zombie, world);
+        assertThrows(LuaException.class, () -> session.target.love());
+        assertThrows(LuaException.class, () -> session.target.endLove());
+        assertThrows(LuaException.class, () -> session.target.shear());
+        assertThrows(LuaException.class, () -> session.target.sit(true));
+        assertThrows(LuaException.class, () -> session.target.setAngry(true));
+        assertThrows(LuaException.class, () -> session.target.setPowered(true));
+    }
+
+    @Test
     void sneakSprintAndMountDismount() throws Exception {
         World world = world(0);
         EntityLiving host = mock(EntityLiving.class);
@@ -435,6 +569,7 @@ class KineticK5bTest {
         target.posZ = 0.0D;
         target.hurtResistantTime = 0;
         when(target.getEntityId()).thenReturn(55);
+        when(target.getCommandSenderName()).thenReturn("Bob");
         when(world.getEntityByID(55)).thenReturn(target);
         when(target.attackEntityFrom(any(DamageSource.class), anyFloat())).thenReturn(true);
         Session session = mobSession(host, world);
@@ -442,6 +577,11 @@ class KineticK5bTest {
         assertTrue(session.target.attack(55));
         verify(host).swingItem();
         verify(target).attackEntityFrom(any(DamageSource.class), eq(1.0F));
+        when(world.getEntitiesWithinAABB(eq(EntityLivingBase.class), any(AxisAlignedBB.class)))
+            .thenReturn(Collections.singletonList(target));
+        target.posX = 2.0D;
+        assertTrue(session.target.attack("Bob"));
+        verify(target, org.mockito.Mockito.times(2)).attackEntityFrom(any(DamageSource.class), eq(1.0F));
 
         clearInvocations(target);
         target.posX = 10.0D;

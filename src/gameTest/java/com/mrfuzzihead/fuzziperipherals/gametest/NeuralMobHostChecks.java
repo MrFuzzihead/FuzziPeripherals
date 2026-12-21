@@ -16,11 +16,13 @@ import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntitySkeleton;
 import net.minecraft.entity.passive.EntityAnimal;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
@@ -816,6 +818,21 @@ final class NeuralMobHostChecks {
                     && !MobNeuralSlot.has(lethalPig)
                     && findDroppedNeuralStack(world, lethalPig) != null);
 
+            // K5b sheep shear capability sets sheared state and drops wool once.
+            EntitySheep sheep = new EntitySheep(world);
+            sheep.setPosition(PLATFORM_X - 10.0D, PLATFORM_Y, PLATFORM_Z + 10.0D);
+            world.spawnEntityInWorld(sheep);
+            tracked.add(sheep);
+            HostFixture sheepHost = activateMobHost(world, owner, sheep, ownerId, "k5b-sheep-marker");
+            boolean sheepSheared = sheepHost.handle != null
+                && Boolean.TRUE.equals(callModule(sheepHost.handle, "shear"))
+                && sheep.getSheared();
+            boolean sheepSecond = sheepHost.handle != null
+                && Boolean.FALSE.equals(callModule(sheepHost.handle, "shear"));
+            GameTestChecks.check(
+                "K5b sheep shear capability sets sheared state and drops wool",
+                sheepSheared && sheepSecond && findWoolDrop(world, sheep));
+
             // Config-gated creeper explode detaches and drops the interface.
             MobNeuralSlot.clear(mainMob);
             mainMob.setDead();
@@ -831,6 +848,15 @@ final class NeuralMobHostChecks {
                 PLATFORM_Y,
                 PLATFORM_Z + 4);
             HostFixture creeperHost = activateMobHost(world, owner, creeper, ownerId, "k3-creeper-marker");
+            boolean creeperPowered = creeperHost.handle != null
+                && Boolean.TRUE.equals(callModule(creeperHost.handle, "setPowered", true))
+                && creeper.getPowered();
+            boolean creeperUnpowered = creeperHost.handle != null
+                && Boolean.TRUE.equals(callModule(creeperHost.handle, "setPowered", false))
+                && !creeper.getPowered();
+            GameTestChecks.check(
+                "K5b creeper setPowered capability toggles real powered state",
+                creeperPowered && creeperUnpowered);
             boolean explodeDisabled = creeperHost.handle != null && expectsLua(creeperHost.handle, "explode");
             Config.neuralKineticExplodeEnabled = true;
             String oldMobGriefing = world.getGameRules()
@@ -1130,6 +1156,26 @@ final class NeuralMobHostChecks {
             }
         }
         return count;
+    }
+
+    private static boolean findWoolDrop(WorldServer world, Entity center) {
+        AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
+            center.posX - 4.0D,
+            center.posY - 4.0D,
+            center.posZ - 4.0D,
+            center.posX + 4.0D,
+            center.posY + 4.0D,
+            center.posZ + 4.0D);
+        List<?> entities = world.getEntitiesWithinAABB(EntityItem.class, box);
+        int woolId = Blocks.wool == null ? -1 : Item.getIdFromItem(Item.getItemFromBlock(Blocks.wool));
+        for (Object object : entities) {
+            EntityItem item = (EntityItem) object;
+            ItemStack stack = item.getEntityItem();
+            if (stack != null && stack.getItem() != null && Item.getIdFromItem(stack.getItem()) == woolId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ItemStack findDroppedNeuralStack(WorldServer world, Entity center) {
