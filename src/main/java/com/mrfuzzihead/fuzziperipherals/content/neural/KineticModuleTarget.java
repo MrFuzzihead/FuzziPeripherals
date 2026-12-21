@@ -893,9 +893,18 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             auditAction("dig", "break " + x + "," + y + "," + z);
             return broken;
         }
-        if (digging
-            && (digHost != host || digX != x || digY != y || digZ != z || digBlock != block || digMeta != meta)) {
+        boolean continuing = digging && digHost == host
+            && digX == x
+            && digY == y
+            && digZ == z
+            && digBlock == block
+            && digMeta == meta;
+        if (digging && !continuing) {
             clearActiveDig();
+        }
+        if (!continuing) {
+            digLastTick = now;
+            digBreakStage = -1;
         }
         digging = true;
         digHost = host;
@@ -904,9 +913,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         digZ = z;
         digBlock = block;
         digMeta = meta;
-        digLastTick = now;
         digEndTick = now + duration;
-        digBreakStage = -1;
         playDigSwing(host, now, true);
         recordAction(now);
         auditAction("dig", "start " + x + "," + y + "," + z + " duration=" + duration);

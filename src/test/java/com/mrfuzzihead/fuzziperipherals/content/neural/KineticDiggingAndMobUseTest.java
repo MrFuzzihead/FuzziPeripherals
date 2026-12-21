@@ -144,6 +144,22 @@ class KineticDiggingAndMobUseTest {
             unbreakableError.getMessage()
                 .contains("unbreakable"));
 
+        world.isRemote = true;
+        LuaException remoteError = assertThrows(LuaException.class, () -> session.target.dig(10));
+        assertTrue(
+            remoteError.getMessage()
+                .contains("server world"));
+        world.isRemote = false;
+
+        net.minecraft.entity.item.EntityMinecartEmpty cart = new net.minecraft.entity.item.EntityMinecartEmpty(world);
+        cart.worldObj = world;
+        cart.isDead = false;
+        Session cartSession = mobSession(cart, world);
+        LuaException hostError = assertThrows(LuaException.class, () -> cartSession.target.dig(10));
+        assertTrue(
+            hostError.getMessage()
+                .contains("EntityLivingBase"));
+
         Config.neuralKineticMaxActionsPerSecond = 1;
         assertThrows(LuaException.class, () -> session.target.dig(10));
         Block breakable = block(false, 0.0F);
@@ -167,6 +183,7 @@ class KineticDiggingAndMobUseTest {
         Session session = mobSession(host, world);
 
         assertTrue(session.target.dig(10));
+        verify(host).swingItem();
         verify(world).setBlockToAir(1, 64, 0);
         verify(block).onBlockDestroyedByPlayer(world, 1, 64, 0, 0);
         verify(world).spawnEntityInWorld(any(Entity.class));
@@ -348,6 +365,113 @@ class KineticDiggingAndMobUseTest {
             feedbackActions.stream()
                 .allMatch(action -> action == NeuralKineticFeedbackMessage.ACTION_SWING));
         assertTrue(session.target.stopDigging());
+    }
+
+    @Test
+    void digContinuesSameTargetProgressAndResetsOnTargetChange() throws Exception {
+        World world = world(0);
+        EntityLiving host = mob(world, 0.0D, 64.0D, 0.0D);
+        Block block = block(false, 1.0F);
+        when(world.getBlock(1, 64, 0)).thenReturn(block);
+        when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
+        when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
+        Session session = mobSession(host, world);
+
+        assertTrue(session.target.dig(10));
+        clock.set(5);
+        assertTrue(session.target.dig(100));
+        clock.set(25);
+        session.target.onServerTick(session.context);
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(2));
+
+        Block other = block(false, 1.0F);
+        when(world.getBlock(2, 64, 0)).thenReturn(other);
+        when(world.getBlockMetadata(2, 64, 0)).thenReturn(0);
+        when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(2, 64, 0));
+        clock.set(27);
+        assertTrue(session.target.dig(30));
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(-1));
+        clock.set(52);
+        session.target.onServerTick(session.context);
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(2), eq(64), eq(0), eq(2));
+    }
+
+    @Test
+    void digProtectionRevokedDuringTickStopsAndClearsStage() throws Exception {
+        WorldServer protectedWorld = mock(WorldServer.class);
+        protectedWorld.loadedEntityList = new ArrayList<>();
+        EntityPlayerMP player = playerMP(ALICE, protectedWorld);
+        SkillCapabilities.setAllowEdit(player, true);
+        player.posX = 0.0D;
+        player.posY = 64.0D;
+        player.posZ = 0.0D;
+        when(player.getLook(1.0F)).thenReturn(Vec3.createVectorHelper(0.0D, 0.5D, 1.0D));
+        when(player.getEyeHeight()).thenReturn(0.0F);
+        Block block = block(false, 1.0F);
+        when(protectedWorld.getBlock(1, 64, 0)).thenReturn(block);
+        when(protectedWorld.getBlockMetadata(1, 64, 0)).thenReturn(0);
+        when(protectedWorld.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
+        when(block.getPlayerRelativeBlockHardness(player, protectedWorld, 1, 64, 0)).thenReturn(0.1F);
+        when(block.removedByPlayer(protectedWorld, player, 1, 64, 0, true)).thenReturn(true);
+        when(protectedWorld.canMineBlock(player, 1, 64, 0)).thenReturn(true);
+        boolean oldTurtleProtection = dan200.computercraft.ComputerCraft.turtlesObeyBlockProtection;
+        dan200.computercraft.ComputerCraft.turtlesObeyBlockProtection = false;
+        try {
+            KineticModuleTarget.setWearerResolverForTest(id -> player);
+            Session session = playerSession(protectedWorld, player);
+            assertTrue(session.target.dig(10));
+            clock.set(5);
+            session.target.onServerTick(session.context);
+            verify(protectedWorld).destroyBlockInWorldPartially(eq(player.getEntityId()), eq(1), eq(64), eq(0), eq(5));
+
+            when(protectedWorld.canMineBlock(player, 1, 64, 0)).thenReturn(false);
+            clock.set(6);
+            session.target.onServerTick(session.context);
+            verify(protectedWorld).destroyBlockInWorldPartially(eq(player.getEntityId()), eq(1), eq(64), eq(0), eq(-1));
+            verify(block, never()).removedByPlayer(protectedWorld, player, 1, 64, 0, true);
+            verify(block, never()).harvestBlock(protectedWorld, player, 1, 64, 0, 0);
+            LuaException denied = assertThrows(LuaException.class, () -> session.target.dig(10));
+            assertTrue(
+                denied.getMessage()
+                    .contains("protected"));
+        } finally {
+            dan200.computercraft.ComputerCraft.turtlesObeyBlockProtection = oldTurtleProtection;
+        }
+    }
+
+    @Test
+    void digConfigDisableDuringActiveDigStopsAndClearsStage() throws Exception {
+        World world = world(0);
+        EntityLiving host = mob(world, 0.0D, 64.0D, 0.0D);
+        Block block = block(false, 1.0F);
+        when(world.getBlock(1, 64, 0)).thenReturn(block);
+        when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
+        when(world.setBlockToAir(1, 64, 0)).thenReturn(true);
+        when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
+        Session session = mobSession(host, world);
+        assertTrue(session.target.dig(100));
+        clock.set(5);
+        session.target.onServerTick(session.context);
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(0));
+        Config.neuralKineticDiggingEnabled = false;
+        clock.set(6);
+        session.target.onServerTick(session.context);
+        verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(-1));
+        verify(world, never()).setBlockToAir(1, 64, 0);
+        assertTrue(session.target.stopDigging());
+    }
+
+    @Test
+    void mobUseBowBelowMinimumChargeDoesNotFire() throws Exception {
+        World world = world(2);
+        EntityLiving host = mob(world, 0.0D, 64.0D, 0.0D);
+        ItemStack bow = new ItemStack(new ItemBow());
+        when(host.getHeldItem()).thenReturn(bow);
+        Session session = mobSession(host, world);
+        assertTrue(session.target.use(1));
+        clock.set(1);
+        session.target.onServerTick(session.context);
+        verify(world, never()).spawnEntityInWorld(any(EntityArrow.class));
     }
 
     @Test
