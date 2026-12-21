@@ -651,7 +651,7 @@ update `docs/CONFIG.md`):
   neural computer ID 34 for all neural Lua programs.
 - No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (K0-K5b implemented; K6+ planned)
+### Phase 2 (K0-K5b implemented; K6 hard-deferred, K7+ deferred)
 - K0 neural module seam and storage are implemented and automated-validated on
   `feature/neural-modules-k0` (manual validation complete on computer 34); see
   [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
@@ -695,8 +695,8 @@ update `docs/CONFIG.md`):
   `feature/neural-modules-k5b`) adds the AI/host-control expansion on the kinetic module (54
   fixed methods: ungated budget-free queries, movement/steering, combat, opt-out self-only vitals
   with `kineticVitalsEnabled=true`, mobility capabilities, and ghast/snow golem shoot + boat
-  propel extensions) with all K5b gates opt-out true; K6 will add the external-mod kinetic
-  capability seam. Hybrid CC side-peripheral exposure/chip-style
+  propel extensions) with all K5b gates opt-out true; the K6 external-mod kinetic capability seam
+  is hard-deferred and not planned. Hybrid CC side-peripheral exposure/chip-style
   bridge modules are deferred to K7/later. Cross-player consent/remote terminal control, multi-host/
   swarm leases, remote input/chat and infection/swarm remain deferred to K7 or later per
   [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no `java.awt.Robot`, keylogging, blind

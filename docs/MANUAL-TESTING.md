@@ -1263,7 +1263,7 @@ K3 advanced gates to opt-out defaults of `true` (`kineticTeleportEnabled`,
 `kineticUseWorldInteractionEnabled=true`, and makes `swing` attack living entities and `use`
 perform real player-host item/world interaction. `[neural] kineticEnabled=true` and a physical
 Kinetic Augment remain required. Block digging, mob `use`, new AI methods and hybrid CC
-side-peripheral exposure are deferred to K5a/K5b/K6/later.
+side-peripheral exposure are deferred to K5a/K5b/K6 (hard-deferred)/later.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`
   and leave all seven boolean K4 gates at their new `true` defaults, restart, wear the claimed
@@ -1311,8 +1311,8 @@ release) behind opt-out `kineticMobUseEnabled=true`. Hardness-zero blocks break 
 blocks require enough active dig time for vanilla hardness/tool progress, apply tool durability and
 vanilla drops, and deny protected, adventure/no-edit and unbreakable blocks without mutation. Mob
 use is limited to capability items; unsupported items reject clearly and an empty hand returns false.
-K5b AI/host-control methods, K6 external-mod capabilities and hybrid CC side exposure remain
-deferred.
+K5b AI/host-control methods are implemented; K6 external-mod capabilities are hard-deferred and
+hybrid CC side exposure remains deferred.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`,
   leave `kineticDiggingEnabled=true`, `kineticDigMaxDuration=200` and `kineticMobUseEnabled=true`,
@@ -1361,7 +1361,7 @@ boolean gates opt-out true: `kineticMovementControlEnabled=true`,
 `kineticCombatControlEnabled=true`, `kineticCapabilitiesEnabled=true`,
 `kineticVitalsEnabled=true`; numeric `kineticVitalsMaxAmount=20.0` (1-100),
 `kineticFollowMaxDistance=16.0` (1-64) and `kineticGuardMaxRadius=32.0` (1-64). K6
-external-mod capability registration and K7 deferred items remain excluded.
+external-mod capability registration is hard-deferred and K7 items remain excluded.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `kineticEnabled=true`,
   leave all K5b gates at their `true` defaults and numeric keys at the defaults above, restart, wear

@@ -7,8 +7,8 @@ complete (automated validation covered; manual validation pending on computer 34
 interaction implementation complete on `feature/neural-modules-k5a` (automated validation covered;
 manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
 `feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
-34).** K6 (external-mod capability seam) and later milestones are planned/deferred, and remaining
-open decisions in §7 are preserved. This is the phase-2 plan for
+34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; K7/later milestones
+remain deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -22,8 +22,8 @@ fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slo
 mob host lifecycle, the debug-only connector terminal opener, the 17-method kinetic surface with
 config-gated advanced actions and runtime-only AI/navigation cleanup. K4 flips the K3
 advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5a adds block
-digging and mob `use`, K5b adds the AI/host-control expansion, K6 adds the external-mod capability
-seam, while hybrid CC side-peripheral exposure moves to a later milestone. This plan covers how augment modules (kinetic first) attach to that host, how
+digging and mob `use`, K5b adds the AI/host-control expansion, the K6 external-mod capability
+seam is hard-deferred, while hybrid CC side-peripheral exposure moves to a later milestone. This plan covers how augment modules (kinetic first) attach to that host, how
 physical module items are installed and removed, how module data is stored, and how existing
 ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
@@ -638,7 +638,8 @@ progress stages to tracking clients (cleared with stage `-1`) and is cleared on 
 target/world/host loss, config disable and invalidation. Mob `use` uses explicit internal capability handlers (food consumption and bow release)
 behind opt-out `kineticMobUseEnabled=true`, supports scheduled/instant durations, returns false on an
 empty hand, and rejects unsupported items or non-`EntityLiving` hosts clearly. Bundled examples,
-generated kinetic docs, config docs, tests and manual checklist are updated; K5b/K6 remain planned.
+generated kinetic docs, config docs, tests and manual checklist are updated; K5b is implemented and
+K6 is hard-deferred.
 
 Locked K5a decisions:
 - **Block digging uses dedicated methods, not overloaded `swing`.** Add `dig(duration)` and
@@ -669,7 +670,7 @@ Locked K5a decisions:
   opt-out, and config defaults/range/round-trip; real-server game checks for a real block break with
   drops, protected-block denial, and mob use opt-out/capability behavior; Computer 34 manual runs
   with the bundled examples extended for `dig`/`stopDigging` and mob use.
-- **Out of K5a:** AI method expansion (K5b), external-mod capabilities (K6), cross-player consent/
+- **Out of K5a:** AI method expansion (K5b), external-mod capabilities (K6, hard-deferred), cross-player consent/
   remote control, multi-host/swarm leases, remote input/chat and hybrid CC side exposure.
 
 ### K5b - AI and host-control expansion (implemented on feature/neural-modules-k5b)
@@ -750,7 +751,7 @@ Locked K5b method groups:
   - A future `fuzziperipherals:behavior` (or `husbandry`) module with its own physical item is the
     intended home for mob state actions (`sit`, `love`, `shear`, `setAngry`, `setPowered`,
     `setBaby`, `setPersistent`, `mount`/`dismount`).
-  No migration happens in K5a/K5b/K6; reassess after K5b manual validation.
+  No migration happens in K5a/K5b or hard-deferred K6; reassess after K5b manual validation.
 - **New K5b config keys (locked opt-out defaults):** `kineticMovementControlEnabled=true`,
   `kineticCombatControlEnabled=true`, `kineticCapabilitiesEnabled=true`,
   `kineticVitalsEnabled=true`, `kineticVitalsMaxAmount=20.0` (1-100),
@@ -761,12 +762,17 @@ Locked K5b method groups:
   follow/guard pathing and bounds, vitals caps, config defaults/ranges/round-trip); real dedicated-
   server game checks for representative movement/steering, combat, capability and vitals actions
   with default-on and opt-out runs; updated bundled examples and Computer 34 manual validation.
-- **Out of K5b:** external-mod capabilities (K6), cross-player consent/remote control, multi-host/
+- **Out of K5b:** external-mod capabilities (K6, hard-deferred), cross-player consent/remote control, multi-host/
   swarm leases, remote input/chat, infection/swarm and hybrid CC side exposure.
 
-### K6 - External-mod kinetic capability seam (planned; own milestone)
+### K6 - External-mod kinetic capability seam (HARD-DEFERRED; not planned)
 
-Goal: let mobs from other mods expose their own kinetic actions without dynamic Lua method lists or
+Hard-deferred by explicit decision: do not implement this milestone, do not add `IKineticCapable`,
+`KineticCapabilityRegistry`, `capabilities()`/`invoke()`, or `kineticExternalCapabilitiesEnabled`
+unless the external-mod seam is separately re-approved. The notes below are retained only as an
+earlier design sketch, not an implementation commitment.
+
+Original sketch: let mobs from other mods expose their own kinetic actions without dynamic Lua method lists or
 reflection probing.
 
 - Add a versioned Java interface `IKineticCapable` (`kineticCapabilities()` and
@@ -786,7 +792,7 @@ reflection probing.
 ### K7/later - Hybrid CC peripheral exposure (deferred stretch)
 
 - Revisit optional stable `IPeripheral` side exposure for Neural Rack entries or dedicated chip-style
-  bridge modules only after K5a/K5b/K6 priorities.
+  bridge modules only after K5a/K5b priorities; K6 remains hard-deferred.
 - Never aggregate dynamic module methods onto one peripheral; keep kinetic off side peripherals;
   rack-style `list`/`wrap` remains primary; preserve owner/host lifecycle checks and do not add
   dynamic side mapping without a separate locked decision.
@@ -842,12 +848,12 @@ Implemented in K4:
 - Add opt-out `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`;
   `false` restores K3 animation-only behavior.
 - K4 requires explicit default-on and opt-out automated/game-test runs plus Computer 34 manual runs;
-  AI method expansion moves to K5b; hybrid CC side exposure is deferred beyond K6.
+  AI method expansion moves to K5b; the K6 external-mod seam is hard-deferred and hybrid CC side exposure is deferred beyond it.
 
 Resolved in K5 planning:
 - K5 is split into **K5a** (deferred interaction: block digging and mob `use`) and **K5b** (AI and
-  host-control expansion). The external-mod capability seam is its own milestone, **K6**; hybrid CC
-  side-peripheral exposure moves to **K7/later**.
+  host-control expansion). The external-mod capability seam (**K6**) is **hard-deferred and not
+  planned**; hybrid CC side-peripheral exposure moves to **K7/later**.
 - Committed vanilla state changed by capability/vitals actions persists after module invalidation;
   only runtime override state is restored/stopped.
 - `damage`/`heal` are included in K5b behind opt-out `kineticVitalsEnabled=true` with capped
@@ -869,7 +875,7 @@ Remaining open decisions:
 - Remote input/chat, infection/swarm projects and any leftover exotic host actions (deferred to K7
   or later).
 - Hybrid CC side-peripheral exposure and chip-style bridge modules (deferred to K7/later; no CC side
-  peripheral is added in K5a/K5b/K6 unless separately locked).
+  peripheral is added in K5a/K5b or hard-deferred K6 unless separately locked).
 - Timing and Lua compatibility approach for extracting read-only queries or mob-state actions out of
   kinetic into `senses`/`behavior` modules after K5b.
 

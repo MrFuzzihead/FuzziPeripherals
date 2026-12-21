@@ -364,8 +364,8 @@ charge/release, food/potion completion, protection/no-edit/reach checks; GUI-ope
 excluded; block digging and mob `use` deferred to K5a). K5a (implemented on
 `feature/neural-modules-k5a`) adds `dig`/`stopDigging` block digging and capability-based mob `use`;
 K5b (implemented on `feature/neural-modules-k5b`) adds the AI/host-control expansion and
-K6 adds the external-mod capability seam; hybrid CC side-peripheral exposure remains a
-later milestone.
+K6 (external-mod capability seam) is hard-deferred and not planned; hybrid CC side-peripheral
+exposure remains a later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 
