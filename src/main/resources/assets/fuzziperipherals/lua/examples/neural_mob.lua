@@ -1,4 +1,4 @@
--- Manual K3 mob-host neural computer check and kinetic action runner.
+-- Manual K3 mob-host neural computer check and control action runner.
 --
 -- Reach this computer by right-clicking an owned mob Neural Interface host with the debug-only
 -- Neural Debug Connector ("fuzziperipherals:neural_debug_connector") within 8 blocks. Keep the
@@ -8,27 +8,27 @@
 -- Requirements:
 --   * Attach a claimed Neural Interface to a non-player mob by right-clicking the mob with the
 --     item (children are allowed; tamed/owned mobs require their owner).
---   * Install a physical Kinetic Augment module item ("fuzziperipherals:kinetic_augment") in the
+--   * Install a physical Neural Control Chip module item ("fuzziperipherals:neural_control_chip") in the
 --     mob interface module slot using the Neural Module Bay GUI.
---   * Enable kinetic on the server:
+--   * Enable control on the server:
 --       [neural]
---       kineticEnabled=true
---     kineticEnabled defaults to false. K4 advanced actions are config-gated and default ON (opt-out):
---       kineticTeleportEnabled=true, kineticExplodeEnabled=true, kineticShootEnabled=true,
---       kineticPropelEnabled=true, kineticTargetingEnabled=true
+--       controlEnabled=true
+--     controlEnabled defaults to true. K4 advanced actions are config-gated and default ON (opt-out):
+--       controlTeleportEnabled=true, controlExplodeEnabled=true, controlShootEnabled=true,
+--       controlPropelEnabled=true, controlTargetingEnabled=true
 --     Set any gate to false to disable that action. selftest tolerates either state.
---     K4 mob swing attacks living entities in the look direction (kineticSwingAttackEnabled=true).
---     K5a adds opt-out kineticDiggingEnabled=true (dig/stopDigging) and kineticMobUseEnabled=true:
+--     K4 mob swing attacks living entities in the look direction (controlSwingAttackEnabled=true).
+--     K5a adds opt-out controlDiggingEnabled=true (dig/stopDigging) and controlMobUseEnabled=true:
 --     mob use supports capability items (food consumption and bow release); unsupported items
 --     reject with a clear error.
 --     K5b adds opt-out gates (all default true):
---       kineticMovementControlEnabled=true (stop, jump, lookAt, follow, guard, sneak, sprint,
+--       controlMovementControlEnabled=true (stop, jump, lookAt, follow, guard, sneak, sprint,
 --         mount, dismount),
---       kineticCombatControlEnabled=true (attack, ignite, extinguish),
---       kineticVitalsEnabled=true (damage, heal; kineticVitalsMaxAmount=20.0, range 1-100),
---       kineticCapabilitiesEnabled=true (sit, love, endLove, setBaby, grow, shear, setAngry,
+--       controlCombatControlEnabled=true (attack, ignite, extinguish),
+--       controlVitalsEnabled=true (damage, heal; controlVitalsMaxAmount=20.0, range 1-100),
+--       controlCapabilitiesEnabled=true (sit, love, endLove, setBaby, grow, shear, setAngry,
 --         setPowered, setPersistent).
---     Numeric tuning: kineticFollowMaxDistance=16.0 (1-64), kineticGuardMaxRadius=32.0 (1-64).
+--     Numeric tuning: controlFollowMaxDistance=16.0 (1-64), controlGuardMaxRadius=32.0 (1-64).
 --     Read-only queries (getHealth, getPosition, getLook, getVelocity, getAttackTarget,
 --     getEquipment, getVehicle, isOnGround, isInWater, isBurning, isAlive, isAIEnabled) are
 --     ungated and consume no action budget.
@@ -71,7 +71,7 @@
 --   neural_mob.lua setPersistent <true|false>
 
 local args = { ... }
-local MODULE_ID = "fuzziperipherals:kinetic"
+local MODULE_ID = "fuzziperipherals:neural_control"
 local FIXED_METHODS = {
     "attack",
     "damage",
@@ -129,7 +129,7 @@ local FIXED_METHODS = {
     "walk",
 }
 -- The shared adapter docs helper may be present when server docs are enabled; it is not part of the
--- kinetic fixed-method surface.
+-- control fixed-method surface.
 local OPTIONAL_HELPERS = { getAdvancedMethodsData = true }
 
 local function printUsage()
@@ -145,44 +145,44 @@ local function printUsage()
     print("  launch <yaw> <pitch> <power>")
     print("  swing")
     print("  use <duration>              (capability items: food/bow; unsupported rejects)")
-    print("  dig <duration>              (config: kineticDiggingEnabled)")
-    print("  stopDigging                 (config: kineticDiggingEnabled)")
+    print("  dig <duration>              (config: controlDiggingEnabled)")
+    print("  stopDigging                 (config: controlDiggingEnabled)")
     print("  walk <x> <y> <z> <speed>")
-    print("  teleport <x> <y> <z>        (config: kineticTeleportEnabled)")
-    print("  explode                     (config: kineticExplodeEnabled, creeper host)")
-    print("  shoot <potency> | <yaw> <pitch> (config: kineticShootEnabled)")
-    print("  propel <velocity>           (config: kineticPropelEnabled, minecart host)")
-    print("  setTarget <playerName> | <x> <y> <z>       (config: kineticTargetingEnabled)")
-    print("  setAttackTarget <playerName> | <x> <y> <z> (config: kineticTargetingEnabled)")
-    print("  setMovementTarget <x> <y> <z>   (config: kineticTargetingEnabled)")
-    print("  setTurnAngle <yaw>              (config: kineticTargetingEnabled)")
-    print("  toggleJumping                   (config: kineticTargetingEnabled)")
+    print("  teleport <x> <y> <z>        (config: controlTeleportEnabled)")
+    print("  explode                     (config: controlExplodeEnabled, creeper host)")
+    print("  shoot <potency> | <yaw> <pitch> (config: controlShootEnabled)")
+    print("  propel <velocity>           (config: controlPropelEnabled, minecart host)")
+    print("  setTarget <playerName> | <x> <y> <z>       (config: controlTargetingEnabled)")
+    print("  setAttackTarget <playerName> | <x> <y> <z> (config: controlTargetingEnabled)")
+    print("  setMovementTarget <x> <y> <z>   (config: controlTargetingEnabled)")
+    print("  setTurnAngle <yaw>              (config: controlTargetingEnabled)")
+    print("  toggleJumping                   (config: controlTargetingEnabled)")
     print("  getHealth | getPosition | getLook | getVelocity | getAttackTarget | getVehicle")
     print("  getEquipment <held|head|chest|legs|feet>")
     print("  isOnGround | isInWater | isBurning | isAlive | isAIEnabled")
-    print("  stop | jump                       (config: kineticMovementControlEnabled)")
-    print("  lookAt <x> <y> <z>               (config: kineticMovementControlEnabled)")
-    print("  follow <playerName|entityId> [distance] (config: kineticMovementControlEnabled, kineticFollowMaxDistance)")
-    print("  guard <radius> | <x> <y> <z> <radius>   (config: kineticMovementControlEnabled, kineticGuardMaxRadius)")
-    print("  sneak <true|false> | sprint <true|false> (config: kineticMovementControlEnabled)")
-    print("  mount <entityId> | dismount       (config: kineticMovementControlEnabled)")
-    print("  attack <playerName|entityId>     (config: kineticCombatControlEnabled)")
-    print("  ignite <seconds> | extinguish    (config: kineticCombatControlEnabled)")
-    print("  damage <amount> | heal <amount>  (config: kineticVitalsEnabled, kineticVitalsMaxAmount)")
-    print("  sit <true|false> | love | endLove | setBaby <true|false> (config: kineticCapabilitiesEnabled)")
-    print("  grow | shear | setAngry <true|false> | setPowered <true|false> | setPersistent <true|false> (config: kineticCapabilitiesEnabled)")
+    print("  stop | jump                       (config: controlMovementControlEnabled)")
+    print("  lookAt <x> <y> <z>               (config: controlMovementControlEnabled)")
+    print("  follow <playerName|entityId> [distance] (config: controlMovementControlEnabled, controlFollowMaxDistance)")
+    print("  guard <radius> | <x> <y> <z> <radius>   (config: controlMovementControlEnabled, controlGuardMaxRadius)")
+    print("  sneak <true|false> | sprint <true|false> (config: controlMovementControlEnabled)")
+    print("  mount <entityId> | dismount       (config: controlMovementControlEnabled)")
+    print("  attack <playerName|entityId>     (config: controlCombatControlEnabled)")
+    print("  ignite <seconds> | extinguish    (config: controlCombatControlEnabled)")
+    print("  damage <amount> | heal <amount>  (config: controlVitalsEnabled, controlVitalsMaxAmount)")
+    print("  sit <true|false> | love | endLove | setBaby <true|false> (config: controlCapabilitiesEnabled)")
+    print("  grow | shear | setAngry <true|false> | setPowered <true|false> | setPersistent <true|false> (config: controlCapabilitiesEnabled)")
 end
 
 local function reportMissing(reason)
     print("K3_MOB_MISSING: module " .. MODULE_ID .. " is unavailable"
         .. (reason and (" (" .. tostring(reason) .. ")") or ""))
-    print("Attach a claimed Neural Interface to a non-player mob, install the physical Kinetic Augment "
-        .. "item (fuzziperipherals:kinetic_augment), set [neural] kineticEnabled=true (default false), "
+    print("Attach a claimed Neural Interface to a non-player mob, install the physical Neural Control Chip "
+        .. "item (fuzziperipherals:neural_control_chip), set [neural] controlEnabled=true (default true; set false to disable), "
         .. "and open the mob host terminal with the held debug Neural Debug Connector "
         .. "(fuzziperipherals:neural_debug_connector) within 8 blocks.")
 end
 
-local function getKinetic()
+local function getControl()
     if neural == nil then
         return nil, "no neural API global on this computer"
     end
@@ -201,11 +201,11 @@ local function getKinetic()
     return result
 end
 
-local function inspectMethods(kinetic)
+local function inspectMethods(control)
     local names = {}
     local present = {}
     local ok, err = pcall(function()
-        for key, value in pairs(kinetic) do
+        for key, value in pairs(control) do
             if type(key) == "string" and type(value) == "function" and not OPTIONAL_HELPERS[key] then
                 present[key] = true
                 names[#names + 1] = key
@@ -244,8 +244,8 @@ local function readCapabilities()
 end
 
 local function runStatus()
-    local kinetic, reason = getKinetic()
-    if not kinetic then
+    local control, reason = getControl()
+    if not control then
         reportMissing(reason)
         return false
     end
@@ -258,7 +258,7 @@ local function runStatus()
         print("K3_MOB_STATUS_FAILED host=" .. tostring(caps.host) .. " expected=mob")
         return false
     end
-    local methodsOk, names, methodErr = inspectMethods(kinetic)
+    local methodsOk, names, methodErr = inspectMethods(control)
     if not methodsOk then
         print("K3_MOB_STATUS_FAILED methods=" .. table.concat(names, ",") .. " error=" .. tostring(methodErr))
         return false
@@ -294,12 +294,12 @@ local function runCapabilities()
 end
 
 local function runMethods()
-    local kinetic, reason = getKinetic()
-    if not kinetic then
+    local control, reason = getControl()
+    if not control then
         reportMissing(reason)
         return false
     end
-    local methodsOk, names, methodErr = inspectMethods(kinetic)
+    local methodsOk, names, methodErr = inspectMethods(control)
     if not methodsOk then
         print("K3_MOB_METHODS_FAILED methods=" .. table.concat(names, ",") .. " error=" .. tostring(methodErr))
         return false
@@ -319,8 +319,8 @@ local function runSelftest()
         end
     end
 
-    local kinetic, reason = getKinetic()
-    if not kinetic then
+    local control, reason = getControl()
+    if not control then
         verify("module " .. MODULE_ID .. " exists", false, reason)
         reportMissing(reason)
         print("K3_MOB_SELFTEST_FAILED failures=" .. tostring(failures))
@@ -328,7 +328,7 @@ local function runSelftest()
     end
     verify("module " .. MODULE_ID .. " exists", true)
 
-    local methodsOk, names, methodErr = inspectMethods(kinetic)
+    local methodsOk, names, methodErr = inspectMethods(control)
     verify("fixed methods are exactly " .. table.concat(FIXED_METHODS, ","), methodsOk,
         methodErr and (methodErr .. " got=" .. table.concat(names, ",")) or table.concat(names, ","))
 
@@ -375,7 +375,7 @@ local function runSelftest()
     }
     for _, case in ipairs(invalidCases) do
         local called, result = pcall(function()
-            return kinetic[case.method](unpack(case.values))
+            return control[case.method](unpack(case.values))
         end)
         local rejected = (not called) or result == false or result == nil
         local detail
@@ -413,7 +413,7 @@ local function parseNumber(value, label)
     return number
 end
 
-local function runAction(kinetic, name, call)
+local function runAction(control, name, call)
     local called, result = pcall(call)
     if not called then
         print("K3_MOB_ACTION_FAILED " .. name .. "=false error=" .. tostring(result))
@@ -427,9 +427,9 @@ local function runAction(kinetic, name, call)
     return false
 end
 
-local function runReadBoolean(kinetic, name)
+local function runReadBoolean(control, name)
     local called, result = pcall(function()
-        return kinetic[name]()
+        return control[name]()
     end)
     if not called then
         print("K3_MOB_ACTION_FAILED " .. name .. "=false error=" .. tostring(result))
@@ -504,7 +504,7 @@ local function formatQueryValue(value)
     return tostring(value)
 end
 
-local function runQuery(kinetic, name, call)
+local function runQuery(control, name, call)
     local called, packed = pcall(function()
         local function pack(...)
             return { n = select("#", ...), ... }
@@ -527,7 +527,7 @@ local function runQuery(kinetic, name, call)
     return true
 end
 
-local function runTargetAction(kinetic, name, rawArgs)
+local function runTargetAction(control, name, rawArgs)
     local first = rawArgs[2]
     if first == nil then
         print("K3_MOB_USAGE_ERROR: missing player name or x")
@@ -540,8 +540,8 @@ local function runTargetAction(kinetic, name, rawArgs)
         if x == nil or y == nil or z == nil then
             return false
         end
-        return runAction(kinetic, name, function()
-            return kinetic[name](x, y, z)
+        return runAction(control, name, function()
+            return control[name](x, y, z)
         end)
     end
     local playerName = tostring(first)
@@ -549,8 +549,8 @@ local function runTargetAction(kinetic, name, rawArgs)
         print("K3_MOB_USAGE_ERROR: player name must not be empty")
         return false
     end
-    return runAction(kinetic, name, function()
-        return kinetic[name](playerName)
+    return runAction(control, name, function()
+        return control[name](playerName)
     end)
 end
 
@@ -576,29 +576,29 @@ if command == "methods" then
     return
 end
 
-local kinetic, reason = getKinetic()
-if not kinetic then
+local control, reason = getControl()
+if not control then
     reportMissing(reason)
     return
 end
 
 if command == "isWalking" then
-    runReadBoolean(kinetic, "isWalking")
+    runReadBoolean(control, "isWalking")
 elseif command == "disableAI" then
-    runAction(kinetic, "disableAI", function()
-        return kinetic.disableAI()
+    runAction(control, "disableAI", function()
+        return control.disableAI()
     end)
 elseif command == "enableAI" then
-    runAction(kinetic, "enableAI", function()
-        return kinetic.enableAI()
+    runAction(control, "enableAI", function()
+        return control.enableAI()
     end)
 elseif command == "explode" then
-    runAction(kinetic, "explode", function()
-        return kinetic.explode()
+    runAction(control, "explode", function()
+        return control.explode()
     end)
 elseif command == "toggleJumping" then
-    runAction(kinetic, "toggleJumping", function()
-        return kinetic.toggleJumping()
+    runAction(control, "toggleJumping", function()
+        return control.toggleJumping()
     end)
 elseif command == "look" then
     local yaw = parseNumber(args[2], "yaw")
@@ -606,8 +606,8 @@ elseif command == "look" then
     if yaw == nil or pitch == nil then
         return
     end
-    runAction(kinetic, "look", function()
-        return kinetic.look(yaw, pitch)
+    runAction(control, "look", function()
+        return control.look(yaw, pitch)
     end)
 elseif command == "launch" then
     local yaw = parseNumber(args[2], "yaw")
@@ -616,33 +616,33 @@ elseif command == "launch" then
     if yaw == nil or pitch == nil or power == nil then
         return
     end
-    runAction(kinetic, "launch", function()
-        return kinetic.launch(yaw, pitch, power)
+    runAction(control, "launch", function()
+        return control.launch(yaw, pitch, power)
     end)
 elseif command == "swing" then
-    runAction(kinetic, "swing", function()
-        return kinetic.swing()
+    runAction(control, "swing", function()
+        return control.swing()
     end)
 elseif command == "use" then
     local duration = parseNumber(args[2], "duration")
     if duration == nil then
         return
     end
-    print("Note: kinetic.use on mob hosts needs a capability-supported held item (food or bow) when kineticMobUseEnabled (default true); unsupported items reject. An empty hand returns false.")
-    runAction(kinetic, "use", function()
-        return kinetic.use(duration)
+    print("Note: control.use on mob hosts needs a capability-supported held item (food or bow) when controlMobUseEnabled (default true); unsupported items reject. An empty hand returns false.")
+    runAction(control, "use", function()
+        return control.use(duration)
     end)
 elseif command == "dig" then
     local duration = parseNumber(args[2], "duration")
     if duration == nil then
         return
     end
-    runAction(kinetic, "dig", function()
-        return kinetic.dig(duration)
+    runAction(control, "dig", function()
+        return control.dig(duration)
     end)
 elseif command == "stopDigging" then
-    runAction(kinetic, "stopDigging", function()
-        return kinetic.stopDigging()
+    runAction(control, "stopDigging", function()
+        return control.stopDigging()
     end)
 elseif command == "walk" then
     local x = parseNumber(args[2], "x")
@@ -652,8 +652,8 @@ elseif command == "walk" then
     if x == nil or y == nil or z == nil or speed == nil then
         return
     end
-    runAction(kinetic, "walk", function()
-        return kinetic.walk(x, y, z, speed)
+    runAction(control, "walk", function()
+        return control.walk(x, y, z, speed)
     end)
 elseif command == "teleport" then
     local x = parseNumber(args[2], "x")
@@ -662,8 +662,8 @@ elseif command == "teleport" then
     if x == nil or y == nil or z == nil then
         return
     end
-    runAction(kinetic, "teleport", function()
-        return kinetic.teleport(x, y, z)
+    runAction(control, "teleport", function()
+        return control.teleport(x, y, z)
     end)
 elseif command == "shoot" then
     if args[2] == nil then
@@ -676,16 +676,16 @@ elseif command == "shoot" then
         if yaw == nil or pitch == nil then
             return
         end
-        runAction(kinetic, "shoot", function()
-            return kinetic.shoot(yaw, pitch)
+        runAction(control, "shoot", function()
+            return control.shoot(yaw, pitch)
         end)
     else
         local potency = parseNumber(args[2], "potency")
         if potency == nil then
             return
         end
-        runAction(kinetic, "shoot", function()
-            return kinetic.shoot(potency)
+        runAction(control, "shoot", function()
+            return control.shoot(potency)
         end)
     end
 elseif command == "propel" then
@@ -693,13 +693,13 @@ elseif command == "propel" then
     if velocity == nil then
         return
     end
-    runAction(kinetic, "propel", function()
-        return kinetic.propel(velocity)
+    runAction(control, "propel", function()
+        return control.propel(velocity)
     end)
 elseif command == "setTarget" then
-    runTargetAction(kinetic, "setTarget", args)
+    runTargetAction(control, "setTarget", args)
 elseif command == "setAttackTarget" then
-    runTargetAction(kinetic, "setAttackTarget", args)
+    runTargetAction(control, "setAttackTarget", args)
 elseif command == "setMovementTarget" then
     local x = parseNumber(args[2], "x")
     local y = parseNumber(args[3], "y")
@@ -707,40 +707,40 @@ elseif command == "setMovementTarget" then
     if x == nil or y == nil or z == nil then
         return
     end
-    runAction(kinetic, "setMovementTarget", function()
-        return kinetic.setMovementTarget(x, y, z)
+    runAction(control, "setMovementTarget", function()
+        return control.setMovementTarget(x, y, z)
     end)
 elseif command == "setTurnAngle" then
     local yaw = parseNumber(args[2], "yaw")
     if yaw == nil then
         return
     end
-    runAction(kinetic, "setTurnAngle", function()
-        return kinetic.setTurnAngle(yaw)
+    runAction(control, "setTurnAngle", function()
+        return control.setTurnAngle(yaw)
     end)
 elseif command == "getHealth" or command == "getPosition" or command == "getLook"
     or command == "getVelocity" or command == "getAttackTarget" or command == "getVehicle" then
-    runQuery(kinetic, command, function()
-        return kinetic[command]()
+    runQuery(control, command, function()
+        return control[command]()
     end)
 elseif command == "getEquipment" then
     if args[2] == nil then
         print("K3_MOB_USAGE_ERROR: missing slot")
         return
     end
-    runQuery(kinetic, "getEquipment", function()
-        return kinetic.getEquipment(tostring(args[2]))
+    runQuery(control, "getEquipment", function()
+        return control.getEquipment(tostring(args[2]))
     end)
 elseif command == "isOnGround" or command == "isInWater" or command == "isBurning"
     or command == "isAlive" or command == "isAIEnabled" then
-    runReadBoolean(kinetic, command)
+    runReadBoolean(control, command)
 elseif command == "stop" then
-    runAction(kinetic, "stop", function()
-        return kinetic.stop()
+    runAction(control, "stop", function()
+        return control.stop()
     end)
 elseif command == "jump" then
-    runAction(kinetic, "jump", function()
-        return kinetic.jump()
+    runAction(control, "jump", function()
+        return control.jump()
     end)
 elseif command == "lookAt" then
     local x = parseNumber(args[2], "x")
@@ -749,8 +749,8 @@ elseif command == "lookAt" then
     if x == nil or y == nil or z == nil then
         return
     end
-    runAction(kinetic, "lookAt", function()
-        return kinetic.lookAt(x, y, z)
+    runAction(control, "lookAt", function()
+        return control.lookAt(x, y, z)
     end)
 elseif command == "follow" then
     local targetSpec = parseTargetSpec(args[2], "player name or entity id")
@@ -762,12 +762,12 @@ elseif command == "follow" then
         if distance == nil then
             return
         end
-        runAction(kinetic, "follow", function()
-            return kinetic.follow(targetSpec, distance)
+        runAction(control, "follow", function()
+            return control.follow(targetSpec, distance)
         end)
     else
-        runAction(kinetic, "follow", function()
-            return kinetic.follow(targetSpec)
+        runAction(control, "follow", function()
+            return control.follow(targetSpec)
         end)
     end
 elseif command == "guard" then
@@ -780,8 +780,8 @@ elseif command == "guard" then
         if radius == nil then
             return
         end
-        runAction(kinetic, "guard", function()
-            return kinetic.guard(radius)
+        runAction(control, "guard", function()
+            return control.guard(radius)
         end)
     elseif args[3] ~= nil and args[4] ~= nil and args[5] ~= nil then
         local x = parseNumber(args[2], "x")
@@ -791,8 +791,8 @@ elseif command == "guard" then
         if x == nil or y == nil or z == nil or radius == nil then
             return
         end
-        runAction(kinetic, "guard", function()
-            return kinetic.guard(x, y, z, radius)
+        runAction(control, "guard", function()
+            return control.guard(x, y, z, radius)
         end)
     else
         print("K3_MOB_USAGE_ERROR: guard requires <radius> or <x> <y> <z> <radius>")
@@ -802,48 +802,48 @@ elseif command == "sneak" or command == "sprint" then
     if value == nil then
         return
     end
-    runAction(kinetic, command, function()
-        return kinetic[command](value)
+    runAction(control, command, function()
+        return control[command](value)
     end)
 elseif command == "mount" then
     local entityId = parseInteger(args[2], "entity id")
     if entityId == nil then
         return
     end
-    runAction(kinetic, "mount", function()
-        return kinetic.mount(entityId)
+    runAction(control, "mount", function()
+        return control.mount(entityId)
     end)
 elseif command == "dismount" then
-    runAction(kinetic, "dismount", function()
-        return kinetic.dismount()
+    runAction(control, "dismount", function()
+        return control.dismount()
     end)
 elseif command == "attack" then
     local targetSpec = parseTargetSpec(args[2], "player name or entity id")
     if targetSpec == nil then
         return
     end
-    runAction(kinetic, "attack", function()
-        return kinetic.attack(targetSpec)
+    runAction(control, "attack", function()
+        return control.attack(targetSpec)
     end)
 elseif command == "ignite" then
     local seconds = parseInteger(args[2], "seconds")
     if seconds == nil then
         return
     end
-    runAction(kinetic, "ignite", function()
-        return kinetic.ignite(seconds)
+    runAction(control, "ignite", function()
+        return control.ignite(seconds)
     end)
 elseif command == "extinguish" then
-    runAction(kinetic, "extinguish", function()
-        return kinetic.extinguish()
+    runAction(control, "extinguish", function()
+        return control.extinguish()
     end)
 elseif command == "damage" or command == "heal" then
     local amount = parseNumber(args[2], "amount")
     if amount == nil then
         return
     end
-    runAction(kinetic, command, function()
-        return kinetic[command](amount)
+    runAction(control, command, function()
+        return control[command](amount)
     end)
 elseif command == "sit" or command == "setBaby" or command == "setAngry"
     or command == "setPowered" or command == "setPersistent" then
@@ -851,12 +851,12 @@ elseif command == "sit" or command == "setBaby" or command == "setAngry"
     if value == nil then
         return
     end
-    runAction(kinetic, command, function()
-        return kinetic[command](value)
+    runAction(control, command, function()
+        return control[command](value)
     end)
 elseif command == "love" or command == "endLove" or command == "grow" or command == "shear" then
-    runAction(kinetic, command, function()
-        return kinetic[command]()
+    runAction(control, command, function()
+        return control[command]()
     end)
 else
     print("K3_MOB_USAGE_ERROR: unknown command " .. tostring(command))

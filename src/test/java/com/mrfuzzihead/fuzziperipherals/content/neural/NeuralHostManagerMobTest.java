@@ -82,12 +82,12 @@ class NeuralHostManagerMobTest {
         oldNeural = Config.neuralEnabled;
         oldAudit = Config.neuralAuditLog;
         oldDocs = Config.docsEnabled;
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldKineticTeleport = Config.neuralKineticTeleportEnabled;
-        oldKineticExplode = Config.neuralKineticExplodeEnabled;
-        oldKineticTargeting = Config.neuralKineticTargetingEnabled;
-        oldKineticMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldKineticCooldown = Config.neuralKineticActionCooldownTicks;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldKineticTeleport = Config.neuralControlTeleportEnabled;
+        oldKineticExplode = Config.neuralControlExplodeEnabled;
+        oldKineticTargeting = Config.neuralControlTargetingEnabled;
+        oldKineticMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldKineticCooldown = Config.neuralControlActionCooldownTicks;
         oldMaxModules = Config.neuralMaxModules;
         oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         oldAllowlist = Config.neuralModuleAllowlist;
@@ -98,12 +98,12 @@ class NeuralHostManagerMobTest {
         Config.neuralEnabled = true;
         Config.neuralAuditLog = false;
         Config.docsEnabled = false;
-        Config.neuralKineticEnabled = false;
-        Config.neuralKineticTeleportEnabled = false;
-        Config.neuralKineticExplodeEnabled = false;
-        Config.neuralKineticTargetingEnabled = false;
-        Config.neuralKineticMaxActionsPerSecond = 4;
-        Config.neuralKineticActionCooldownTicks = 2;
+        Config.neuralControlEnabled = false;
+        Config.neuralControlTeleportEnabled = false;
+        Config.neuralControlExplodeEnabled = false;
+        Config.neuralControlTargetingEnabled = false;
+        Config.neuralControlMaxActionsPerSecond = 4;
+        Config.neuralControlActionCooldownTicks = 2;
         Config.neuralMaxModules = 5;
         Config.neuralMaxModuleDataBytes = 4096;
         Config.neuralModuleAllowlist = new String[0];
@@ -113,8 +113,8 @@ class NeuralHostManagerMobTest {
         ComputerCraft.serverComputerRegistry = new ServerComputerRegistry();
         AdapterRegistry.clear();
         NeuralModuleRegistry.reset();
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> 0L);
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> 0L);
         NeuralHostManager.resetForTest();
         NeuralHostManager.setComputerIdAllocatorForTest(world -> {
             allocationCalls.incrementAndGet();
@@ -132,18 +132,18 @@ class NeuralHostManagerMobTest {
         BaublesNeuralCompat.resetForTest();
         AdapterRegistry.clear();
         NeuralModuleRegistry.reset();
-        KineticModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.resetTestSeams();
         Config.coreEnabled = oldCore;
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
         Config.neuralAuditLog = oldAudit;
         Config.docsEnabled = oldDocs;
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticTeleportEnabled = oldKineticTeleport;
-        Config.neuralKineticExplodeEnabled = oldKineticExplode;
-        Config.neuralKineticTargetingEnabled = oldKineticTargeting;
-        Config.neuralKineticMaxActionsPerSecond = oldKineticMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldKineticCooldown;
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlTeleportEnabled = oldKineticTeleport;
+        Config.neuralControlExplodeEnabled = oldKineticExplode;
+        Config.neuralControlTargetingEnabled = oldKineticTargeting;
+        Config.neuralControlMaxActionsPerSecond = oldKineticMaxActions;
+        Config.neuralControlActionCooldownTicks = oldKineticCooldown;
         Config.neuralMaxModules = oldMaxModules;
         Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
         Config.neuralModuleAllowlist = oldAllowlist;
@@ -253,21 +253,21 @@ class NeuralHostManagerMobTest {
     }
 
     @Test
-    void kineticAugmentActivatesOnMobHostAndResolvesMobTargetForSafeActions() throws Exception {
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 10;
-        KineticModuleDefinition.register();
+    void neuralControlChipActivatesOnMobHostAndResolvesMobTargetForSafeActions() throws Exception {
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 10;
+        NeuralControlModuleDefinition.register();
 
         World world = world(199);
         EntityPlayer owner = player(ALICE, world);
         EntityLiving mob = mob(world);
-        ItemStack kineticStack = TestNeuralModuleItems.kineticStack();
-        NBTTagCompound kineticTag = new NBTTagCompound();
-        kineticTag.setString("marker", "mob-kinetic");
-        kineticStack.setTagCompound(kineticTag);
+        ItemStack neuralControlStack = TestNeuralModuleItems.neuralControlStack();
+        NBTTagCompound controlTag = new NBTTagCompound();
+        controlTag.setString("marker", "mob-kinetic");
+        neuralControlStack.setTagCompound(controlTag);
         ItemStack stack = attachedStack(mob, ALICE);
-        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, kineticStack, null));
+        assertTrue(NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, neuralControlStack, null));
         assertTrue(MobNeuralSlot.save(mob, stack));
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(owner));
         NeuralHostManager.setMobSourceForTest(() -> Collections.singletonList(mob));
@@ -275,9 +275,9 @@ class NeuralHostManagerMobTest {
         NeuralHostManager.scan(Collections.singletonList(owner));
         MobNeuralHost host = NeuralHostManager.getActiveMobHost(mob);
         assertNotNull(host);
-        assertEquals(Collections.singletonList(KineticModuleDefinition.ID), host.listModules());
-        assertTrue(host.hasModule(KineticModuleDefinition.ID));
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
+        assertEquals(Collections.singletonList(NeuralControlModuleDefinition.ID), host.listModules());
+        assertTrue(host.hasModule(NeuralControlModuleDefinition.ID));
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer());
         assertNotNull(handle);
         assertEquals(54, handle.getMethodNames().length);
 
@@ -288,10 +288,10 @@ class NeuralHostManagerMobTest {
 
         // Cooldown is shared with later advanced/read-only actions.
         assertThrows(LuaException.class, () -> callModule(handle, "walk", 1.0D, 0.0D, 0.0D, 0.5D));
-        KineticModuleTarget.setTickSourceForTest(worldTick -> 10L);
+        NeuralControlModuleTarget.setTickSourceForTest(worldTick -> 10L);
         assertEquals(Boolean.TRUE, callModule(handle, "walk", 1.0D, 0.0D, 0.0D, 0.5D));
         assertEquals(0.5D, mob.motionX, 0.0001D);
-        Config.neuralKineticActionCooldownTicks = 0;
+        Config.neuralControlActionCooldownTicks = 0;
         assertFalse((Boolean) callModule(handle, "isWalking"), "mock default navigator has no path");
         assertEquals(Boolean.TRUE, callModule(handle, "swing"));
         verify(mob).swingItem();
@@ -303,13 +303,13 @@ class NeuralHostManagerMobTest {
         // Module NBT on the attached item survives activation and actions unchanged.
         assertEquals(
             "mob-kinetic",
-            NeuralModuleStorage.getStack(MobNeuralSlot.get(mob), KineticModuleDefinition.ID)
+            NeuralModuleStorage.getStack(MobNeuralSlot.get(mob), NeuralControlModuleDefinition.ID)
                 .getTagCompound()
                 .getString("marker"));
 
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         NeuralHostManager.scan(Collections.singletonList(owner));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
         LuaException stale = assertThrows(LuaException.class, () -> callModule(handle, "swing"));
         assertTrue(
             stale.getMessage()
@@ -524,22 +524,23 @@ class NeuralHostManagerMobTest {
 
     @Test
     void invalidatedMobKineticTransientStateRestoresOnConfigDisableAndEnableAI() throws Exception {
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticTargetingEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        KineticModuleDefinition.register();
+        Config.neuralControlEnabled = true;
+        Config.neuralControlTargetingEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        NeuralControlModuleDefinition.register();
         World world = world(0);
         EntityPlayer owner = player(ALICE, world);
         EntityLiving mob = mob(world);
         ItemStack stack = attachedStack(mob, ALICE);
         assertTrue(
-            NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, TestNeuralModuleItems.kineticStack(), null));
+            NeuralModuleStorage
+                .install(stack, NeuralControlModuleDefinition.ID, TestNeuralModuleItems.neuralControlStack(), null));
         assertTrue(MobNeuralSlot.save(mob, stack));
         activate(owner, mob);
 
         MobNeuralHost host = NeuralHostManager.getActiveMobHost(mob);
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer());
         assertNotNull(handle);
         assertEquals(Boolean.TRUE, callModule(handle, "disableAI"));
         assertEquals(Boolean.TRUE, callModule(handle, "toggleJumping"));
@@ -551,31 +552,32 @@ class NeuralHostManagerMobTest {
 
         // Disable kinetic: handle invalidates and transient state restored through manager lifecycle.
         assertEquals(Boolean.TRUE, callModule(handle, "toggleJumping"));
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         scan(owner, mob);
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
         assertThrows(LuaException.class, () -> callModule(handle, "toggleJumping"));
         verify(mob, org.mockito.Mockito.atLeastOnce()).setJumping(false);
     }
 
     @Test
     void attachedCreeperExplodeDetachesDropsExactInterfaceAndClearsSlot() throws Exception {
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticExplodeEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        KineticModuleDefinition.register();
+        Config.neuralControlEnabled = true;
+        Config.neuralControlExplodeEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        NeuralControlModuleDefinition.register();
         World world = world(0);
         EntityPlayer owner = player(ALICE, world);
         net.minecraft.entity.monster.EntityCreeper creeper = creeper(world);
         ItemStack stack = attachedStack(creeper, ALICE);
         assertTrue(
-            NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, TestNeuralModuleItems.kineticStack(), null));
+            NeuralModuleStorage
+                .install(stack, NeuralControlModuleDefinition.ID, TestNeuralModuleItems.neuralControlStack(), null));
         assertTrue(MobNeuralSlot.save(creeper, stack));
         activate(owner, creeper);
 
         MobNeuralHost host = NeuralHostManager.getActiveMobHost(creeper);
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer());
         assertNotNull(handle);
         assertEquals(Boolean.TRUE, callModule(handle, "explode"));
         assertFalse(MobNeuralSlot.has(creeper));
@@ -595,11 +597,11 @@ class NeuralHostManagerMobTest {
 
     @Test
     void teleportUsesMobSetPositionWhenConfigEnabled() throws Exception {
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticTeleportEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        KineticModuleDefinition.register();
+        Config.neuralControlEnabled = true;
+        Config.neuralControlTeleportEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        NeuralControlModuleDefinition.register();
         World world = world(0);
         when(world.blockExists(anyInt(), anyInt(), anyInt())).thenReturn(true);
         EntityPlayer owner = player(ALICE, world);
@@ -610,12 +612,13 @@ class NeuralHostManagerMobTest {
         mob.posZ = 4.0D;
         ItemStack stack = attachedStack(mob, ALICE);
         assertTrue(
-            NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, TestNeuralModuleItems.kineticStack(), null));
+            NeuralModuleStorage
+                .install(stack, NeuralControlModuleDefinition.ID, TestNeuralModuleItems.neuralControlStack(), null));
         assertTrue(MobNeuralSlot.save(mob, stack));
         activate(owner, mob);
 
         MobNeuralHost host = NeuralHostManager.getActiveMobHost(mob);
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer());
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer());
         assertNotNull(handle);
         assertEquals(Boolean.TRUE, callModule(handle, "teleport", 1.0D, 0.0D, 1.0D));
         verify(mob).setPosition(5.0D, 64.0D, 5.0D);

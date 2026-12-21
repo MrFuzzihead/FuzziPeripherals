@@ -20,9 +20,9 @@ import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerNeuralModuleBay;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralModule;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleBayInventory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleBayService;
@@ -57,7 +57,7 @@ import dan200.computercraft.shared.peripheral.common.PeripheralItemFactory;
  */
 final class NeuralModuleBayChecks {
 
-    private static final String KINETIC_ID = NeuralModuleItems.KINETIC_MODULE_ID;
+    private static final String CONTROL_ID = NeuralModuleItems.NEURAL_CONTROL_MODULE_ID;
     private static final String BAY_ID = NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID;
     private static final ILuaContext SYNC_CONTEXT = new SyncLuaContext();
 
@@ -72,14 +72,14 @@ final class NeuralModuleBayChecks {
         boolean oldAdapters = Config.adaptersEnabled;
         boolean oldNeural = Config.neuralEnabled;
         boolean oldDocs = Config.docsEnabled;
-        boolean oldKineticEnabled = Config.neuralKineticEnabled;
-        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        int oldCooldown = Config.neuralKineticActionCooldownTicks;
-        int oldLookPitch = Config.neuralKineticLookMaxPitch;
-        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
-        float oldWalkRange = Config.neuralKineticWalkRange;
-        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
-        int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        boolean oldKineticEnabled = Config.neuralControlEnabled;
+        int oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        int oldCooldown = Config.neuralControlActionCooldownTicks;
+        int oldLookPitch = Config.neuralControlLookMaxPitch;
+        float oldLaunchPower = Config.neuralControlLaunchMaxPower;
+        float oldWalkRange = Config.neuralControlWalkRange;
+        float oldWalkSpeed = Config.neuralControlWalkMaxSpeed;
+        int oldUseDuration = Config.neuralControlUseMaxDuration;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         int oldRackSlots = Config.neuralRackSlots;
@@ -98,8 +98,8 @@ final class NeuralModuleBayChecks {
         float previousYaw = owner.rotationYaw;
         float previousPitch = owner.rotationPitch;
 
-        boolean kineticDefinitionAdded = false;
-        boolean kineticAdapterAdded = false;
+        boolean controlDefinitionAdded = false;
+        boolean controlAdapterAdded = false;
         boolean bayDefinitionAdded = false;
         boolean bayAdapterAdded = false;
 
@@ -113,24 +113,25 @@ final class NeuralModuleBayChecks {
             Config.neuralMaxModules = 5;
             Config.neuralMaxModuleDataBytes = 4096;
             Config.neuralRackSlots = 3;
-            Config.neuralKineticEnabled = true;
-            Config.neuralKineticMaxActionsPerSecond = 20;
-            Config.neuralKineticActionCooldownTicks = 0;
-            Config.neuralKineticLookMaxPitch = 90;
-            Config.neuralKineticLaunchMaxPower = 1.0F;
-            Config.neuralKineticWalkRange = 8.0F;
-            Config.neuralKineticWalkMaxSpeed = 1.0F;
-            Config.neuralKineticUseMaxDuration = 200;
+            Config.neuralControlEnabled = true;
+            Config.neuralControlMaxActionsPerSecond = 20;
+            Config.neuralControlActionCooldownTicks = 0;
+            Config.neuralControlLookMaxPitch = 90;
+            Config.neuralControlLaunchMaxPower = 1.0F;
+            Config.neuralControlWalkRange = 8.0F;
+            Config.neuralControlWalkMaxSpeed = 1.0F;
+            Config.neuralControlUseMaxDuration = 200;
 
-            boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
-            boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            boolean controlDefinitionBefore = NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID);
+            boolean controlAdapterBefore = AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID);
             boolean bayDefinitionBefore = NeuralModuleRegistry.contains(PeripheralBayModuleDefinition.ID);
             boolean bayAdapterBefore = AdapterRegistry.isRegistered(PeripheralBayAdapter.SOURCE_ID);
-            KineticModuleDefinition.register();
+            NeuralControlModuleDefinition.register();
             PeripheralBayModuleDefinition.register();
-            kineticDefinitionAdded = !kineticDefinitionBefore
-                && NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
-            kineticAdapterAdded = !kineticAdapterBefore && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            controlDefinitionAdded = !controlDefinitionBefore
+                && NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID);
+            controlAdapterAdded = !controlAdapterBefore
+                && AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID);
             bayDefinitionAdded = !bayDefinitionBefore
                 && NeuralModuleRegistry.contains(PeripheralBayModuleDefinition.ID);
             bayAdapterAdded = !bayAdapterBefore && AdapterRegistry.isRegistered(PeripheralBayAdapter.SOURCE_ID);
@@ -138,32 +139,32 @@ final class NeuralModuleBayChecks {
 
             GameTestChecks.check(
                 "K2 physical module items and definitions are registered",
-                ContentRegistry.kineticAugment instanceof ItemNeuralModule
+                ContentRegistry.neuralControlChip instanceof ItemNeuralModule
                     && ContentRegistry.peripheralBay instanceof ItemNeuralModule
-                    && NeuralModuleRegistry.contains(KineticModuleDefinition.ID)
+                    && NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID)
                     && NeuralModuleRegistry.contains(PeripheralBayModuleDefinition.ID)
-                    && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)
+                    && AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID)
                     && AdapterRegistry.isRegistered(PeripheralBayAdapter.SOURCE_ID));
 
-            ItemNeuralModule kineticItem = (ItemNeuralModule) ContentRegistry.kineticAugment;
+            ItemNeuralModule controlItem = (ItemNeuralModule) ContentRegistry.neuralControlChip;
             ItemNeuralModule bayItem = (ItemNeuralModule) ContentRegistry.peripheralBay;
             GameTestChecks.check(
                 "K2 item to module ID mapping validates both directions",
-                KINETIC_ID.equals(kineticItem.getModuleId())
-                    && NeuralModuleItems.KINETIC_ITEM_NAME.equals(kineticItem.getRegistryItemName())
+                CONTROL_ID.equals(controlItem.getModuleId())
+                    && NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME.equals(controlItem.getRegistryItemName())
                     && BAY_ID.equals(bayItem.getModuleId())
                     && NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME.equals(bayItem.getRegistryItemName())
-                    && KINETIC_ID.equals(NeuralModuleItems.moduleId(new ItemStack(ContentRegistry.kineticAugment)))
+                    && CONTROL_ID.equals(NeuralModuleItems.moduleId(new ItemStack(ContentRegistry.neuralControlChip)))
                     && BAY_ID.equals(NeuralModuleItems.moduleId(new ItemStack(ContentRegistry.peripheralBay)))
-                    && NeuralModuleItems.matchesModule(new ItemStack(ContentRegistry.kineticAugment), KINETIC_ID)
-                    && !NeuralModuleItems.matchesModule(new ItemStack(ContentRegistry.kineticAugment), BAY_ID)
+                    && NeuralModuleItems.matchesModule(new ItemStack(ContentRegistry.neuralControlChip), CONTROL_ID)
+                    && !NeuralModuleItems.matchesModule(new ItemStack(ContentRegistry.neuralControlChip), BAY_ID)
                     && NeuralModuleItems.moduleId(new ItemStack(Items.stick)) == null);
 
-            ItemStack oversized = new ItemStack(ContentRegistry.kineticAugment);
+            ItemStack oversized = new ItemStack(ContentRegistry.neuralControlChip);
             oversized.stackSize = 2;
             GameTestChecks.check(
                 "K2 oversized physical module stack is not a valid module item",
-                !NeuralModuleItems.isModuleItem(oversized) && !NeuralModuleItems.matchesModule(oversized, KINETIC_ID));
+                !NeuralModuleItems.isModuleItem(oversized) && !NeuralModuleItems.matchesModule(oversized, CONTROL_ID));
 
             NeuralHostManager.resetForTest();
             NeuralHostManager.setPlayerSourceForTest(() -> Arrays.asList(owner, foreign));
@@ -214,22 +215,22 @@ final class NeuralModuleBayChecks {
                     && container.getSlot(0)
                         .getSlotStackLimit() == 1);
 
-            ItemStack kineticModuleItem = new ItemStack(ContentRegistry.kineticAugment);
-            kineticModuleItem.setTagCompound(marker("k2-kinetic"));
+            ItemStack controlModuleItem = new ItemStack(ContentRegistry.neuralControlChip);
+            controlModuleItem.setTagCompound(marker("k2-kinetic"));
             ItemStack bayModuleItem = new ItemStack(ContentRegistry.peripheralBay);
             bayModuleItem.setTagCompound(marker("k2-bay"));
             GameTestChecks.check(
                 "K2 module slots accept physical module items and reject non-module items",
-                inventory.isItemValidForSlot(0, kineticModuleItem) && inventory.isItemValidForSlot(1, bayModuleItem)
+                inventory.isItemValidForSlot(0, controlModuleItem) && inventory.isItemValidForSlot(1, bayModuleItem)
                     && !inventory.isItemValidForSlot(0, new ItemStack(Items.stick)));
-            inventory.setInventorySlotContents(0, kineticModuleItem);
+            inventory.setInventorySlotContents(0, controlModuleItem);
             inventory.setInventorySlotContents(1, bayModuleItem);
             GameTestChecks.check(
                 "K2 module slots install kinetic and bay items with exact NBT and order",
-                Arrays.asList(KINETIC_ID, BAY_ID)
+                Arrays.asList(CONTROL_ID, BAY_ID)
                     .equals(NeuralModuleStorage.listModules(neural))
                     && "k2-kinetic".equals(
-                        NeuralModuleStorage.getStack(neural, KINETIC_ID)
+                        NeuralModuleStorage.getStack(neural, CONTROL_ID)
                             .getTagCompound()
                             .getString("marker"))
                     && "k2-bay".equals(
@@ -237,15 +238,15 @@ final class NeuralModuleBayChecks {
                             .getTagCompound()
                             .getString("marker"))
                     && inventory.getStackInSlot(0)
-                        .getItem() == ContentRegistry.kineticAugment
+                        .getItem() == ContentRegistry.neuralControlChip
                     && inventory.getStackInSlot(1)
                         .getItem() == ContentRegistry.peripheralBay);
 
             String rejectionBaseline = neural.getTagCompound()
                 .toString();
-            inventory.setInventorySlotContents(2, new ItemStack(ContentRegistry.kineticAugment));
+            inventory.setInventorySlotContents(2, new ItemStack(ContentRegistry.neuralControlChip));
             inventory.setInventorySlotContents(2, new ItemStack(Items.stick));
-            ItemStack oversizedKinetic = new ItemStack(ContentRegistry.kineticAugment);
+            ItemStack oversizedKinetic = new ItemStack(ContentRegistry.neuralControlChip);
             oversizedKinetic.stackSize = 2;
             inventory.setInventorySlotContents(2, oversizedKinetic);
             inventory.setInventorySlotContents(0, new ItemStack(ContentRegistry.peripheralBay));
@@ -257,18 +258,18 @@ final class NeuralModuleBayChecks {
                         .toString())
                     && inventory.getStackInSlot(2) == null
                     && inventory.getStackInSlot(0)
-                        .getItem() == ContentRegistry.kineticAugment
+                        .getItem() == ContentRegistry.neuralControlChip
                     && "k2-kinetic".equals(
                         inventory.getStackInSlot(0)
                             .getTagCompound()
                             .getString("marker"))
-                    && Arrays.asList(KINETIC_ID, BAY_ID)
+                    && Arrays.asList(CONTROL_ID, BAY_ID)
                         .equals(NeuralModuleStorage.listModules(neural)));
 
             Config.neuralMaxModules = 2;
             ItemStack capacityNeural = new ItemStack(ContentRegistry.neuralInterface);
             NeuralModuleBayInventory capacityInventory = new NeuralModuleBayInventory(capacityNeural, world, null);
-            capacityInventory.setInventorySlotContents(0, new ItemStack(ContentRegistry.kineticAugment));
+            capacityInventory.setInventorySlotContents(0, new ItemStack(ContentRegistry.neuralControlChip));
             Config.neuralMaxModules = 1;
             String capacityBaseline = capacityNeural.getTagCompound()
                 .toString();
@@ -280,20 +281,20 @@ final class NeuralModuleBayChecks {
                     capacityNeural.getTagCompound()
                         .toString())
                     && capacityInventory.getStackInSlot(1) == null
-                    && Collections.singletonList(KINETIC_ID)
+                    && Collections.singletonList(CONTROL_ID)
                         .equals(NeuralModuleStorage.listModules(capacityNeural)));
 
             ItemStack removedKinetic = inventory.decrStackSize(0, 1);
             GameTestChecks.check(
                 "K2 removing kinetic module returns exact stack with NBT",
-                removedKinetic != null && removedKinetic.getItem() == ContentRegistry.kineticAugment
+                removedKinetic != null && removedKinetic.getItem() == ContentRegistry.neuralControlChip
                     && removedKinetic.stackSize == 1
                     && "k2-kinetic".equals(
                         removedKinetic.getTagCompound()
                             .getString("marker"))
                     && Collections.singletonList(BAY_ID)
                         .equals(NeuralModuleStorage.listModules(neural))
-                    && !NeuralModuleStorage.hasModule(neural, KINETIC_ID));
+                    && !NeuralModuleStorage.hasModule(neural, CONTROL_ID));
             ItemStack removedBay = inventory.decrStackSize(0, 1);
             GameTestChecks.check(
                 "K2 removing bay module returns exact stack with NBT and no loss",
@@ -308,10 +309,10 @@ final class NeuralModuleBayChecks {
             inventory.setInventorySlotContents(1, removedBay);
             GameTestChecks.check(
                 "K2 reinserted module items preserve order and exact NBT",
-                Arrays.asList(KINETIC_ID, BAY_ID)
+                Arrays.asList(CONTROL_ID, BAY_ID)
                     .equals(NeuralModuleStorage.listModules(neural))
                     && "k2-kinetic".equals(
-                        NeuralModuleStorage.getStack(neural, KINETIC_ID)
+                        NeuralModuleStorage.getStack(neural, CONTROL_ID)
                             .getTagCompound()
                             .getString("marker"))
                     && "k2-bay".equals(
@@ -322,10 +323,10 @@ final class NeuralModuleBayChecks {
             ItemStack copiedNeural = neural.copy();
             GameTestChecks.check(
                 "K2 module item NBT persists across item copy and reuse",
-                Arrays.asList(KINETIC_ID, BAY_ID)
+                Arrays.asList(CONTROL_ID, BAY_ID)
                     .equals(NeuralModuleStorage.listModules(copiedNeural))
                     && "k2-kinetic".equals(
-                        NeuralModuleStorage.getStack(copiedNeural, KINETIC_ID)
+                        NeuralModuleStorage.getStack(copiedNeural, CONTROL_ID)
                             .getTagCompound()
                             .getString("marker"))
                     && "k2-bay".equals(
@@ -344,7 +345,7 @@ final class NeuralModuleBayChecks {
                 "K2 worn neural activates host with physical kinetic and peripheral bay",
                 host != null && computer instanceof NeuralComputer
                     && computer.getID() > 0
-                    && host.hasModule(KINETIC_ID)
+                    && host.hasModule(CONTROL_ID)
                     && host.hasModule(BAY_ID));
             if (host == null || computer == null) {
                 return;
@@ -352,13 +353,13 @@ final class NeuralModuleBayChecks {
             StubComputerAccess access = new StubComputerAccess(computer.getID());
             GameTestChecks.check(
                 "K2 host module order matches stored physical entries",
-                Arrays.asList(KINETIC_ID, BAY_ID)
+                Arrays.asList(CONTROL_ID, BAY_ID)
                     .equals(host.listModules()));
-            ILuaObject kineticHandle = host.getModule(KINETIC_ID, access);
+            ILuaObject controlHandle = host.getModule(CONTROL_ID, access);
             GameTestChecks.check(
                 "K2 physical kinetic handle exposes all nineteen K5a fixed methods",
-                kineticHandle != null && kineticHandle.getMethodNames().length == 54
-                    && Arrays.asList(kineticHandle.getMethodNames())
+                controlHandle != null && controlHandle.getMethodNames().length == 54
+                    && Arrays.asList(controlHandle.getMethodNames())
                         .containsAll(
                             Arrays.asList(
                                 "attack",
@@ -415,57 +416,57 @@ final class NeuralModuleBayChecks {
                                 "toggleJumping",
                                 "use",
                                 "walk")));
-            if (kineticHandle == null) {
+            if (controlHandle == null) {
                 return;
             }
             owner.rotationYaw = 0.0F;
             owner.rotationPitch = 0.0F;
-            boolean lookOk = Boolean.TRUE.equals(callModule(kineticHandle, "look", 35.0D, 8.0D));
+            boolean lookOk = Boolean.TRUE.equals(callModule(controlHandle, "look", 35.0D, 8.0D));
             GameTestChecks.check(
                 "K2 physical kinetic action works through real neural module handle",
                 lookOk && close(owner.rotationYaw, 35.0F) && close(owner.rotationPitch, 8.0F));
 
             NeuralModuleBayInventory hostInventory = new NeuralModuleBayInventory(neural, world, null);
-            int kineticSlot = indexOfModule(neural, KINETIC_ID);
-            ItemStack removedKineticFromHost = hostInventory.decrStackSize(kineticSlot, 1);
+            int controlSlot = indexOfModule(neural, CONTROL_ID);
+            ItemStack removedKineticFromHost = hostInventory.decrStackSize(controlSlot, 1);
             GameTestChecks.check(
                 "K2 removing kinetic item from worn neural returns physical stack",
-                removedKineticFromHost != null && removedKineticFromHost.getItem() == ContentRegistry.kineticAugment
+                removedKineticFromHost != null && removedKineticFromHost.getItem() == ContentRegistry.neuralControlChip
                     && "k2-kinetic".equals(
                         removedKineticFromHost.getTagCompound()
                             .getString("marker")));
             NeuralHostManager.scan(Collections.singletonList(owner));
             GameTestChecks.check(
                 "K2 kinetic removal invalidates handle and hides module without disturbing bay",
-                !host.hasModule(KINETIC_ID) && host.getModule(KINETIC_ID, access) == null
-                    && throwsLua(kineticHandle, "swing")
+                !host.hasModule(CONTROL_ID) && host.getModule(CONTROL_ID, access) == null
+                    && throwsLua(controlHandle, "swing")
                     && host.hasModule(BAY_ID));
-            int kineticReinsertSlot = NeuralModuleStorage.listModules(neural)
+            int controlReinsertSlot = NeuralModuleStorage.listModules(neural)
                 .size();
-            hostInventory.setInventorySlotContents(kineticReinsertSlot, removedKineticFromHost);
+            hostInventory.setInventorySlotContents(controlReinsertSlot, removedKineticFromHost);
             NeuralHostManager.scan(Collections.singletonList(owner));
-            ILuaObject kineticHandle2 = host.getModule(KINETIC_ID, access);
+            ILuaObject controlHandle2 = host.getModule(CONTROL_ID, access);
             GameTestChecks.check(
                 "K2 kinetic reinsertion activates fresh working physical handle",
-                kineticHandle2 != null && kineticHandle2 != kineticHandle
-                    && host.hasModule(KINETIC_ID)
-                    && Boolean.TRUE.equals(callModule(kineticHandle2, "swing")));
+                controlHandle2 != null && controlHandle2 != controlHandle
+                    && host.hasModule(CONTROL_ID)
+                    && Boolean.TRUE.equals(callModule(controlHandle2, "swing")));
 
-            Config.neuralKineticEnabled = false;
+            Config.neuralControlEnabled = false;
             NeuralHostManager.scan(Collections.singletonList(owner));
             GameTestChecks.check(
                 "K2 master gate disable hides physical kinetic and invalidates handle",
-                !host.hasModule(KINETIC_ID) && host.getModule(KINETIC_ID, access) == null
-                    && throwsLua(kineticHandle2, "swing")
+                !host.hasModule(CONTROL_ID) && host.getModule(CONTROL_ID, access) == null
+                    && throwsLua(controlHandle2, "swing")
                     && host.hasModule(BAY_ID));
-            Config.neuralKineticEnabled = true;
+            Config.neuralControlEnabled = true;
             NeuralHostManager.scan(Collections.singletonList(owner));
-            ILuaObject kineticHandle3 = host.getModule(KINETIC_ID, access);
+            ILuaObject controlHandle3 = host.getModule(CONTROL_ID, access);
             GameTestChecks.check(
                 "K2 master gate re-enable with physical item activates fresh kinetic handle",
-                kineticHandle3 != null && kineticHandle3 != kineticHandle2
-                    && host.hasModule(KINETIC_ID)
-                    && Boolean.TRUE.equals(callModule(kineticHandle3, "swing")));
+                controlHandle3 != null && controlHandle3 != controlHandle2
+                    && host.hasModule(CONTROL_ID)
+                    && Boolean.TRUE.equals(callModule(controlHandle3, "swing")));
 
             int bayModuleSlot = indexOfModule(neural, BAY_ID);
             GameTestChecks.check("K2 bay module slot is tracked after kinetic reinsertion", bayModuleSlot >= 0);
@@ -661,7 +662,7 @@ final class NeuralModuleBayChecks {
                     && !NeuralHostManager.hasActiveHost(ownerId));
             GameTestChecks.check(
                 "K2 unwear preserves module and bay hardware NBT",
-                NeuralModuleStorage.hasModule(neural, KINETIC_ID) && NeuralModuleStorage.hasModule(neural, BAY_ID)
+                NeuralModuleStorage.hasModule(neural, CONTROL_ID) && NeuralModuleStorage.hasModule(neural, BAY_ID)
                     && peripheralBayHardwareIntact(neural));
 
             owner.inventory.mainInventory[0] = null;
@@ -673,7 +674,7 @@ final class NeuralModuleBayChecks {
             ILuaObject rewearWrapper = rewearWrappedObj instanceof ILuaObject ? (ILuaObject) rewearWrappedObj : null;
             GameTestChecks.check(
                 "K2 rewear reactivates physical modules with preserved hardware",
-                rewearHost != null && rewearHost.hasModule(KINETIC_ID)
+                rewearHost != null && rewearHost.hasModule(CONTROL_ID)
                     && rewearHost.hasModule(BAY_ID)
                     && rewearHandle != null
                     && rewearHandle != bayHandle2
@@ -712,7 +713,7 @@ final class NeuralModuleBayChecks {
                     && !NeuralHostManager.hasActiveHost(ownerId));
             GameTestChecks.check(
                 "K2 reset preserves module and bay hardware NBT on item",
-                NeuralModuleStorage.hasModule(neural, KINETIC_ID) && NeuralModuleStorage.hasModule(neural, BAY_ID)
+                NeuralModuleStorage.hasModule(neural, CONTROL_ID) && NeuralModuleStorage.hasModule(neural, BAY_ID)
                     && peripheralBayHardwareIntact(neural));
             NeuralHostManager.setPlayerSourceForTest(() -> Arrays.asList(owner, foreign));
             NeuralHostManager.scan(Collections.singletonList(owner));
@@ -720,7 +721,7 @@ final class NeuralModuleBayChecks {
             ILuaObject postResetBay = postResetHost == null ? null : postResetHost.getModule(BAY_ID, access);
             GameTestChecks.check(
                 "K2 rescan after reset reuses physical modules and hardware",
-                postResetHost != null && postResetHost.hasModule(KINETIC_ID)
+                postResetHost != null && postResetHost.hasModule(CONTROL_ID)
                     && postResetBay != null
                     && postResetBay != reenabledHandle
                     && bayListMap(postResetBay) != null
@@ -746,11 +747,11 @@ final class NeuralModuleBayChecks {
             owner.rotationPitch = previousPitch;
             BaublesNeuralCompat.setNeural(owner, previousOwnerWorn);
             BaublesNeuralCompat.setNeural(foreign, previousForeignWorn);
-            if (kineticDefinitionAdded && NeuralModuleRegistry.contains(KineticModuleDefinition.ID)) {
-                NeuralModuleRegistry.unregister(KineticModuleDefinition.ID);
+            if (controlDefinitionAdded && NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID)) {
+                NeuralModuleRegistry.unregister(NeuralControlModuleDefinition.ID);
             }
-            if (kineticAdapterAdded && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)) {
-                AdapterRegistry.unregister(KineticModuleAdapter.SOURCE_ID);
+            if (controlAdapterAdded && AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID)) {
+                AdapterRegistry.unregister(NeuralControlModuleAdapter.SOURCE_ID);
             }
             if (bayDefinitionAdded && NeuralModuleRegistry.contains(PeripheralBayModuleDefinition.ID)) {
                 NeuralModuleRegistry.unregister(PeripheralBayModuleDefinition.ID);
@@ -762,14 +763,14 @@ final class NeuralModuleBayChecks {
             Config.adaptersEnabled = oldAdapters;
             Config.neuralEnabled = oldNeural;
             Config.docsEnabled = oldDocs;
-            Config.neuralKineticEnabled = oldKineticEnabled;
-            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-            Config.neuralKineticActionCooldownTicks = oldCooldown;
-            Config.neuralKineticLookMaxPitch = oldLookPitch;
-            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
-            Config.neuralKineticWalkRange = oldWalkRange;
-            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
-            Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralControlEnabled = oldKineticEnabled;
+            Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+            Config.neuralControlActionCooldownTicks = oldCooldown;
+            Config.neuralControlLookMaxPitch = oldLookPitch;
+            Config.neuralControlLaunchMaxPower = oldLaunchPower;
+            Config.neuralControlWalkRange = oldWalkRange;
+            Config.neuralControlWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralControlUseMaxDuration = oldUseDuration;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralRackSlots = oldRackSlots;

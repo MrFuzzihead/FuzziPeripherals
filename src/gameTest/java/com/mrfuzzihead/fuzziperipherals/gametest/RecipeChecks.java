@@ -157,10 +157,10 @@ final class RecipeChecks {
         }
 
         if (Config.neuralEnabled && Config.neuralCrafting) {
-            checkOreBackedRecipe("kinetic_augment", ContentRegistry.kineticAugment, 0, ShapedOreRecipe.class);
+            checkOreBackedRecipe("neural_control_chip", ContentRegistry.neuralControlChip, 0, ShapedOreRecipe.class);
             checkOreBackedRecipe("peripheral_bay", ContentRegistry.peripheralBay, 0, ShapedOreRecipe.class);
-            if (ContentRegistry.kineticAugment != null) {
-                InventoryCrafting kineticGrid = grid(
+            if (ContentRegistry.neuralControlChip != null) {
+                InventoryCrafting controlGrid = grid(
                     new ItemStack(Items.iron_ingot),
                     new ItemStack(Items.redstone),
                     new ItemStack(Items.iron_ingot),
@@ -170,13 +170,13 @@ final class RecipeChecks {
                     new ItemStack(Items.iron_ingot),
                     new ItemStack(Items.redstone),
                     new ItemStack(Items.iron_ingot));
-                ItemStack kineticResult = CraftingManager.getInstance()
-                    .findMatchingRecipe(kineticGrid, world);
+                ItemStack controlResult = CraftingManager.getInstance()
+                    .findMatchingRecipe(controlGrid, world);
                 check(
-                    "kinetic_augment recipe crafts a fresh physical module item",
-                    kineticResult != null && kineticResult.getItem() == ContentRegistry.kineticAugment
-                        && kineticResult.stackSize == 1
-                        && kineticResult.getTagCompound() == null);
+                    "neural_control_chip recipe crafts a fresh physical module item",
+                    controlResult != null && controlResult.getItem() == ContentRegistry.neuralControlChip
+                        && controlResult.stackSize == 1
+                        && controlResult.getTagCompound() == null);
             }
             if (ContentRegistry.peripheralBay != null) {
                 InventoryCrafting bayGrid = grid(

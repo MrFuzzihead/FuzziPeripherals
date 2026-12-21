@@ -21,21 +21,22 @@ import net.minecraft.world.World;
 import dan200.computercraft.api.lua.LuaException;
 
 /**
- * Applies the committed vanilla state changes for the kinetic module's mob capability actions. Callers are responsible
+ * Applies the committed vanilla state changes for the neural control module's mob capability actions. Callers are
+ * responsible
  * for validating the module and host authorization, config gates, action budget, recording, and auditing; this helper
  * only validates that the host supports the requested capability and updates its state. Unsupported hosts fail with a
  * clear {@link LuaException}.
  */
-final class KineticCapabilityHandlers {
+final class NeuralControlCapabilityHandlers {
 
     private static final String[] PIG_ZOMBIE_ANGER_FIELDS = { "angerLevel", "field_70837_d" };
     private static final String[] LIVING_PERSISTENCE_FIELDS = { "persistenceRequired", "field_82179_bU" };
 
-    private KineticCapabilityHandlers() {}
+    private NeuralControlCapabilityHandlers() {}
 
     static boolean sit(EntityLivingBase host, boolean sitting) throws LuaException {
         if (!(host instanceof EntityTameable) || !((EntityTameable) host).isTamed()) {
-            throw new LuaException("Kinetic sit requires a tamed EntityTameable host");
+            throw new LuaException("Neural Control sit requires a tamed EntityTameable host");
         }
         ((EntityTameable) host).setSitting(sitting);
         return true;
@@ -43,7 +44,7 @@ final class KineticCapabilityHandlers {
 
     static boolean love(EntityLivingBase host, EntityPlayer owner) throws LuaException {
         if (!(host instanceof EntityAnimal)) {
-            throw new LuaException("Kinetic love requires an EntityAnimal host");
+            throw new LuaException("Neural Control love requires an EntityAnimal host");
         }
         ((EntityAnimal) host).func_146082_f(owner);
         return true;
@@ -51,7 +52,7 @@ final class KineticCapabilityHandlers {
 
     static boolean endLove(EntityLivingBase host) throws LuaException {
         if (!(host instanceof EntityAnimal)) {
-            throw new LuaException("Kinetic endLove requires an EntityAnimal host");
+            throw new LuaException("Neural Control endLove requires an EntityAnimal host");
         }
         ((EntityAnimal) host).resetInLove();
         return true;
@@ -59,7 +60,7 @@ final class KineticCapabilityHandlers {
 
     static boolean setBaby(EntityLivingBase host, boolean baby) throws LuaException {
         if (!(host instanceof EntityAgeable)) {
-            throw new LuaException("Kinetic setBaby requires an EntityAgeable host");
+            throw new LuaException("Neural Control setBaby requires an EntityAgeable host");
         }
         ((EntityAgeable) host).setGrowingAge(baby ? -24000 : 0);
         return true;
@@ -67,7 +68,7 @@ final class KineticCapabilityHandlers {
 
     static boolean grow(EntityLivingBase host) throws LuaException {
         if (!(host instanceof EntityAgeable)) {
-            throw new LuaException("Kinetic grow requires an EntityAgeable host");
+            throw new LuaException("Neural Control grow requires an EntityAgeable host");
         }
         ((EntityAgeable) host).setGrowingAge(0);
         return true;
@@ -75,7 +76,7 @@ final class KineticCapabilityHandlers {
 
     static boolean shear(EntityLivingBase host) throws LuaException {
         if (!(host instanceof EntitySheep)) {
-            throw new LuaException("Kinetic shear requires an EntitySheep host");
+            throw new LuaException("Neural Control shear requires an EntitySheep host");
         }
         EntitySheep sheep = (EntitySheep) host;
         if (sheep.isChild() || sheep.getSheared()) {
@@ -103,7 +104,7 @@ final class KineticCapabilityHandlers {
         }
         if (host instanceof EntityPigZombie) {
             if (!setField(host, Integer.valueOf(angry ? 400 : 0), PIG_ZOMBIE_ANGER_FIELDS)) {
-                throw new LuaException("Kinetic setAngry could not update the zombie pigman");
+                throw new LuaException("Neural Control setAngry could not update the zombie pigman");
             }
             if (!angry) {
                 try {
@@ -117,12 +118,12 @@ final class KineticCapabilityHandlers {
             }
             return true;
         }
-        throw new LuaException("Kinetic setAngry requires an EntityWolf or EntityPigZombie host");
+        throw new LuaException("Neural Control setAngry requires an EntityWolf or EntityPigZombie host");
     }
 
     static boolean setPowered(EntityLivingBase host, boolean powered) throws LuaException {
         if (!(host instanceof EntityCreeper)) {
-            throw new LuaException("Kinetic setPowered requires an EntityCreeper host");
+            throw new LuaException("Neural Control setPowered requires an EntityCreeper host");
         }
         ((EntityCreeper) host).getDataWatcher()
             .updateObject(17, Byte.valueOf((byte) (powered ? 1 : 0)));
@@ -135,7 +136,7 @@ final class KineticCapabilityHandlers {
             return true;
         }
         if (!(host instanceof EntityLiving)) {
-            throw new LuaException("Kinetic setPersistent requires an EntityLiving host");
+            throw new LuaException("Neural Control setPersistent requires an EntityLiving host");
         }
         EntityLiving living = (EntityLiving) host;
         if (setField(living, Boolean.valueOf(persistent), LIVING_PERSISTENCE_FIELDS)) {
@@ -149,7 +150,7 @@ final class KineticCapabilityHandlers {
                 // Fall through to the failure below.
             }
         }
-        throw new LuaException("Kinetic setPersistent could not update the host");
+        throw new LuaException("Neural Control setPersistent could not update the host");
     }
 
     private static boolean setField(Object target, Object value, String... names) {

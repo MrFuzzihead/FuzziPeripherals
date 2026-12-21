@@ -15,8 +15,8 @@ public class ClientProxy extends CommonProxy {
         }
         if (Config.neuralEnabled) {
             com.mrfuzzihead.fuzziperipherals.client.neural.NeuralKeyHandler.register();
-            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork
-                .setKineticClientSink(new com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralKineticSink());
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setNeuralControlClientSink(
+                new com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralControlSink());
             com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setAttachmentClientSink(
                 new com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.AttachmentClientSink() {
 

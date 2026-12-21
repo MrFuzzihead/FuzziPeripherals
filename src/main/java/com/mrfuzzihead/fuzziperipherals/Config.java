@@ -262,75 +262,80 @@ public final class Config {
     public static String[] neuralModuleAllowlist = new String[0];
     /** Exact module IDs always denied; the denylist wins over the allowlist. */
     public static String[] neuralModuleDenylist = new String[0];
-    /** Opt-in master gate for the built-in player-host kinetic neural module. */
-    public static boolean neuralKineticEnabled = false;
-    /** Maximum successful kinetic actions per activation in one 20-tick window. */
-    public static int neuralKineticMaxActionsPerSecond = 4;
-    /** Minimum ticks between successful kinetic actions; 0 disables cooldown spacing. */
-    public static int neuralKineticActionCooldownTicks = 2;
+    /** Opt-out master gate for the built-in Neural Control module (enabled by default). */
+    public static boolean neuralControlEnabled = true;
+    /** Maximum successful neural control actions per activation in one 20-tick window. */
+    public static int neuralControlMaxActionsPerSecond = 4;
+    /** Minimum ticks between successful neural control actions; 0 disables cooldown spacing. */
+    public static int neuralControlActionCooldownTicks = 2;
     /** Maximum absolute pitch in degrees accepted by look and launch. */
-    public static int neuralKineticLookMaxPitch = 90;
+    public static int neuralControlLookMaxPitch = 90;
     /** Maximum launch power in blocks per tick applied along the look direction. */
-    public static float neuralKineticLaunchMaxPower = 1.0F;
+    public static float neuralControlLaunchMaxPower = 1.0F;
     /** Maximum horizontal walk vector magnitude in blocks per tick. */
-    public static float neuralKineticWalkRange = 8.0F;
+    public static float neuralControlWalkRange = 8.0F;
     /** Maximum horizontal walk speed in blocks per tick. */
-    public static float neuralKineticWalkMaxSpeed = 1.0F;
-    /** Maximum item use duration in ticks accepted by kinetic use. */
-    public static int neuralKineticUseMaxDuration = 200;
+    public static float neuralControlWalkMaxSpeed = 1.0F;
+    /** Maximum item use duration in ticks accepted by neural control use. */
+    public static int neuralControlUseMaxDuration = 200;
     /**
-     * Opt-out gate for real kinetic block digging (enabled by default in K5a); false disables dig with a clear error.
+     * Opt-out gate for real neural control block digging (enabled by default in K5a); false disables dig with a clear
+     * error.
      */
-    public static boolean neuralKineticDiggingEnabled = true;
-    /** Maximum dig duration in ticks accepted by kinetic dig. */
-    public static int neuralKineticDigMaxDuration = 200;
+    public static boolean neuralControlDiggingEnabled = true;
+    /** Maximum dig duration in ticks accepted by neural control dig. */
+    public static int neuralControlDigMaxDuration = 200;
     /**
-     * Opt-out gate for real kinetic mob use capability interactions (enabled by default in K5a); false disables mob
+     * Opt-out gate for real neural control mob use capability interactions (enabled by default in K5a); false disables
+     * mob
      * use with a clear error.
      */
-    public static boolean neuralKineticMobUseEnabled = true;
+    public static boolean neuralControlMobUseEnabled = true;
     /** Opt-out gate for K5b movement and steering actions (enabled by default). */
-    public static boolean neuralKineticMovementControlEnabled = true;
+    public static boolean neuralControlMovementControlEnabled = true;
     /** Opt-out gate for K5b combat/entity actions (enabled by default). */
-    public static boolean neuralKineticCombatControlEnabled = true;
+    public static boolean neuralControlCombatControlEnabled = true;
     /** Opt-out gate for K5b mob capability actions (enabled by default). */
-    public static boolean neuralKineticCapabilitiesEnabled = true;
+    public static boolean neuralControlCapabilitiesEnabled = true;
     /** Opt-out gate for K5b self-only damage/heal actions (enabled by default). */
-    public static boolean neuralKineticVitalsEnabled = true;
-    /** Maximum kinetic damage/heal amount per action. */
-    public static float neuralKineticVitalsMaxAmount = 20.0F;
-    /** Maximum kinetic follow distance in blocks. */
-    public static float neuralKineticFollowMaxDistance = 16.0F;
-    /** Maximum kinetic guard radius in blocks. */
-    public static float neuralKineticGuardMaxRadius = 32.0F;
+    public static boolean neuralControlVitalsEnabled = true;
+    /** Maximum neural control damage/heal amount per action. */
+    public static float neuralControlVitalsMaxAmount = 20.0F;
+    /** Maximum neural control follow distance in blocks. */
+    public static float neuralControlFollowMaxDistance = 16.0F;
+    /** Maximum neural control guard radius in blocks. */
+    public static float neuralControlGuardMaxRadius = 32.0F;
     /**
-     * Opt-out gate for real kinetic swing entity attacks (enabled by default in K4); false restores animation-only
+     * Opt-out gate for real neural control swing entity attacks (enabled by default in K4); false restores
+     * animation-only
      * swing.
      */
-    public static boolean neuralKineticSwingAttackEnabled = true;
+    public static boolean neuralControlSwingAttackEnabled = true;
     /**
-     * Opt-out gate for real player-host kinetic use world interaction (enabled by default in K4); false restores
+     * Opt-out gate for real player-host neural control use world interaction (enabled by default in K4); false restores
      * animation-only use.
      */
-    public static boolean neuralKineticUseWorldInteractionEnabled = true;
-    /** Opt-out gate for kinetic teleport advanced action (enabled by default in K4). */
-    public static boolean neuralKineticTeleportEnabled = true;
-    /** Maximum absolute per-axis kinetic teleport offset in blocks. */
-    public static float neuralKineticTeleportRange = 8.0F;
-    /** Opt-out gate for kinetic creeper explosion advanced action (enabled by default in K4). */
-    public static boolean neuralKineticExplodeEnabled = true;
-    /** Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default in K4). */
-    public static boolean neuralKineticShootEnabled = true;
-    /** Maximum kinetic shoot potency for skeleton and witch hosts. */
-    public static float neuralKineticShootMaxPotency = 1.0F;
-    /** Opt-out gate for kinetic minecart propel advanced action (enabled by default in K4). */
-    public static boolean neuralKineticPropelEnabled = true;
-    /** Maximum absolute kinetic minecart propel value. */
-    public static float neuralKineticPropelMax = 2.0F;
-    /** Opt-out gate for kinetic target, navigation, turn and jump advanced actions (enabled by default in K4). */
-    public static boolean neuralKineticTargetingEnabled = true;
-    /** Maximum kinetic targeting and relative movement target range in blocks. */
-    public static float neuralKineticTargetRange = 32.0F;
+    public static boolean neuralControlUseWorldInteractionEnabled = true;
+    /** Opt-out gate for neural control teleport advanced action (enabled by default in K4). */
+    public static boolean neuralControlTeleportEnabled = true;
+    /** Maximum absolute per-axis neural control teleport offset in blocks. */
+    public static float neuralControlTeleportRange = 8.0F;
+    /** Opt-out gate for neural control creeper explosion advanced action (enabled by default in K4). */
+    public static boolean neuralControlExplodeEnabled = true;
+    /** Opt-out gate for host-specific neural control shoot advanced actions (enabled by default in K4). */
+    public static boolean neuralControlShootEnabled = true;
+    /** Maximum neural control shoot potency for skeleton and witch hosts. */
+    public static float neuralControlShootMaxPotency = 1.0F;
+    /** Opt-out gate for neural control minecart propel advanced action (enabled by default in K4). */
+    public static boolean neuralControlPropelEnabled = true;
+    /** Maximum absolute neural control minecart propel value. */
+    public static float neuralControlPropelMax = 2.0F;
+    /**
+     * Opt-out gate for neural control target, navigation, turn and jump advanced actions (enabled by default in K4).
+     */
+    public static boolean neuralControlTargetingEnabled = true;
+    /** Maximum neural control targeting and relative movement target range in blocks. */
+    public static float neuralControlTargetRange = 32.0F;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1225,181 +1230,181 @@ public final class Config {
             1,
             6,
             "Maximum peripheral hardware slots stored in one Neural Peripheral Bay module (1-6).");
-        neuralKineticEnabled = config.getBoolean(
-            "kineticEnabled",
+        neuralControlEnabled = config.getBoolean(
+            "controlEnabled",
             CATEGORY_NEURAL,
-            neuralKineticEnabled,
-            "Opt-in master gate for the player-host kinetic neural module. Requires an installed Kinetic Augment item and is disabled by default.");
-        neuralKineticMaxActionsPerSecond = config.getInt(
-            "kineticMaxActionsPerSecond",
+            neuralControlEnabled,
+            "Opt-out master gate for the player and mob-host Neural Control module. Requires an installed Neural Control Chip module item and is enabled by default; set false to disable the module.");
+        neuralControlMaxActionsPerSecond = config.getInt(
+            "controlMaxActionsPerSecond",
             CATEGORY_NEURAL,
-            neuralKineticMaxActionsPerSecond,
+            neuralControlMaxActionsPerSecond,
             1,
             20,
-            "Maximum successful kinetic actions per activation in one 20-tick window (1-20).");
-        neuralKineticActionCooldownTicks = config.getInt(
-            "kineticActionCooldownTicks",
+            "Maximum successful neural control actions per activation in one 20-tick window (1-20).");
+        neuralControlActionCooldownTicks = config.getInt(
+            "controlActionCooldownTicks",
             CATEGORY_NEURAL,
-            neuralKineticActionCooldownTicks,
+            neuralControlActionCooldownTicks,
             0,
             40,
-            "Minimum ticks between successful kinetic actions (0-40).");
-        neuralKineticLookMaxPitch = config.getInt(
-            "kineticLookMaxPitch",
+            "Minimum ticks between successful neural control actions (0-40).");
+        neuralControlLookMaxPitch = config.getInt(
+            "controlLookMaxPitch",
             CATEGORY_NEURAL,
-            neuralKineticLookMaxPitch,
+            neuralControlLookMaxPitch,
             10,
             90,
-            "Maximum absolute pitch in degrees accepted by kinetic look and launch (10-90).");
-        neuralKineticLaunchMaxPower = config.getFloat(
-            "kineticLaunchMaxPower",
+            "Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).");
+        neuralControlLaunchMaxPower = config.getFloat(
+            "controlLaunchMaxPower",
             CATEGORY_NEURAL,
-            neuralKineticLaunchMaxPower,
+            neuralControlLaunchMaxPower,
             0.1F,
             4.0F,
-            "Maximum kinetic launch power (0.1-4.0).");
-        neuralKineticWalkRange = config.getFloat(
-            "kineticWalkRange",
+            "Maximum neural control launch power (0.1-4.0).");
+        neuralControlWalkRange = config.getFloat(
+            "controlWalkRange",
             CATEGORY_NEURAL,
-            neuralKineticWalkRange,
+            neuralControlWalkRange,
             1.0F,
             32.0F,
-            "Maximum horizontal kinetic walk vector magnitude (1.0-32.0).");
-        neuralKineticWalkMaxSpeed = config.getFloat(
-            "kineticWalkMaxSpeed",
+            "Maximum horizontal neural control walk vector magnitude (1.0-32.0).");
+        neuralControlWalkMaxSpeed = config.getFloat(
+            "controlWalkMaxSpeed",
             CATEGORY_NEURAL,
-            neuralKineticWalkMaxSpeed,
+            neuralControlWalkMaxSpeed,
             0.1F,
             4.0F,
-            "Maximum horizontal kinetic walk speed (0.1-4.0).");
-        neuralKineticUseMaxDuration = config.getInt(
-            "kineticUseMaxDuration",
+            "Maximum horizontal neural control walk speed (0.1-4.0).");
+        neuralControlUseMaxDuration = config.getInt(
+            "controlUseMaxDuration",
             CATEGORY_NEURAL,
-            neuralKineticUseMaxDuration,
+            neuralControlUseMaxDuration,
             1,
             1200,
-            "Maximum item use duration in ticks accepted by kinetic use (1-1200).");
-        neuralKineticDiggingEnabled = config.getBoolean(
-            "kineticDiggingEnabled",
+            "Maximum item use duration in ticks accepted by neural control use (1-1200).");
+        neuralControlDiggingEnabled = config.getBoolean(
+            "controlDiggingEnabled",
             CATEGORY_NEURAL,
-            neuralKineticDiggingEnabled,
-            "Opt-out gate for real kinetic block digging (enabled by default). Set false to disable dig with a clear error.");
-        neuralKineticDigMaxDuration = config.getInt(
-            "kineticDigMaxDuration",
+            neuralControlDiggingEnabled,
+            "Opt-out gate for real neural control block digging (enabled by default). Set false to disable dig with a clear error.");
+        neuralControlDigMaxDuration = config.getInt(
+            "controlDigMaxDuration",
             CATEGORY_NEURAL,
-            neuralKineticDigMaxDuration,
+            neuralControlDigMaxDuration,
             1,
             1200,
-            "Maximum dig duration in ticks accepted by kinetic dig (1-1200).");
-        neuralKineticMobUseEnabled = config.getBoolean(
-            "kineticMobUseEnabled",
+            "Maximum dig duration in ticks accepted by neural control dig (1-1200).");
+        neuralControlMobUseEnabled = config.getBoolean(
+            "controlMobUseEnabled",
             CATEGORY_NEURAL,
-            neuralKineticMobUseEnabled,
-            "Opt-out gate for real kinetic mob use capability interactions (enabled by default). Set false to disable mob use.");
-        neuralKineticMovementControlEnabled = config.getBoolean(
-            "kineticMovementControlEnabled",
+            neuralControlMobUseEnabled,
+            "Opt-out gate for real neural control mob use capability interactions (enabled by default). Set false to disable mob use.");
+        neuralControlMovementControlEnabled = config.getBoolean(
+            "controlMovementControlEnabled",
             CATEGORY_NEURAL,
-            neuralKineticMovementControlEnabled,
-            "Opt-out gate for K5b kinetic movement and steering actions (enabled by default). Set false to disable stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount.");
-        neuralKineticCombatControlEnabled = config.getBoolean(
-            "kineticCombatControlEnabled",
+            neuralControlMovementControlEnabled,
+            "Opt-out gate for K5b neural control movement and steering actions (enabled by default). Set false to disable stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount.");
+        neuralControlCombatControlEnabled = config.getBoolean(
+            "controlCombatControlEnabled",
             CATEGORY_NEURAL,
-            neuralKineticCombatControlEnabled,
-            "Opt-out gate for K5b kinetic combat actions (enabled by default). Set false to disable attack/ignite/extinguish.");
-        neuralKineticCapabilitiesEnabled = config.getBoolean(
-            "kineticCapabilitiesEnabled",
+            neuralControlCombatControlEnabled,
+            "Opt-out gate for K5b neural control combat actions (enabled by default). Set false to disable attack/ignite/extinguish.");
+        neuralControlCapabilitiesEnabled = config.getBoolean(
+            "controlCapabilitiesEnabled",
             CATEGORY_NEURAL,
-            neuralKineticCapabilitiesEnabled,
-            "Opt-out gate for K5b kinetic mob capability actions (enabled by default). Set false to disable sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent.");
-        neuralKineticVitalsEnabled = config.getBoolean(
-            "kineticVitalsEnabled",
+            neuralControlCapabilitiesEnabled,
+            "Opt-out gate for K5b neural control mob capability actions (enabled by default). Set false to disable sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent.");
+        neuralControlVitalsEnabled = config.getBoolean(
+            "controlVitalsEnabled",
             CATEGORY_NEURAL,
-            neuralKineticVitalsEnabled,
-            "Opt-out gate for K5b self-only kinetic damage/heal actions (enabled by default). Set false to disable damage/heal.");
-        neuralKineticVitalsMaxAmount = config.getFloat(
-            "kineticVitalsMaxAmount",
+            neuralControlVitalsEnabled,
+            "Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default). Set false to disable damage/heal.");
+        neuralControlVitalsMaxAmount = config.getFloat(
+            "controlVitalsMaxAmount",
             CATEGORY_NEURAL,
-            neuralKineticVitalsMaxAmount,
+            neuralControlVitalsMaxAmount,
             1.0F,
             100.0F,
-            "Maximum kinetic damage/heal amount per action (1.0-100.0).");
-        neuralKineticFollowMaxDistance = config.getFloat(
-            "kineticFollowMaxDistance",
+            "Maximum neural control damage/heal amount per action (1.0-100.0).");
+        neuralControlFollowMaxDistance = config.getFloat(
+            "controlFollowMaxDistance",
             CATEGORY_NEURAL,
-            neuralKineticFollowMaxDistance,
+            neuralControlFollowMaxDistance,
             1.0F,
             64.0F,
-            "Maximum kinetic follow distance in blocks (1.0-64.0).");
-        neuralKineticGuardMaxRadius = config.getFloat(
-            "kineticGuardMaxRadius",
+            "Maximum neural control follow distance in blocks (1.0-64.0).");
+        neuralControlGuardMaxRadius = config.getFloat(
+            "controlGuardMaxRadius",
             CATEGORY_NEURAL,
-            neuralKineticGuardMaxRadius,
+            neuralControlGuardMaxRadius,
             1.0F,
             64.0F,
-            "Maximum kinetic guard radius in blocks (1.0-64.0).");
-        neuralKineticSwingAttackEnabled = config.getBoolean(
-            "kineticSwingAttackEnabled",
+            "Maximum neural control guard radius in blocks (1.0-64.0).");
+        neuralControlSwingAttackEnabled = config.getBoolean(
+            "controlSwingAttackEnabled",
             CATEGORY_NEURAL,
-            neuralKineticSwingAttackEnabled,
-            "Opt-out gate for real kinetic swing entity attacks (enabled by default). Set false for animation-only swing.");
-        neuralKineticUseWorldInteractionEnabled = config.getBoolean(
-            "kineticUseWorldInteractionEnabled",
+            neuralControlSwingAttackEnabled,
+            "Opt-out gate for real neural control swing entity attacks (enabled by default). Set false for animation-only swing.");
+        neuralControlUseWorldInteractionEnabled = config.getBoolean(
+            "controlUseWorldInteractionEnabled",
             CATEGORY_NEURAL,
-            neuralKineticUseWorldInteractionEnabled,
-            "Opt-out gate for real player-host kinetic use world interaction (enabled by default). Set false for animation-only use.");
-        neuralKineticTeleportEnabled = config.getBoolean(
-            "kineticTeleportEnabled",
+            neuralControlUseWorldInteractionEnabled,
+            "Opt-out gate for real player-host neural control use world interaction (enabled by default). Set false for animation-only use.");
+        neuralControlTeleportEnabled = config.getBoolean(
+            "controlTeleportEnabled",
             CATEGORY_NEURAL,
-            neuralKineticTeleportEnabled,
-            "Opt-out gate for kinetic teleport advanced action (enabled by default).");
-        neuralKineticTeleportRange = config.getFloat(
-            "kineticTeleportRange",
+            neuralControlTeleportEnabled,
+            "Opt-out gate for neural control teleport advanced action (enabled by default).");
+        neuralControlTeleportRange = config.getFloat(
+            "controlTeleportRange",
             CATEGORY_NEURAL,
-            neuralKineticTeleportRange,
+            neuralControlTeleportRange,
             1.0F,
             32.0F,
-            "Maximum absolute per-axis kinetic teleport offset in blocks (1.0-32.0).");
-        neuralKineticExplodeEnabled = config.getBoolean(
-            "kineticExplodeEnabled",
+            "Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).");
+        neuralControlExplodeEnabled = config.getBoolean(
+            "controlExplodeEnabled",
             CATEGORY_NEURAL,
-            neuralKineticExplodeEnabled,
-            "Opt-out gate for kinetic creeper explosion advanced action (enabled by default).");
-        neuralKineticShootEnabled = config.getBoolean(
-            "kineticShootEnabled",
+            neuralControlExplodeEnabled,
+            "Opt-out gate for neural control creeper explosion advanced action (enabled by default).");
+        neuralControlShootEnabled = config.getBoolean(
+            "controlShootEnabled",
             CATEGORY_NEURAL,
-            neuralKineticShootEnabled,
-            "Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default).");
-        neuralKineticShootMaxPotency = config.getFloat(
-            "kineticShootMaxPotency",
+            neuralControlShootEnabled,
+            "Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).");
+        neuralControlShootMaxPotency = config.getFloat(
+            "controlShootMaxPotency",
             CATEGORY_NEURAL,
-            neuralKineticShootMaxPotency,
+            neuralControlShootMaxPotency,
             0.1F,
             4.0F,
-            "Maximum kinetic shoot potency for skeleton and witch hosts (0.1-4.0).");
-        neuralKineticPropelEnabled = config.getBoolean(
-            "kineticPropelEnabled",
+            "Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).");
+        neuralControlPropelEnabled = config.getBoolean(
+            "controlPropelEnabled",
             CATEGORY_NEURAL,
-            neuralKineticPropelEnabled,
-            "Opt-out gate for kinetic minecart propel advanced action (enabled by default).");
-        neuralKineticPropelMax = config.getFloat(
-            "kineticPropelMax",
+            neuralControlPropelEnabled,
+            "Opt-out gate for neural control minecart propel advanced action (enabled by default).");
+        neuralControlPropelMax = config.getFloat(
+            "controlPropelMax",
             CATEGORY_NEURAL,
-            neuralKineticPropelMax,
+            neuralControlPropelMax,
             0.1F,
             10.0F,
-            "Maximum absolute kinetic minecart propel value (0.1-10.0).");
-        neuralKineticTargetingEnabled = config.getBoolean(
-            "kineticTargetingEnabled",
+            "Maximum absolute neural control minecart propel value (0.1-10.0).");
+        neuralControlTargetingEnabled = config.getBoolean(
+            "controlTargetingEnabled",
             CATEGORY_NEURAL,
-            neuralKineticTargetingEnabled,
-            "Opt-out gate for kinetic targeting, navigation, turn and jump advanced actions (enabled by default).");
-        neuralKineticTargetRange = config.getFloat(
-            "kineticTargetRange",
+            neuralControlTargetingEnabled,
+            "Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).");
+        neuralControlTargetRange = config.getFloat(
+            "controlTargetRange",
             CATEGORY_NEURAL,
-            neuralKineticTargetRange,
+            neuralControlTargetRange,
             1.0F,
             64.0F,
-            "Maximum kinetic targeting and relative movement target range in blocks (1.0-64.0).");
+            "Maximum neural control targeting and relative movement target range in blocks (1.0-64.0).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,

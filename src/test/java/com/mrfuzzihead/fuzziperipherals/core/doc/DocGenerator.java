@@ -64,7 +64,7 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
@@ -725,27 +725,27 @@ public final class DocGenerator {
                         + "local caps = neural.getCapabilities()\n"
                         + "print(caps.host, caps.computer, caps.glasses, caps.modules)")));
 
-        String kineticPage = renderPage(
-            "kinetic",
-            "Player- and mob-host kinetic neural module returned by neural.getModule(\"fuzziperipherals:kinetic\") on an active worn neural interface or attached non-player mob host with a physical Kinetic Augment item installed in a stored module slot when enabled and allowed. Provides 54 fixed methods: read-only budget-free queries, safe player/mob actions, opt-out config-gated movement/combat/vitals/capability actions and advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] kineticEnabled=true (default false) and an installed Kinetic Augment item.",
+        String controlPage = renderPage(
+            "neural_control",
+            "Player- and mob-host Neural Control module returned by neural.getModule(\"fuzziperipherals:neural_control\") on an active worn neural interface or attached non-player mob host with a physical Neural Control Chip item installed in a stored module slot when enabled and allowed. Provides 54 fixed methods: read-only budget-free queries, safe player/mob actions, opt-out config-gated movement/combat/vitals/capability actions and advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] controlEnabled=true (opt-out default true) and an installed Neural Control Chip item.",
             null,
-            Collections.singletonList(compose(new KineticModuleAdapter())),
+            Collections.singletonList(compose(new NeuralControlModuleAdapter())),
             Arrays.asList(
-                "local kinetic = neural.getModule(\"fuzziperipherals:kinetic\")\n" + "if kinetic then\n"
-                    + "    print(kinetic.look(90, 15))\n"
-                    + "    print(kinetic.walk(1, 0, 0, 0.5))\n"
-                    + "    print(kinetic.swing())\n"
+                "local control = neural.getModule(\"fuzziperipherals:neural_control\")\n" + "if control then\n"
+                    + "    print(control.look(90, 15))\n"
+                    + "    print(control.walk(1, 0, 0, 0.5))\n"
+                    + "    print(control.swing())\n"
                     + "else\n"
-                    + "    print(\"kinetic module unavailable (install Kinetic Augment and set [neural] kineticEnabled=true)\")\n"
+                    + "    print(\"Neural Control module unavailable (install Neural Control Chip and keep [neural] controlEnabled=true)\")\n"
                     + "end"));
-        kineticPage = kineticPage.replace(
+        controlPage = controlPage.replace(
             "## Runtime metadata",
             "## Access and behavior\n\n"
-                + "Access the module object through `neural.getModule(\"fuzziperipherals:kinetic\")` on an active worn "
-                + "neural interface or an attached non-player mob host with the physical Kinetic Augment item "
-                + "(`fuzziperipherals:kinetic_augment`) installed in a stored module slot when enabled, allowed and "
-                + "supported; `neural.listModules()` and `hasModule()` report availability. `kineticEnabled` remains "
-                + "the opt-in master gate; K2 requires the physical item and K3 extends single-host, owner-bound "
+                + "Access the module object through `neural.getModule(\"fuzziperipherals:neural_control\")` on an active worn "
+                + "neural interface or an attached non-player mob host with the physical Neural Control Chip item "
+                + "(`fuzziperipherals:neural_control_chip`) installed in a stored module slot when enabled, allowed and "
+                + "supported; `neural.listModules()` and `hasModule()` report availability. `controlEnabled` is "
+                + "the opt-out master gate (default true); K2 requires the physical item and K3 extends single-host, owner-bound "
                 + "implicit permission to attached mob hosts with no attach, lease or release method. Actions revalidate "
                 + "config, owner, host, protection, range and line of sight where applicable on every call, share the "
                 + "configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and "
@@ -753,36 +753,36 @@ public final class DocGenerator {
                 + "`getPosition`, `getLook`, `getVelocity`, `getAttackTarget`, `getEquipment` (held/head/chest/"
                 + "legs/feet), `getVehicle`, `isOnGround`, `isInWater`, `isBurning`, `isAlive` and "
                 + "`isAIEnabled`. Safe actions are `look`, `launch`, `swing` (real entity attacks when "
-                + "`kineticSwingAttackEnabled` is true, default; animation only when false; entity-only, block "
+                + "`controlSwingAttackEnabled` is true, default; animation only when false; entity-only, block "
                 + "digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when "
-                + "`kineticUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food "
-                + "consumption and bow release) when `kineticMobUseEnabled` is true, default; unsupported mob items "
-                + "reject clearly; returns `false` with an empty hand), `dig` (config-gated `kineticDiggingEnabled`, "
-                + "default true; server-side hardness/tool progress up to `kineticDigMaxDuration`, arm-swing and "
+                + "`controlUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food "
+                + "consumption and bow release) when `controlMobUseEnabled` is true, default; unsupported mob items "
+                + "reject clearly; returns `false` with an empty hand), `dig` (config-gated `controlDiggingEnabled`, "
+                + "default true; server-side hardness/tool progress up to `controlDigMaxDuration`, arm-swing and "
                 + "block-break progress broadcasts, tool durability, vanilla drops, protection/adventure/no-edit denial), "
                 + "`stopDigging`, `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only "
                 + "budget-free `isWalking`. K5b opt-out groups default true: movement/steering "
-                + "(`kineticMovementControlEnabled`) adds `stop`, `jump`, `lookAt`, `follow`, `guard`, "
-                + "`sneak`, `sprint`, `mount` and `dismount`; combat (`kineticCombatControlEnabled`) adds "
-                + "`attack`, `ignite` and `extinguish`; vitals (`kineticVitalsEnabled`) adds self-only capped "
-                + "`damage` and `heal` (max `kineticVitalsMaxAmount`); capabilities (`kineticCapabilitiesEnabled`) "
+                + "(`controlMovementControlEnabled`) adds `stop`, `jump`, `lookAt`, `follow`, `guard`, "
+                + "`sneak`, `sprint`, `mount` and `dismount`; combat (`controlCombatControlEnabled`) adds "
+                + "`attack`, `ignite` and `extinguish`; vitals (`controlVitalsEnabled`) adds self-only capped "
+                + "`damage` and `heal` (max `controlVitalsMaxAmount`); capabilities (`controlCapabilitiesEnabled`) "
                 + "adds `sit`, `love`, `endLove`, `setBaby`, `grow`, `shear`, `setAngry`, `setPowered` and "
-                + "`setPersistent`. `follow` accepts a player name or entity id with `kineticFollowMaxDistance`; "
+                + "`setPersistent`. `follow` accepts a player name or entity id with `controlFollowMaxDistance`; "
                 + "`guard` accepts a host-relative point plus radius or current-position radius up to "
-                + "`kineticGuardMaxRadius`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` "
+                + "`controlGuardMaxRadius`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` "
                 + "(creeper host; drops the attached interface stack), `shoot` (skeleton/witch/ghast/snow golem potency "
                 + "or blaze yaw/pitch), `propel` (minecart/boat), `setTarget`/`setAttackTarget` (player name or "
                 + "relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds "
-                + "`kineticTeleportRange`, `kineticShootMaxPotency`, `kineticPropelMax` and `kineticTargetRange`. "
+                + "`controlTeleportRange`, `controlShootMaxPotency`, `controlPropelMax` and `controlTargetRange`. "
                 + "AI, look-helper, navigation, target, follow/guard, sneak/sprint, jumping and active dig/use overrides "
                 + "are runtime-only transient state restored or stopped on explicit `enableAI` and on source/module "
                 + "removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; "
                 + "vanilla-persisted capability/vitals/fire/mount effects are committed and not rolled back, and no AI "
                 + "disable is persisted to entity/module NBT. Disabled or missing module entries remain inertly preserved "
-                + "without auto-prune. K5b excludes external-mod capability registration (K6), cross-player control, "
-                + "remote input/chat, infection/swarm, chip variants and CC side-peripheral exposure.\n\n"
+                + "without auto-prune. K5b excludes external-mod capability registration (K6, hard-deferred), "
+                + "cross-player control, remote input/chat, infection/swarm, chip variants and CC side-peripheral exposure.\n\n"
                 + "## Runtime metadata");
-        pages.put("kinetic.md", kineticPage);
+        pages.put("neural_control.md", controlPage);
 
         String peripheralBayPage = renderPage(
             "neural_peripheral_bay",
@@ -1368,7 +1368,8 @@ public final class DocGenerator {
             "| `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle\'s selected item. |\n");
         out.append(
             "| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |\n");
-        out.append("| `kinetic` | [kinetic](kinetic.md) | Neural kinetic module safe player self-control actions. |\n");
+        out.append(
+            "| `neural_control` | [neural_control](neural_control.md) | Neural Control module queries, movement/steering, combat/vitals, capabilities and host-control actions. |\n");
         out.append(
             "| `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |\n");
         out.append(

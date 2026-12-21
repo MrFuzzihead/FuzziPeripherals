@@ -4,14 +4,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.item.ItemStack;
 
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticClientSink;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlClientSink;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-/** Applies server-authorized kinetic swing/use feedback to the local client player for visible animation. */
+/** Applies server-authorized neural control swing/use feedback to the local client player for visible animation. */
 @SideOnly(Side.CLIENT)
-public final class ClientNeuralKineticSink implements NeuralKineticClientSink {
+public final class ClientNeuralControlSink implements NeuralControlClientSink {
 
     @Override
     public void swing() {

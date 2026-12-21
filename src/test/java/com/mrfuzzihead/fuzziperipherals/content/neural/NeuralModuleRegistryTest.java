@@ -71,7 +71,7 @@ class NeuralModuleRegistryTest {
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(null));
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition(null)));
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("")));
-        assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("kinetic")));
+        assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("neural_control")));
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("Bad:Module")));
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("a:b c")));
         assertThrows(IllegalArgumentException.class, () -> NeuralModuleRegistry.register(definition("a:b\n")));
@@ -88,23 +88,23 @@ class NeuralModuleRegistryTest {
 
     @Test
     void configAllowlistDenylistAndDenyPrecedenceUseExactIds() {
-        assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:kinetic"));
+        assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:neural_control"));
 
-        Config.neuralModuleAllowlist = new String[] { "fuzziperipherals:kinetic" };
-        assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:kinetic"));
+        Config.neuralModuleAllowlist = new String[] { "fuzziperipherals:neural_control" };
+        assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:neural_control"));
         assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:other"));
         assertFalse(NeuralModuleRegistry.isAllowed("FUZZIPERIPHERALS:kinetic"));
 
-        Config.neuralModuleDenylist = new String[] { "fuzziperipherals:kinetic" };
-        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:kinetic"), "denylist wins over allowlist");
+        Config.neuralModuleDenylist = new String[] { "fuzziperipherals:neural_control" };
+        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:neural_control"), "denylist wins over allowlist");
 
         Config.neuralModuleAllowlist = new String[0];
-        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:kinetic"));
+        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:neural_control"));
         assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:other"));
 
         Config.neuralModuleAllowlist = new String[] { null, "  ", " fuzziperipherals:other " };
         assertTrue(NeuralModuleRegistry.isAllowed("fuzziperipherals:other"));
-        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:kinetic"));
+        assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:neural_control"));
 
         Config.neuralModuleDenylist = new String[] { null, "   ", "stale invalid id", "fuzziperipherals:other" };
         assertFalse(NeuralModuleRegistry.isAllowed("fuzziperipherals:other"));

@@ -56,19 +56,20 @@ import net.minecraftforge.event.ForgeEventFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlFeedbackMessage;
 import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.LuaException;
 
 /**
- * Host-neutral kinetic neural module target. Exposes bounded safe actions over a fixed adapter surface for active
+ * Host-neutral Neural Control module target. Exposes bounded safe actions over a fixed adapter surface for active
  * player hosts and active mob hosts. Player hosts keep the K1/K2 wearer behavior; mob hosts resolve the owning
  * entity and validate it on every action.
  *
  * <p>
- * Kinetic is authorized implicitly while the owner has the matching active neural host with the module enabled and
+ * Neural Control is authorized implicitly while the owner has the matching active neural host with the module enabled
+ * and
  * allowed. Every action re-validates the live context, config gates and host identity before consuming budget or
  * cooldown. Advanced actions are config-gated and opt-out (enabled by default in K4). When the swing/use world
  * interaction gates are enabled, swing attacks living entities and use performs real player-host item/world
@@ -78,7 +79,7 @@ import dan200.computercraft.api.lua.LuaException;
  * runtime-only and are restored or stopped synchronously on invalidation; no entity or module NBT is written.
  * </p>
  */
-public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralModuleTicker {
+public final class NeuralControlModuleTarget implements NeuralModuleLifecycle, NeuralModuleTicker {
 
     interface WearerResolver {
 
@@ -117,7 +118,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
         @Override
         public void send(EntityPlayerMP player, int action, int duration) {
-            NeuralNetwork.sendKineticFeedback(player, action, duration);
+            NeuralNetwork.sendNeuralControlFeedback(player, action, duration);
         }
     };
 
@@ -209,7 +210,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private boolean sprintingOverrideActive;
     private boolean sprintingPrevious;
 
-    KineticModuleTarget(NeuralModuleContext context) {
+    NeuralControlModuleTarget(NeuralModuleContext context) {
         this.context = context;
     }
 
@@ -226,7 +227,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             stopModuleStartedUse(invalidationContext);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic module item-use cleanup failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control module item-use cleanup failed", e);
         }
         restoreRuntimeOverrides();
         clearRuntimeState();
@@ -240,7 +241,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         double normalizedYaw = normalizeYaw(yaw);
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            throw new LuaException("Kinetic look requires an EntityLivingBase host");
+            throw new LuaException("Neural Control look requires an EntityLivingBase host");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -258,7 +259,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     playerMP.playerNetServerHandler
                         .setPlayerLocation(playerMP.posX, playerMP.posY, playerMP.posZ, yawF, pitchF);
                 } catch (RuntimeException e) {
-                    FuzziPeripherals.LOG.warn("Kinetic look client rotation sync failed; fields were updated", e);
+                    FuzziPeripherals.LOG
+                        .warn("Neural Control look client rotation sync failed; fields were updated", e);
                 }
             }
         }
@@ -271,11 +273,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         requireFinite(pitch, "pitch");
         requireFinite(power, "power");
         validatePitch(pitch);
-        if (power < 0.0D || power > Config.neuralKineticLaunchMaxPower) {
+        if (power < 0.0D || power > Config.neuralControlLaunchMaxPower) {
             throw new LuaException(
-                "Kinetic launch power " + format(power)
+                "Neural Control launch power " + format(power)
                     + " is outside [0, "
-                    + format(Config.neuralKineticLaunchMaxPower)
+                    + format(Config.neuralControlLaunchMaxPower)
                     + "]");
         }
         double normalizedYaw = normalizeYaw(yaw);
@@ -305,16 +307,16 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean swing() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            throw new LuaException("Kinetic swing requires an EntityLivingBase host");
+            throw new LuaException("Neural Control swing requires an EntityLivingBase host");
         }
         long now = currentTick();
         checkActionBudget(now);
         EntityLivingBase living = (EntityLivingBase) actor;
         living.swingItem();
         if (actor instanceof EntityPlayer) {
-            sendFeedback((EntityPlayer) actor, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
+            sendFeedback((EntityPlayer) actor, NeuralControlFeedbackMessage.ACTION_SWING, 0);
         }
-        if (Config.neuralKineticSwingAttackEnabled) {
+        if (Config.neuralControlSwingAttackEnabled) {
             attackSwingTarget(living);
         }
         recordAction(now);
@@ -342,9 +344,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     public synchronized boolean use(int duration) throws LuaException {
-        if (duration < 1 || duration > Config.neuralKineticUseMaxDuration) {
+        if (duration < 1 || duration > Config.neuralControlUseMaxDuration) {
             throw new LuaException(
-                "Kinetic use duration " + duration + " is outside [1, " + Config.neuralKineticUseMaxDuration + "]");
+                "Neural Control use duration " + duration
+                    + " is outside [1, "
+                    + Config.neuralControlUseMaxDuration
+                    + "]");
         }
         Entity actor = resolveAuthorizedActor();
         if (actor instanceof EntityPlayer) {
@@ -355,12 +360,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             }
             long now = currentTick();
             checkActionBudget(now);
-            if (!Config.neuralKineticUseWorldInteractionEnabled) {
+            if (!Config.neuralControlUseWorldInteractionEnabled) {
                 wearer.setItemInUse(held, duration);
                 moduleStartedUse = true;
                 startedUseStack = held.copy();
                 transientWearer = wearer;
-                sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+                sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_USE, duration);
                 recordAction(now);
                 return true;
             }
@@ -369,15 +374,15 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             return result;
         }
         if (!(actor instanceof EntityLiving)) {
-            reject("Kinetic use requires a player or EntityLiving neural host", "use-host");
+            reject("Neural Control use requires a player or EntityLiving neural host", "use-host");
         }
         return mobUse((EntityLiving) actor, duration);
     }
 
     private boolean mobUse(EntityLiving host, int duration) throws LuaException {
         requireEnabled(
-            Config.neuralKineticMobUseEnabled,
-            "Kinetic mob use is disabled in server configuration",
+            Config.neuralControlMobUseEnabled,
+            "Neural Control mob use is disabled in server configuration",
             "mob-use-disabled");
         ItemStack held = heldItemFor(host);
         if (held == null) {
@@ -394,7 +399,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 itemName = String.valueOf(Item.getIdFromItem(held.getItem()));
             }
             reject(
-                "Kinetic mob use is not supported for held item " + itemName + " on " + describeEntity(host),
+                "Neural Control mob use is not supported for held item " + itemName + " on " + describeEntity(host),
                 "mob-use-unsupported");
         }
         long now = currentTick();
@@ -408,7 +413,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             try {
                 result = handler.finish(host, held, effective);
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic mob use finish failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control mob use finish failed", e);
                 result = false;
             }
             recordAction(now);
@@ -448,7 +453,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 auditAction("use", "mob " + describeEntity(host) + " stop duration=" + duration);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic mob use stop failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control mob use stop failed", e);
         }
     }
 
@@ -476,7 +481,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             moduleStartedUse = true;
             startedUseStack = held.copy();
             transientWearer = wearer;
-            sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, duration);
+            sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_USE, duration);
             return true;
         }
         int maxDuration = held.getMaxItemUseDuration();
@@ -491,7 +496,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         moduleStartedUse = true;
         startedUseStack = held.copy();
         transientWearer = wearer;
-        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_USE, effective);
+        sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_USE, effective);
         if (effective >= completionDuration(held, maxDuration)) {
             finishUseNow(wearer, held, effective, maxDuration);
             return true;
@@ -530,14 +535,14 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 wearer.stopUsingItem();
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic use finish failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control use finish failed", e);
         }
         try {
             wearer.clearItemInUse();
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic use clear failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control use clear failed", e);
         }
-        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+        sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_STOP_USE, 0);
         auditAction("use", "finish duration=" + maxDuration);
     }
 
@@ -609,14 +614,14 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 stack.onPlayerStoppedUsing(wearer.worldObj, wearer, remaining);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic use stop failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control use stop failed", e);
         }
         try {
             wearer.clearItemInUse();
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic use clear failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control use clear failed", e);
         }
-        sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+        sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_STOP_USE, 0);
         auditAction("use", "stop duration=" + duration);
     }
 
@@ -643,7 +648,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     return true;
                 }
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic use entity interaction failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control use entity interaction failed", e);
             }
         }
         MovingObjectPosition blockHit = findUseBlockTarget(wearer);
@@ -702,7 +707,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     return used;
                 }
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic use block interaction failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control use block interaction failed", e);
                 return false;
             }
         }
@@ -711,7 +716,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             auditAction("use", "right-click");
             return result != null;
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic use right-click failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control use right-click failed", e);
             return false;
         }
     }
@@ -872,45 +877,48 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     public synchronized boolean dig(int duration) throws LuaException {
-        if (duration < 1 || duration > Config.neuralKineticDigMaxDuration) {
+        if (duration < 1 || duration > Config.neuralControlDigMaxDuration) {
             throw new LuaException(
-                "Kinetic dig duration " + duration + " is outside [1, " + Config.neuralKineticDigMaxDuration + "]");
+                "Neural Control dig duration " + duration
+                    + " is outside [1, "
+                    + Config.neuralControlDigMaxDuration
+                    + "]");
         }
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic dig requires an EntityLivingBase host", "dig-host");
+            reject("Neural Control dig requires an EntityLivingBase host", "dig-host");
         }
         requireEnabled(
-            Config.neuralKineticDiggingEnabled,
-            "Kinetic digging is disabled in server configuration",
+            Config.neuralControlDiggingEnabled,
+            "Neural Control digging is disabled in server configuration",
             "dig-disabled");
         EntityLivingBase host = (EntityLivingBase) actor;
         World world = host.worldObj;
         if (world == null || world.isRemote) {
-            reject("Kinetic dig requires a server world", "dig-world");
+            reject("Neural Control dig requires a server world", "dig-world");
         }
         MovingObjectPosition hit = findBlockTarget(host, 4.5D);
         if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
-            reject("Kinetic dig requires a block within reach in the look direction", "dig-no-target");
+            reject("Neural Control dig requires a block within reach in the look direction", "dig-no-target");
         }
         int x = hit.blockX;
         int y = hit.blockY;
         int z = hit.blockZ;
         Block block = world.getBlock(x, y, z);
         if (block == null || block.isAir(world, x, y, z)) {
-            reject("Kinetic dig requires a block within reach in the look direction", "dig-no-target");
+            reject("Neural Control dig requires a block within reach in the look direction", "dig-no-target");
         }
         int meta = world.getBlockMetadata(x, y, z);
         float hardness = block.getBlockHardness(world, x, y, z);
         if (hardness < 0.0F) {
-            reject("Kinetic dig cannot break unbreakable blocks", "dig-unbreakable");
+            reject("Neural Control dig cannot break unbreakable blocks", "dig-unbreakable");
         }
         EntityPlayer protector = resolveProtectionPlayer(host);
         if (protector != null && protector.capabilities != null && !protector.capabilities.allowEdit) {
-            reject("Kinetic dig is not allowed in adventure or no-edit mode", "dig-no-edit");
+            reject("Neural Control dig is not allowed in adventure or no-edit mode", "dig-no-edit");
         }
         if (!canModifyBlock(protector, world, x, y, z)) {
-            reject("Kinetic dig target is protected", "dig-protected");
+            reject("Neural Control dig target is protected", "dig-protected");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -952,7 +960,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean stopDigging() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic stopDigging requires an EntityLivingBase host", "dig-host");
+            reject("Neural Control stopDigging requires an EntityLivingBase host", "dig-host");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -979,7 +987,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             clearActiveDig();
             return;
         }
-        if (!Config.neuralKineticDiggingEnabled) {
+        if (!Config.neuralControlDiggingEnabled) {
             clearActiveDig();
             return;
         }
@@ -1117,7 +1125,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 held.getItem()
                     .onBlockDestroyed(held, world, block, x, y, z, host);
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic dig tool damage failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control dig tool damage failed", e);
             }
         }
         boolean removed;
@@ -1130,7 +1138,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             try {
                 removed = block.removedByPlayer(world, protector, x, y, z, true);
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic dig block removal failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control dig block removal failed", e);
                 removed = false;
             }
         } else {
@@ -1151,7 +1159,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 dropMobBlock(world, host, block, x, y, z, meta);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic dig harvest failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control dig harvest failed", e);
         }
         if (held != null && held.stackSize <= 0) {
             clearHeldItem(host);
@@ -1188,7 +1196,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 drops = block.getDrops(world, x, y, z, meta, fortune);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic mob dig drops failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control mob dig drops failed", e);
             return;
         }
         if (drops == null) {
@@ -1224,7 +1232,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             entityItem.delayBeforeCanPickup = 10;
             world.spawnEntityInWorld(entityItem);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic mob dig drop spawn failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control mob dig drop spawn failed", e);
         }
     }
 
@@ -1266,7 +1274,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             try {
                 host.worldObj.destroyBlockInWorldPartially(host.getEntityId(), x, y, z, -1);
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic dig progress clear failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control dig progress clear failed", e);
             }
         }
     }
@@ -1278,10 +1286,10 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             host.swingItem();
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic dig swing animation failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control dig swing animation failed", e);
         }
         if (host instanceof EntityPlayer && (force || now - digLastSwingTick >= 4L)) {
-            sendFeedback((EntityPlayer) host, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
+            sendFeedback((EntityPlayer) host, NeuralControlFeedbackMessage.ACTION_SWING, 0);
             digLastSwingTick = now;
         }
     }
@@ -1298,7 +1306,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             world.destroyBlockInWorldPartially(host.getEntityId(), x, y, z, stage);
             digBreakStage = stage;
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic dig progress broadcast failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control dig progress broadcast failed", e);
         }
     }
 
@@ -1308,26 +1316,29 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         requireFinite(z, "z");
         requireFinite(speed, "speed");
         if (y != 0.0D) {
-            throw new LuaException("Kinetic walk is horizontal only: y must be 0; use launch for vertical movement");
+            throw new LuaException(
+                "Neural Control walk is horizontal only: y must be 0; use launch for vertical movement");
         }
-        double range = Config.neuralKineticWalkRange;
+        double range = Config.neuralControlWalkRange;
         if (Math.abs(x) > range || Math.abs(z) > range) {
             throw new LuaException(
-                "Kinetic walk coordinates must be within [-" + format(range) + ", " + format(range) + "]");
+                "Neural Control walk coordinates must be within [-" + format(range) + ", " + format(range) + "]");
         }
         double magnitude = Math.sqrt(x * x + z * z);
         if (!(magnitude > 0.0D)) {
-            throw new LuaException("Kinetic walk direction must be nonzero");
+            throw new LuaException("Neural Control walk direction must be nonzero");
         }
         if (magnitude > range) {
             throw new LuaException(
-                "Kinetic walk vector magnitude " + format(magnitude) + " exceeds the maximum range " + format(range));
+                "Neural Control walk vector magnitude " + format(magnitude)
+                    + " exceeds the maximum range "
+                    + format(range));
         }
-        if (speed < 0.1D || speed > Config.neuralKineticWalkMaxSpeed) {
+        if (speed < 0.1D || speed > Config.neuralControlWalkMaxSpeed) {
             throw new LuaException(
-                "Kinetic walk speed " + format(speed)
+                "Neural Control walk speed " + format(speed)
                     + " is outside [0.1, "
-                    + format(Config.neuralKineticWalkMaxSpeed)
+                    + format(Config.neuralControlWalkMaxSpeed)
                     + "]");
         }
         Entity actor = resolveAuthorizedActor();
@@ -1345,7 +1356,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean disableAI() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLiving)) {
-            throw new LuaException("Kinetic disableAI requires an EntityLiving host");
+            throw new LuaException("Neural Control disableAI requires an EntityLiving host");
         }
         EntityLiving living = (EntityLiving) actor;
         long now = currentTick();
@@ -1364,7 +1375,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean enableAI() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLiving)) {
-            throw new LuaException("Kinetic enableAI requires an EntityLiving host");
+            throw new LuaException("Neural Control enableAI requires an EntityLiving host");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1391,34 +1402,34 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         requireFinite(x, "x");
         requireFinite(y, "y");
         requireFinite(z, "z");
-        double range = Config.neuralKineticTeleportRange;
+        double range = Config.neuralControlTeleportRange;
         if (Math.abs(x) > range || Math.abs(y) > range || Math.abs(z) > range) {
             throw new LuaException(
-                "Kinetic teleport offsets must be within [-" + format(range) + ", " + format(range) + "]");
+                "Neural Control teleport offsets must be within [-" + format(range) + ", " + format(range) + "]");
         }
         Entity actor = resolveAuthorizedActor();
         requireEnabled(
-            Config.neuralKineticTeleportEnabled,
-            "Kinetic teleport is disabled in server configuration",
+            Config.neuralControlTeleportEnabled,
+            "Neural Control teleport is disabled in server configuration",
             "teleport-disabled");
         double targetX = actor.posX + x;
         double targetY = actor.posY + y;
         double targetZ = actor.posZ + z;
         if (!isFinite(targetX) || !isFinite(targetY) || !isFinite(targetZ)) {
-            throw new LuaException("Kinetic teleport destination must be finite");
+            throw new LuaException("Neural Control teleport destination must be finite");
         }
         if (targetY < 0.0D || targetY > 255.0D) {
-            reject("Kinetic teleport destination is outside the world height", "teleport-height");
+            reject("Neural Control teleport destination is outside the world height", "teleport-height");
         }
         World world = actor.worldObj;
         int blockX = (int) Math.floor(targetX);
         int blockY = (int) Math.floor(targetY);
         int blockZ = (int) Math.floor(targetZ);
         if (world == null || !world.blockExists(blockX, blockY, blockZ)) {
-            reject("Kinetic teleport destination is not loaded", "teleport-unloaded");
+            reject("Neural Control teleport destination is not loaded", "teleport-unloaded");
         }
         if (!canModifyBlock(resolveProtectionPlayer(actor), world, blockX, blockY, blockZ)) {
-            reject("Kinetic teleport destination is protected", "teleport-protected");
+            reject("Neural Control teleport destination is protected", "teleport-protected");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1437,11 +1448,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean explode() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityCreeper)) {
-            reject("Kinetic explode requires an EntityCreeper host", "explode-host");
+            reject("Neural Control explode requires an EntityCreeper host", "explode-host");
         }
         requireEnabled(
-            Config.neuralKineticExplodeEnabled,
-            "Kinetic explode is disabled in server configuration",
+            Config.neuralControlExplodeEnabled,
+            "Neural Control explode is disabled in server configuration",
             "explode-disabled");
         EntityCreeper creeper = (EntityCreeper) actor;
         World world = creeper.worldObj;
@@ -1451,7 +1462,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             (int) Math.floor(creeper.posX),
             (int) Math.floor(creeper.posY),
             (int) Math.floor(creeper.posZ))) {
-            reject("Kinetic explode inside a protected area is not allowed", "explode-protected");
+            reject("Neural Control explode inside a protected area is not allowed", "explode-protected");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1489,7 +1500,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     synchronized boolean shootFlexible(Double first, Double second) throws LuaException {
         if (first == null) {
-            throw new LuaException("Kinetic shoot requires a numeric potency or yaw argument");
+            throw new LuaException("Neural Control shoot requires a numeric potency or yaw argument");
         }
         if (second == null) {
             return shootInternal(false, first.doubleValue(), 0.0D);
@@ -1511,16 +1522,16 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             && !(actor instanceof EntityGhast)
             && !(actor instanceof EntitySnowman)) {
             reject(
-                "Kinetic shoot requires an EntitySkeleton, EntityBlaze, EntityWitch, EntityGhast, or EntitySnowman host",
+                "Neural Control shoot requires an EntitySkeleton, EntityBlaze, EntityWitch, EntityGhast, or EntitySnowman host",
                 "shoot-host");
         }
         requireEnabled(
-            Config.neuralKineticShootEnabled,
-            "Kinetic shoot is disabled in server configuration",
+            Config.neuralControlShootEnabled,
+            "Neural Control shoot is disabled in server configuration",
             "shoot-disabled");
         if (actor instanceof EntityBlaze) {
             if (!angleForm) {
-                throw new LuaException("Kinetic blaze shoot requires yaw and pitch");
+                throw new LuaException("Neural Control blaze shoot requires yaw and pitch");
             }
             double normalizedYaw = normalizeYaw(first);
             long now = currentTick();
@@ -1532,12 +1543,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         }
         if (angleForm) {
             throw new LuaException(
-                "Kinetic shoot for skeleton, witch, ghast, and snowman hosts requires a single potency argument");
+                "Neural Control shoot for skeleton, witch, ghast, and snowman hosts requires a single potency argument");
         }
-        double maxPotency = Config.neuralKineticShootMaxPotency;
+        double maxPotency = Config.neuralControlShootMaxPotency;
         if (first < 0.1D || first > maxPotency) {
             throw new LuaException(
-                "Kinetic shoot potency " + format(first) + " is outside [0.1, " + format(maxPotency) + "]");
+                "Neural Control shoot potency " + format(first) + " is outside [0.1, " + format(maxPotency) + "]");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1560,19 +1571,19 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     public synchronized boolean propel(double velocity) throws LuaException {
         requireFinite(velocity, "velocity");
-        double max = Config.neuralKineticPropelMax;
+        double max = Config.neuralControlPropelMax;
         if (Math.abs(velocity) > max) {
             throw new LuaException(
-                "Kinetic propel velocity " + format(
+                "Neural Control propel velocity " + format(
                     velocity) + " is outside [-" + format(max) + ", " + format(max) + "]");
         }
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityMinecart) && !(actor instanceof EntityBoat)) {
-            reject("Kinetic propel requires an EntityMinecart or EntityBoat host", "propel-host");
+            reject("Neural Control propel requires an EntityMinecart or EntityBoat host", "propel-host");
         }
         requireEnabled(
-            Config.neuralKineticPropelEnabled,
-            "Kinetic propel is disabled in server configuration",
+            Config.neuralControlPropelEnabled,
+            "Neural Control propel is disabled in server configuration",
             "propel-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -1617,20 +1628,20 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         validateTargetOffset(x, y, z, "setMovementTarget");
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLiving)) {
-            reject("Kinetic setMovementTarget requires an EntityLiving host", "movement-target-host");
+            reject("Neural Control setMovementTarget requires an EntityLiving host", "movement-target-host");
         }
         requireEnabled(
-            Config.neuralKineticTargetingEnabled,
-            "Kinetic targeting is disabled in server configuration",
+            Config.neuralControlTargetingEnabled,
+            "Neural Control targeting is disabled in server configuration",
             "targeting-disabled");
         EntityLiving living = (EntityLiving) actor;
         PathNavigate navigator = living.getNavigator();
         if (navigator == null) {
-            reject("Kinetic setMovementTarget requires a host with navigation", "movement-target-navigation");
+            reject("Neural Control setMovementTarget requires a host with navigation", "movement-target-navigation");
         }
         PathEntity path = navigator.getPathToXYZ(living.posX + x, living.posY + y, living.posZ + z);
         if (path == null || path.isFinished()) {
-            reject("Kinetic setMovementTarget has no reachable path", "movement-target-unreachable");
+            reject("Neural Control setMovementTarget has no reachable path", "movement-target-unreachable");
         }
         if (!canModifyBlock(
             resolveProtectionPlayer(living),
@@ -1638,7 +1649,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             (int) Math.floor(living.posX + x),
             (int) Math.floor(living.posY + y),
             (int) Math.floor(living.posZ + z))) {
-            reject("Kinetic setMovementTarget destination is protected", "movement-target-protected");
+            reject("Neural Control setMovementTarget destination is protected", "movement-target-protected");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1657,11 +1668,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         double normalizedYaw = normalizeYaw(yaw);
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic setTurnAngle requires an EntityLivingBase host", "turn-angle-host");
+            reject("Neural Control setTurnAngle requires an EntityLivingBase host", "turn-angle-host");
         }
         requireEnabled(
-            Config.neuralKineticTargetingEnabled,
-            "Kinetic targeting is disabled in server configuration",
+            Config.neuralControlTargetingEnabled,
+            "Neural Control targeting is disabled in server configuration",
             "targeting-disabled");
         EntityLivingBase living = (EntityLivingBase) actor;
         long now = currentTick();
@@ -1679,7 +1690,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     playerMP.playerNetServerHandler
                         .setPlayerLocation(playerMP.posX, playerMP.posY, playerMP.posZ, yawF, living.rotationPitch);
                 } catch (RuntimeException e) {
-                    FuzziPeripherals.LOG.warn("Kinetic turn client rotation sync failed; fields were updated", e);
+                    FuzziPeripherals.LOG
+                        .warn("Neural Control turn client rotation sync failed; fields were updated", e);
                 }
             }
         }
@@ -1691,11 +1703,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean toggleJumping() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic toggleJumping requires an EntityLivingBase host", "jump-host");
+            reject("Neural Control toggleJumping requires an EntityLivingBase host", "jump-host");
         }
         requireEnabled(
-            Config.neuralKineticTargetingEnabled,
-            "Kinetic targeting is disabled in server configuration",
+            Config.neuralControlTargetingEnabled,
+            "Neural Control targeting is disabled in server configuration",
             "targeting-disabled");
         EntityLivingBase living = (EntityLivingBase) actor;
         long now = currentTick();
@@ -1759,13 +1771,13 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     public synchronized Map<String, Object> getEquipment(String slot) throws LuaException {
         if (slot == null) {
-            throw new LuaException("Kinetic getEquipment requires a slot name");
+            throw new LuaException("Neural Control getEquipment requires a slot name");
         }
         String normalized = slot.trim()
             .toLowerCase(Locale.ENGLISH);
         int index = equipmentSlotIndex(normalized);
         if (index < 0) {
-            throw new LuaException("Kinetic getEquipment slot must be held, head, chest, legs, or feet");
+            throw new LuaException("Neural Control getEquipment slot must be held, head, chest, legs, or feet");
         }
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
@@ -1821,11 +1833,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean stop() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic stop requires an EntityLivingBase host", "stop-host");
+            reject("Neural Control stop requires an EntityLivingBase host", "stop-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -1838,7 +1850,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     navigator.clearPathEntity();
                 }
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic stop navigation cleanup failed", e);
+                FuzziPeripherals.LOG.warn("Neural Control stop navigation cleanup failed", e);
             }
         }
         actor.motionX = 0.0D;
@@ -1852,11 +1864,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean jump() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic jump requires an EntityLivingBase host", "jump-host");
+            reject("Neural Control jump requires an EntityLivingBase host", "jump-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         EntityLivingBase living = (EntityLivingBase) actor;
         if (!living.onGround && !living.isInWater()) {
@@ -1879,11 +1891,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         requireFinite(z, "z");
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic lookAt requires an EntityLivingBase host", "look-at-host");
+            reject("Neural Control lookAt requires an EntityLivingBase host", "look-at-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         EntityLivingBase living = (EntityLivingBase) actor;
         double dx = x - living.posX;
@@ -1895,7 +1907,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         }
         double yaw = normalizeYaw(Math.toDegrees(Math.atan2(-dx, dz)));
         double pitch = Math.toDegrees(Math.atan2(-dy, Math.max(horizontal, 1.0E-6D)));
-        double maxPitch = Config.neuralKineticLookMaxPitch;
+        double maxPitch = Config.neuralControlLookMaxPitch;
         pitch = Math.max(-maxPitch, Math.min(maxPitch, pitch));
         long now = currentTick();
         checkActionBudget(now);
@@ -1907,18 +1919,21 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     public synchronized boolean follow(Object target, double distance) throws LuaException {
         requireFinite(distance, "distance");
-        double maxDistance = Config.neuralKineticFollowMaxDistance;
+        double maxDistance = Config.neuralControlFollowMaxDistance;
         if (distance < 0.5D || distance > maxDistance) {
             throw new LuaException(
-                "Kinetic follow distance " + format(distance) + " is outside [0.5, " + format(maxDistance) + "]");
+                "Neural Control follow distance " + format(distance)
+                    + " is outside [0.5, "
+                    + format(maxDistance)
+                    + "]");
         }
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLiving)) {
-            reject("Kinetic follow requires an EntityLiving host", "follow-host");
+            reject("Neural Control follow requires an EntityLiving host", "follow-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         EntityLiving host = (EntityLiving) actor;
         EntityLivingBase targetEntity = resolveNamedOrEntityTarget(host, target, "follow");
@@ -1953,25 +1968,25 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         requireFinite(z, "z");
         requireFinite(radius, "radius");
         validateTargetOffset(x, y, z, "guard");
-        double maxRadius = Config.neuralKineticGuardMaxRadius;
+        double maxRadius = Config.neuralControlGuardMaxRadius;
         if (radius < 1.0D || radius > maxRadius) {
             throw new LuaException(
-                "Kinetic guard radius " + format(radius) + " is outside [1, " + format(maxRadius) + "]");
+                "Neural Control guard radius " + format(radius) + " is outside [1, " + format(maxRadius) + "]");
         }
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLiving)) {
-            reject("Kinetic guard requires an EntityLiving host", "guard-host");
+            reject("Neural Control guard requires an EntityLiving host", "guard-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         EntityLiving host = (EntityLiving) actor;
         double anchorX = host.posX + x;
         double anchorY = host.posY + y;
         double anchorZ = host.posZ + z;
         if (!isFinite(anchorX) || !isFinite(anchorY) || !isFinite(anchorZ)) {
-            throw new LuaException("Kinetic guard anchor must be finite");
+            throw new LuaException("Neural Control guard anchor must be finite");
         }
         if (!canModifyBlock(
             resolveProtectionPlayer(host),
@@ -1979,7 +1994,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             (int) Math.floor(anchorX),
             (int) Math.floor(anchorY),
             (int) Math.floor(anchorZ))) {
-            reject("Kinetic guard anchor is protected", "guard-protected");
+            reject("Neural Control guard anchor is protected", "guard-protected");
         }
         long now = currentTick();
         checkActionBudget(now);
@@ -1999,7 +2014,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     synchronized boolean guardFlexible(Double first, Double second, Double third, Double fourth) throws LuaException {
         if (first == null) {
-            throw new LuaException("Kinetic guard requires a radius or x, y, z, radius arguments");
+            throw new LuaException("Neural Control guard requires a radius or x, y, z, radius arguments");
         }
         if (second == null && third == null && fourth == null) {
             return guard(first.doubleValue());
@@ -2007,7 +2022,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         if (second != null && third != null && fourth != null) {
             return guard(first.doubleValue(), second.doubleValue(), third.doubleValue(), fourth.doubleValue());
         }
-        throw new LuaException("Kinetic guard requires either guard(radius) or guard(x, y, z, radius)");
+        throw new LuaException("Neural Control guard requires either guard(radius) or guard(x, y, z, radius)");
     }
 
     public synchronized boolean sneak(boolean sneaking) throws LuaException {
@@ -2022,12 +2037,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
             reject(
-                "Kinetic " + (sneaking ? "sneak" : "sprint") + " requires an EntityLivingBase host",
+                "Neural Control " + (sneaking ? "sneak" : "sprint") + " requires an EntityLivingBase host",
                 (sneaking ? "sneak" : "sprint") + "-host");
         }
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         EntityLivingBase host = (EntityLivingBase) actor;
         long now = currentTick();
@@ -2057,8 +2072,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean mount(int entityId) throws LuaException {
         Entity actor = resolveAuthorizedActor();
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         World world = actor.worldObj;
         if (world == null) {
@@ -2068,7 +2083,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         if (target == null || target == actor || target.isDead || target.worldObj != world) {
             return false;
         }
-        double range = Config.neuralKineticTargetRange;
+        double range = Config.neuralControlTargetRange;
         if (distanceSq(actor, target) > range * range + 1.0E-6D) {
             return false;
         }
@@ -2087,8 +2102,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean dismount() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         requireEnabled(
-            Config.neuralKineticMovementControlEnabled,
-            "Kinetic movement control is disabled in server configuration",
+            Config.neuralControlMovementControlEnabled,
+            "Neural Control movement control is disabled in server configuration",
             "movement-disabled");
         Entity vehicle = actor.ridingEntity;
         if (vehicle == null) {
@@ -2107,11 +2122,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean attack(Object target) throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic attack requires an EntityLivingBase host", "attack-host");
+            reject("Neural Control attack requires an EntityLivingBase host", "attack-host");
         }
         requireEnabled(
-            Config.neuralKineticCombatControlEnabled,
-            "Kinetic combat control is disabled in server configuration",
+            Config.neuralControlCombatControlEnabled,
+            "Neural Control combat control is disabled in server configuration",
             "combat-disabled");
         EntityLivingBase host = (EntityLivingBase) actor;
         EntityLivingBase targetEntity = resolveNamedOrEntityTarget(host, target, "attack");
@@ -2143,12 +2158,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     public synchronized boolean ignite(int seconds) throws LuaException {
         if (seconds < 1 || seconds > 60) {
-            throw new LuaException("Kinetic ignite seconds " + seconds + " is outside [1, 60]");
+            throw new LuaException("Neural Control ignite seconds " + seconds + " is outside [1, 60]");
         }
         Entity actor = resolveAuthorizedActor();
         requireEnabled(
-            Config.neuralKineticCombatControlEnabled,
-            "Kinetic combat control is disabled in server configuration",
+            Config.neuralControlCombatControlEnabled,
+            "Neural Control combat control is disabled in server configuration",
             "combat-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -2161,8 +2176,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     public synchronized boolean extinguish() throws LuaException {
         Entity actor = resolveAuthorizedActor();
         requireEnabled(
-            Config.neuralKineticCombatControlEnabled,
-            "Kinetic combat control is disabled in server configuration",
+            Config.neuralControlCombatControlEnabled,
+            "Neural Control combat control is disabled in server configuration",
             "combat-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -2176,11 +2191,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         validateVitalsAmount(amount, "damage");
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic damage requires an EntityLivingBase host", "damage-host");
+            reject("Neural Control damage requires an EntityLivingBase host", "damage-host");
         }
         requireEnabled(
-            Config.neuralKineticVitalsEnabled,
-            "Kinetic vitals control is disabled in server configuration",
+            Config.neuralControlVitalsEnabled,
+            "Neural Control vitals control is disabled in server configuration",
             "vitals-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -2197,11 +2212,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         validateVitalsAmount(amount, "heal");
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic heal requires an EntityLivingBase host", "heal-host");
+            reject("Neural Control heal requires an EntityLivingBase host", "heal-host");
         }
         requireEnabled(
-            Config.neuralKineticVitalsEnabled,
-            "Kinetic vitals control is disabled in server configuration",
+            Config.neuralControlVitalsEnabled,
+            "Neural Control vitals control is disabled in server configuration",
             "vitals-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -2211,53 +2226,59 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         return true;
     }
 
-    // K5b capability actions (committed vanilla state changes via KineticCapabilityHandlers).
+    // K5b capability actions (committed vanilla state changes via NeuralControlCapabilityHandlers).
     public synchronized boolean sit(boolean sitting) throws LuaException {
-        return applyCapabilityAction("sit", "sitting=" + sitting, host -> KineticCapabilityHandlers.sit(host, sitting));
+        return applyCapabilityAction(
+            "sit",
+            "sitting=" + sitting,
+            host -> NeuralControlCapabilityHandlers.sit(host, sitting));
     }
 
     public synchronized boolean love() throws LuaException {
         return applyCapabilityAction(
             "love",
             "love",
-            host -> KineticCapabilityHandlers.love(host, resolveProtectionPlayer(host)));
+            host -> NeuralControlCapabilityHandlers.love(host, resolveProtectionPlayer(host)));
     }
 
     public synchronized boolean endLove() throws LuaException {
-        return applyCapabilityAction("endLove", "endLove", KineticCapabilityHandlers::endLove);
+        return applyCapabilityAction("endLove", "endLove", NeuralControlCapabilityHandlers::endLove);
     }
 
     public synchronized boolean setBaby(boolean baby) throws LuaException {
-        return applyCapabilityAction("setBaby", "baby=" + baby, host -> KineticCapabilityHandlers.setBaby(host, baby));
+        return applyCapabilityAction(
+            "setBaby",
+            "baby=" + baby,
+            host -> NeuralControlCapabilityHandlers.setBaby(host, baby));
     }
 
     public synchronized boolean grow() throws LuaException {
-        return applyCapabilityAction("grow", "grow", KineticCapabilityHandlers::grow);
+        return applyCapabilityAction("grow", "grow", NeuralControlCapabilityHandlers::grow);
     }
 
     public synchronized boolean shear() throws LuaException {
-        return applyCapabilityAction("shear", "shear", KineticCapabilityHandlers::shear);
+        return applyCapabilityAction("shear", "shear", NeuralControlCapabilityHandlers::shear);
     }
 
     public synchronized boolean setAngry(boolean angry) throws LuaException {
         return applyCapabilityAction(
             "setAngry",
             "angry=" + angry,
-            host -> KineticCapabilityHandlers.setAngry(host, angry));
+            host -> NeuralControlCapabilityHandlers.setAngry(host, angry));
     }
 
     public synchronized boolean setPowered(boolean powered) throws LuaException {
         return applyCapabilityAction(
             "setPowered",
             "powered=" + powered,
-            host -> KineticCapabilityHandlers.setPowered(host, powered));
+            host -> NeuralControlCapabilityHandlers.setPowered(host, powered));
     }
 
     public synchronized boolean setPersistent(boolean persistent) throws LuaException {
         return applyCapabilityAction(
             "setPersistent",
             "persistent=" + persistent,
-            host -> KineticCapabilityHandlers.setPersistent(host, persistent));
+            host -> NeuralControlCapabilityHandlers.setPersistent(host, persistent));
     }
 
     private interface CapabilityAction {
@@ -2268,11 +2289,11 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private boolean applyCapabilityAction(String action, String detail, CapabilityAction call) throws LuaException {
         Entity actor = resolveAuthorizedActor();
         if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic " + action + " requires a living EntityLivingBase host", action + "-host");
+            reject("Neural Control " + action + " requires a living EntityLivingBase host", action + "-host");
         }
         requireEnabled(
-            Config.neuralKineticCapabilitiesEnabled,
-            "Kinetic capabilities are disabled in server configuration",
+            Config.neuralControlCapabilitiesEnabled,
+            "Neural Control capabilities are disabled in server configuration",
             "capabilities-disabled");
         long now = currentTick();
         checkActionBudget(now);
@@ -2292,10 +2313,10 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     private void validateVitalsAmount(double amount, String action) throws LuaException {
         requireFinite(amount, "amount");
-        double max = Config.neuralKineticVitalsMaxAmount;
+        double max = Config.neuralControlVitalsMaxAmount;
         if (amount <= 0.0D || amount > max) {
             throw new LuaException(
-                "Kinetic " + action + " amount " + format(amount) + " is outside (0, " + format(max) + "]");
+                "Neural Control " + action + " amount " + format(amount) + " is outside (0, " + format(max) + "]");
         }
     }
 
@@ -2345,7 +2366,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         if (spec instanceof String) {
             String name = ((String) spec).trim();
             if (name.isEmpty()) {
-                throw new LuaException("Kinetic " + action + " player name must not be empty");
+                throw new LuaException("Neural Control " + action + " player name must not be empty");
             }
             return findNamedTarget(host, name);
         }
@@ -2354,7 +2375,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             if (!isFinite(numeric) || numeric != Math.rint(numeric)
                 || numeric < Integer.MIN_VALUE
                 || numeric > Integer.MAX_VALUE) {
-                throw new LuaException("Kinetic " + action + " entity id must be an integer");
+                throw new LuaException("Neural Control " + action + " entity id must be an integer");
             }
             World world = host == null ? null : host.worldObj;
             if (world == null) {
@@ -2365,9 +2386,9 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 return null;
             }
             EntityLivingBase living = (EntityLivingBase) candidate;
-            return isValidTarget(host, living, Config.neuralKineticTargetRange) ? living : null;
+            return isValidTarget(host, living, Config.neuralControlTargetRange) ? living : null;
         }
-        throw new LuaException("Kinetic " + action + " requires a player name string or numeric entity id");
+        throw new LuaException("Neural Control " + action + " requires a player name string or numeric entity id");
     }
 
     private void applyLookRotation(EntityLivingBase living, float yawF, float pitchF) {
@@ -2383,14 +2404,15 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     playerMP.playerNetServerHandler
                         .setPlayerLocation(playerMP.posX, playerMP.posY, playerMP.posZ, yawF, pitchF);
                 } catch (RuntimeException e) {
-                    FuzziPeripherals.LOG.warn("Kinetic look client rotation sync failed; fields were updated", e);
+                    FuzziPeripherals.LOG
+                        .warn("Neural Control look client rotation sync failed; fields were updated", e);
                 }
             }
         }
     }
 
     private void tickFollowGuard(long now) {
-        if (!Config.neuralKineticMovementControlEnabled) {
+        if (!Config.neuralControlMovementControlEnabled) {
             clearFollowGuard();
             restoreNavigationOverride();
             return;
@@ -2486,7 +2508,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             host.setSneaking(previous);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic sneak override cleanup failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control sneak override cleanup failed", e);
         }
     }
 
@@ -2503,7 +2525,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             host.setSprinting(previous);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic sprint override cleanup failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control sprint override cleanup failed", e);
         }
     }
 
@@ -2521,11 +2543,12 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         final double offsetZ;
         if (y == null && z == null) {
             if (!(first instanceof String)) {
-                throw new LuaException("Kinetic " + action + " requires a player name or relative x, y, z coordinates");
+                throw new LuaException(
+                    "Neural Control " + action + " requires a player name or relative x, y, z coordinates");
             }
             playerName = ((String) first).trim();
             if (playerName.isEmpty()) {
-                throw new LuaException("Kinetic " + action + " player name must not be empty");
+                throw new LuaException("Neural Control " + action + " player name must not be empty");
             }
             nameForm = true;
             x = 0.0D;
@@ -2533,7 +2556,8 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             offsetZ = 0.0D;
         } else {
             if (!(first instanceof Number) || y == null || z == null) {
-                throw new LuaException("Kinetic " + action + " coordinates require numeric x, y, and z arguments");
+                throw new LuaException(
+                    "Neural Control " + action + " coordinates require numeric x, y, and z arguments");
             }
             x = ((Number) first).doubleValue();
             offsetY = y.doubleValue();
@@ -2548,14 +2572,14 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         Entity actor = resolveAuthorizedActor();
         if (requireEntityLiving) {
             if (!(actor instanceof EntityLiving)) {
-                reject("Kinetic " + action + " requires an EntityLiving host", action + "-host");
+                reject("Neural Control " + action + " requires an EntityLiving host", action + "-host");
             }
         } else if (!(actor instanceof EntityLivingBase)) {
-            reject("Kinetic " + action + " requires an EntityLivingBase host", action + "-host");
+            reject("Neural Control " + action + " requires an EntityLivingBase host", action + "-host");
         }
         requireEnabled(
-            Config.neuralKineticTargetingEnabled,
-            "Kinetic targeting is disabled in server configuration",
+            Config.neuralControlTargetingEnabled,
+            "Neural Control targeting is disabled in server configuration",
             "targeting-disabled");
         EntityLivingBase target = nameForm ? findNamedTarget(actor, playerName)
             : findCoordinateTarget(actor, x, offsetY, offsetZ);
@@ -2571,15 +2595,15 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     private void validateTargetOffset(double x, double y, double z, String action) throws LuaException {
-        double range = Config.neuralKineticTargetRange;
+        double range = Config.neuralControlTargetRange;
         if (Math.abs(x) > range || Math.abs(y) > range || Math.abs(z) > range) {
             throw new LuaException(
-                "Kinetic " + action + " offsets must be within [-" + format(range) + ", " + format(range) + "]");
+                "Neural Control " + action + " offsets must be within [-" + format(range) + ", " + format(range) + "]");
         }
         double magnitude = Math.sqrt(x * x + y * y + z * z);
         if (magnitude > range) {
             throw new LuaException(
-                "Kinetic " + action
+                "Neural Control " + action
                     + " offset magnitude "
                     + format(magnitude)
                     + " exceeds the maximum range "
@@ -2589,7 +2613,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     private EntityLivingBase findNamedTarget(Entity host, String playerName) {
         List<EntityLivingBase> candidates = nearbyLivingEntities(host);
-        double range = Config.neuralKineticTargetRange;
+        double range = Config.neuralControlTargetRange;
         EntityLivingBase best = null;
         double bestDistance = Double.MAX_VALUE;
         for (EntityLivingBase candidate : candidates) {
@@ -2613,7 +2637,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         double targetX = host.posX + x;
         double targetY = host.posY + y;
         double targetZ = host.posZ + z;
-        double range = Config.neuralKineticTargetRange;
+        double range = Config.neuralControlTargetRange;
         List<EntityLivingBase> candidates = nearbyLivingEntities(host);
         EntityLivingBase best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -2639,7 +2663,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         if (world == null) {
             return result;
         }
-        double range = Config.neuralKineticTargetRange;
+        double range = Config.neuralControlTargetRange;
         AxisAlignedBB box = AxisAlignedBB.getBoundingBox(
             host.posX - range,
             host.posY - range,
@@ -2872,7 +2896,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 living.targetTasks.addTask(0, blocker);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic disableAI could not add the obedience task", e);
+            FuzziPeripherals.LOG.warn("Neural Control disableAI could not add the obedience task", e);
         }
         Field lookField = lookHelperField();
         if (lookField != null) {
@@ -2883,7 +2907,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             } catch (ReflectiveOperationException | RuntimeException e) {
                 originalLookHelper = null;
                 lookHelperReplaced = false;
-                FuzziPeripherals.LOG.warn("Kinetic disableAI could not replace the look helper", e);
+                FuzziPeripherals.LOG.warn("Neural Control disableAI could not replace the look helper", e);
             }
         }
         try {
@@ -2892,7 +2916,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 navigator.clearPathEntity();
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic disableAI could not clear navigation", e);
+            FuzziPeripherals.LOG.warn("Neural Control disableAI could not clear navigation", e);
         }
         try {
             living.setAttackTarget(null);
@@ -2901,7 +2925,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 ((EntityCreature) living).setTarget(null);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic disableAI could not clear the attack target", e);
+            FuzziPeripherals.LOG.warn("Neural Control disableAI could not clear the attack target", e);
         }
         aiDisabledEntity = living;
         aiBlocker = blocker;
@@ -2925,14 +2949,14 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                     living.tasks.removeTask(blocker);
                 }
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic enableAI could not remove the obedience task", e);
+                FuzziPeripherals.LOG.warn("Neural Control enableAI could not remove the obedience task", e);
             }
             try {
                 if (living.targetTasks != null) {
                     living.targetTasks.removeTask(blocker);
                 }
             } catch (RuntimeException e) {
-                FuzziPeripherals.LOG.warn("Kinetic enableAI could not remove the target obedience task", e);
+                FuzziPeripherals.LOG.warn("Neural Control enableAI could not remove the target obedience task", e);
             }
         }
         if (replaced) {
@@ -2941,7 +2965,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 try {
                     lookField.set(living, savedLookHelper);
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    FuzziPeripherals.LOG.warn("Kinetic enableAI could not restore the look helper", e);
+                    FuzziPeripherals.LOG.warn("Neural Control enableAI could not restore the look helper", e);
                 }
             }
         }
@@ -2959,19 +2983,19 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 ((EntityLiving) host).setAttackTarget(null);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for attack target", e);
+            FuzziPeripherals.LOG.warn("Neural Control target override cleanup failed for attack target", e);
         }
         try {
             if (host instanceof EntityCreature) {
                 ((EntityCreature) host).setTarget(null);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for creature target", e);
+            FuzziPeripherals.LOG.warn("Neural Control target override cleanup failed for creature target", e);
         }
         try {
             host.setRevengeTarget(null);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic target override cleanup failed for revenge target", e);
+            FuzziPeripherals.LOG.warn("Neural Control target override cleanup failed for revenge target", e);
         }
     }
 
@@ -2987,7 +3011,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
                 navigator.clearPathEntity();
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic navigation override cleanup failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control navigation override cleanup failed", e);
         }
     }
 
@@ -3003,7 +3027,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             host.setJumping(false);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic jumping override cleanup failed", e);
+            FuzziPeripherals.LOG.warn("Neural Control jumping override cleanup failed", e);
         }
     }
 
@@ -3040,7 +3064,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     }
 
     private void validatePitch(double pitch) throws LuaException {
-        int maxPitch = Config.neuralKineticLookMaxPitch;
+        int maxPitch = Config.neuralControlLookMaxPitch;
         if (Math.abs(pitch) > maxPitch) {
             throw new LuaException(
                 "Pitch " + format(pitch) + " exceeds the maximum allowed pitch " + maxPitch + " degrees");
@@ -3050,13 +3074,13 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private Entity resolveAuthorizedActor() throws LuaException {
         NeuralModuleContext current = context;
         if (current == null || !current.isActive()) {
-            throw new LuaException("Kinetic module is no longer active");
+            throw new LuaException("Neural Control module is no longer active");
         }
-        if (!Config.neuralKineticEnabled) {
-            throw new LuaException("Kinetic module is disabled in server configuration");
+        if (!Config.neuralControlEnabled) {
+            throw new LuaException("Neural Control module is disabled in server configuration");
         }
-        if (!NeuralModuleItems.matchesModule(current.getModuleStack(), KineticModuleDefinition.ID)) {
-            throw new LuaException("Kinetic Augment module item is missing or invalid");
+        if (!NeuralModuleItems.matchesModule(current.getModuleStack(), NeuralControlModuleDefinition.ID)) {
+            throw new LuaException("Neural Control Chip module item is missing or invalid");
         }
         NeuralHost host = current.getHost();
         if (host instanceof PlayerNeuralHost) {
@@ -3065,33 +3089,33 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         if (host instanceof MobNeuralHost) {
             return resolveAuthorizedMob(current, (MobNeuralHost) host);
         }
-        throw new LuaException("Kinetic module requires a player neural host");
+        throw new LuaException("Neural Control module requires a player neural host");
     }
 
     private EntityPlayer resolveAuthorizedPlayer(NeuralModuleContext current) throws LuaException {
         NeuralComputer computer = current.getComputer();
         if (computer == null || computer.getID() <= 0) {
-            throw new LuaException("Kinetic module has no active neural computer");
+            throw new LuaException("Neural Control module has no active neural computer");
         }
         String ownerId = current.getOwnerId();
         if (ownerId == null) {
-            throw new LuaException("Kinetic module has no active owner identity");
+            throw new LuaException("Neural Control module has no active owner identity");
         }
         EntityPlayer wearer = wearerResolver.resolve(computer.getID());
         if (wearer == null) {
-            throw new LuaException("Kinetic module has no active authorized wearer");
+            throw new LuaException("Neural Control module has no active authorized wearer");
         }
         if (wearer.isDead || wearer.worldObj == null) {
-            throw new LuaException("Kinetic module wearer is not active");
+            throw new LuaException("Neural Control module wearer is not active");
         }
         World contextWorld = current.getWorld();
         if (contextWorld != null && wearer.worldObj != contextWorld) {
-            throw new LuaException("Kinetic module wearer is not in the active neural host world");
+            throw new LuaException("Neural Control module wearer is not in the active neural host world");
         }
         if (wearer.getUniqueID() == null || !ownerId.equals(
             wearer.getUniqueID()
                 .toString())) {
-            throw new LuaException("Kinetic module wearer does not match the neural host owner");
+            throw new LuaException("Neural Control module wearer does not match the neural host owner");
         }
         return wearer;
     }
@@ -3099,33 +3123,33 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
     private Entity resolveAuthorizedMob(NeuralModuleContext current, MobNeuralHost host) throws LuaException {
         NeuralComputer computer = current.getComputer();
         if (computer == null || computer.getID() <= 0) {
-            throw new LuaException("Kinetic module has no active neural computer");
+            throw new LuaException("Neural Control module has no active neural computer");
         }
         String ownerId = current.getOwnerId();
         if (ownerId == null) {
-            throw new LuaException("Kinetic module has no active owner identity");
+            throw new LuaException("Neural Control module has no active owner identity");
         }
         if (!host.isActive()) {
-            throw new LuaException("Kinetic module mob host is not active");
+            throw new LuaException("Neural Control module mob host is not active");
         }
         Entity entity = host.getEntity();
         if (entity == null) {
-            throw new LuaException("Kinetic module has no active mob host entity");
+            throw new LuaException("Neural Control module has no active mob host entity");
         }
         if (entity.isDead || entity.worldObj == null) {
-            throw new LuaException("Kinetic module mob host entity is not active");
+            throw new LuaException("Neural Control module mob host entity is not active");
         }
         World contextWorld = current.getWorld();
         if (contextWorld != null && entity.worldObj != contextWorld) {
-            throw new LuaException("Kinetic module host entity is not in the active neural host world");
+            throw new LuaException("Neural Control module host entity is not in the active neural host world");
         }
         if (host.getOwnerUuid() == null || !ownerId.equals(
             host.getOwnerUuid()
                 .toString())) {
-            throw new LuaException("Kinetic module host owner does not match the neural host owner");
+            throw new LuaException("Neural Control module host owner does not match the neural host owner");
         }
         if (!MobNeuralSlot.isOwnerCompatible(entity, host.getOwnerUuid())) {
-            throw new LuaException("Kinetic module host entity belongs to another player");
+            throw new LuaException("Neural Control module host entity belongs to another player");
         }
         return entity;
     }
@@ -3143,7 +3167,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     private void auditDenied(String reason) {
         UUID owner = ownerUuid(context);
-        NeuralHostManager.auditDenied(owner, "kinetic", reason);
+        NeuralHostManager.auditDenied(owner, "neural_control", reason);
     }
 
     private void auditAction(String action, String detail) {
@@ -3152,7 +3176,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         }
         NeuralModuleContext current = context;
         String owner = current == null ? "null" : String.valueOf(current.getOwnerId());
-        FuzziPeripherals.LOG.info("[neural] kinetic action={} owner={} detail={}", action, owner, detail);
+        FuzziPeripherals.LOG.info("[neural] neural control action={} owner={} detail={}", action, owner, detail);
     }
 
     private static UUID ownerUuid(NeuralModuleContext current) {
@@ -3216,13 +3240,15 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
             .longValue() <= now - ACTION_WINDOW_TICKS) {
             actionTicks.removeFirst();
         }
-        int maxActions = Config.neuralKineticMaxActionsPerSecond;
+        int maxActions = Config.neuralControlMaxActionsPerSecond;
         if (maxActions <= 0 || actionTicks.size() >= maxActions) {
-            throw new LuaException("Kinetic action budget exceeded: at most " + maxActions + " actions per second");
+            throw new LuaException(
+                "Neural Control action budget exceeded: at most " + maxActions + " actions per second");
         }
-        int cooldown = Config.neuralKineticActionCooldownTicks;
+        int cooldown = Config.neuralControlActionCooldownTicks;
         if (hasLastAction && cooldown > 0 && now - lastActionTick < cooldown) {
-            throw new LuaException("Kinetic action cooldown active: wait " + cooldown + " ticks between actions");
+            throw new LuaException(
+                "Neural Control action cooldown active: wait " + cooldown + " ticks between actions");
         }
     }
 
@@ -3255,10 +3281,10 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             if (wearer.isUsingItem() && sameItem(activeItemInUse(wearer), startedUseStack)) {
                 wearer.clearItemInUse();
-                sendFeedback(wearer, NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+                sendFeedback(wearer, NeuralControlFeedbackMessage.ACTION_STOP_USE, 0);
             }
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic module could not stop module-started item use safely", e);
+            FuzziPeripherals.LOG.warn("Neural Control module could not stop module-started item use safely", e);
         }
     }
 
@@ -3273,7 +3299,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
         try {
             sender.send((EntityPlayerMP) wearer, action, duration);
         } catch (RuntimeException e) {
-            FuzziPeripherals.LOG.warn("Kinetic client feedback could not be sent", e);
+            FuzziPeripherals.LOG.warn("Neural Control client feedback could not be sent", e);
         }
     }
 
@@ -3339,7 +3365,7 @@ public final class KineticModuleTarget implements NeuralModuleLifecycle, NeuralM
 
     private static void requireFinite(double value, String name) throws LuaException {
         if (Double.isNaN(value) || Double.isInfinite(value)) {
-            throw new LuaException("Kinetic " + name + " must be a finite number");
+            throw new LuaException("Neural Control " + name + " must be a finite number");
         }
     }
 

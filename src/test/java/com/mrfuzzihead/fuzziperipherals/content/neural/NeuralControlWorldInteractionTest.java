@@ -44,7 +44,7 @@ import dan200.computercraft.api.lua.LuaException;
  * K4 real-world kinetic interaction coverage: opt-out defaults, real swing attacks for player and mob hosts,
  * opt-out animation-only fallbacks, and real player-host use (immediate, block and charged-use completion).
  */
-class KineticWorldInteractionTest {
+class NeuralControlWorldInteractionTest {
 
     private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -60,33 +60,33 @@ class KineticWorldInteractionTest {
 
     @BeforeEach
     void setUp() {
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldCooldown = Config.neuralKineticActionCooldownTicks;
-        oldUseDuration = Config.neuralKineticUseMaxDuration;
-        oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
-        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldCooldown = Config.neuralControlActionCooldownTicks;
+        oldUseDuration = Config.neuralControlUseMaxDuration;
+        oldSwingAttackEnabled = Config.neuralControlSwingAttackEnabled;
+        oldUseWorldInteractionEnabled = Config.neuralControlUseWorldInteractionEnabled;
 
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticUseMaxDuration = 200;
-        Config.neuralKineticSwingAttackEnabled = true;
-        Config.neuralKineticUseWorldInteractionEnabled = true;
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlUseMaxDuration = 200;
+        Config.neuralControlSwingAttackEnabled = true;
+        Config.neuralControlUseWorldInteractionEnabled = true;
 
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> clock.get());
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> clock.get());
     }
 
     @AfterEach
     void tearDown() {
-        KineticModuleTarget.resetTestSeams();
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldCooldown;
-        Config.neuralKineticUseMaxDuration = oldUseDuration;
-        Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
-        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+        NeuralControlModuleTarget.resetTestSeams();
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+        Config.neuralControlActionCooldownTicks = oldCooldown;
+        Config.neuralControlUseMaxDuration = oldUseDuration;
+        Config.neuralControlSwingAttackEnabled = oldSwingAttackEnabled;
+        Config.neuralControlUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
     }
 
     @Test
@@ -136,7 +136,7 @@ class KineticWorldInteractionTest {
         when(target.getEyeHeight()).thenReturn(0.0F);
         when(world.getEntitiesWithinAABB(eq(EntityLivingBase.class), any(AxisAlignedBB.class)))
             .thenReturn(Arrays.asList(target));
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.swing());
@@ -146,7 +146,7 @@ class KineticWorldInteractionTest {
 
     @Test
     void swingOptOutIsAnimationOnlyForPlayerAndMobHosts() throws Exception {
-        Config.neuralKineticSwingAttackEnabled = false;
+        Config.neuralControlSwingAttackEnabled = false;
         World world = world(0);
         EntityLiving actor = mock(EntityLiving.class);
         actor.worldObj = world;
@@ -175,7 +175,7 @@ class KineticWorldInteractionTest {
         player.posZ = 0.0D;
         when(player.getLook(1.0F)).thenReturn(Vec3.createVectorHelper(0.0D, 0.0D, 1.0D));
         when(player.getEyeHeight()).thenReturn(0.0F);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session playerSession = playerSession(world, player);
         assertTrue(playerSession.target.swing());
         verify(player, never()).attackTargetEntityWithCurrentItem(any(net.minecraft.entity.Entity.class));
@@ -216,12 +216,12 @@ class KineticWorldInteractionTest {
 
     @Test
     void useOptOutIsAnimationOnly() throws Exception {
-        Config.neuralKineticUseWorldInteractionEnabled = false;
+        Config.neuralControlUseWorldInteractionEnabled = false;
         World world = world(0);
         EntityPlayerMP player = playerMP(ALICE, world);
         ItemStack apple = new ItemStack(new ProbeUseItem(32));
         when(player.getHeldItem()).thenReturn(apple);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.use(40));
@@ -239,7 +239,7 @@ class KineticWorldInteractionTest {
         when(player.getHeldItem()).thenReturn(apple);
         when(player.isUsingItem()).thenReturn(true);
         when(player.getItemInUse()).thenReturn(apple);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.use(40));
@@ -253,7 +253,7 @@ class KineticWorldInteractionTest {
         EntityPlayerMP player = playerMP(ALICE, world);
         ItemStack apple = new ItemStack(new ProbeUseItem(32), 1);
         when(player.getHeldItem()).thenReturn(apple);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.use(10));
@@ -274,7 +274,7 @@ class KineticWorldInteractionTest {
         ProbeItem probe = new ProbeItem();
         ItemStack stack = new ItemStack(probe);
         when(player.getHeldItem()).thenReturn(stack);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.use(10));
@@ -300,7 +300,7 @@ class KineticWorldInteractionTest {
         when(block.isAir(any(), anyInt(), anyInt(), anyInt())).thenReturn(false);
         when(block.hasTileEntity(anyInt())).thenReturn(false);
         when(world.getBlock(1, 64, 0)).thenReturn(block);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.use(10));
@@ -328,17 +328,18 @@ class KineticWorldInteractionTest {
     private Session mobSession(EntityLiving entity, World world) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         MobNeuralHost host = new MobNeuralHost(
             ALICE,
             "Alice",
             hostId,
             computerId,
             entity,
-            TestNeuralModuleItems.kineticStack());
+            TestNeuralModuleItems.neuralControlStack());
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -346,11 +347,12 @@ class KineticWorldInteractionTest {
     private Session playerSession(World world, EntityPlayerMP player) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         PlayerNeuralHost host = new PlayerNeuralHost(ALICE, hostId, computerId, "Alice");
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -420,10 +422,10 @@ class KineticWorldInteractionTest {
 
     private static final class Session {
 
-        private final KineticModuleTarget target;
+        private final NeuralControlModuleTarget target;
         private final TestContext context;
 
-        private Session(KineticModuleTarget target, TestContext context) {
+        private Session(NeuralControlModuleTarget target, TestContext context) {
             this.target = target;
             this.context = context;
         }
@@ -434,7 +436,7 @@ class KineticWorldInteractionTest {
         private final NeuralHost host;
         private final NeuralComputer computer;
         private final World world;
-        private final ItemStack moduleStack = TestNeuralModuleItems.kineticStack();
+        private final ItemStack moduleStack = TestNeuralModuleItems.neuralControlStack();
         private final String ownerId;
         private boolean active = true;
 
@@ -462,7 +464,7 @@ class KineticWorldInteractionTest {
 
         @Override
         public String getModuleId() {
-            return KineticModuleDefinition.ID;
+            return NeuralControlModuleDefinition.ID;
         }
 
         @Override

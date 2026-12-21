@@ -17,7 +17,7 @@ public final class NeuralNetwork {
 
     private static final String CHANNEL_NAME = "fuzzip_neural";
     private static volatile SimpleNetworkWrapper channel;
-    private static volatile NeuralKineticClientSink kineticClientSink;
+    private static volatile NeuralControlClientSink neuralControlClientSink;
     private static volatile AttachmentClientSink attachmentClientSink;
 
     public interface AttachmentClientSink {
@@ -33,13 +33,13 @@ public final class NeuralNetwork {
         }
         SimpleNetworkWrapper created = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL_NAME);
         created.registerMessage(OpenRequestHandler.class, NeuralOpenRequestMessage.class, 0, Side.SERVER);
-        created.registerMessage(KineticFeedbackHandler.class, NeuralKineticFeedbackMessage.class, 1, Side.CLIENT);
+        created.registerMessage(NeuralControlFeedbackHandler.class, NeuralControlFeedbackMessage.class, 1, Side.CLIENT);
         created.registerMessage(AttachmentSyncHandler.class, NeuralAttachmentSyncMessage.class, 2, Side.CLIENT);
         channel = created;
     }
 
-    public static void setKineticClientSink(NeuralKineticClientSink sink) {
-        kineticClientSink = sink;
+    public static void setNeuralControlClientSink(NeuralControlClientSink sink) {
+        neuralControlClientSink = sink;
     }
 
     public static void setAttachmentClientSink(AttachmentClientSink sink) {
@@ -59,8 +59,8 @@ public final class NeuralNetwork {
         }
     }
 
-    /** S2C owner-only visual feedback for a server-authorized kinetic swing/use lifecycle event. */
-    public static void sendKineticFeedback(EntityPlayerMP player, int action, int duration) {
+    /** S2C owner-only visual feedback for a server-authorized neural control swing/use lifecycle event. */
+    public static void sendNeuralControlFeedback(EntityPlayerMP player, int action, int duration) {
         if (player == null || player.playerNetServerHandler == null) {
             return;
         }
@@ -69,7 +69,7 @@ public final class NeuralNetwork {
         }
         SimpleNetworkWrapper current = channel;
         if (current != null) {
-            current.sendTo(new NeuralKineticFeedbackMessage(action, duration), player);
+            current.sendTo(new NeuralControlFeedbackMessage(action, duration), player);
         }
     }
 
@@ -83,26 +83,26 @@ public final class NeuralNetwork {
         }
     }
 
-    public static final class KineticFeedbackHandler
-        implements IMessageHandler<NeuralKineticFeedbackMessage, IMessage> {
+    public static final class NeuralControlFeedbackHandler
+        implements IMessageHandler<NeuralControlFeedbackMessage, IMessage> {
 
         @Override
-        public IMessage onMessage(NeuralKineticFeedbackMessage message, MessageContext context) {
+        public IMessage onMessage(NeuralControlFeedbackMessage message, MessageContext context) {
             if (message == null || context == null || context.side != Side.CLIENT) {
                 return null;
             }
-            NeuralKineticClientSink sink = kineticClientSink;
+            NeuralControlClientSink sink = neuralControlClientSink;
             if (sink == null) {
                 return null;
             }
             switch (message.getAction()) {
-                case NeuralKineticFeedbackMessage.ACTION_SWING:
+                case NeuralControlFeedbackMessage.ACTION_SWING:
                     sink.swing();
                     break;
-                case NeuralKineticFeedbackMessage.ACTION_USE:
+                case NeuralControlFeedbackMessage.ACTION_USE:
                     sink.startUse(message.getDuration());
                     break;
-                case NeuralKineticFeedbackMessage.ACTION_STOP_USE:
+                case NeuralControlFeedbackMessage.ACTION_STOP_USE:
                     sink.stopUse();
                     break;
                 default:

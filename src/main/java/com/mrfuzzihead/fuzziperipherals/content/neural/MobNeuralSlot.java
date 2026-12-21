@@ -90,7 +90,7 @@ public final class MobNeuralSlot {
         return player != null && isOwnerCompatible(entity, player.getUniqueID());
     }
 
-    /** UUID-based owner restriction check used by server lifecycle and kinetic authorization. */
+    /** UUID-based owner restriction check used by server lifecycle and neural control authorization. */
     public static boolean isOwnerCompatible(Entity entity, UUID playerUuid) {
         if (entity == null || playerUuid == null) {
             return false;

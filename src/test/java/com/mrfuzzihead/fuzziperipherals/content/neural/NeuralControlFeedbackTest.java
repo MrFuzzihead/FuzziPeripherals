@@ -15,8 +15,8 @@ import net.minecraft.network.INetHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticClientSink;
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlClientSink;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlFeedbackMessage;
 import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork;
 
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -24,51 +24,51 @@ import cpw.mods.fml.relauncher.Side;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 
-class NeuralKineticFeedbackTest {
+class NeuralControlFeedbackTest {
 
     @AfterEach
     void tearDown() {
-        NeuralNetwork.setKineticClientSink(null);
+        NeuralNetwork.setNeuralControlClientSink(null);
     }
 
     @Test
     void messageRoundTripsEveryActionAndValidatesPayload() {
-        assertRoundTrip(NeuralKineticFeedbackMessage.ACTION_SWING, 0);
-        assertRoundTrip(NeuralKineticFeedbackMessage.ACTION_USE, 40);
-        assertRoundTrip(NeuralKineticFeedbackMessage.ACTION_USE, NeuralKineticFeedbackMessage.MAX_DURATION);
-        assertRoundTrip(NeuralKineticFeedbackMessage.ACTION_STOP_USE, 0);
+        assertRoundTrip(NeuralControlFeedbackMessage.ACTION_SWING, 0);
+        assertRoundTrip(NeuralControlFeedbackMessage.ACTION_USE, 40);
+        assertRoundTrip(NeuralControlFeedbackMessage.ACTION_USE, NeuralControlFeedbackMessage.MAX_DURATION);
+        assertRoundTrip(NeuralControlFeedbackMessage.ACTION_STOP_USE, 0);
 
         assertThrows(
             IllegalArgumentException.class,
-            () -> new NeuralKineticFeedbackMessage(NeuralKineticFeedbackMessage.ACTION_USE, 0));
+            () -> new NeuralControlFeedbackMessage(NeuralControlFeedbackMessage.ACTION_USE, 0));
         assertThrows(
             IllegalArgumentException.class,
-            () -> new NeuralKineticFeedbackMessage(
-                NeuralKineticFeedbackMessage.ACTION_USE,
-                NeuralKineticFeedbackMessage.MAX_DURATION + 1));
+            () -> new NeuralControlFeedbackMessage(
+                NeuralControlFeedbackMessage.ACTION_USE,
+                NeuralControlFeedbackMessage.MAX_DURATION + 1));
         assertThrows(
             IllegalArgumentException.class,
-            () -> new NeuralKineticFeedbackMessage(NeuralKineticFeedbackMessage.ACTION_SWING, 1));
-        assertThrows(IllegalArgumentException.class, () -> new NeuralKineticFeedbackMessage(3, 0));
+            () -> new NeuralControlFeedbackMessage(NeuralControlFeedbackMessage.ACTION_SWING, 1));
+        assertThrows(IllegalArgumentException.class, () -> new NeuralControlFeedbackMessage(3, 0));
         assertThrows(
             IllegalArgumentException.class,
-            () -> new NeuralKineticFeedbackMessage(NeuralKineticFeedbackMessage.ACTION_SWING, 0).toBytes(null));
+            () -> new NeuralControlFeedbackMessage(NeuralControlFeedbackMessage.ACTION_SWING, 0).toBytes(null));
 
         ByteBuf shortBuffer = Unpooled.buffer(4);
         shortBuffer.writeInt(0);
-        assertThrows(IllegalArgumentException.class, () -> new NeuralKineticFeedbackMessage().fromBytes(shortBuffer));
+        assertThrows(IllegalArgumentException.class, () -> new NeuralControlFeedbackMessage().fromBytes(shortBuffer));
         shortBuffer.release();
 
         ByteBuf badAction = Unpooled.buffer(5);
         badAction.writeByte(9);
         badAction.writeInt(0);
-        assertThrows(IllegalArgumentException.class, () -> new NeuralKineticFeedbackMessage().fromBytes(badAction));
+        assertThrows(IllegalArgumentException.class, () -> new NeuralControlFeedbackMessage().fromBytes(badAction));
         badAction.release();
 
         ByteBuf badDuration = Unpooled.buffer(5);
-        badDuration.writeByte(NeuralKineticFeedbackMessage.ACTION_USE);
+        badDuration.writeByte(NeuralControlFeedbackMessage.ACTION_USE);
         badDuration.writeInt(0);
-        assertThrows(IllegalArgumentException.class, () -> new NeuralKineticFeedbackMessage().fromBytes(badDuration));
+        assertThrows(IllegalArgumentException.class, () -> new NeuralControlFeedbackMessage().fromBytes(badDuration));
         badDuration.release();
         assertEquals(0, shortBuffer.refCnt());
     }
@@ -76,16 +76,16 @@ class NeuralKineticFeedbackTest {
     @Test
     void clientHandlerDispatchesOnlyClientFacingFeedback() throws Exception {
         RecordingSink sink = new RecordingSink();
-        NeuralNetwork.setKineticClientSink(sink);
-        NeuralNetwork.KineticFeedbackHandler handler = new NeuralNetwork.KineticFeedbackHandler();
-        NeuralKineticFeedbackMessage swing = new NeuralKineticFeedbackMessage(
-            NeuralKineticFeedbackMessage.ACTION_SWING,
+        NeuralNetwork.setNeuralControlClientSink(sink);
+        NeuralNetwork.NeuralControlFeedbackHandler handler = new NeuralNetwork.NeuralControlFeedbackHandler();
+        NeuralControlFeedbackMessage swing = new NeuralControlFeedbackMessage(
+            NeuralControlFeedbackMessage.ACTION_SWING,
             0);
-        NeuralKineticFeedbackMessage use = new NeuralKineticFeedbackMessage(
-            NeuralKineticFeedbackMessage.ACTION_USE,
+        NeuralControlFeedbackMessage use = new NeuralControlFeedbackMessage(
+            NeuralControlFeedbackMessage.ACTION_USE,
             25);
-        NeuralKineticFeedbackMessage stop = new NeuralKineticFeedbackMessage(
-            NeuralKineticFeedbackMessage.ACTION_STOP_USE,
+        NeuralControlFeedbackMessage stop = new NeuralControlFeedbackMessage(
+            NeuralControlFeedbackMessage.ACTION_STOP_USE,
             0);
 
         assertNull(handler.onMessage(swing, context(Side.CLIENT)));
@@ -98,26 +98,26 @@ class NeuralKineticFeedbackTest {
         assertNull(handler.onMessage(swing, context(Side.SERVER)));
         assertEquals(3, sink.events.size());
 
-        NeuralNetwork.setKineticClientSink(null);
+        NeuralNetwork.setNeuralControlClientSink(null);
         assertNull(handler.onMessage(swing, context(Side.CLIENT)));
     }
 
     @Test
     void serverFeedbackSendIsSafeForMissingPlayersAndNullHandlers() {
-        NeuralNetwork.sendKineticFeedback(null, NeuralKineticFeedbackMessage.ACTION_SWING, 0);
-        NeuralNetwork.sendKineticFeedback(
+        NeuralNetwork.sendNeuralControlFeedback(null, NeuralControlFeedbackMessage.ACTION_SWING, 0);
+        NeuralNetwork.sendNeuralControlFeedback(
             mock(net.minecraft.entity.player.EntityPlayerMP.class),
-            NeuralKineticFeedbackMessage.ACTION_SWING,
+            NeuralControlFeedbackMessage.ACTION_SWING,
             0);
     }
 
     private static void assertRoundTrip(int action, int duration) {
         ByteBuf buffer = Unpooled.buffer(5);
         try {
-            NeuralKineticFeedbackMessage out = new NeuralKineticFeedbackMessage(action, duration);
+            NeuralControlFeedbackMessage out = new NeuralControlFeedbackMessage(action, duration);
             out.toBytes(buffer);
             assertEquals(5, buffer.readableBytes());
-            NeuralKineticFeedbackMessage in = new NeuralKineticFeedbackMessage();
+            NeuralControlFeedbackMessage in = new NeuralControlFeedbackMessage();
             in.fromBytes(buffer);
             assertEquals(action, in.getAction());
             assertEquals(duration, in.getDuration());
@@ -133,7 +133,7 @@ class NeuralKineticFeedbackTest {
         return constructor.newInstance(null, side);
     }
 
-    private static final class RecordingSink implements NeuralKineticClientSink {
+    private static final class RecordingSink implements NeuralControlClientSink {
 
         private final List<String> events = new ArrayList<>();
 

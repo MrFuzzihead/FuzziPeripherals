@@ -209,127 +209,127 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
     rackSlots = 3
 
-    # Opt-in master gate for the player/mob-host kinetic neural module; requires an installed Kinetic Augment item (default false).
-    kineticEnabled = false
+    # Opt-out master gate for the player/mob-host Neural Control module; requires an installed Neural Control Chip item (default true).
+    controlEnabled = true
 
-    # Maximum successful kinetic actions per activation in one 20-tick window (1-20).
-    kineticMaxActionsPerSecond = 4
+    # Maximum successful neural control actions per activation in one 20-tick window (1-20).
+    controlMaxActionsPerSecond = 4
 
-    # Minimum ticks between successful kinetic actions; 0 disables cooldown spacing (0-40).
-    kineticActionCooldownTicks = 2
+    # Minimum ticks between successful neural control actions; 0 disables cooldown spacing (0-40).
+    controlActionCooldownTicks = 2
 
-    # Maximum absolute pitch in degrees accepted by kinetic look and launch (10-90).
-    kineticLookMaxPitch = 90
+    # Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).
+    controlLookMaxPitch = 90
 
-    # Maximum kinetic launch power in blocks per tick (0.1-4.0).
-    kineticLaunchMaxPower = 1.0
+    # Maximum neural control launch power in blocks per tick (0.1-4.0).
+    controlLaunchMaxPower = 1.0
 
-    # Maximum horizontal kinetic walk vector magnitude in blocks per tick (1.0-32.0).
-    kineticWalkRange = 8.0
+    # Maximum horizontal neural control walk vector magnitude in blocks per tick (1.0-32.0).
+    controlWalkRange = 8.0
 
-    # Maximum horizontal kinetic walk speed in blocks per tick (0.1-4.0).
-    kineticWalkMaxSpeed = 1.0
+    # Maximum horizontal neural control walk speed in blocks per tick (0.1-4.0).
+    controlWalkMaxSpeed = 1.0
 
-    # Maximum item use duration in ticks accepted by kinetic use (1-1200).
-    kineticUseMaxDuration = 200
+    # Maximum item use duration in ticks accepted by neural control use (1-1200).
+    controlUseMaxDuration = 200
 
-    # Opt-out gate for real kinetic block digging (enabled by default).
-    kineticDiggingEnabled = true
+    # Opt-out gate for real neural control block digging (enabled by default).
+    controlDiggingEnabled = true
 
-    # Maximum dig duration in ticks accepted by kinetic dig (1-1200).
-    kineticDigMaxDuration = 200
+    # Maximum dig duration in ticks accepted by neural control dig (1-1200).
+    controlDigMaxDuration = 200
 
-    # Opt-out gate for real kinetic mob use capability interactions (enabled by default).
-    kineticMobUseEnabled = true
+    # Opt-out gate for real neural control mob use capability interactions (enabled by default).
+    controlMobUseEnabled = true
 
-    # Opt-out gate for K5b kinetic movement and steering actions (enabled by default).
-    kineticMovementControlEnabled = true
+    # Opt-out gate for K5b neural control movement and steering actions (enabled by default).
+    controlMovementControlEnabled = true
 
-    # Opt-out gate for K5b kinetic combat actions (enabled by default).
-    kineticCombatControlEnabled = true
+    # Opt-out gate for K5b neural control combat actions (enabled by default).
+    controlCombatControlEnabled = true
 
-    # Opt-out gate for K5b kinetic mob capability actions (enabled by default).
-    kineticCapabilitiesEnabled = true
+    # Opt-out gate for K5b neural control mob capability actions (enabled by default).
+    controlCapabilitiesEnabled = true
 
-    # Opt-out gate for K5b self-only kinetic damage/heal actions (enabled by default).
-    kineticVitalsEnabled = true
+    # Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default).
+    controlVitalsEnabled = true
 
-    # Maximum kinetic damage/heal amount per action (1.0-100.0).
-    kineticVitalsMaxAmount = 20.0
+    # Maximum neural control damage/heal amount per action (1.0-100.0).
+    controlVitalsMaxAmount = 20.0
 
-    # Maximum kinetic follow distance in blocks (1.0-64.0).
-    kineticFollowMaxDistance = 16.0
+    # Maximum neural control follow distance in blocks (1.0-64.0).
+    controlFollowMaxDistance = 16.0
 
-    # Maximum kinetic guard radius in blocks (1.0-64.0).
-    kineticGuardMaxRadius = 32.0
+    # Maximum neural control guard radius in blocks (1.0-64.0).
+    controlGuardMaxRadius = 32.0
 
-    # Opt-out gate for real kinetic swing entity attacks (enabled by default).
-    kineticSwingAttackEnabled = true
+    # Opt-out gate for real neural control swing entity attacks (enabled by default).
+    controlSwingAttackEnabled = true
 
-    # Opt-out gate for real player-host kinetic use world interaction (enabled by default).
-    kineticUseWorldInteractionEnabled = true
+    # Opt-out gate for real player-host neural control use world interaction (enabled by default).
+    controlUseWorldInteractionEnabled = true
 
-    # Opt-out gate for kinetic teleport advanced action (enabled by default).
-    kineticTeleportEnabled = true
+    # Opt-out gate for neural control teleport advanced action (enabled by default).
+    controlTeleportEnabled = true
 
-    # Maximum absolute per-axis kinetic teleport offset in blocks (1.0-32.0).
-    kineticTeleportRange = 8.0
+    # Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).
+    controlTeleportRange = 8.0
 
-    # Opt-out gate for kinetic creeper explosion advanced action (enabled by default).
-    kineticExplodeEnabled = true
+    # Opt-out gate for neural control creeper explosion advanced action (enabled by default).
+    controlExplodeEnabled = true
 
-    # Opt-out gate for host-specific kinetic shoot advanced actions (enabled by default).
-    kineticShootEnabled = true
+    # Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).
+    controlShootEnabled = true
 
-    # Maximum kinetic shoot potency for skeleton and witch hosts (0.1-4.0).
-    kineticShootMaxPotency = 1.0
+    # Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).
+    controlShootMaxPotency = 1.0
 
-    # Opt-out gate for kinetic minecart propel advanced action (enabled by default).
-    kineticPropelEnabled = true
+    # Opt-out gate for neural control minecart propel advanced action (enabled by default).
+    controlPropelEnabled = true
 
-    # Maximum absolute kinetic minecart propel value (0.1-10.0).
-    kineticPropelMax = 2.0
+    # Maximum absolute neural control minecart propel value (0.1-10.0).
+    controlPropelMax = 2.0
 
-    # Opt-out gate for kinetic targeting, navigation, turn and jump advanced actions (enabled by default).
-    kineticTargetingEnabled = true
+    # Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).
+    controlTargetingEnabled = true
 
-    # Maximum kinetic targeting and relative movement target range in blocks (1.0-64.0).
-    kineticTargetRange = 32.0
+    # Maximum neural control targeting and relative movement target range in blocks (1.0-64.0).
+    controlTargetRange = 32.0
 ```
 
 K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
 `moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
 registered module, and the denylist always wins. Module state lives in the neural item NBT under
-`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight kinetic keys above for the
-player-host module `fuzziperipherals:kinetic`: `kineticEnabled` is an opt-in master gate (default
-`false`). K2 requires the physical Kinetic Augment item (`fuzziperipherals:kinetic_augment`, module
-ID `fuzziperipherals:kinetic`) in a stored module slot, and the module is available only when
+`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight neural control keys above for the
+player-host module `fuzziperipherals:neural_control`: `controlEnabled` is an opt-out master gate
+(default `true`). K2 requires the physical Neural Control Chip item (`fuzziperipherals:neural_control_chip`, module
+ID `fuzziperipherals:neural_control`) in a stored module slot, and the module is available only when
 enabled, allowed and supported on an active worn neural interface. K2 adds `rackSlots`
 (`neuralRackSlots`, default 3, range 1-6) for the physical Peripheral Bay module
 (`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI opened by right-clicking
 while holding a claimed owned Neural Interface, and bounded hardware storage on the Peripheral Bay
 item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
-variants, mob hosts, advanced kinetic actions and CC side-peripheral exposure.
+variants, mob hosts, advanced neural control actions and CC side-peripheral exposure.
 
-K5a adds three opt-out keys: `kineticDiggingEnabled=true` (dedicated `dig(duration)` / `stopDigging()`
-server-side block digging; `swing` remains entity-only), `kineticDigMaxDuration=200` (range 1-1200)
-and `kineticMobUseEnabled=true` (mob `use` through explicit item capability handlers: food
+K5a adds three opt-out keys: `controlDiggingEnabled=true` (dedicated `dig(duration)` / `stopDigging()`
+server-side block digging; `swing` remains entity-only), `controlDigMaxDuration=200` (range 1-1200)
+and `controlMobUseEnabled=true` (mob `use` through explicit item capability handlers: food
 consumption and bow release; unsupported mob items reject clearly). K5b adds seven opt-out keys:
-`kineticMovementControlEnabled=true`, `kineticCombatControlEnabled=true`,
-`kineticCapabilitiesEnabled=true`, `kineticVitalsEnabled=true`,
-`kineticVitalsMaxAmount=20.0` (1-100), `kineticFollowMaxDistance=16.0` (1-64) and
-`kineticGuardMaxRadius=32.0` (1-64). All booleans default true; setting one false disables that
-category with a clear error. The kinetic fixed surface is now 54 methods (19 through K5a plus 35
+`controlMovementControlEnabled=true`, `controlCombatControlEnabled=true`,
+`controlCapabilitiesEnabled=true`, `controlVitalsEnabled=true`,
+`controlVitalsMaxAmount=20.0` (1-100), `controlFollowMaxDistance=16.0` (1-64) and
+`controlGuardMaxRadius=32.0` (1-64). All booleans default true; setting one false disables that
+category with a clear error. The neural control fixed surface is now 54 methods (19 through K5a plus 35
 K5b methods: read-only queries, movement/steering, combat/vitals and capability actions). K3 added
-the nine kinetic expansion keys above. K4 flips the five advanced action gates
-(`kineticTeleportEnabled`, `kineticExplodeEnabled`, `kineticShootEnabled`, `kineticPropelEnabled`
-and `kineticTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
-gates, `kineticSwingAttackEnabled=true` and `kineticUseWorldInteractionEnabled=true`; the companion numeric keys are `kineticTeleportRange=8.0`
-(range 1.0-32.0 blocks per axis), `kineticShootMaxPotency=1.0` (range 0.1-4.0),
-`kineticPropelMax=2.0` (range 0.1-10.0) and `kineticTargetRange=32.0` (range 1.0-64.0 blocks).
-All existing K0/K1/K2 keys remain. The `kinetic` module now supports both worn player hosts and
-attached non-player mob hosts (`host="mob"` capabilities) with the same physical Kinetic Augment
-item requirement and shared action budget/cooldowns. `[neural] kineticEnabled=true` remains the
+the nine neural control expansion keys above. K4 flips the five advanced action gates
+(`controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`
+and `controlTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
+gates, `controlSwingAttackEnabled=true` and `controlUseWorldInteractionEnabled=true`; the companion numeric keys are `controlTeleportRange=8.0`
+(range 1.0-32.0 blocks per axis), `controlShootMaxPotency=1.0` (range 0.1-4.0),
+`controlPropelMax=2.0` (range 0.1-10.0) and `controlTargetRange=32.0` (range 1.0-64.0 blocks).
+All existing K0/K1/K2 keys remain. The `neural control` module now supports both worn player hosts and
+attached non-player mob hosts (`host="mob"` capabilities) with the same physical Neural Control Chip
+item requirement and shared action budget/cooldowns. `[neural] controlEnabled=true` remains the
 master gate for both host kinds; advanced actions also require their individual gates, host
 capability, protection, range and line-of-sight checks where applicable, and are audited through
 the neural audit log when enabled.
@@ -344,21 +344,21 @@ server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, w
 keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
 `feature/neural-interface-n5` (release/manual validation pending). K0 module seam/storage is
 implemented and manually validated on computer 34; K1 adds the config-gated player-host
-`fuzziperipherals:kinetic` module (`kineticEnabled=false` by default) with five safe self-control
+`fuzziperipherals:neural_control` module (`controlEnabled` now defaults to `true`; opt-out master gate) with five safe self-control
 methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldowns and automatic
 owner/wearer self-permission (manual validation complete on computer 34). K2 adds the physical
-`kinetic_augment` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
-physical Kinetic Augment requirement for kinetic and the Peripheral Bay fixed `list`/`wrap`
+`neural_control_chip` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
+physical Neural Control Chip requirement for neural control and the Peripheral Bay fixed `list`/`wrap`
 hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
 children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
 implicit mob host permission, the debug-only `neural_debug_connector` mob terminal opener (GUI id
-53), the `host="mob"` capability surface, the 17-method kinetic fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
+53), the `host="mob"` capability surface, the 17-method neural control fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
 to 54 methods) with config-gated
 `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
 `setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
 override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to default
-`true` (opt-out), adds opt-out `kineticSwingAttackEnabled=true` and
-`kineticUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
+`true` (opt-out), adds opt-out `controlSwingAttackEnabled=true` and
+`controlUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
 and player-host `use` item/world interaction (immediate right-click/block/entity callbacks, bow
 charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
 excluded; block digging and mob `use` deferred to K5a). K5a (implemented on

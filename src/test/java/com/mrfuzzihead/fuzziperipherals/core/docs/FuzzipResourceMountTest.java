@@ -33,7 +33,7 @@ class FuzzipResourceMountTest {
         assertTrue(mount.exists("examples/glasses_world.lua"));
         assertTrue(mount.exists("examples/neural.lua"));
         assertTrue(mount.exists("examples/neural_modules.lua"));
-        assertTrue(mount.exists("examples/neural_kinetic.lua"));
+        assertTrue(mount.exists("examples/neural_control.lua"));
         assertTrue(mount.exists("examples/neural_bay.lua"));
         assertTrue(mount.exists("examples/neural_mob.lua"));
         assertTrue(mount.exists("examples/neural_glasses.lua"));
@@ -63,7 +63,7 @@ class FuzzipResourceMountTest {
         assertTrue(examples.contains("glasses_world.lua"));
         assertTrue(examples.contains("neural.lua"));
         assertTrue(examples.contains("neural_modules.lua"));
-        assertTrue(examples.contains("neural_kinetic.lua"));
+        assertTrue(examples.contains("neural_control.lua"));
         assertTrue(examples.contains("neural_bay.lua"));
         assertTrue(examples.contains("neural_mob.lua"));
         assertTrue(examples.contains("neural_glasses.lua"));
@@ -88,21 +88,21 @@ class FuzzipResourceMountTest {
         assertTrue(neuralModules.contains("hasModule"));
         assertTrue(neuralModules.contains("getModule"));
 
-        String neuralKinetic = readAll(mount, "examples/neural_kinetic.lua");
-        assertTrue(neuralKinetic.contains("K1_KINETIC_MISSING"));
-        assertTrue(neuralKinetic.contains("K1_KINETIC_SELFTEST_OK"));
-        assertTrue(neuralKinetic.contains("kineticEnabled=true"));
-        assertTrue(neuralKinetic.contains("fuzziperipherals:kinetic"));
-        assertTrue(neuralKinetic.contains("kinetic_augment"));
-        assertTrue(neuralKinetic.contains("kineticDiggingEnabled"));
-        assertTrue(neuralKinetic.contains("kineticMobUseEnabled"));
-        assertTrue(neuralKinetic.contains("stopDigging"));
-        assertTrue(neuralKinetic.contains("getHealth"));
-        assertTrue(neuralKinetic.contains("follow"));
-        assertTrue(neuralKinetic.contains("guard"));
-        assertTrue(neuralKinetic.contains("kineticMovementControlEnabled"));
-        assertTrue(neuralKinetic.contains("kineticVitalsEnabled"));
-        assertTrue(neuralKinetic.contains("mount"));
+        String neuralControl = readAll(mount, "examples/neural_control.lua");
+        assertTrue(neuralControl.contains("K1_NEURAL_CONTROL_MISSING"));
+        assertTrue(neuralControl.contains("K1_NEURAL_CONTROL_SELFTEST_OK"));
+        assertTrue(neuralControl.contains("controlEnabled=true"));
+        assertTrue(neuralControl.contains("fuzziperipherals:neural_control"));
+        assertTrue(neuralControl.contains("neural_control_chip"));
+        assertTrue(neuralControl.contains("controlDiggingEnabled"));
+        assertTrue(neuralControl.contains("controlMobUseEnabled"));
+        assertTrue(neuralControl.contains("stopDigging"));
+        assertTrue(neuralControl.contains("getHealth"));
+        assertTrue(neuralControl.contains("follow"));
+        assertTrue(neuralControl.contains("guard"));
+        assertTrue(neuralControl.contains("controlMovementControlEnabled"));
+        assertTrue(neuralControl.contains("controlVitalsEnabled"));
+        assertTrue(neuralControl.contains("mount"));
 
         String neuralBay = readAll(mount, "examples/neural_bay.lua");
         assertTrue(neuralBay.contains("K2_PERIPHERAL_BAY_MISSING"));
@@ -119,19 +119,19 @@ class FuzzipResourceMountTest {
         assertTrue(neuralMob.contains("K3_MOB_SELFTEST_FAILED"));
         assertTrue(neuralMob.contains("K3_MOB_STATUS_OK"));
         assertTrue(neuralMob.contains("K3_MOB_METHODS_OK"));
-        assertTrue(neuralMob.contains("fuzziperipherals:kinetic"));
+        assertTrue(neuralMob.contains("fuzziperipherals:neural_control"));
         assertTrue(neuralMob.contains("neural_debug_connector"));
         assertTrue(neuralMob.contains("teleport"));
         assertTrue(neuralMob.contains("setMovementTarget"));
         assertTrue(neuralMob.contains("toggleJumping"));
         assertTrue(neuralMob.contains("dig"));
         assertTrue(neuralMob.contains("stopDigging"));
-        assertTrue(neuralMob.contains("kineticMobUseEnabled"));
+        assertTrue(neuralMob.contains("controlMobUseEnabled"));
         assertTrue(neuralMob.contains("getHealth"));
         assertTrue(neuralMob.contains("follow"));
         assertTrue(neuralMob.contains("guard"));
-        assertTrue(neuralMob.contains("kineticMovementControlEnabled"));
-        assertTrue(neuralMob.contains("kineticVitalsEnabled"));
+        assertTrue(neuralMob.contains("controlMovementControlEnabled"));
+        assertTrue(neuralMob.contains("controlVitalsEnabled"));
         assertTrue(neuralMob.contains("mount"));
 
         String neuralGlasses = readAll(mount, "examples/neural_glasses.lua");

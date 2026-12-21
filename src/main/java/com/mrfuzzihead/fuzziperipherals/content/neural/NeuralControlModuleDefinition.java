@@ -7,24 +7,26 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 
 /**
- * Physical, config-gated kinetic neural module definition. It requires an installed stored module entry whose stack is
- * the Kinetic Augment item and activates only while {@link Config#neuralKineticEnabled} is true on an active player or
+ * Physical, config-gated Neural Control module definition. It requires an installed stored module entry whose stack is
+ * the Neural Control Chip item and activates only while {@link Config#neuralControlEnabled} is true on an active player
+ * or
  * mob host.
  */
-public final class KineticModuleDefinition implements NeuralModuleDefinition {
+public final class NeuralControlModuleDefinition implements NeuralModuleDefinition {
 
-    public static final String ID = NeuralModuleItems.KINETIC_MODULE_ID;
+    public static final String ID = NeuralModuleItems.NEURAL_CONTROL_MODULE_ID;
 
     /**
-     * Registers the kinetic module definition and its adapter idempotently. Safe to call more than once; existing
+     * Registers the neural control module definition and its adapter idempotently. Safe to call more than once;
+     * existing
      * registration is left untouched.
      */
     public static synchronized void register() {
         if (!NeuralModuleRegistry.contains(ID)) {
-            NeuralModuleRegistry.register(new KineticModuleDefinition());
+            NeuralModuleRegistry.register(new NeuralControlModuleDefinition());
         }
-        if (!AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)) {
-            AdapterRegistry.register(new KineticModuleAdapter());
+        if (!AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID)) {
+            AdapterRegistry.register(new NeuralControlModuleAdapter());
         }
     }
 
@@ -40,7 +42,7 @@ public final class KineticModuleDefinition implements NeuralModuleDefinition {
 
     @Override
     public boolean isSupported(NeuralModuleContext context) {
-        if (!Config.neuralKineticEnabled || context == null || !context.isActive()) {
+        if (!Config.neuralControlEnabled || context == null || !context.isActive()) {
             return false;
         }
         NeuralHost host = context.getHost();
@@ -79,6 +81,6 @@ public final class KineticModuleDefinition implements NeuralModuleDefinition {
 
     @Override
     public Object createTarget(NeuralModuleContext context) {
-        return new KineticModuleTarget(context);
+        return new NeuralControlModuleTarget(context);
     }
 }

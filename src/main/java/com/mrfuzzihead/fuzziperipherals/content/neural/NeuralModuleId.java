@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 
 /**
  * Stable namespaced neural module ID validation. IDs are exact, lowercase, bounded strings such as
- * {@code fuzziperipherals:kinetic}; whitespace, control characters and malformed namespaces are rejected.
+ * {@code fuzziperipherals:neural_control}; whitespace, control characters and malformed namespaces are rejected.
  *
  * <p>
  * Internal K0 seam for the neural module subsystem; not a stable addon API.

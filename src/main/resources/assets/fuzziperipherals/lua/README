@@ -36,7 +36,7 @@ This mount is read-only.
       glasses_world.lua
       neural.lua
       neural_modules.lua
-      neural_kinetic.lua
+      neural_control.lua
       neural_bay.lua
       neural_mob.lua
       neural_glasses.lua

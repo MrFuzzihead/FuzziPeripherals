@@ -127,10 +127,9 @@ public final class NeuralHostAdapter implements IPeripheralAdapter {
         name = "hasModule",
         description = "Whether the exact stable neural module ID is installed, enabled and supported.",
         returnTypes = { ReturnType.BOOLEAN })
-    public boolean hasModule(NeuralHost host,
-        @Arg(
-            name = "id",
-            description = "Exact stable namespaced module ID, for example fuzziperipherals:kinetic.") String moduleId) {
+    public boolean hasModule(NeuralHost host, @Arg(
+        name = "id",
+        description = "Exact stable namespaced module ID, for example fuzziperipherals:neural_control.") String moduleId) {
         return host.hasModule(moduleId);
     }
 

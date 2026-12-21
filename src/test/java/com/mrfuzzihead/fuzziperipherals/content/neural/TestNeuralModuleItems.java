@@ -15,11 +15,13 @@ final class TestNeuralModuleItems {
     static final ItemNeuralModule PERIPHERAL_BAY_ITEM;
 
     static {
-        KINETIC_ITEM = new ItemNeuralModule(NeuralModuleItems.KINETIC_MODULE_ID, NeuralModuleItems.KINETIC_ITEM_NAME);
+        KINETIC_ITEM = new ItemNeuralModule(
+            NeuralModuleItems.NEURAL_CONTROL_MODULE_ID,
+            NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME);
         PERIPHERAL_BAY_ITEM = new ItemNeuralModule(
             NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
             NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME);
-        register(KINETIC_ITEM, "fuzziperipherals:" + NeuralModuleItems.KINETIC_ITEM_NAME, NEXT_ID_BASE);
+        register(KINETIC_ITEM, "fuzziperipherals:" + NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME, NEXT_ID_BASE);
         register(
             PERIPHERAL_BAY_ITEM,
             "fuzziperipherals:" + NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME,
@@ -28,7 +30,7 @@ final class TestNeuralModuleItems {
 
     private TestNeuralModuleItems() {}
 
-    static ItemStack kineticStack() {
+    static ItemStack neuralControlStack() {
         return new ItemStack(KINETIC_ITEM);
     }
 

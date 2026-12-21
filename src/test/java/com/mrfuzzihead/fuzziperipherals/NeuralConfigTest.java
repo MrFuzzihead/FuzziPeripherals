@@ -38,21 +38,21 @@ class NeuralConfigTest {
         assertNotNull(Config.neuralModuleDenylist);
         assertEquals(0, Config.neuralModuleAllowlist.length);
         assertEquals(0, Config.neuralModuleDenylist.length);
-        assertFalse(Config.neuralKineticEnabled, "kinetic module defaults off");
-        assertEquals(4, Config.neuralKineticMaxActionsPerSecond);
-        assertTrue(Config.neuralKineticMaxActionsPerSecond >= 1 && Config.neuralKineticMaxActionsPerSecond <= 20);
-        assertEquals(2, Config.neuralKineticActionCooldownTicks);
-        assertTrue(Config.neuralKineticActionCooldownTicks >= 0 && Config.neuralKineticActionCooldownTicks <= 40);
-        assertEquals(90, Config.neuralKineticLookMaxPitch);
-        assertTrue(Config.neuralKineticLookMaxPitch >= 10 && Config.neuralKineticLookMaxPitch <= 90);
-        assertEquals(1.0F, Config.neuralKineticLaunchMaxPower, 0.0F);
-        assertTrue(Config.neuralKineticLaunchMaxPower >= 0.1F && Config.neuralKineticLaunchMaxPower <= 4.0F);
-        assertEquals(8.0F, Config.neuralKineticWalkRange, 0.0F);
-        assertTrue(Config.neuralKineticWalkRange >= 1.0F && Config.neuralKineticWalkRange <= 32.0F);
-        assertEquals(1.0F, Config.neuralKineticWalkMaxSpeed, 0.0F);
-        assertTrue(Config.neuralKineticWalkMaxSpeed >= 0.1F && Config.neuralKineticWalkMaxSpeed <= 4.0F);
-        assertEquals(200, Config.neuralKineticUseMaxDuration);
-        assertTrue(Config.neuralKineticUseMaxDuration >= 1 && Config.neuralKineticUseMaxDuration <= 1200);
+        assertTrue(Config.neuralControlEnabled, "neural control module defaults on (opt-out master gate)");
+        assertEquals(4, Config.neuralControlMaxActionsPerSecond);
+        assertTrue(Config.neuralControlMaxActionsPerSecond >= 1 && Config.neuralControlMaxActionsPerSecond <= 20);
+        assertEquals(2, Config.neuralControlActionCooldownTicks);
+        assertTrue(Config.neuralControlActionCooldownTicks >= 0 && Config.neuralControlActionCooldownTicks <= 40);
+        assertEquals(90, Config.neuralControlLookMaxPitch);
+        assertTrue(Config.neuralControlLookMaxPitch >= 10 && Config.neuralControlLookMaxPitch <= 90);
+        assertEquals(1.0F, Config.neuralControlLaunchMaxPower, 0.0F);
+        assertTrue(Config.neuralControlLaunchMaxPower >= 0.1F && Config.neuralControlLaunchMaxPower <= 4.0F);
+        assertEquals(8.0F, Config.neuralControlWalkRange, 0.0F);
+        assertTrue(Config.neuralControlWalkRange >= 1.0F && Config.neuralControlWalkRange <= 32.0F);
+        assertEquals(1.0F, Config.neuralControlWalkMaxSpeed, 0.0F);
+        assertTrue(Config.neuralControlWalkMaxSpeed >= 0.1F && Config.neuralControlWalkMaxSpeed <= 4.0F);
+        assertEquals(200, Config.neuralControlUseMaxDuration);
+        assertTrue(Config.neuralControlUseMaxDuration >= 1 && Config.neuralControlUseMaxDuration <= 1200);
     }
 
     @Test
@@ -60,9 +60,10 @@ class NeuralConfigTest {
         assertArrayEquals(new String[0], Config.normalizeConfigIds(null));
         assertArrayEquals(new String[0], Config.normalizeConfigIds(new String[] { null, "", "   " }));
         assertArrayEquals(
-            new String[] { "fuzziperipherals:kinetic", "test:module" },
+            new String[] { "fuzziperipherals:neural_control", "test:module" },
             Config.normalizeConfigIds(
-                new String[] { " fuzziperipherals:kinetic ", null, "", "test:module", "fuzziperipherals:kinetic" }));
+                new String[] { " fuzziperipherals:neural_control ", null, "", "test:module",
+                    "fuzziperipherals:neural_control" }));
     }
 
     @Test
@@ -86,14 +87,14 @@ class NeuralConfigTest {
         int oldRackSlots = Config.neuralRackSlots;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
         String[] oldDenylist = Config.neuralModuleDenylist;
-        boolean oldKineticEnabled = Config.neuralKineticEnabled;
-        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        int oldCooldown = Config.neuralKineticActionCooldownTicks;
-        int oldLookPitch = Config.neuralKineticLookMaxPitch;
-        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
-        float oldWalkRange = Config.neuralKineticWalkRange;
-        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
-        int oldUseDuration = Config.neuralKineticUseMaxDuration;
+        boolean oldKineticEnabled = Config.neuralControlEnabled;
+        int oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        int oldCooldown = Config.neuralControlActionCooldownTicks;
+        int oldLookPitch = Config.neuralControlLookMaxPitch;
+        float oldLaunchPower = Config.neuralControlLaunchMaxPower;
+        float oldWalkRange = Config.neuralControlWalkRange;
+        float oldWalkSpeed = Config.neuralControlWalkMaxSpeed;
+        int oldUseDuration = Config.neuralControlUseMaxDuration;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
@@ -104,8 +105,8 @@ class NeuralConfigTest {
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
             for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "openRequestsPerSecond",
                 "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist", "moduleDenylist",
-                "kineticEnabled", "kineticMaxActionsPerSecond", "kineticActionCooldownTicks", "kineticLookMaxPitch",
-                "kineticLaunchMaxPower", "kineticWalkRange", "kineticWalkMaxSpeed", "kineticUseMaxDuration" }) {
+                "controlEnabled", "controlMaxActionsPerSecond", "controlActionCooldownTicks", "controlLookMaxPitch",
+                "controlLaunchMaxPower", "controlWalkRange", "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
                 assertFalse(
@@ -137,13 +138,13 @@ class NeuralConfigTest {
                 category.get("maxModuleDataBytes")
                     .getMaxValue());
             assertRange(category, "rackSlots", "1", "6");
-            assertRange(category, "kineticMaxActionsPerSecond", "1", "20");
-            assertRange(category, "kineticActionCooldownTicks", "0", "40");
-            assertRange(category, "kineticLookMaxPitch", "10", "90");
-            assertRange(category, "kineticLaunchMaxPower", "0.1", "4.0");
-            assertRange(category, "kineticWalkRange", "1.0", "32.0");
-            assertRange(category, "kineticWalkMaxSpeed", "0.1", "4.0");
-            assertRange(category, "kineticUseMaxDuration", "1", "1200");
+            assertRange(category, "controlMaxActionsPerSecond", "1", "20");
+            assertRange(category, "controlActionCooldownTicks", "0", "40");
+            assertRange(category, "controlLookMaxPitch", "10", "90");
+            assertRange(category, "controlLaunchMaxPower", "0.1", "4.0");
+            assertRange(category, "controlWalkRange", "1.0", "32.0");
+            assertRange(category, "controlWalkMaxSpeed", "0.1", "4.0");
+            assertRange(category, "controlUseMaxDuration", "1", "1200");
 
             category.get("maxModules")
                 .setValue("7");
@@ -152,24 +153,24 @@ class NeuralConfigTest {
             category.get("rackSlots")
                 .setValue("5");
             category.get("moduleAllowlist")
-                .setValues(new String[] { "fuzziperipherals:kinetic", " test:module ", "" });
+                .setValues(new String[] { "fuzziperipherals:neural_control", " test:module ", "" });
             category.get("moduleDenylist")
                 .setValues(new String[] { "fuzziperipherals:denied" });
-            category.get("kineticEnabled")
+            category.get("controlEnabled")
                 .setValue("true");
-            category.get("kineticMaxActionsPerSecond")
+            category.get("controlMaxActionsPerSecond")
                 .setValue("9");
-            category.get("kineticActionCooldownTicks")
+            category.get("controlActionCooldownTicks")
                 .setValue("7");
-            category.get("kineticLookMaxPitch")
+            category.get("controlLookMaxPitch")
                 .setValue("45");
-            category.get("kineticLaunchMaxPower")
+            category.get("controlLaunchMaxPower")
                 .setValue("2.5");
-            category.get("kineticWalkRange")
+            category.get("controlWalkRange")
                 .setValue("12.5");
-            category.get("kineticWalkMaxSpeed")
+            category.get("controlWalkMaxSpeed")
                 .setValue("2.5");
-            category.get("kineticUseMaxDuration")
+            category.get("controlUseMaxDuration")
                 .setValue("600");
             configuration.save();
 
@@ -178,29 +179,31 @@ class NeuralConfigTest {
             Config.neuralRackSlots = 3;
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
-            Config.neuralKineticEnabled = false;
-            Config.neuralKineticMaxActionsPerSecond = 4;
-            Config.neuralKineticActionCooldownTicks = 2;
-            Config.neuralKineticLookMaxPitch = 90;
-            Config.neuralKineticLaunchMaxPower = 1.0F;
-            Config.neuralKineticWalkRange = 8.0F;
-            Config.neuralKineticWalkMaxSpeed = 1.0F;
-            Config.neuralKineticUseMaxDuration = 200;
+            Config.neuralControlEnabled = false;
+            Config.neuralControlMaxActionsPerSecond = 4;
+            Config.neuralControlActionCooldownTicks = 2;
+            Config.neuralControlLookMaxPitch = 90;
+            Config.neuralControlLaunchMaxPower = 1.0F;
+            Config.neuralControlWalkRange = 8.0F;
+            Config.neuralControlWalkMaxSpeed = 1.0F;
+            Config.neuralControlUseMaxDuration = 200;
             Config.synchronizeConfiguration(file.toFile());
 
             assertEquals(7, Config.neuralMaxModules);
             assertEquals(1024, Config.neuralMaxModuleDataBytes);
             assertEquals(5, Config.neuralRackSlots);
-            assertArrayEquals(new String[] { "fuzziperipherals:kinetic", "test:module" }, Config.neuralModuleAllowlist);
+            assertArrayEquals(
+                new String[] { "fuzziperipherals:neural_control", "test:module" },
+                Config.neuralModuleAllowlist);
             assertArrayEquals(new String[] { "fuzziperipherals:denied" }, Config.neuralModuleDenylist);
-            assertTrue(Config.neuralKineticEnabled);
-            assertEquals(9, Config.neuralKineticMaxActionsPerSecond);
-            assertEquals(7, Config.neuralKineticActionCooldownTicks);
-            assertEquals(45, Config.neuralKineticLookMaxPitch);
-            assertEquals(2.5F, Config.neuralKineticLaunchMaxPower, 0.0F);
-            assertEquals(12.5F, Config.neuralKineticWalkRange, 0.0F);
-            assertEquals(2.5F, Config.neuralKineticWalkMaxSpeed, 0.0F);
-            assertEquals(600, Config.neuralKineticUseMaxDuration);
+            assertTrue(Config.neuralControlEnabled);
+            assertEquals(9, Config.neuralControlMaxActionsPerSecond);
+            assertEquals(7, Config.neuralControlActionCooldownTicks);
+            assertEquals(45, Config.neuralControlLookMaxPitch);
+            assertEquals(2.5F, Config.neuralControlLaunchMaxPower, 0.0F);
+            assertEquals(12.5F, Config.neuralControlWalkRange, 0.0F);
+            assertEquals(2.5F, Config.neuralControlWalkMaxSpeed, 0.0F);
+            assertEquals(600, Config.neuralControlUseMaxDuration);
         } finally {
             configurationField.set(null, previousConfiguration);
             minecraftHomeField.set(null, previousHome);
@@ -215,14 +218,14 @@ class NeuralConfigTest {
             Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
-            Config.neuralKineticEnabled = oldKineticEnabled;
-            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-            Config.neuralKineticActionCooldownTicks = oldCooldown;
-            Config.neuralKineticLookMaxPitch = oldLookPitch;
-            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
-            Config.neuralKineticWalkRange = oldWalkRange;
-            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
-            Config.neuralKineticUseMaxDuration = oldUseDuration;
+            Config.neuralControlEnabled = oldKineticEnabled;
+            Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+            Config.neuralControlActionCooldownTicks = oldCooldown;
+            Config.neuralControlLookMaxPitch = oldLookPitch;
+            Config.neuralControlLaunchMaxPower = oldLaunchPower;
+            Config.neuralControlWalkRange = oldWalkRange;
+            Config.neuralControlWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralControlUseMaxDuration = oldUseDuration;
             Files.deleteIfExists(file);
         }
     }

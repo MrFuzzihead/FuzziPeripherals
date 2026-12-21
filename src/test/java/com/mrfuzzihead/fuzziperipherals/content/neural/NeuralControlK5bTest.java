@@ -61,7 +61,7 @@ import dan200.computercraft.api.lua.LuaException;
  * K5b AI and host-control expansion coverage: read-only queries, movement/steering, combat/vitals,
  * capability dispatch and committed state, extended shoot/propel hosts, opt-out gates, bounds and cleanup.
  */
-class KineticK5bTest {
+class NeuralControlK5bTest {
 
     private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -87,63 +87,63 @@ class KineticK5bTest {
 
     @BeforeEach
     void setUp() {
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldCooldown = Config.neuralKineticActionCooldownTicks;
-        oldLookPitch = Config.neuralKineticLookMaxPitch;
-        oldTargetRange = Config.neuralKineticTargetRange;
-        oldShootEnabled = Config.neuralKineticShootEnabled;
-        oldShootMax = Config.neuralKineticShootMaxPotency;
-        oldPropelEnabled = Config.neuralKineticPropelEnabled;
-        oldPropelMax = Config.neuralKineticPropelMax;
-        oldMovementEnabled = Config.neuralKineticMovementControlEnabled;
-        oldCombatEnabled = Config.neuralKineticCombatControlEnabled;
-        oldCapabilitiesEnabled = Config.neuralKineticCapabilitiesEnabled;
-        oldVitalsEnabled = Config.neuralKineticVitalsEnabled;
-        oldVitalsMax = Config.neuralKineticVitalsMaxAmount;
-        oldFollowMax = Config.neuralKineticFollowMaxDistance;
-        oldGuardMax = Config.neuralKineticGuardMaxRadius;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldCooldown = Config.neuralControlActionCooldownTicks;
+        oldLookPitch = Config.neuralControlLookMaxPitch;
+        oldTargetRange = Config.neuralControlTargetRange;
+        oldShootEnabled = Config.neuralControlShootEnabled;
+        oldShootMax = Config.neuralControlShootMaxPotency;
+        oldPropelEnabled = Config.neuralControlPropelEnabled;
+        oldPropelMax = Config.neuralControlPropelMax;
+        oldMovementEnabled = Config.neuralControlMovementControlEnabled;
+        oldCombatEnabled = Config.neuralControlCombatControlEnabled;
+        oldCapabilitiesEnabled = Config.neuralControlCapabilitiesEnabled;
+        oldVitalsEnabled = Config.neuralControlVitalsEnabled;
+        oldVitalsMax = Config.neuralControlVitalsMaxAmount;
+        oldFollowMax = Config.neuralControlFollowMaxDistance;
+        oldGuardMax = Config.neuralControlGuardMaxRadius;
 
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 100;
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticLookMaxPitch = 90;
-        Config.neuralKineticTargetRange = 32.0F;
-        Config.neuralKineticShootEnabled = true;
-        Config.neuralKineticShootMaxPotency = 1.0F;
-        Config.neuralKineticPropelEnabled = true;
-        Config.neuralKineticPropelMax = 2.0F;
-        Config.neuralKineticMovementControlEnabled = true;
-        Config.neuralKineticCombatControlEnabled = true;
-        Config.neuralKineticCapabilitiesEnabled = true;
-        Config.neuralKineticVitalsEnabled = true;
-        Config.neuralKineticVitalsMaxAmount = 20.0F;
-        Config.neuralKineticFollowMaxDistance = 16.0F;
-        Config.neuralKineticGuardMaxRadius = 32.0F;
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 100;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlLookMaxPitch = 90;
+        Config.neuralControlTargetRange = 32.0F;
+        Config.neuralControlShootEnabled = true;
+        Config.neuralControlShootMaxPotency = 1.0F;
+        Config.neuralControlPropelEnabled = true;
+        Config.neuralControlPropelMax = 2.0F;
+        Config.neuralControlMovementControlEnabled = true;
+        Config.neuralControlCombatControlEnabled = true;
+        Config.neuralControlCapabilitiesEnabled = true;
+        Config.neuralControlVitalsEnabled = true;
+        Config.neuralControlVitalsMaxAmount = 20.0F;
+        Config.neuralControlFollowMaxDistance = 16.0F;
+        Config.neuralControlGuardMaxRadius = 32.0F;
 
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> clock.get());
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> clock.get());
     }
 
     @AfterEach
     void tearDown() {
-        KineticModuleTarget.resetTestSeams();
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldCooldown;
-        Config.neuralKineticLookMaxPitch = oldLookPitch;
-        Config.neuralKineticTargetRange = oldTargetRange;
-        Config.neuralKineticShootEnabled = oldShootEnabled;
-        Config.neuralKineticShootMaxPotency = oldShootMax;
-        Config.neuralKineticPropelEnabled = oldPropelEnabled;
-        Config.neuralKineticPropelMax = oldPropelMax;
-        Config.neuralKineticMovementControlEnabled = oldMovementEnabled;
-        Config.neuralKineticCombatControlEnabled = oldCombatEnabled;
-        Config.neuralKineticCapabilitiesEnabled = oldCapabilitiesEnabled;
-        Config.neuralKineticVitalsEnabled = oldVitalsEnabled;
-        Config.neuralKineticVitalsMaxAmount = oldVitalsMax;
-        Config.neuralKineticFollowMaxDistance = oldFollowMax;
-        Config.neuralKineticGuardMaxRadius = oldGuardMax;
+        NeuralControlModuleTarget.resetTestSeams();
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+        Config.neuralControlActionCooldownTicks = oldCooldown;
+        Config.neuralControlLookMaxPitch = oldLookPitch;
+        Config.neuralControlTargetRange = oldTargetRange;
+        Config.neuralControlShootEnabled = oldShootEnabled;
+        Config.neuralControlShootMaxPotency = oldShootMax;
+        Config.neuralControlPropelEnabled = oldPropelEnabled;
+        Config.neuralControlPropelMax = oldPropelMax;
+        Config.neuralControlMovementControlEnabled = oldMovementEnabled;
+        Config.neuralControlCombatControlEnabled = oldCombatEnabled;
+        Config.neuralControlCapabilitiesEnabled = oldCapabilitiesEnabled;
+        Config.neuralControlVitalsEnabled = oldVitalsEnabled;
+        Config.neuralControlVitalsMaxAmount = oldVitalsMax;
+        Config.neuralControlFollowMaxDistance = oldFollowMax;
+        Config.neuralControlGuardMaxRadius = oldGuardMax;
     }
 
     @Test
@@ -168,7 +168,7 @@ class KineticK5bTest {
         Entity vehicle = mock(Entity.class);
         when(vehicle.getEntityId()).thenReturn(55);
         host.ridingEntity = vehicle;
-        Config.neuralKineticMaxActionsPerSecond = 1;
+        Config.neuralControlMaxActionsPerSecond = 1;
         Session session = mobSession(host, world);
 
         assertArrayEquals(new double[] { 6.0D, 10.0D }, session.target.getHealth(), 0.0001D);
@@ -255,14 +255,14 @@ class KineticK5bTest {
         when(host.isInWater()).thenReturn(false);
         Session session = mobSession(host, world);
 
-        Config.neuralKineticMovementControlEnabled = false;
+        Config.neuralControlMovementControlEnabled = false;
         LuaException stopDisabled = assertThrows(LuaException.class, () -> session.target.stop());
         assertTrue(
             stopDisabled.getMessage()
                 .contains("disabled"));
         assertThrows(LuaException.class, () -> session.target.jump());
         assertThrows(LuaException.class, () -> session.target.sneak(true));
-        Config.neuralKineticMovementControlEnabled = true;
+        Config.neuralControlMovementControlEnabled = true;
 
         host.velocityChanged = false;
         assertTrue(session.target.stop());
@@ -405,13 +405,13 @@ class KineticK5bTest {
             .thenReturn(Collections.singletonList(target));
         Session session = mobSession(host, world);
 
-        Config.neuralKineticMovementControlEnabled = false;
+        Config.neuralControlMovementControlEnabled = false;
         assertThrows(LuaException.class, () -> session.target.follow(77, 2.0D));
         assertThrows(LuaException.class, () -> session.target.guard(8.0D));
         assertThrows(LuaException.class, () -> session.target.lookAt(1.0D, 64.0D, 0.0D));
         assertThrows(LuaException.class, () -> session.target.mount(77));
         assertThrows(LuaException.class, () -> session.target.dismount());
-        Config.neuralKineticMovementControlEnabled = true;
+        Config.neuralControlMovementControlEnabled = true;
 
         assertTrue(session.target.follow(77, 2.0D));
         clearInvocations(navigator);
@@ -451,12 +451,12 @@ class KineticK5bTest {
         assertThrows(LuaException.class, () -> session.target.guard(1.0D, 0.0D, 0.0D, Double.POSITIVE_INFINITY));
 
         assertTrue(session.target.guard(8.0D));
-        Config.neuralKineticMovementControlEnabled = false;
+        Config.neuralControlMovementControlEnabled = false;
         clearInvocations(navigator);
         clock.set(30);
         session.target.onServerTick(session.context);
         verify(navigator).clearPathEntity();
-        Config.neuralKineticMovementControlEnabled = true;
+        Config.neuralControlMovementControlEnabled = true;
     }
 
     @Test
@@ -511,10 +511,10 @@ class KineticK5bTest {
         when(world.getEntityByID(88)).thenReturn(vehicle);
         Session session = mobSession(host, world);
 
-        Config.neuralKineticMovementControlEnabled = false;
+        Config.neuralControlMovementControlEnabled = false;
         assertThrows(LuaException.class, () -> session.target.mount(88));
         assertThrows(LuaException.class, () -> session.target.dismount());
-        Config.neuralKineticMovementControlEnabled = true;
+        Config.neuralControlMovementControlEnabled = true;
 
         assertTrue(session.target.sneak(true));
         verify(host).setSneaking(true);
@@ -602,11 +602,11 @@ class KineticK5bTest {
         assertTrue(session.target.extinguish());
         verify(host).extinguish();
 
-        Config.neuralKineticCombatControlEnabled = false;
+        Config.neuralControlCombatControlEnabled = false;
         assertThrows(LuaException.class, () -> session.target.attack(55));
         assertThrows(LuaException.class, () -> session.target.ignite(5));
         assertThrows(LuaException.class, () -> session.target.extinguish());
-        Config.neuralKineticCombatControlEnabled = true;
+        Config.neuralControlCombatControlEnabled = true;
 
         World playerWorld = world(1);
         EntityPlayerMP player = playerMP(ALICE, playerWorld);
@@ -622,7 +622,7 @@ class KineticK5bTest {
         playerTarget.hurtResistantTime = 0;
         when(playerTarget.getEntityId()).thenReturn(56);
         when(playerWorld.getEntityByID(56)).thenReturn(playerTarget);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session playerSession = playerSession(playerWorld, player);
         assertTrue(playerSession.target.attack(56));
         verify(player).swingItem();
@@ -648,14 +648,14 @@ class KineticK5bTest {
         assertThrows(LuaException.class, () -> session.target.heal(-1.0D));
         assertThrows(LuaException.class, () -> session.target.heal(Double.NaN));
 
-        Config.neuralKineticVitalsEnabled = false;
+        Config.neuralControlVitalsEnabled = false;
         assertThrows(LuaException.class, () -> session.target.damage(2.0D));
         assertThrows(LuaException.class, () -> session.target.heal(2.0D));
-        Config.neuralKineticVitalsEnabled = true;
+        Config.neuralControlVitalsEnabled = true;
 
         when(host.attackEntityFrom(any(DamageSource.class), anyFloat())).thenReturn(false);
         clock.set(100);
-        Config.neuralKineticMaxActionsPerSecond = 1;
+        Config.neuralControlMaxActionsPerSecond = 1;
         assertFalse(session.target.damage(2.0D));
         assertTrue(session.target.heal(2.0D));
 
@@ -677,12 +677,12 @@ class KineticK5bTest {
         host.worldObj = world;
         host.isDead = false;
         Session session = mobSession(host, world);
-        Config.neuralKineticCapabilitiesEnabled = false;
+        Config.neuralControlCapabilitiesEnabled = false;
         LuaException disabled = assertThrows(LuaException.class, () -> session.target.sit(true));
         assertTrue(
             disabled.getMessage()
                 .contains("capabilities are disabled"));
-        Config.neuralKineticCapabilitiesEnabled = true;
+        Config.neuralControlCapabilitiesEnabled = true;
 
         EntityWolf wolf = mock(EntityWolf.class);
         wolf.worldObj = world;
@@ -772,7 +772,7 @@ class KineticK5bTest {
         assertEquals(Boolean.FALSE, readField(persistent, "persistenceRequired", "field_82179_bU"));
 
         EntityPlayerMP player = playerMP(ALICE, world);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session playerSession = playerSession(world, player);
         assertTrue(playerSession.target.setPersistent(true));
 
@@ -837,9 +837,9 @@ class KineticK5bTest {
         verify(ghastWorld).spawnEntityInWorld(any(net.minecraft.entity.projectile.EntityLargeFireball.class));
         verify(ghast).playSound("mob.ghast.fireball", 1.0F, 1.0F);
         assertThrows(LuaException.class, () -> ghastSession.target.shoot(0.0D, 0.0D));
-        Config.neuralKineticShootEnabled = false;
+        Config.neuralControlShootEnabled = false;
         assertThrows(LuaException.class, () -> ghastSession.target.shoot(0.5D));
-        Config.neuralKineticShootEnabled = true;
+        Config.neuralControlShootEnabled = true;
 
         World snowWorld = world(2);
         EntitySnowman snowman = mock(EntitySnowman.class);
@@ -881,17 +881,18 @@ class KineticK5bTest {
     private Session mobSession(Entity entity, World world) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         MobNeuralHost host = new MobNeuralHost(
             ALICE,
             "Alice",
             hostId,
             computerId,
             entity,
-            TestNeuralModuleItems.kineticStack());
+            TestNeuralModuleItems.neuralControlStack());
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -899,11 +900,12 @@ class KineticK5bTest {
     private Session playerSession(World world, EntityPlayerMP player) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         PlayerNeuralHost host = new PlayerNeuralHost(ALICE, hostId, computerId, "Alice");
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -948,10 +950,10 @@ class KineticK5bTest {
 
     private static final class Session {
 
-        private final KineticModuleTarget target;
+        private final NeuralControlModuleTarget target;
         private final TestContext context;
 
-        private Session(KineticModuleTarget target, TestContext context) {
+        private Session(NeuralControlModuleTarget target, TestContext context) {
             this.target = target;
             this.context = context;
         }
@@ -962,7 +964,7 @@ class KineticK5bTest {
         private final NeuralHost host;
         private final NeuralComputer computer;
         private final World world;
-        private final ItemStack moduleStack = TestNeuralModuleItems.kineticStack();
+        private final ItemStack moduleStack = TestNeuralModuleItems.neuralControlStack();
         private final String ownerId;
         private boolean active = true;
 
@@ -990,7 +992,7 @@ class KineticK5bTest {
 
         @Override
         public String getModuleId() {
-            return KineticModuleDefinition.ID;
+            return NeuralControlModuleDefinition.ID;
         }
 
         @Override

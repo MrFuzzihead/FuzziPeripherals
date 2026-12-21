@@ -46,7 +46,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.ComposedAdapter;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.MethodComposer;
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlFeedbackMessage;
 
 import dan200.computercraft.ComputerCraft;
 import dan200.computercraft.api.lua.ILuaObject;
@@ -55,7 +55,7 @@ import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import dan200.computercraft.shared.computer.core.ServerComputerRegistry;
 
-class KineticModuleTest {
+class NeuralControlModuleTest {
 
     private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID BOB = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -100,27 +100,27 @@ class KineticModuleTest {
         oldAdapters = Config.adaptersEnabled;
         oldNeural = Config.neuralEnabled;
         oldDocs = Config.docsEnabled;
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldCooldown = Config.neuralKineticActionCooldownTicks;
-        oldLookPitch = Config.neuralKineticLookMaxPitch;
-        oldLaunchPower = Config.neuralKineticLaunchMaxPower;
-        oldWalkRange = Config.neuralKineticWalkRange;
-        oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
-        oldUseDuration = Config.neuralKineticUseMaxDuration;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldCooldown = Config.neuralControlActionCooldownTicks;
+        oldLookPitch = Config.neuralControlLookMaxPitch;
+        oldLaunchPower = Config.neuralControlLaunchMaxPower;
+        oldWalkRange = Config.neuralControlWalkRange;
+        oldWalkSpeed = Config.neuralControlWalkMaxSpeed;
+        oldUseDuration = Config.neuralControlUseMaxDuration;
         oldMaxModules = Config.neuralMaxModules;
         oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
-        oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
-        oldTeleportRange = Config.neuralKineticTeleportRange;
-        oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
-        oldShootEnabled = Config.neuralKineticShootEnabled;
-        oldShootMaxPotency = Config.neuralKineticShootMaxPotency;
-        oldPropelEnabled = Config.neuralKineticPropelEnabled;
-        oldPropelMax = Config.neuralKineticPropelMax;
-        oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
-        oldTargetRange = Config.neuralKineticTargetRange;
-        oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
-        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        oldTeleportEnabled = Config.neuralControlTeleportEnabled;
+        oldTeleportRange = Config.neuralControlTeleportRange;
+        oldExplodeEnabled = Config.neuralControlExplodeEnabled;
+        oldShootEnabled = Config.neuralControlShootEnabled;
+        oldShootMaxPotency = Config.neuralControlShootMaxPotency;
+        oldPropelEnabled = Config.neuralControlPropelEnabled;
+        oldPropelMax = Config.neuralControlPropelMax;
+        oldTargetingEnabled = Config.neuralControlTargetingEnabled;
+        oldTargetRange = Config.neuralControlTargetRange;
+        oldSwingAttackEnabled = Config.neuralControlSwingAttackEnabled;
+        oldUseWorldInteractionEnabled = Config.neuralControlUseWorldInteractionEnabled;
         oldAllowlist = Config.neuralModuleAllowlist;
         oldDenylist = Config.neuralModuleDenylist;
 
@@ -128,27 +128,27 @@ class KineticModuleTest {
         Config.adaptersEnabled = true;
         Config.neuralEnabled = true;
         Config.docsEnabled = false;
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 4;
-        Config.neuralKineticActionCooldownTicks = 2;
-        Config.neuralKineticLookMaxPitch = 90;
-        Config.neuralKineticLaunchMaxPower = 1.0F;
-        Config.neuralKineticWalkRange = 8.0F;
-        Config.neuralKineticWalkMaxSpeed = 1.0F;
-        Config.neuralKineticUseMaxDuration = 200;
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 4;
+        Config.neuralControlActionCooldownTicks = 2;
+        Config.neuralControlLookMaxPitch = 90;
+        Config.neuralControlLaunchMaxPower = 1.0F;
+        Config.neuralControlWalkRange = 8.0F;
+        Config.neuralControlWalkMaxSpeed = 1.0F;
+        Config.neuralControlUseMaxDuration = 200;
         Config.neuralMaxModules = 5;
         Config.neuralMaxModuleDataBytes = 4096;
-        Config.neuralKineticTeleportEnabled = false;
-        Config.neuralKineticTeleportRange = 8.0F;
-        Config.neuralKineticExplodeEnabled = false;
-        Config.neuralKineticShootEnabled = false;
-        Config.neuralKineticShootMaxPotency = 1.0F;
-        Config.neuralKineticPropelEnabled = false;
-        Config.neuralKineticPropelMax = 2.0F;
-        Config.neuralKineticTargetingEnabled = false;
-        Config.neuralKineticTargetRange = 32.0F;
-        Config.neuralKineticSwingAttackEnabled = false;
-        Config.neuralKineticUseWorldInteractionEnabled = false;
+        Config.neuralControlTeleportEnabled = false;
+        Config.neuralControlTeleportRange = 8.0F;
+        Config.neuralControlExplodeEnabled = false;
+        Config.neuralControlShootEnabled = false;
+        Config.neuralControlShootMaxPotency = 1.0F;
+        Config.neuralControlPropelEnabled = false;
+        Config.neuralControlPropelMax = 2.0F;
+        Config.neuralControlTargetingEnabled = false;
+        Config.neuralControlTargetRange = 32.0F;
+        Config.neuralControlSwingAttackEnabled = false;
+        Config.neuralControlUseWorldInteractionEnabled = false;
         Config.neuralModuleAllowlist = new String[0];
         Config.neuralModuleDenylist = new String[0];
 
@@ -156,9 +156,9 @@ class KineticModuleTest {
         ComputerCraft.serverComputerRegistry = new ServerComputerRegistry();
         AdapterRegistry.clear();
         NeuralModuleRegistry.reset();
-        KineticModuleDefinition.register();
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> clock.get());
+        NeuralControlModuleDefinition.register();
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> clock.get());
 
         NeuralHostManager.resetForTest();
         NeuralSlots.setActive(slot);
@@ -167,7 +167,7 @@ class KineticModuleTest {
 
     @AfterEach
     void tearDown() {
-        KineticModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.resetTestSeams();
         NeuralHostManager.resetForTest();
         NeuralModuleRegistry.reset();
         AdapterRegistry.clear();
@@ -179,39 +179,39 @@ class KineticModuleTest {
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
         Config.docsEnabled = oldDocs;
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldCooldown;
-        Config.neuralKineticLookMaxPitch = oldLookPitch;
-        Config.neuralKineticLaunchMaxPower = oldLaunchPower;
-        Config.neuralKineticWalkRange = oldWalkRange;
-        Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
-        Config.neuralKineticUseMaxDuration = oldUseDuration;
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+        Config.neuralControlActionCooldownTicks = oldCooldown;
+        Config.neuralControlLookMaxPitch = oldLookPitch;
+        Config.neuralControlLaunchMaxPower = oldLaunchPower;
+        Config.neuralControlWalkRange = oldWalkRange;
+        Config.neuralControlWalkMaxSpeed = oldWalkSpeed;
+        Config.neuralControlUseMaxDuration = oldUseDuration;
         Config.neuralMaxModules = oldMaxModules;
         Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
-        Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
-        Config.neuralKineticTeleportRange = oldTeleportRange;
-        Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
-        Config.neuralKineticShootEnabled = oldShootEnabled;
-        Config.neuralKineticShootMaxPotency = oldShootMaxPotency;
-        Config.neuralKineticPropelEnabled = oldPropelEnabled;
-        Config.neuralKineticPropelMax = oldPropelMax;
-        Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
-        Config.neuralKineticTargetRange = oldTargetRange;
-        Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
-        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+        Config.neuralControlTeleportEnabled = oldTeleportEnabled;
+        Config.neuralControlTeleportRange = oldTeleportRange;
+        Config.neuralControlExplodeEnabled = oldExplodeEnabled;
+        Config.neuralControlShootEnabled = oldShootEnabled;
+        Config.neuralControlShootMaxPotency = oldShootMaxPotency;
+        Config.neuralControlPropelEnabled = oldPropelEnabled;
+        Config.neuralControlPropelMax = oldPropelMax;
+        Config.neuralControlTargetingEnabled = oldTargetingEnabled;
+        Config.neuralControlTargetRange = oldTargetRange;
+        Config.neuralControlSwingAttackEnabled = oldSwingAttackEnabled;
+        Config.neuralControlUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
         Config.neuralModuleAllowlist = oldAllowlist;
         Config.neuralModuleDenylist = oldDenylist;
     }
 
     @Test
     void physicalRegistrationIsIdempotentAndRequiresInstalledKineticItem() {
-        KineticModuleDefinition.register();
-        KineticModuleDefinition.register();
+        NeuralControlModuleDefinition.register();
+        NeuralControlModuleDefinition.register();
         assertEquals(1, NeuralModuleRegistry.size());
-        assertTrue(AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID));
+        assertTrue(AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID));
         assertFalse(
-            NeuralModuleRegistry.get(KineticModuleDefinition.ID)
+            NeuralModuleRegistry.get(NeuralControlModuleDefinition.ID)
                 .isBuiltIn());
         assertFalse(new NeuralModuleDefinition() {
 
@@ -226,7 +226,7 @@ class KineticModuleTest {
             }
         }.isBuiltIn());
 
-        Config.neuralKineticEnabled = true;
+        Config.neuralControlEnabled = true;
         World world = world(0);
         EntityPlayerMP alice = playerMP(ALICE, world);
         ItemStack stack = bareNeuralStack();
@@ -239,25 +239,25 @@ class KineticModuleTest {
         assertTrue(
             host.listModules()
                 .isEmpty());
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
-        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
+        assertNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
         assertEquals(Collections.emptyList(), NeuralModuleStorage.listModules(stack));
-        assertFalse(NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+        assertFalse(NeuralModuleStorage.hasModule(stack, NeuralControlModuleDefinition.ID));
 
-        // A stored entry whose stack is not the Kinetic Augment item is inert and rejected by the definition.
+        // A stored entry whose stack is not the Neural Control Chip item is inert and rejected by the definition.
         ItemStack wrongStack = TestNeuralModuleItems.peripheralBayStack();
-        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, wrongStack, null));
+        assertTrue(NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, wrongStack, null));
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
-        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
-        assertTrue(NeuralModuleStorage.hasModule(stack, KineticModuleDefinition.ID));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
+        assertNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
+        assertTrue(NeuralModuleStorage.hasModule(stack, NeuralControlModuleDefinition.ID));
 
-        Config.neuralKineticEnabled = false;
-        assertTrue(NeuralModuleStorage.remove(stack, KineticModuleDefinition.ID));
-        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
+        Config.neuralControlEnabled = false;
+        assertTrue(NeuralModuleStorage.remove(stack, NeuralControlModuleDefinition.ID));
+        assertTrue(NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, physicalKineticStack(), null));
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
-        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
+        assertNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
     }
 
     @Test
@@ -268,14 +268,14 @@ class KineticModuleTest {
         ItemStack stack = bareNeuralStack();
         slot.setStack(stack);
         assertTrue(NeuralModuleStorage.install(stack, TEST_MODULE_ID, null, null));
-        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
+        assertTrue(NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, physicalKineticStack(), null));
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
 
         PlayerNeuralHost host = NeuralHostManager.getActiveHost(ALICE);
-        assertEquals(Arrays.asList(TEST_MODULE_ID, KineticModuleDefinition.ID), host.listModules());
-        assertTrue(host.hasModule(KineticModuleDefinition.ID));
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer(1000));
+        assertEquals(Arrays.asList(TEST_MODULE_ID, NeuralControlModuleDefinition.ID), host.listModules());
+        assertTrue(host.hasModule(NeuralControlModuleDefinition.ID));
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(handle);
         assertEquals(
             Arrays.asList(
@@ -335,13 +335,13 @@ class KineticModuleTest {
                 "walk"),
             Arrays.asList(handle.getMethodNames()));
         assertEquals(
-            Arrays.asList(TEST_MODULE_ID, KineticModuleDefinition.ID),
+            Arrays.asList(TEST_MODULE_ID, NeuralControlModuleDefinition.ID),
             NeuralModuleStorage.listModules(stack),
             "physical kinetic remains stored in item NBT");
         assertTrue(
             NeuralModuleItems.matchesModule(
-                NeuralModuleStorage.getStack(stack, KineticModuleDefinition.ID),
-                KineticModuleDefinition.ID));
+                NeuralModuleStorage.getStack(stack, NeuralControlModuleDefinition.ID),
+                NeuralControlModuleDefinition.ID));
         String nbtBefore = stack.getTagCompound()
             .toString();
         clearInvocations(alice.inventory);
@@ -353,8 +353,8 @@ class KineticModuleTest {
             stack.getTagCompound()
                 .toString());
         verify(alice.inventory, never()).markDirty();
-        assertEquals(handle, host.getModule(KineticModuleDefinition.ID, computer(1000)));
-        assertEquals(Arrays.asList(TEST_MODULE_ID, KineticModuleDefinition.ID), host.listModules());
+        assertEquals(handle, host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
+        assertEquals(Arrays.asList(TEST_MODULE_ID, NeuralControlModuleDefinition.ID), host.listModules());
     }
 
     @Test
@@ -366,16 +366,16 @@ class KineticModuleTest {
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
         PlayerNeuralHost host = NeuralHostManager.getActiveHost(ALICE);
-        ILuaObject handle = host.getModule(KineticModuleDefinition.ID, computer(1000));
+        ILuaObject handle = host.getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(handle);
         String nbtBefore = stack.getTagCompound()
             .toString();
         clearInvocations(alice.inventory);
 
-        Config.neuralModuleDenylist = new String[] { KineticModuleDefinition.ID };
+        Config.neuralModuleDenylist = new String[] { NeuralControlModuleDefinition.ID };
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
-        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
+        assertNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
         LuaException stale = assertThrows(LuaException.class, () -> call(handle, "swing"));
         assertTrue(
             stale.getMessage()
@@ -389,25 +389,25 @@ class KineticModuleTest {
         Config.neuralModuleDenylist = new String[] { "fuzziperipherals:other" };
         Config.neuralModuleAllowlist = new String[] { "fuzziperipherals:other" };
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
 
-        Config.neuralModuleAllowlist = new String[] { KineticModuleDefinition.ID };
+        Config.neuralModuleAllowlist = new String[] { NeuralControlModuleDefinition.ID };
         NeuralHostManager.scan(Collections.singletonList(alice));
-        ILuaObject allowedHandle = host.getModule(KineticModuleDefinition.ID, computer(1000));
+        ILuaObject allowedHandle = host.getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(allowedHandle);
         assertNotEquals(handle, allowedHandle);
 
         Config.neuralModuleAllowlist = new String[0];
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
-        assertNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
+        assertNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
         assertThrows(LuaException.class, () -> call(allowedHandle, "swing"));
         assertTrue(alice.inventory != null);
 
-        Config.neuralKineticEnabled = true;
+        Config.neuralControlEnabled = true;
         NeuralHostManager.scan(Collections.singletonList(alice));
-        ILuaObject reenabled = host.getModule(KineticModuleDefinition.ID, computer(1000));
+        ILuaObject reenabled = host.getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(reenabled);
         assertNotEquals(allowedHandle, reenabled);
         assertEquals(Boolean.TRUE, call(reenabled, "swing"));
@@ -417,13 +417,13 @@ class KineticModuleTest {
                 .toString());
         verify(alice.inventory, never()).markDirty();
 
-        assertTrue(NeuralModuleRegistry.unregister(KineticModuleDefinition.ID));
+        assertTrue(NeuralModuleRegistry.unregister(NeuralControlModuleDefinition.ID));
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertFalse(host.hasModule(KineticModuleDefinition.ID));
+        assertFalse(host.hasModule(NeuralControlModuleDefinition.ID));
         assertThrows(LuaException.class, () -> call(reenabled, "swing"));
-        NeuralModuleRegistry.register(new KineticModuleDefinition());
+        NeuralModuleRegistry.register(new NeuralControlModuleDefinition());
         NeuralHostManager.scan(Collections.singletonList(alice));
-        assertNotNull(host.getModule(KineticModuleDefinition.ID, computer(1000)));
+        assertNotNull(host.getModule(NeuralControlModuleDefinition.ID, computer(1000)));
     }
 
     @Test
@@ -435,7 +435,7 @@ class KineticModuleTest {
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
         PlayerNeuralHost host = NeuralHostManager.getActiveHost(ALICE);
-        ILuaObject kinetic = host.getModule(KineticModuleDefinition.ID, computer(1000));
+        ILuaObject kinetic = host.getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(kinetic);
         List<String> methods = Arrays.asList(kinetic.getMethodNames());
         assertEquals(
@@ -511,9 +511,9 @@ class KineticModuleTest {
         World world = world(0);
         EntityPlayerMP alice = playerMP(ALICE, world);
         TestContext context = newContext(world, ALICE);
-        KineticModuleTarget target = newTarget(context);
+        NeuralControlModuleTarget target = newTarget(context);
         AtomicInteger resolvedId = new AtomicInteger(-1);
-        KineticModuleTarget.setWearerResolverForTest(id -> {
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> {
             resolvedId.set(id);
             return alice;
         });
@@ -521,28 +521,28 @@ class KineticModuleTest {
         assertEquals(Boolean.TRUE, target.look(10.0D, 0.0D));
         assertEquals(1000, resolvedId.get());
 
-        KineticModuleTarget.setWearerResolverForTest(id -> null);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> null);
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
         assertEquals(10.0F, alice.rotationYaw, 0.001F);
 
-        KineticModuleTarget.setWearerResolverForTest(id -> playerMP(BOB, world));
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> playerMP(BOB, world));
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
         assertEquals(10.0F, alice.rotationYaw, 0.001F);
 
         EntityPlayerMP dead = playerMP(ALICE, world);
         dead.isDead = true;
-        KineticModuleTarget.setWearerResolverForTest(id -> dead);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> dead);
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
 
         EntityPlayerMP wrongWorld = playerMP(ALICE, world(1));
-        KineticModuleTarget.setWearerResolverForTest(id -> wrongWorld);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> wrongWorld);
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
 
-        KineticModuleTarget.setWearerResolverForTest(id -> alice);
-        Config.neuralKineticEnabled = false;
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> alice);
+        Config.neuralControlEnabled = false;
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
         assertEquals(10.0F, alice.rotationYaw, 0.001F);
-        Config.neuralKineticEnabled = true;
+        Config.neuralControlEnabled = true;
 
         context.active = false;
         assertThrows(LuaException.class, () -> target.look(20.0D, 0.0D));
@@ -556,7 +556,7 @@ class KineticModuleTest {
 
         TestContext nonPlayerHost = newContext(world, ALICE);
         nonPlayerHost.hostOverride = mock(NeuralHost.class);
-        KineticModuleTarget nonPlayerTarget = newTarget(nonPlayerHost);
+        NeuralControlModuleTarget nonPlayerTarget = newTarget(nonPlayerHost);
         assertThrows(LuaException.class, () -> nonPlayerTarget.look(20.0D, 0.0D));
     }
 
@@ -569,7 +569,7 @@ class KineticModuleTest {
         wearer.posZ = -2.5D;
         NetHandlerPlayServer handler = mock(NetHandlerPlayServer.class);
         wearer.playerNetServerHandler = handler;
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
 
         assertEquals(Boolean.TRUE, target.look(180.0D, 30.0D));
         assertEquals(-180.0F, wearer.rotationYaw, 0.001F);
@@ -596,14 +596,14 @@ class KineticModuleTest {
         assertThrows(LuaException.class, () -> target.look(Double.NEGATIVE_INFINITY, 0.0D));
         assertEquals(-180.0F, wearer.rotationYaw, 0.001F);
 
-        Config.neuralKineticLookMaxPitch = 45;
+        Config.neuralControlLookMaxPitch = 45;
         assertThrows(LuaException.class, () -> target.look(0.0D, 46.0D));
         assertThrows(LuaException.class, () -> target.look(0.0D, -46.0D));
         assertEquals(Boolean.TRUE, target.look(0.0D, 45.0D));
 
         EntityPlayerMP noHandler = playerMP(ALICE, world);
         noHandler.playerNetServerHandler = null;
-        KineticModuleTarget fallback = targetWithWearer(world, noHandler);
+        NeuralControlModuleTarget fallback = targetWithWearer(world, noHandler);
         assertEquals(Boolean.TRUE, fallback.look(45.0D, 10.0D));
         assertEquals(45.0F, noHandler.rotationYaw, 0.001F);
         assertEquals(10.0F, noHandler.rotationPitch, 0.001F);
@@ -613,9 +613,9 @@ class KineticModuleTest {
     void launchValidatesBoundsAppliesDirectionVelocityAndFallReset() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticMaxActionsPerSecond = 20;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlMaxActionsPerSecond = 20;
 
         assertEquals(Boolean.TRUE, target.launch(0.0D, 0.0D, 1.0D));
         assertEquals(0.0D, wearer.motionX, 0.0001D);
@@ -671,7 +671,7 @@ class KineticModuleTest {
     void swingCallsSwingItemOnly() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
 
         assertEquals(Boolean.TRUE, target.swing());
         verify(wearer).swingItem();
@@ -680,13 +680,14 @@ class KineticModuleTest {
     @Test
     void feedbackNotifiesClientForSwingUseAndModuleStartedStop() throws Exception {
         List<String> sent = new ArrayList<>();
-        KineticModuleTarget.setFeedbackSenderForTest((player, action, duration) -> sent.add(action + ":" + duration));
+        NeuralControlModuleTarget
+            .setFeedbackSenderForTest((player, action, duration) -> sent.add(action + ":" + duration));
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
         ItemStack held = heldStack();
         when(wearer.getHeldItem()).thenReturn(held);
-        Config.neuralKineticActionCooldownTicks = 0;
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlActionCooldownTicks = 0;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
 
         assertEquals(Boolean.TRUE, target.swing());
         assertEquals(Boolean.TRUE, target.use(40));
@@ -696,20 +697,20 @@ class KineticModuleTest {
 
         assertEquals(
             Arrays.asList(
-                NeuralKineticFeedbackMessage.ACTION_SWING + ":0",
-                NeuralKineticFeedbackMessage.ACTION_USE + ":40",
-                NeuralKineticFeedbackMessage.ACTION_STOP_USE + ":0"),
+                NeuralControlFeedbackMessage.ACTION_SWING + ":0",
+                NeuralControlFeedbackMessage.ACTION_USE + ":40",
+                NeuralControlFeedbackMessage.ACTION_STOP_USE + ":0"),
             sent);
-        assertTrue(NeuralKineticFeedbackMessage.ACTION_SWING == 0);
-        assertTrue(NeuralKineticFeedbackMessage.ACTION_USE == 1);
-        assertTrue(NeuralKineticFeedbackMessage.ACTION_STOP_USE == 2);
+        assertTrue(NeuralControlFeedbackMessage.ACTION_SWING == 0);
+        assertTrue(NeuralControlFeedbackMessage.ACTION_USE == 1);
+        assertTrue(NeuralControlFeedbackMessage.ACTION_STOP_USE == 2);
     }
 
     @Test
     void useValidatesDurationHeldItemAndTracksModuleStartedUse() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
 
         assertFalse(target.use(10), "empty hand returns false");
         verify(wearer, never()).setItemInUse(any(ItemStack.class), anyInt());
@@ -724,18 +725,18 @@ class KineticModuleTest {
         target.onInvalidate(targetContext(target), NeuralModuleInvalidationReason.DISABLED);
         verify(wearer).clearItemInUse();
 
-        KineticModuleTarget nonInteger = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget nonInteger = targetWithWearer(world, wearer);
         assertThrows(LuaException.class, () -> nonInteger.use(0));
         assertThrows(LuaException.class, () -> nonInteger.use(-1));
         assertThrows(LuaException.class, () -> nonInteger.use(201));
-        Config.neuralKineticUseMaxDuration = 50;
+        Config.neuralControlUseMaxDuration = 50;
         assertThrows(LuaException.class, () -> nonInteger.use(51));
         assertEquals(Boolean.TRUE, nonInteger.use(50));
 
         EntityPlayerMP inventoryWearer = playerMP(ALICE, world);
         when(inventoryWearer.getHeldItem()).thenReturn(null);
         when(inventoryWearer.inventory.getCurrentItem()).thenReturn(held);
-        KineticModuleTarget inventoryTarget = targetWithWearer(world, inventoryWearer);
+        NeuralControlModuleTarget inventoryTarget = targetWithWearer(world, inventoryWearer);
         assertEquals(Boolean.TRUE, inventoryTarget.use(5));
         verify(inventoryWearer).setItemInUse(eq(held), eq(5));
     }
@@ -744,7 +745,7 @@ class KineticModuleTest {
     void invalidateStopsOnlyModuleStartedMatchingItemUse() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
         TestContext context = targetContext(target);
         ItemStack held = heldStack();
         ItemStack other = heldStack();
@@ -755,14 +756,14 @@ class KineticModuleTest {
         target.onInvalidate(context, NeuralModuleInvalidationReason.REMOVED);
         verify(wearer, never()).clearItemInUse();
 
-        KineticModuleTarget second = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget second = targetWithWearer(world, wearer);
         assertEquals(Boolean.TRUE, second.use(10));
         when(wearer.isUsingItem()).thenReturn(true);
         when(wearer.getItemInUse()).thenReturn(other);
         second.onInvalidate(targetContext(second), NeuralModuleInvalidationReason.DISABLED);
         verify(wearer, never()).clearItemInUse();
 
-        KineticModuleTarget third = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget third = targetWithWearer(world, wearer);
         assertEquals(Boolean.TRUE, third.use(10));
         when(wearer.isUsingItem()).thenReturn(true);
         when(wearer.getItemInUse()).thenReturn(held);
@@ -775,8 +776,8 @@ class KineticModuleTest {
     void walkValidatesHorizontalBoundsSpeedAndAppliesNormalizedNudge() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
-        Config.neuralKineticActionCooldownTicks = 0;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlActionCooldownTicks = 0;
         wearer.motionY = 0.25D;
 
         assertEquals(Boolean.TRUE, target.walk(3.0D, 0.0D, 4.0D, 0.5D));
@@ -803,8 +804,8 @@ class KineticModuleTest {
         assertEquals(mx, wearer.motionX, 0.0D);
         assertEquals(mz, wearer.motionZ, 0.0D);
 
-        Config.neuralKineticWalkRange = 2.0F;
-        Config.neuralKineticWalkMaxSpeed = 2.0F;
+        Config.neuralControlWalkRange = 2.0F;
+        Config.neuralControlWalkMaxSpeed = 2.0F;
         assertThrows(LuaException.class, () -> target.walk(0.0D, 0.0D, 2.1D, 0.5D));
         assertThrows(LuaException.class, () -> target.walk(1.0D, 0.0D, 0.0D, 2.1D));
         assertThrows(LuaException.class, () -> target.walk(2.0D, 0.0D, 2.0D, 0.5D));
@@ -815,9 +816,9 @@ class KineticModuleTest {
     void actionBudgetAndCooldownAreDeterministicAndInvalidCallsDoNotConsume() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
-        Config.neuralKineticMaxActionsPerSecond = 4;
-        Config.neuralKineticActionCooldownTicks = 0;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlMaxActionsPerSecond = 4;
+        Config.neuralControlActionCooldownTicks = 0;
 
         clock.set(0);
         for (int i = 0; i < 4; i++) {
@@ -832,9 +833,9 @@ class KineticModuleTest {
         }
         assertThrows(LuaException.class, () -> target.swing());
 
-        KineticModuleTarget cooldownTarget = targetWithWearer(world, wearer);
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 5;
+        NeuralControlModuleTarget cooldownTarget = targetWithWearer(world, wearer);
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 5;
         clock.set(100);
         assertEquals(Boolean.TRUE, cooldownTarget.swing());
         clock.set(104);
@@ -842,10 +843,10 @@ class KineticModuleTest {
         clock.set(105);
         assertEquals(Boolean.TRUE, cooldownTarget.swing());
 
-        KineticModuleTarget invalidTarget = targetWithWearer(world, wearer);
-        Config.neuralKineticMaxActionsPerSecond = 1;
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticLookMaxPitch = 10;
+        NeuralControlModuleTarget invalidTarget = targetWithWearer(world, wearer);
+        Config.neuralControlMaxActionsPerSecond = 1;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlLookMaxPitch = 10;
         clock.set(200);
         assertThrows(LuaException.class, () -> invalidTarget.look(0.0D, 11.0D));
         assertThrows(LuaException.class, () -> invalidTarget.walk(0.0D, 1.0D, 1.0D, 1.0D));
@@ -853,25 +854,25 @@ class KineticModuleTest {
         assertEquals(Boolean.TRUE, invalidTarget.look(0.0D, 10.0D));
         assertThrows(LuaException.class, () -> invalidTarget.look(0.0D, 0.0D));
 
-        KineticModuleTarget configTarget = targetWithWearer(world, wearer);
-        Config.neuralKineticLookMaxPitch = 90;
-        Config.neuralKineticMaxActionsPerSecond = 1;
-        Config.neuralKineticActionCooldownTicks = 10;
+        NeuralControlModuleTarget configTarget = targetWithWearer(world, wearer);
+        Config.neuralControlLookMaxPitch = 90;
+        Config.neuralControlMaxActionsPerSecond = 1;
+        Config.neuralControlActionCooldownTicks = 10;
         clock.set(300);
         assertEquals(Boolean.TRUE, configTarget.look(0.0D, 0.0D));
         clock.set(301);
         assertThrows(LuaException.class, () -> configTarget.look(0.0D, 0.0D));
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticMaxActionsPerSecond = 2;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlMaxActionsPerSecond = 2;
         assertEquals(Boolean.TRUE, configTarget.look(0.0D, 0.0D));
         assertThrows(LuaException.class, () -> configTarget.look(0.0D, 0.0D));
     }
 
     @Test
     void adapterExposesFixedK3MethodsWithDocsAndStrictArgumentCoercion() throws Exception {
-        ComposedAdapter composed = MethodComposer.compose(new KineticModuleAdapter());
-        assertEquals(KineticModuleAdapter.SOURCE_ID, composed.getSourceId());
-        assertEquals("kinetic", composed.getType());
+        ComposedAdapter composed = MethodComposer.compose(new NeuralControlModuleAdapter());
+        assertEquals(NeuralControlModuleAdapter.SOURCE_ID, composed.getSourceId());
+        assertEquals("neural_control", composed.getType());
         List<String> allMethods = Arrays.asList(
             "attack",
             "damage",
@@ -1052,7 +1053,7 @@ class KineticModuleTest {
 
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
         IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
         assertNotNull(peripheral);
         assertEquals(54, peripheral.getMethodNames().length);
@@ -1074,8 +1075,8 @@ class KineticModuleTest {
     void adapterLaunchAndWalkDelegateThroughFixedSurface() throws Exception {
         World world = world(0);
         EntityPlayerMP wearer = playerMP(ALICE, world);
-        KineticModuleTarget target = targetWithWearer(world, wearer);
-        Config.neuralKineticActionCooldownTicks = 0;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlActionCooldownTicks = 0;
         IPeripheral peripheral = AdapterRegistry.peripheralFor(target, 2);
         assertNotNull(peripheral);
 
@@ -1156,13 +1157,13 @@ class KineticModuleTest {
                 any(Float.class),
                 any(Float.class));
         wearer.playerNetServerHandler = handler;
-        Config.neuralKineticActionCooldownTicks = 0;
-        KineticModuleTarget target = targetWithWearer(world, wearer);
+        Config.neuralControlActionCooldownTicks = 0;
+        NeuralControlModuleTarget target = targetWithWearer(world, wearer);
 
         assertEquals(Boolean.TRUE, target.look(45.0D, 10.0D));
         assertEquals(45.0F, wearer.rotationYaw, 0.001F);
 
-        KineticModuleTarget.setFeedbackSenderForTest(
+        NeuralControlModuleTarget.setFeedbackSenderForTest(
             (player, action, duration) -> { throw new IllegalStateException("feedback channel down"); });
         assertEquals(Boolean.TRUE, target.swing());
         verify(wearer).swingItem();
@@ -1175,12 +1176,12 @@ class KineticModuleTest {
         ItemStack stack = neuralStack();
         slot.setStack(stack);
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticMaxActionsPerSecond = 2;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlMaxActionsPerSecond = 2;
 
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject handle = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(handle);
         assertEquals(Boolean.TRUE, call(handle, "look", 0.0D, 0.0D));
         clock.set(1);
@@ -1198,7 +1199,7 @@ class KineticModuleTest {
         slot.setStack(stack);
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject second = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(second);
         assertNotEquals(handle, second);
         assertEquals(Boolean.TRUE, call(second, "look", 0.0D, 0.0D));
@@ -1212,7 +1213,7 @@ class KineticModuleTest {
         alice.isDead = false;
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject third = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(third);
 
         // Dimension change.
@@ -1221,7 +1222,7 @@ class KineticModuleTest {
         NeuralHostManager.scan(Collections.singletonList(alice));
         assertThrows(LuaException.class, () -> call(third, "look", 0.0D, 0.0D));
         ILuaObject fourth = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(fourth);
         assertNotEquals(third, fourth);
 
@@ -1232,7 +1233,7 @@ class KineticModuleTest {
         alice.inventory.mainInventory[0] = null;
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject fifth = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(fifth);
 
         // Owner mismatch.
@@ -1243,20 +1244,20 @@ class KineticModuleTest {
         NeuralNbt.setOwner(stack, ALICE);
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject sixth = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(sixth);
 
         // Config disable.
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         NeuralHostManager.scan(Collections.singletonList(alice));
         assertThrows(LuaException.class, () -> call(sixth, "look", 0.0D, 0.0D));
         assertNull(
             NeuralHostManager.getActiveHost(ALICE)
-                .getModule(KineticModuleDefinition.ID, computer(1000)));
-        Config.neuralKineticEnabled = true;
+                .getModule(NeuralControlModuleDefinition.ID, computer(1000)));
+        Config.neuralControlEnabled = true;
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject seventh = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(seventh);
 
         // Logout.
@@ -1266,7 +1267,7 @@ class KineticModuleTest {
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject eighth = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(eighth);
 
         // Server stop.
@@ -1285,13 +1286,13 @@ class KineticModuleTest {
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
         ILuaObject handle = NeuralHostManager.getActiveHost(ALICE)
-            .getModule(KineticModuleDefinition.ID, computer(1000));
+            .getModule(NeuralControlModuleDefinition.ID, computer(1000));
         assertNotNull(handle);
         assertEquals(Boolean.TRUE, call(handle, "use", 40.0D));
         when(alice.isUsingItem()).thenReturn(true);
         when(alice.getItemInUse()).thenReturn(held);
 
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         NeuralHostManager.scan(Collections.singletonList(alice));
         verify(alice).clearItemInUse();
         assertThrows(LuaException.class, () -> call(handle, "use", 40.0D));
@@ -1308,7 +1309,7 @@ class KineticModuleTest {
         NeuralHostManager.setPlayerSourceForTest(() -> Collections.singletonList(alice));
         NeuralHostManager.scan(Collections.singletonList(alice));
 
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         NeuralHostManager.scan(Collections.singletonList(alice));
         verify(alice, never()).clearItemInUse();
     }
@@ -1353,29 +1354,30 @@ class KineticModuleTest {
 
     private TestContext newContext(World world, UUID owner) {
         UUID hostId = UUID.randomUUID();
-        NeuralComputer computer = new NeuralComputer(world, 1000, "kinetic", 1, hostId, owner);
+        NeuralComputer computer = new NeuralComputer(world, 1000, "neural_control", 1, hostId, owner);
         PlayerNeuralHost host = new PlayerNeuralHost(owner, hostId, 1000, "Alice");
         host.attachComputer(computer);
         return new TestContext(host, computer, world, owner.toString());
     }
 
-    private KineticModuleTarget newTarget(TestContext context) {
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+    private NeuralControlModuleTarget newTarget(TestContext context) {
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return target;
     }
 
-    private KineticModuleTarget targetWithWearer(World world, EntityPlayer wearer) {
+    private NeuralControlModuleTarget targetWithWearer(World world, EntityPlayer wearer) {
         TestContext context = newContext(world, ALICE);
-        KineticModuleTarget.setWearerResolverForTest(id -> wearer);
-        KineticModuleTarget target = newTarget(context);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> wearer);
+        NeuralControlModuleTarget target = newTarget(context);
         return target;
     }
 
-    private TestContext targetContext(KineticModuleTarget target) {
+    private TestContext targetContext(NeuralControlModuleTarget target) {
         // The direct-action helper contexts stay reachable through the same test fixture.
         try {
-            Field field = KineticModuleTarget.class.getDeclaredField("context");
+            Field field = NeuralControlModuleTarget.class.getDeclaredField("context");
             field.setAccessible(true);
             return (TestContext) field.get(target);
         } catch (ReflectiveOperationException e) {
@@ -1428,12 +1430,12 @@ class KineticModuleTest {
     }
 
     private static ItemStack physicalKineticStack() {
-        return TestNeuralModuleItems.kineticStack();
+        return TestNeuralModuleItems.neuralControlStack();
     }
 
     private static ItemStack neuralStack() {
         ItemStack stack = bareNeuralStack();
-        assertTrue(NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, physicalKineticStack(), null));
+        assertTrue(NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, physicalKineticStack(), null));
         return stack;
     }
 
@@ -1503,7 +1505,7 @@ class KineticModuleTest {
 
         @Override
         public String getModuleId() {
-            return KineticModuleDefinition.ID;
+            return NeuralControlModuleDefinition.ID;
         }
 
         @Override

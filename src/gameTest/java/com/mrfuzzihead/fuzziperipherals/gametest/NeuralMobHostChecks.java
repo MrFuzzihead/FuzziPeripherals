@@ -35,12 +35,12 @@ import com.mojang.authlib.GameProfile;
 import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerMobNeuralComputer;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleAdapter;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralHost;
 import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralHostEvents;
 import com.mrfuzzihead.fuzziperipherals.content.neural.MobNeuralSlot;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleRegistry;
@@ -78,7 +78,7 @@ final class NeuralMobHostChecks {
     static void run(WorldServer world) {
         if (world == null || ContentRegistry.neuralInterface == null
             || !Config.neuralEnabled
-            || ContentRegistry.kineticAugment == null
+            || ContentRegistry.neuralControlChip == null
             || ContentRegistry.neuralDebugConnector == null) {
             return;
         }
@@ -87,35 +87,35 @@ final class NeuralMobHostChecks {
         boolean oldAdapters = Config.adaptersEnabled;
         boolean oldNeural = Config.neuralEnabled;
         boolean oldDocs = Config.docsEnabled;
-        boolean oldKineticEnabled = Config.neuralKineticEnabled;
-        int oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        int oldCooldown = Config.neuralKineticActionCooldownTicks;
-        int oldLookPitch = Config.neuralKineticLookMaxPitch;
-        float oldLaunchPower = Config.neuralKineticLaunchMaxPower;
-        float oldWalkRange = Config.neuralKineticWalkRange;
-        float oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
-        int oldUseDuration = Config.neuralKineticUseMaxDuration;
-        boolean oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
-        float oldTeleportRange = Config.neuralKineticTeleportRange;
-        boolean oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
-        boolean oldShootEnabled = Config.neuralKineticShootEnabled;
-        float oldShootMax = Config.neuralKineticShootMaxPotency;
-        boolean oldPropelEnabled = Config.neuralKineticPropelEnabled;
-        float oldPropelMax = Config.neuralKineticPropelMax;
-        boolean oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
-        float oldTargetRange = Config.neuralKineticTargetRange;
-        boolean oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
-        boolean oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
-        boolean oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
-        int oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
-        boolean oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
-        boolean oldMovementEnabled = Config.neuralKineticMovementControlEnabled;
-        boolean oldCombatEnabled = Config.neuralKineticCombatControlEnabled;
-        boolean oldCapabilitiesEnabled = Config.neuralKineticCapabilitiesEnabled;
-        boolean oldVitalsEnabled = Config.neuralKineticVitalsEnabled;
-        float oldVitalsMax = Config.neuralKineticVitalsMaxAmount;
-        float oldFollowMax = Config.neuralKineticFollowMaxDistance;
-        float oldGuardMax = Config.neuralKineticGuardMaxRadius;
+        boolean oldKineticEnabled = Config.neuralControlEnabled;
+        int oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        int oldCooldown = Config.neuralControlActionCooldownTicks;
+        int oldLookPitch = Config.neuralControlLookMaxPitch;
+        float oldLaunchPower = Config.neuralControlLaunchMaxPower;
+        float oldWalkRange = Config.neuralControlWalkRange;
+        float oldWalkSpeed = Config.neuralControlWalkMaxSpeed;
+        int oldUseDuration = Config.neuralControlUseMaxDuration;
+        boolean oldTeleportEnabled = Config.neuralControlTeleportEnabled;
+        float oldTeleportRange = Config.neuralControlTeleportRange;
+        boolean oldExplodeEnabled = Config.neuralControlExplodeEnabled;
+        boolean oldShootEnabled = Config.neuralControlShootEnabled;
+        float oldShootMax = Config.neuralControlShootMaxPotency;
+        boolean oldPropelEnabled = Config.neuralControlPropelEnabled;
+        float oldPropelMax = Config.neuralControlPropelMax;
+        boolean oldTargetingEnabled = Config.neuralControlTargetingEnabled;
+        float oldTargetRange = Config.neuralControlTargetRange;
+        boolean oldSwingAttackEnabled = Config.neuralControlSwingAttackEnabled;
+        boolean oldUseWorldInteractionEnabled = Config.neuralControlUseWorldInteractionEnabled;
+        boolean oldDiggingEnabled = Config.neuralControlDiggingEnabled;
+        int oldDigMaxDuration = Config.neuralControlDigMaxDuration;
+        boolean oldMobUseEnabled = Config.neuralControlMobUseEnabled;
+        boolean oldMovementEnabled = Config.neuralControlMovementControlEnabled;
+        boolean oldCombatEnabled = Config.neuralControlCombatControlEnabled;
+        boolean oldCapabilitiesEnabled = Config.neuralControlCapabilitiesEnabled;
+        boolean oldVitalsEnabled = Config.neuralControlVitalsEnabled;
+        float oldVitalsMax = Config.neuralControlVitalsMaxAmount;
+        float oldFollowMax = Config.neuralControlFollowMaxDistance;
+        float oldGuardMax = Config.neuralControlGuardMaxRadius;
         int oldMaxModules = Config.neuralMaxModules;
         int oldMaxDataBytes = Config.neuralMaxModuleDataBytes;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
@@ -132,8 +132,8 @@ final class NeuralMobHostChecks {
         boolean previousForeignCreative = foreign.capabilities.isCreativeMode;
 
         List<Entity> tracked = new ArrayList<>();
-        boolean kineticDefinitionAdded = false;
-        boolean kineticAdapterAdded = false;
+        boolean controlDefinitionAdded = false;
+        boolean controlAdapterAdded = false;
 
         try {
             Config.coreEnabled = true;
@@ -144,42 +144,43 @@ final class NeuralMobHostChecks {
             Config.neuralModuleDenylist = new String[0];
             Config.neuralMaxModules = 5;
             Config.neuralMaxModuleDataBytes = 4096;
-            Config.neuralKineticEnabled = true;
-            Config.neuralKineticMaxActionsPerSecond = 100;
-            Config.neuralKineticActionCooldownTicks = 0;
-            Config.neuralKineticLookMaxPitch = 90;
-            Config.neuralKineticLaunchMaxPower = 1.0F;
-            Config.neuralKineticWalkRange = 8.0F;
-            Config.neuralKineticWalkMaxSpeed = 1.0F;
-            Config.neuralKineticUseMaxDuration = 200;
-            Config.neuralKineticTeleportEnabled = false;
-            Config.neuralKineticTeleportRange = 8.0F;
-            Config.neuralKineticExplodeEnabled = false;
-            Config.neuralKineticShootEnabled = false;
-            Config.neuralKineticShootMaxPotency = 1.0F;
-            Config.neuralKineticPropelEnabled = false;
-            Config.neuralKineticPropelMax = 2.0F;
-            Config.neuralKineticTargetingEnabled = false;
-            Config.neuralKineticTargetRange = 32.0F;
-            Config.neuralKineticSwingAttackEnabled = true;
-            Config.neuralKineticUseWorldInteractionEnabled = true;
-            Config.neuralKineticDiggingEnabled = true;
-            Config.neuralKineticDigMaxDuration = 200;
-            Config.neuralKineticMobUseEnabled = true;
-            Config.neuralKineticMovementControlEnabled = true;
-            Config.neuralKineticCombatControlEnabled = true;
-            Config.neuralKineticCapabilitiesEnabled = true;
-            Config.neuralKineticVitalsEnabled = true;
-            Config.neuralKineticVitalsMaxAmount = 20.0F;
-            Config.neuralKineticFollowMaxDistance = 16.0F;
-            Config.neuralKineticGuardMaxRadius = 32.0F;
+            Config.neuralControlEnabled = true;
+            Config.neuralControlMaxActionsPerSecond = 100;
+            Config.neuralControlActionCooldownTicks = 0;
+            Config.neuralControlLookMaxPitch = 90;
+            Config.neuralControlLaunchMaxPower = 1.0F;
+            Config.neuralControlWalkRange = 8.0F;
+            Config.neuralControlWalkMaxSpeed = 1.0F;
+            Config.neuralControlUseMaxDuration = 200;
+            Config.neuralControlTeleportEnabled = false;
+            Config.neuralControlTeleportRange = 8.0F;
+            Config.neuralControlExplodeEnabled = false;
+            Config.neuralControlShootEnabled = false;
+            Config.neuralControlShootMaxPotency = 1.0F;
+            Config.neuralControlPropelEnabled = false;
+            Config.neuralControlPropelMax = 2.0F;
+            Config.neuralControlTargetingEnabled = false;
+            Config.neuralControlTargetRange = 32.0F;
+            Config.neuralControlSwingAttackEnabled = true;
+            Config.neuralControlUseWorldInteractionEnabled = true;
+            Config.neuralControlDiggingEnabled = true;
+            Config.neuralControlDigMaxDuration = 200;
+            Config.neuralControlMobUseEnabled = true;
+            Config.neuralControlMovementControlEnabled = true;
+            Config.neuralControlCombatControlEnabled = true;
+            Config.neuralControlCapabilitiesEnabled = true;
+            Config.neuralControlVitalsEnabled = true;
+            Config.neuralControlVitalsMaxAmount = 20.0F;
+            Config.neuralControlFollowMaxDistance = 16.0F;
+            Config.neuralControlGuardMaxRadius = 32.0F;
 
-            boolean kineticDefinitionBefore = NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
-            boolean kineticAdapterBefore = AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
-            KineticModuleDefinition.register();
-            kineticDefinitionAdded = !kineticDefinitionBefore
-                && NeuralModuleRegistry.contains(KineticModuleDefinition.ID);
-            kineticAdapterAdded = !kineticAdapterBefore && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID);
+            boolean controlDefinitionBefore = NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID);
+            boolean controlAdapterBefore = AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID);
+            NeuralControlModuleDefinition.register();
+            controlDefinitionAdded = !controlDefinitionBefore
+                && NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID);
+            controlAdapterAdded = !controlAdapterBefore
+                && AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID);
 
             clearInventory(owner);
             clearInventory(foreign);
@@ -214,7 +215,7 @@ final class NeuralMobHostChecks {
                     && reloadedStack.stackSize == 1
                     && ownerId.equals(NeuralNbt.getOwner(reloadedStack))
                     && "k3-slot-marker".equals(
-                        NeuralModuleStorage.getStack(reloadedStack, KineticModuleDefinition.ID)
+                        NeuralModuleStorage.getStack(reloadedStack, NeuralControlModuleDefinition.ID)
                             .getTagCompound()
                             .getString("marker")));
             NBTTagCompound childNbt = new NBTTagCompound();
@@ -251,7 +252,7 @@ final class NeuralMobHostChecks {
                     && ejectedStack != null
                     && ownerId.equals(NeuralNbt.getOwner(ejectedStack))
                     && "k3-attach-marker".equals(
-                        NeuralModuleStorage.getStack(ejectedStack, KineticModuleDefinition.ID)
+                        NeuralModuleStorage.getStack(ejectedStack, NeuralControlModuleDefinition.ID)
                             .getTagCompound()
                             .getString("marker"))
                     && countNeuralStacks(owner) == 1);
@@ -304,7 +305,7 @@ final class NeuralMobHostChecks {
                     && droppedStack != null
                     && droppedStack.getItem() == ContentRegistry.neuralInterface
                     && "k3-drop-marker".equals(
-                        NeuralModuleStorage.getStack(droppedStack, KineticModuleDefinition.ID)
+                        NeuralModuleStorage.getStack(droppedStack, NeuralControlModuleDefinition.ID)
                             .getTagCompound()
                             .getString("marker")));
             if (!drops.isEmpty()) {
@@ -328,9 +329,9 @@ final class NeuralMobHostChecks {
                     && "mob".equals(
                         mainHost.host.getCapabilities()
                             .get("host"))
-                    && mainHost.host.hasModule(KineticModuleDefinition.ID)
+                    && mainHost.host.hasModule(NeuralControlModuleDefinition.ID)
                     && mainHost.host.listModules()
-                        .contains(KineticModuleDefinition.ID)
+                        .contains(NeuralControlModuleDefinition.ID)
                     && ComputerCraft.serverComputerRegistry.get(mainHost.computer.getInstanceID())
                         == mainHost.computer);
             GameTestChecks.check(
@@ -399,7 +400,7 @@ final class NeuralMobHostChecks {
 
             if (mainHost.handle != null) {
                 ItemStack storedSlot = MobNeuralSlot.get(mainMob);
-                String moduleMarkerBefore = NeuralModuleStorage.getStack(storedSlot, KineticModuleDefinition.ID)
+                String moduleMarkerBefore = NeuralModuleStorage.getStack(storedSlot, NeuralControlModuleDefinition.ID)
                     .getTagCompound()
                     .getString("marker");
                 String entityDataBefore = mainMob.getEntityData()
@@ -453,7 +454,7 @@ final class NeuralMobHostChecks {
                 GameTestChecks.check(
                     "K4 mob swing attacks a living target in the look direction",
                     swingHit && swingPig.getHealth() < 10.0F);
-                Config.neuralKineticSwingAttackEnabled = false;
+                Config.neuralControlSwingAttackEnabled = false;
                 EntityPig swingPigOptOut = track(
                     world,
                     tracked,
@@ -465,7 +466,7 @@ final class NeuralMobHostChecks {
                 GameTestChecks.check(
                     "K4 mob swing opt-out is animation only",
                     swingOptOut && swingPigOptOut.getHealth() == 10.0F);
-                Config.neuralKineticSwingAttackEnabled = true;
+                Config.neuralControlSwingAttackEnabled = true;
 
                 // K5a: capability-based mob use (food consumption and bow release) plus unsupported/opt-out errors.
                 mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.cooked_beef, 2));
@@ -485,12 +486,12 @@ final class NeuralMobHostChecks {
                 GameTestChecks.check(
                     "K5a mob use rejects an unsupported held item",
                     luaErrorContains(mainHost.handle, "not supported", "use", 10.0D));
-                Config.neuralKineticMobUseEnabled = false;
+                Config.neuralControlMobUseEnabled = false;
                 mainMob.setCurrentItemOrArmor(0, new ItemStack(Items.cooked_beef, 1));
                 GameTestChecks.check(
                     "K5a mob use opt-out rejects with a clear disabled error",
                     luaErrorContains(mainHost.handle, "disabled", "use", 10.0D));
-                Config.neuralKineticMobUseEnabled = true;
+                Config.neuralControlMobUseEnabled = true;
                 mainMob.setCurrentItemOrArmor(0, null);
 
                 mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
@@ -586,13 +587,13 @@ final class NeuralMobHostChecks {
                     PLATFORM_Z + 2.0D);
                 boolean mobAttackOk = Boolean.TRUE.equals(
                     callModule(mainHost.handle, "attack", attackPig.getEntityId())) && attackPig.getHealth() < 10.0F;
-                Config.neuralKineticCombatControlEnabled = false;
+                Config.neuralControlCombatControlEnabled = false;
                 boolean mobCombatDisabled = luaErrorContains(
                     mainHost.handle,
                     "disabled",
                     "attack",
                     attackPig.getEntityId());
-                Config.neuralKineticCombatControlEnabled = true;
+                Config.neuralControlCombatControlEnabled = true;
                 boolean mobIgniteOk = Boolean.TRUE.equals(callModule(mainHost.handle, "ignite", 2))
                     && mainMob.isBurning();
                 boolean mobExtinguishOk = Boolean.TRUE.equals(callModule(mainHost.handle, "extinguish"))
@@ -606,9 +607,9 @@ final class NeuralMobHostChecks {
                     && mainMob.getHealth() < vitalsBefore;
                 boolean mobHealOk = Boolean.TRUE.equals(callModule(mainHost.handle, "heal", 2.0D))
                     && close(mainMob.getHealth(), vitalsBefore);
-                Config.neuralKineticVitalsEnabled = false;
+                Config.neuralControlVitalsEnabled = false;
                 boolean mobVitalsDisabled = luaErrorContains(mainHost.handle, "disabled", "damage", 1.0D);
-                Config.neuralKineticVitalsEnabled = true;
+                Config.neuralControlVitalsEnabled = true;
                 GameTestChecks.check(
                     "K5b mob vitals damage/heal and opt-out work",
                     mobDamageOk && mobHealOk && mobVitalsDisabled);
@@ -624,12 +625,12 @@ final class NeuralMobHostChecks {
                     && mainMob.isNoDespawnRequired();
                 boolean mobNonPersistentOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setPersistent", false))
                     && !mainMob.isNoDespawnRequired();
-                Config.neuralKineticCapabilitiesEnabled = false;
+                Config.neuralControlCapabilitiesEnabled = false;
                 boolean mobCapabilitiesDisabled = luaErrorContains(mainHost.handle, "disabled", "setPersistent", true);
-                Config.neuralKineticCapabilitiesEnabled = true;
-                Config.neuralKineticMovementControlEnabled = false;
+                Config.neuralControlCapabilitiesEnabled = true;
+                Config.neuralControlMovementControlEnabled = false;
                 boolean mobMovementDisabled = luaErrorContains(mainHost.handle, "disabled", "stop");
-                Config.neuralKineticMovementControlEnabled = true;
+                Config.neuralControlMovementControlEnabled = true;
                 GameTestChecks.check(
                     "K5b mob capabilities and opt-out gates work on a real mob",
                     mobBabyOk && mobGrowOk
@@ -669,7 +670,7 @@ final class NeuralMobHostChecks {
                     && expectsLua(mainHost.handle, "setMovementTarget", 2.0D, 0.0D, 0.0D);
                 GameTestChecks.check("K3 advanced kinetic actions default off and reject via config gates", gatesOff);
 
-                Config.neuralKineticTeleportEnabled = true;
+                Config.neuralControlTeleportEnabled = true;
                 mainMob.setPosition(PLATFORM_X, PLATFORM_Y, PLATFORM_Z);
                 boolean teleportOk = Boolean.TRUE.equals(callModule(mainHost.handle, "teleport", 1.0D, 0.0D, 1.0D));
                 GameTestChecks.check(
@@ -685,7 +686,7 @@ final class NeuralMobHostChecks {
                     mainMob.posX + 2.0D,
                     PLATFORM_Y,
                     mainMob.posZ);
-                Config.neuralKineticTargetingEnabled = true;
+                Config.neuralControlTargetingEnabled = true;
                 boolean turnOk = Boolean.TRUE.equals(callModule(mainHost.handle, "setTurnAngle", 90.0D));
                 boolean jumpOn = Boolean.TRUE.equals(callModule(mainHost.handle, "toggleJumping"))
                     && isJumping(mainMob);
@@ -718,7 +719,7 @@ final class NeuralMobHostChecks {
                 GameTestChecks.check(
                     "K3 mob kinetic actions preserve item module NBT and entity custom data",
                     moduleMarkerBefore.equals(
-                        NeuralModuleStorage.getStack(MobNeuralSlot.get(mainMob), KineticModuleDefinition.ID)
+                        NeuralModuleStorage.getStack(MobNeuralSlot.get(mainMob), NeuralControlModuleDefinition.ID)
                             .getTagCompound()
                             .getString("marker"))
                         && entityDataBefore.equals(
@@ -764,24 +765,24 @@ final class NeuralMobHostChecks {
                 // Config disable invalidates module and restores transient runtime state.
                 boolean disableAgain = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));
                 boolean jumpOverride = Boolean.TRUE.equals(callModule(mainHost.handle, "toggleJumping"));
-                Config.neuralKineticEnabled = false;
+                Config.neuralControlEnabled = false;
                 NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.singletonList(owner));
                 GameTestChecks.check(
                     "K3 kinetic config disable invalidates mob handle and restores AI/jump state",
                     disableAgain && jumpOverride
                         && mainHost.host != null
-                        && !mainHost.host.hasModule(KineticModuleDefinition.ID)
+                        && !mainHost.host.hasModule(NeuralControlModuleDefinition.ID)
                         && throwsLua(mainHost.handle, "look", 0.0D, 0.0D)
                         && mainMob.tasks.taskEntries.size() == tasksBefore
                         && lookRef.restored(mainMob)
                         && !isJumping(mainMob));
 
                 // Re-enable and test source removal restoration on a fresh handle.
-                Config.neuralKineticEnabled = true;
-                Config.neuralKineticTargetingEnabled = true;
+                Config.neuralControlEnabled = true;
+                Config.neuralControlTargetingEnabled = true;
                 NeuralHostManager.scanMobs(Collections.singletonList(mainMob), Collections.singletonList(owner));
                 ILuaObject freshHandle = mainHost.host == null ? null
-                    : mainHost.host.getModule(KineticModuleDefinition.ID, computerAccess(mainHost.computer));
+                    : mainHost.host.getModule(NeuralControlModuleDefinition.ID, computerAccess(mainHost.computer));
                 boolean freshDisable = freshHandle != null && Boolean.TRUE.equals(callModule(freshHandle, "disableAI"));
                 boolean freshJump = freshHandle != null
                     && Boolean.TRUE.equals(callModule(freshHandle, "toggleJumping"));
@@ -798,7 +799,7 @@ final class NeuralMobHostChecks {
                 GameTestChecks.check(
                     "K3 mob host reactivates after owner source returns",
                     NeuralHostManager.hasActiveMobHost(mainMob.getUniqueID())
-                        && NeuralModuleStorage.hasModule(MobNeuralSlot.get(mainMob), KineticModuleDefinition.ID));
+                        && NeuralModuleStorage.hasModule(MobNeuralSlot.get(mainMob), NeuralControlModuleDefinition.ID));
             }
 
             // K5b lethal self-damage follows normal death and interface drop lifecycle.
@@ -837,9 +838,9 @@ final class NeuralMobHostChecks {
             MobNeuralSlot.clear(mainMob);
             mainMob.setDead();
             world.removeEntity(mainMob);
-            Config.neuralKineticTargetingEnabled = false;
-            Config.neuralKineticTeleportEnabled = false;
-            Config.neuralKineticExplodeEnabled = false;
+            Config.neuralControlTargetingEnabled = false;
+            Config.neuralControlTeleportEnabled = false;
+            Config.neuralControlExplodeEnabled = false;
             EntityCreeper creeper = track(
                 world,
                 tracked,
@@ -858,7 +859,7 @@ final class NeuralMobHostChecks {
                 "K5b creeper setPowered capability toggles real powered state",
                 creeperPowered && creeperUnpowered);
             boolean explodeDisabled = creeperHost.handle != null && expectsLua(creeperHost.handle, "explode");
-            Config.neuralKineticExplodeEnabled = true;
+            Config.neuralControlExplodeEnabled = true;
             String oldMobGriefing = world.getGameRules()
                 .getGameRuleStringValue("mobGriefing");
             boolean explodeOk = false;
@@ -882,7 +883,7 @@ final class NeuralMobHostChecks {
                     && explodeDrop != null
                     && ownerId.equals(NeuralNbt.getOwner(explodeDrop))
                     && "k3-creeper-marker".equals(
-                        NeuralModuleStorage.getStack(explodeDrop, KineticModuleDefinition.ID)
+                        NeuralModuleStorage.getStack(explodeDrop, NeuralControlModuleDefinition.ID)
                             .getTagCompound()
                             .getString("marker"))
                     && !NeuralNbt.hasInstanceId(explodeDrop)
@@ -890,8 +891,8 @@ final class NeuralMobHostChecks {
             clearInventory(owner);
 
             // Config-gated skeleton shoot.
-            Config.neuralKineticExplodeEnabled = false;
-            Config.neuralKineticShootEnabled = false;
+            Config.neuralControlExplodeEnabled = false;
+            Config.neuralControlShootEnabled = false;
             EntitySkeleton skeleton = track(
                 world,
                 tracked,
@@ -901,7 +902,7 @@ final class NeuralMobHostChecks {
                 PLATFORM_Z + 2);
             HostFixture skeletonHost = activateMobHost(world, owner, skeleton, ownerId, "k3-skeleton-marker");
             boolean shootDisabled = skeletonHost.handle != null && expectsLua(skeletonHost.handle, "shoot", 0.5D);
-            Config.neuralKineticShootEnabled = true;
+            Config.neuralControlShootEnabled = true;
             int arrowsBefore = countEntities(world, EntityArrow.class);
             boolean shootOk = skeletonHost.handle != null
                 && Boolean.TRUE.equals(callModule(skeletonHost.handle, "shoot", 0.5D));
@@ -911,8 +912,8 @@ final class NeuralMobHostChecks {
                 shootDisabled && shootOk && arrowsAfter > arrowsBefore);
 
             // Config-gated minecart propel.
-            Config.neuralKineticShootEnabled = false;
-            Config.neuralKineticPropelEnabled = false;
+            Config.neuralControlShootEnabled = false;
+            Config.neuralControlPropelEnabled = false;
             EntityMinecartEmpty cart = track(
                 world,
                 tracked,
@@ -923,7 +924,7 @@ final class NeuralMobHostChecks {
             cart.rotationYaw = 0.0F;
             HostFixture cartHost = activateMobHost(world, owner, cart, ownerId, "k3-cart-marker");
             boolean propelDisabled = cartHost.handle != null && expectsLua(cartHost.handle, "propel", 1.0D);
-            Config.neuralKineticPropelEnabled = true;
+            Config.neuralControlPropelEnabled = true;
             cart.motionX = 0.0D;
             cart.motionY = 0.0D;
             cart.motionZ = 0.0D;
@@ -973,45 +974,45 @@ final class NeuralMobHostChecks {
             }
             removeLocalEntities(world, tracked);
             clearPlatform(world);
-            if (kineticDefinitionAdded && NeuralModuleRegistry.contains(KineticModuleDefinition.ID)) {
-                NeuralModuleRegistry.unregister(KineticModuleDefinition.ID);
+            if (controlDefinitionAdded && NeuralModuleRegistry.contains(NeuralControlModuleDefinition.ID)) {
+                NeuralModuleRegistry.unregister(NeuralControlModuleDefinition.ID);
             }
-            if (kineticAdapterAdded && AdapterRegistry.isRegistered(KineticModuleAdapter.SOURCE_ID)) {
-                AdapterRegistry.unregister(KineticModuleAdapter.SOURCE_ID);
+            if (controlAdapterAdded && AdapterRegistry.isRegistered(NeuralControlModuleAdapter.SOURCE_ID)) {
+                AdapterRegistry.unregister(NeuralControlModuleAdapter.SOURCE_ID);
             }
             Config.coreEnabled = oldCore;
             Config.adaptersEnabled = oldAdapters;
             Config.neuralEnabled = oldNeural;
             Config.docsEnabled = oldDocs;
-            Config.neuralKineticEnabled = oldKineticEnabled;
-            Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-            Config.neuralKineticActionCooldownTicks = oldCooldown;
-            Config.neuralKineticLookMaxPitch = oldLookPitch;
-            Config.neuralKineticLaunchMaxPower = oldLaunchPower;
-            Config.neuralKineticWalkRange = oldWalkRange;
-            Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
-            Config.neuralKineticUseMaxDuration = oldUseDuration;
-            Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
-            Config.neuralKineticTeleportRange = oldTeleportRange;
-            Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
-            Config.neuralKineticShootEnabled = oldShootEnabled;
-            Config.neuralKineticShootMaxPotency = oldShootMax;
-            Config.neuralKineticPropelEnabled = oldPropelEnabled;
-            Config.neuralKineticPropelMax = oldPropelMax;
-            Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
-            Config.neuralKineticTargetRange = oldTargetRange;
-            Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
-            Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
-            Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
-            Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
-            Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
-            Config.neuralKineticMovementControlEnabled = oldMovementEnabled;
-            Config.neuralKineticCombatControlEnabled = oldCombatEnabled;
-            Config.neuralKineticCapabilitiesEnabled = oldCapabilitiesEnabled;
-            Config.neuralKineticVitalsEnabled = oldVitalsEnabled;
-            Config.neuralKineticVitalsMaxAmount = oldVitalsMax;
-            Config.neuralKineticFollowMaxDistance = oldFollowMax;
-            Config.neuralKineticGuardMaxRadius = oldGuardMax;
+            Config.neuralControlEnabled = oldKineticEnabled;
+            Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+            Config.neuralControlActionCooldownTicks = oldCooldown;
+            Config.neuralControlLookMaxPitch = oldLookPitch;
+            Config.neuralControlLaunchMaxPower = oldLaunchPower;
+            Config.neuralControlWalkRange = oldWalkRange;
+            Config.neuralControlWalkMaxSpeed = oldWalkSpeed;
+            Config.neuralControlUseMaxDuration = oldUseDuration;
+            Config.neuralControlTeleportEnabled = oldTeleportEnabled;
+            Config.neuralControlTeleportRange = oldTeleportRange;
+            Config.neuralControlExplodeEnabled = oldExplodeEnabled;
+            Config.neuralControlShootEnabled = oldShootEnabled;
+            Config.neuralControlShootMaxPotency = oldShootMax;
+            Config.neuralControlPropelEnabled = oldPropelEnabled;
+            Config.neuralControlPropelMax = oldPropelMax;
+            Config.neuralControlTargetingEnabled = oldTargetingEnabled;
+            Config.neuralControlTargetRange = oldTargetRange;
+            Config.neuralControlSwingAttackEnabled = oldSwingAttackEnabled;
+            Config.neuralControlUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+            Config.neuralControlDiggingEnabled = oldDiggingEnabled;
+            Config.neuralControlDigMaxDuration = oldDigMaxDuration;
+            Config.neuralControlMobUseEnabled = oldMobUseEnabled;
+            Config.neuralControlMovementControlEnabled = oldMovementEnabled;
+            Config.neuralControlCombatControlEnabled = oldCombatEnabled;
+            Config.neuralControlCapabilitiesEnabled = oldCapabilitiesEnabled;
+            Config.neuralControlVitalsEnabled = oldVitalsEnabled;
+            Config.neuralControlVitalsMaxAmount = oldVitalsMax;
+            Config.neuralControlFollowMaxDistance = oldFollowMax;
+            Config.neuralControlGuardMaxRadius = oldGuardMax;
             Config.neuralMaxModules = oldMaxModules;
             Config.neuralMaxModuleDataBytes = oldMaxDataBytes;
             Config.neuralModuleAllowlist = oldAllowlist;
@@ -1033,7 +1034,7 @@ final class NeuralMobHostChecks {
         MobNeuralHost host = NeuralHostManager.getActiveMobHost(mob);
         NeuralComputer computer = NeuralHostManager.getActiveMobComputer(mob);
         ILuaObject handle = host == null || computer == null ? null
-            : host.getModule(KineticModuleDefinition.ID, computerAccess(computer));
+            : host.getModule(NeuralControlModuleDefinition.ID, computerAccess(computer));
         return new HostFixture(host, computer, handle);
     }
 
@@ -1041,13 +1042,13 @@ final class NeuralMobHostChecks {
         ItemStack stack = new ItemStack(ContentRegistry.neuralInterface);
         NeuralNbt.setOwner(stack, ownerId);
         NeuralNbt.setOwnerName(stack, "K3MobHostOwner");
-        ItemStack augment = new ItemStack(ContentRegistry.kineticAugment);
+        ItemStack augment = new ItemStack(ContentRegistry.neuralControlChip);
         if (marker != null) {
             NBTTagCompound tag = new NBTTagCompound();
             tag.setString("marker", marker);
             augment.setTagCompound(tag);
         }
-        if (!NeuralModuleStorage.install(stack, KineticModuleDefinition.ID, augment, null)) {
+        if (!NeuralModuleStorage.install(stack, NeuralControlModuleDefinition.ID, augment, null)) {
             return stack;
         }
         return stack;

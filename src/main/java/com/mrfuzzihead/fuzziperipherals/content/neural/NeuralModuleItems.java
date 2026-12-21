@@ -12,8 +12,8 @@ import net.minecraft.item.ItemStack;
  */
 public final class NeuralModuleItems {
 
-    public static final String KINETIC_MODULE_ID = "fuzziperipherals:kinetic";
-    public static final String KINETIC_ITEM_NAME = "kinetic_augment";
+    public static final String NEURAL_CONTROL_MODULE_ID = "fuzziperipherals:neural_control";
+    public static final String NEURAL_CONTROL_ITEM_NAME = "neural_control_chip";
     public static final String PERIPHERAL_BAY_MODULE_ID = "fuzziperipherals:peripheral_bay";
     public static final String PERIPHERAL_BAY_ITEM_NAME = "peripheral_bay";
 
@@ -21,7 +21,7 @@ public final class NeuralModuleItems {
 
     static {
         Map<String, String> mapping = new LinkedHashMap<>();
-        mapping.put(KINETIC_MODULE_ID, KINETIC_ITEM_NAME);
+        mapping.put(NEURAL_CONTROL_MODULE_ID, NEURAL_CONTROL_ITEM_NAME);
         mapping.put(PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_ITEM_NAME);
         ITEM_NAME_BY_MODULE_ID = Collections.unmodifiableMap(mapping);
     }

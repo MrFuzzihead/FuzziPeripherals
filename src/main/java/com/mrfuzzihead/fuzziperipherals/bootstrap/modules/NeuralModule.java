@@ -13,9 +13,9 @@ import com.mrfuzzihead.fuzziperipherals.content.binding.HeldBindings;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.ComputerHostResolver;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesServerEvents;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
-import com.mrfuzzihead.fuzziperipherals.content.neural.KineticModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputerApiFactory;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
@@ -53,7 +53,7 @@ public final class NeuralModule implements IModule {
                 .registerOffhandPriority(ContentRegistry.neuralDebugConnector.getClass());
         }
         AdapterRegistry.register(new NeuralHostAdapter());
-        registerKineticModule();
+        registerNeuralControlModule();
         PeripheralBayModuleDefinition.register();
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
@@ -98,12 +98,12 @@ public final class NeuralModule implements IModule {
     }
 
     static void registerModuleRecipes() {
-        if (ContentRegistry.kineticAugment == null || ContentRegistry.peripheralBay == null) {
+        if (ContentRegistry.neuralControlChip == null || ContentRegistry.peripheralBay == null) {
             return;
         }
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
-                createRecipeOutput(ContentRegistry.kineticAugment),
+                createRecipeOutput(ContentRegistry.neuralControlChip),
                 "IRI",
                 "RER",
                 "IRI",
@@ -144,9 +144,9 @@ public final class NeuralModule implements IModule {
         GlassesServerEvents.reset();
     }
 
-    /** Register the built-in kinetic module definition and adapter idempotently. */
-    static void registerKineticModule() {
-        KineticModuleDefinition.register();
+    /** Register the built-in neural control module definition and adapter idempotently. */
+    static void registerNeuralControlModule() {
+        NeuralControlModuleDefinition.register();
     }
 
     /** Standard crafting must always produce a fresh unclaimed stack with no copied NBT/computer ID. */

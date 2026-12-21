@@ -68,7 +68,7 @@ Whether the exact stable neural module ID is installed, enabled and supported.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
-| `id` | `string` | no | Exact stable namespaced module ID, for example fuzziperipherals:kinetic. |
+| `id` | `string` | no | Exact stable namespaced module ID, for example fuzziperipherals:neural_control. |
 
 Returns: `boolean`
 

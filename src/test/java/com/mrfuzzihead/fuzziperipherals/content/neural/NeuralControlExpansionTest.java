@@ -52,7 +52,7 @@ import com.mrfuzzihead.fuzziperipherals.Config;
 
 import dan200.computercraft.api.lua.LuaException;
 
-class KineticExpansionTest {
+class NeuralControlExpansionTest {
 
     private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID BOB = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -82,72 +82,72 @@ class KineticExpansionTest {
 
     @BeforeEach
     void setUp() {
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldCooldown = Config.neuralKineticActionCooldownTicks;
-        oldLookPitch = Config.neuralKineticLookMaxPitch;
-        oldLaunchPower = Config.neuralKineticLaunchMaxPower;
-        oldWalkRange = Config.neuralKineticWalkRange;
-        oldWalkSpeed = Config.neuralKineticWalkMaxSpeed;
-        oldUseDuration = Config.neuralKineticUseMaxDuration;
-        oldTeleportEnabled = Config.neuralKineticTeleportEnabled;
-        oldTeleportRange = Config.neuralKineticTeleportRange;
-        oldExplodeEnabled = Config.neuralKineticExplodeEnabled;
-        oldShootEnabled = Config.neuralKineticShootEnabled;
-        oldShootMax = Config.neuralKineticShootMaxPotency;
-        oldPropelEnabled = Config.neuralKineticPropelEnabled;
-        oldPropelMax = Config.neuralKineticPropelMax;
-        oldTargetingEnabled = Config.neuralKineticTargetingEnabled;
-        oldTargetRange = Config.neuralKineticTargetRange;
-        oldSwingAttackEnabled = Config.neuralKineticSwingAttackEnabled;
-        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldCooldown = Config.neuralControlActionCooldownTicks;
+        oldLookPitch = Config.neuralControlLookMaxPitch;
+        oldLaunchPower = Config.neuralControlLaunchMaxPower;
+        oldWalkRange = Config.neuralControlWalkRange;
+        oldWalkSpeed = Config.neuralControlWalkMaxSpeed;
+        oldUseDuration = Config.neuralControlUseMaxDuration;
+        oldTeleportEnabled = Config.neuralControlTeleportEnabled;
+        oldTeleportRange = Config.neuralControlTeleportRange;
+        oldExplodeEnabled = Config.neuralControlExplodeEnabled;
+        oldShootEnabled = Config.neuralControlShootEnabled;
+        oldShootMax = Config.neuralControlShootMaxPotency;
+        oldPropelEnabled = Config.neuralControlPropelEnabled;
+        oldPropelMax = Config.neuralControlPropelMax;
+        oldTargetingEnabled = Config.neuralControlTargetingEnabled;
+        oldTargetRange = Config.neuralControlTargetRange;
+        oldSwingAttackEnabled = Config.neuralControlSwingAttackEnabled;
+        oldUseWorldInteractionEnabled = Config.neuralControlUseWorldInteractionEnabled;
 
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticLookMaxPitch = 90;
-        Config.neuralKineticLaunchMaxPower = 1.0F;
-        Config.neuralKineticWalkRange = 8.0F;
-        Config.neuralKineticWalkMaxSpeed = 1.0F;
-        Config.neuralKineticUseMaxDuration = 200;
-        Config.neuralKineticTeleportEnabled = false;
-        Config.neuralKineticTeleportRange = 8.0F;
-        Config.neuralKineticExplodeEnabled = false;
-        Config.neuralKineticShootEnabled = false;
-        Config.neuralKineticShootMaxPotency = 1.0F;
-        Config.neuralKineticPropelEnabled = false;
-        Config.neuralKineticPropelMax = 2.0F;
-        Config.neuralKineticTargetingEnabled = false;
-        Config.neuralKineticTargetRange = 32.0F;
-        Config.neuralKineticSwingAttackEnabled = false;
-        Config.neuralKineticUseWorldInteractionEnabled = false;
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlLookMaxPitch = 90;
+        Config.neuralControlLaunchMaxPower = 1.0F;
+        Config.neuralControlWalkRange = 8.0F;
+        Config.neuralControlWalkMaxSpeed = 1.0F;
+        Config.neuralControlUseMaxDuration = 200;
+        Config.neuralControlTeleportEnabled = false;
+        Config.neuralControlTeleportRange = 8.0F;
+        Config.neuralControlExplodeEnabled = false;
+        Config.neuralControlShootEnabled = false;
+        Config.neuralControlShootMaxPotency = 1.0F;
+        Config.neuralControlPropelEnabled = false;
+        Config.neuralControlPropelMax = 2.0F;
+        Config.neuralControlTargetingEnabled = false;
+        Config.neuralControlTargetRange = 32.0F;
+        Config.neuralControlSwingAttackEnabled = false;
+        Config.neuralControlUseWorldInteractionEnabled = false;
 
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> clock.get());
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> clock.get());
     }
 
     @AfterEach
     void tearDown() {
-        KineticModuleTarget.resetTestSeams();
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldCooldown;
-        Config.neuralKineticLookMaxPitch = oldLookPitch;
-        Config.neuralKineticLaunchMaxPower = oldLaunchPower;
-        Config.neuralKineticWalkRange = oldWalkRange;
-        Config.neuralKineticWalkMaxSpeed = oldWalkSpeed;
-        Config.neuralKineticUseMaxDuration = oldUseDuration;
-        Config.neuralKineticTeleportEnabled = oldTeleportEnabled;
-        Config.neuralKineticTeleportRange = oldTeleportRange;
-        Config.neuralKineticExplodeEnabled = oldExplodeEnabled;
-        Config.neuralKineticShootEnabled = oldShootEnabled;
-        Config.neuralKineticShootMaxPotency = oldShootMax;
-        Config.neuralKineticPropelEnabled = oldPropelEnabled;
-        Config.neuralKineticPropelMax = oldPropelMax;
-        Config.neuralKineticTargetingEnabled = oldTargetingEnabled;
-        Config.neuralKineticTargetRange = oldTargetRange;
-        Config.neuralKineticSwingAttackEnabled = oldSwingAttackEnabled;
-        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+        NeuralControlModuleTarget.resetTestSeams();
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+        Config.neuralControlActionCooldownTicks = oldCooldown;
+        Config.neuralControlLookMaxPitch = oldLookPitch;
+        Config.neuralControlLaunchMaxPower = oldLaunchPower;
+        Config.neuralControlWalkRange = oldWalkRange;
+        Config.neuralControlWalkMaxSpeed = oldWalkSpeed;
+        Config.neuralControlUseMaxDuration = oldUseDuration;
+        Config.neuralControlTeleportEnabled = oldTeleportEnabled;
+        Config.neuralControlTeleportRange = oldTeleportRange;
+        Config.neuralControlExplodeEnabled = oldExplodeEnabled;
+        Config.neuralControlShootEnabled = oldShootEnabled;
+        Config.neuralControlShootMaxPotency = oldShootMax;
+        Config.neuralControlPropelEnabled = oldPropelEnabled;
+        Config.neuralControlPropelMax = oldPropelMax;
+        Config.neuralControlTargetingEnabled = oldTargetingEnabled;
+        Config.neuralControlTargetRange = oldTargetRange;
+        Config.neuralControlSwingAttackEnabled = oldSwingAttackEnabled;
+        Config.neuralControlUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
     }
 
     @Test
@@ -157,16 +157,16 @@ class KineticExpansionTest {
         entity.worldObj = world;
         entity.isDead = false;
         Session session = mobSession(entity, world);
-        KineticModuleDefinition definition = new KineticModuleDefinition();
+        NeuralControlModuleDefinition definition = new NeuralControlModuleDefinition();
 
         assertTrue(definition.isSupported(session.context));
         session.context.active = false;
         assertFalse(definition.isSupported(session.context));
         session.context.active = true;
 
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         assertFalse(definition.isSupported(session.context));
-        Config.neuralKineticEnabled = true;
+        Config.neuralControlEnabled = true;
 
         session.context.ownerId = BOB.toString();
         assertFalse(definition.isSupported(session.context));
@@ -208,14 +208,14 @@ class KineticExpansionTest {
 
     @Test
     void playerHostTeleportUsesPositionAndUpdateAndMobHostUsesSetPosition() throws Exception {
-        Config.neuralKineticTeleportEnabled = true;
+        Config.neuralControlTeleportEnabled = true;
         World world = world(0);
         when(world.blockExists(anyInt(), anyInt(), anyInt())).thenReturn(true);
         EntityPlayerMP player = playerMP(ALICE, world);
         player.posX = 1.0D;
         player.posY = 64.0D;
         player.posZ = 1.0D;
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session playerSession = playerSession(world, player);
         assertTrue(playerSession.target.teleport(2.0D, 3.0D, 4.0D));
         verify(player).setPositionAndUpdate(3.0D, 67.0D, 5.0D);
@@ -254,7 +254,7 @@ class KineticExpansionTest {
             disabled.getMessage()
                 .contains("disabled"));
 
-        Config.neuralKineticExplodeEnabled = true;
+        Config.neuralControlExplodeEnabled = true;
         assertTrue(session.target.explode());
         verify(world).createExplosion(eq(creeper), eq(1.0D), eq(64.0D), eq(2.0D), eq(3.0F), eq(true));
         verify(creeper).setDead();
@@ -268,7 +268,7 @@ class KineticExpansionTest {
         skeleton.isDead = false;
         skeleton.posY = 64.0D;
         Session skeletonSession = mobSession(skeleton, world);
-        Config.neuralKineticShootEnabled = true;
+        Config.neuralControlShootEnabled = true;
         assertTrue(skeletonSession.target.shoot(0.5D));
         ArgumentCaptor<Entity> arrowCaptor = ArgumentCaptor.forClass(Entity.class);
         verify(world).spawnEntityInWorld(arrowCaptor.capture());
@@ -316,7 +316,7 @@ class KineticExpansionTest {
             disabled.getMessage()
                 .contains("disabled"));
 
-        Config.neuralKineticPropelEnabled = true;
+        Config.neuralControlPropelEnabled = true;
         assertTrue(session.target.propel(2.0D));
         assertEquals(0.0D, cart.motionX, 0.0001D);
         assertEquals(0.2D, cart.motionZ, 0.0001D);
@@ -347,8 +347,8 @@ class KineticExpansionTest {
             disabled.getMessage()
                 .contains("disabled"));
 
-        Config.neuralKineticTargetingEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 1;
+        Config.neuralControlTargetingEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 1;
         assertFalse(session.target.setTarget("Missing"));
         assertTrue(session.target.setTarget("Bob"));
         verify(host).setAttackTarget(target);
@@ -368,7 +368,7 @@ class KineticExpansionTest {
         coordTarget.posZ = 0.0D;
         coordWorld.loadedEntityList.add(coordTarget);
         Session coordSession = mobSession(coordHost, coordWorld);
-        Config.neuralKineticMaxActionsPerSecond = 20;
+        Config.neuralControlMaxActionsPerSecond = 20;
         assertTrue(coordSession.target.setTarget(2.5D, 0.0D, 0.0D));
         verify(coordHost).setAttackTarget(coordTarget);
         assertTrue(coordSession.target.setAttackTarget(3.0D, 0.0D, 0.0D));
@@ -390,7 +390,7 @@ class KineticExpansionTest {
         Session session = mobSession(host, world);
 
         assertThrows(LuaException.class, () -> session.target.setMovementTarget(1.0D, 0.0D, 2.0D));
-        Config.neuralKineticTargetingEnabled = true;
+        Config.neuralControlTargetingEnabled = true;
         when(navigator.getPathToXYZ(1.0D, 64.0D, 2.0D)).thenReturn(null);
         assertThrows(LuaException.class, () -> session.target.setMovementTarget(1.0D, 0.0D, 2.0D));
         when(navigator.getPathToXYZ(1.0D, 64.0D, 2.0D)).thenReturn(path);
@@ -412,7 +412,7 @@ class KineticExpansionTest {
         host.isDead = false;
         Session session = mobSession(host, world);
         assertThrows(LuaException.class, () -> session.target.setTurnAngle(90.0D));
-        Config.neuralKineticTargetingEnabled = true;
+        Config.neuralControlTargetingEnabled = true;
         assertTrue(session.target.setTurnAngle(370.0D));
         assertEquals(10.0F, host.rotationYaw, 0.001F);
         assertEquals(10.0F, host.rotationYawHead, 0.001F);
@@ -428,7 +428,7 @@ class KineticExpansionTest {
         host.isDead = false;
         Session session = mobSession(host, world);
         assertThrows(LuaException.class, () -> session.target.toggleJumping());
-        Config.neuralKineticTargetingEnabled = true;
+        Config.neuralControlTargetingEnabled = true;
         assertTrue(session.target.toggleJumping());
         verify(host).setJumping(true);
         assertTrue(session.target.toggleJumping());
@@ -449,7 +449,7 @@ class KineticExpansionTest {
         when(living.getNavigator()).thenReturn(navigator);
         when(navigator.noPath()).thenReturn(true);
         Session session = mobSession(living, world);
-        Config.neuralKineticMaxActionsPerSecond = 1;
+        Config.neuralControlMaxActionsPerSecond = 1;
         assertFalse(session.target.isWalking());
         when(navigator.noPath()).thenReturn(false);
         assertTrue(session.target.isWalking());
@@ -514,9 +514,9 @@ class KineticExpansionTest {
         host.worldObj = world;
         host.isDead = false;
         Session session = mobSession(host, world);
-        Config.neuralKineticTargetingEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 1;
-        Config.neuralKineticActionCooldownTicks = 0;
+        Config.neuralControlTargetingEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 1;
+        Config.neuralControlActionCooldownTicks = 0;
         assertThrows(LuaException.class, () -> session.target.setTurnAngle(Double.NaN));
         assertThrows(LuaException.class, () -> session.target.setMovementTarget(99.0D, 0.0D, 0.0D));
         assertTrue(session.target.setTurnAngle(15.0D));
@@ -530,17 +530,17 @@ class KineticExpansionTest {
         zombie.worldObj = world;
         zombie.isDead = false;
         Session zombieSession = mobSession(zombie, world);
-        Config.neuralKineticEnabled = false;
+        Config.neuralControlEnabled = false;
         assertThrows(LuaException.class, () -> zombieSession.target.disableAI());
-        Config.neuralKineticEnabled = true;
+        Config.neuralControlEnabled = true;
         assertTrue(zombieSession.target.disableAI());
         assertThrows(LuaException.class, () -> zombieSession.target.explode());
         assertThrows(LuaException.class, () -> zombieSession.target.shoot(0.5D));
         assertThrows(LuaException.class, () -> zombieSession.target.propel(1.0D));
 
-        Config.neuralKineticExplodeEnabled = true;
-        Config.neuralKineticShootEnabled = true;
-        Config.neuralKineticPropelEnabled = true;
+        Config.neuralControlExplodeEnabled = true;
+        Config.neuralControlShootEnabled = true;
+        Config.neuralControlPropelEnabled = true;
         LuaException explode = assertThrows(LuaException.class, () -> zombieSession.target.explode());
         assertTrue(
             explode.getMessage()
@@ -558,7 +558,7 @@ class KineticExpansionTest {
         nonLiving.worldObj = world;
         nonLiving.isDead = false;
         Session nonLivingSession = mobSession(nonLiving, world);
-        Config.neuralKineticTargetingEnabled = true;
+        Config.neuralControlTargetingEnabled = true;
         LuaException targetError = assertThrows(LuaException.class, () -> nonLivingSession.target.setTarget("Bob"));
         assertTrue(
             targetError.getMessage()
@@ -599,9 +599,9 @@ class KineticExpansionTest {
 
     @Test
     void enableAiRestoresAllRuntimeOverrides() throws Exception {
-        Config.neuralKineticTargetingEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
+        Config.neuralControlTargetingEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
         World world = world(0);
         EntityZombie host = mock(EntityZombie.class);
         host.worldObj = world;
@@ -636,10 +636,10 @@ class KineticExpansionTest {
     }
 
     @Test
-    void kineticActionsDoNotWriteEntityOrModuleNbt() throws Exception {
-        Config.neuralKineticTargetingEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
+    void controlActionsDoNotWriteEntityOrModuleNbt() throws Exception {
+        Config.neuralControlTargetingEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
         World world = world(0);
         EntityLiving living = mock(EntityLiving.class);
         living.worldObj = world;
@@ -677,7 +677,7 @@ class KineticExpansionTest {
 
     @Test
     void explodeOnAttachedMobDetachesDropsExactInterfaceAndClearsSlot() throws Exception {
-        Config.neuralKineticExplodeEnabled = true;
+        Config.neuralControlExplodeEnabled = true;
         World world = world(0);
         EntityCreeper creeper = mock(EntityCreeper.class);
         creeper.worldObj = world;
@@ -715,17 +715,18 @@ class KineticExpansionTest {
     private Session mobSession(Entity entity, World world) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         MobNeuralHost host = new MobNeuralHost(
             ALICE,
             "Alice",
             hostId,
             computerId,
             entity,
-            TestNeuralModuleItems.kineticStack());
+            TestNeuralModuleItems.neuralControlStack());
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context, host, world);
     }
@@ -733,11 +734,12 @@ class KineticExpansionTest {
     private Session playerSession(World world, EntityPlayerMP player) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         PlayerNeuralHost host = new PlayerNeuralHost(ALICE, hostId, computerId, "Alice");
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context, host, world);
     }
@@ -800,12 +802,12 @@ class KineticExpansionTest {
 
     private static final class Session {
 
-        private final KineticModuleTarget target;
+        private final NeuralControlModuleTarget target;
         private final TestContext context;
         private final NeuralHost host;
         private final World world;
 
-        private Session(KineticModuleTarget target, TestContext context, NeuralHost host, World world) {
+        private Session(NeuralControlModuleTarget target, TestContext context, NeuralHost host, World world) {
             this.target = target;
             this.context = context;
             this.host = host;
@@ -818,7 +820,7 @@ class KineticExpansionTest {
         private final NeuralHost host;
         private final NeuralComputer computer;
         private final World world;
-        private final ItemStack moduleStack = TestNeuralModuleItems.kineticStack();
+        private final ItemStack moduleStack = TestNeuralModuleItems.neuralControlStack();
         private String ownerId;
         private boolean active = true;
 
@@ -846,7 +848,7 @@ class KineticExpansionTest {
 
         @Override
         public String getModuleId() {
-            return KineticModuleDefinition.ID;
+            return NeuralControlModuleDefinition.ID;
         }
 
         @Override

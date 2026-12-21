@@ -46,7 +46,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
-import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralKineticFeedbackMessage;
+import com.mrfuzzihead.fuzziperipherals.network.neural.NeuralControlFeedbackMessage;
 
 import dan200.computercraft.api.lua.LuaException;
 
@@ -55,7 +55,7 @@ import dan200.computercraft.api.lua.LuaException;
  * speed/durability, drops, protection/no-edit/reach denial, opt-out gates, tick progress/cleanup, and capability-based
  * mob use (food/bow) with unsupported/missing-host and opt-out errors.
  */
-class KineticDiggingAndMobUseTest {
+class NeuralControlDiggingAndMobUseTest {
 
     private static final UUID ALICE = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
@@ -73,39 +73,39 @@ class KineticDiggingAndMobUseTest {
 
     @BeforeEach
     void setUp() {
-        oldKineticEnabled = Config.neuralKineticEnabled;
-        oldMaxActions = Config.neuralKineticMaxActionsPerSecond;
-        oldCooldown = Config.neuralKineticActionCooldownTicks;
-        oldUseDuration = Config.neuralKineticUseMaxDuration;
-        oldUseWorldInteractionEnabled = Config.neuralKineticUseWorldInteractionEnabled;
-        oldDiggingEnabled = Config.neuralKineticDiggingEnabled;
-        oldDigMaxDuration = Config.neuralKineticDigMaxDuration;
-        oldMobUseEnabled = Config.neuralKineticMobUseEnabled;
+        oldKineticEnabled = Config.neuralControlEnabled;
+        oldMaxActions = Config.neuralControlMaxActionsPerSecond;
+        oldCooldown = Config.neuralControlActionCooldownTicks;
+        oldUseDuration = Config.neuralControlUseMaxDuration;
+        oldUseWorldInteractionEnabled = Config.neuralControlUseWorldInteractionEnabled;
+        oldDiggingEnabled = Config.neuralControlDiggingEnabled;
+        oldDigMaxDuration = Config.neuralControlDigMaxDuration;
+        oldMobUseEnabled = Config.neuralControlMobUseEnabled;
 
-        Config.neuralKineticEnabled = true;
-        Config.neuralKineticMaxActionsPerSecond = 20;
-        Config.neuralKineticActionCooldownTicks = 0;
-        Config.neuralKineticUseMaxDuration = 200;
-        Config.neuralKineticUseWorldInteractionEnabled = true;
-        Config.neuralKineticDiggingEnabled = true;
-        Config.neuralKineticDigMaxDuration = 200;
-        Config.neuralKineticMobUseEnabled = true;
+        Config.neuralControlEnabled = true;
+        Config.neuralControlMaxActionsPerSecond = 20;
+        Config.neuralControlActionCooldownTicks = 0;
+        Config.neuralControlUseMaxDuration = 200;
+        Config.neuralControlUseWorldInteractionEnabled = true;
+        Config.neuralControlDiggingEnabled = true;
+        Config.neuralControlDigMaxDuration = 200;
+        Config.neuralControlMobUseEnabled = true;
 
-        KineticModuleTarget.resetTestSeams();
-        KineticModuleTarget.setTickSourceForTest(world -> clock.get());
+        NeuralControlModuleTarget.resetTestSeams();
+        NeuralControlModuleTarget.setTickSourceForTest(world -> clock.get());
     }
 
     @AfterEach
     void tearDown() {
-        KineticModuleTarget.resetTestSeams();
-        Config.neuralKineticEnabled = oldKineticEnabled;
-        Config.neuralKineticMaxActionsPerSecond = oldMaxActions;
-        Config.neuralKineticActionCooldownTicks = oldCooldown;
-        Config.neuralKineticUseMaxDuration = oldUseDuration;
-        Config.neuralKineticUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
-        Config.neuralKineticDiggingEnabled = oldDiggingEnabled;
-        Config.neuralKineticDigMaxDuration = oldDigMaxDuration;
-        Config.neuralKineticMobUseEnabled = oldMobUseEnabled;
+        NeuralControlModuleTarget.resetTestSeams();
+        Config.neuralControlEnabled = oldKineticEnabled;
+        Config.neuralControlMaxActionsPerSecond = oldMaxActions;
+        Config.neuralControlActionCooldownTicks = oldCooldown;
+        Config.neuralControlUseMaxDuration = oldUseDuration;
+        Config.neuralControlUseWorldInteractionEnabled = oldUseWorldInteractionEnabled;
+        Config.neuralControlDiggingEnabled = oldDiggingEnabled;
+        Config.neuralControlDigMaxDuration = oldDigMaxDuration;
+        Config.neuralControlMobUseEnabled = oldMobUseEnabled;
     }
 
     @Test
@@ -116,12 +116,12 @@ class KineticDiggingAndMobUseTest {
         assertThrows(LuaException.class, () -> session.target.dig(0));
         assertThrows(LuaException.class, () -> session.target.dig(201));
 
-        Config.neuralKineticDiggingEnabled = false;
+        Config.neuralControlDiggingEnabled = false;
         LuaException disabled = assertThrows(LuaException.class, () -> session.target.dig(10));
         assertTrue(
             disabled.getMessage()
                 .contains("disabled"));
-        Config.neuralKineticDiggingEnabled = true;
+        Config.neuralControlDiggingEnabled = true;
 
         LuaException noTarget = assertThrows(LuaException.class, () -> session.target.dig(10));
         assertTrue(
@@ -160,7 +160,7 @@ class KineticDiggingAndMobUseTest {
             hostError.getMessage()
                 .contains("EntityLivingBase"));
 
-        Config.neuralKineticMaxActionsPerSecond = 1;
+        Config.neuralControlMaxActionsPerSecond = 1;
         assertThrows(LuaException.class, () -> session.target.dig(10));
         Block breakable = block(false, 0.0F);
         when(world.getBlock(1, 64, 0)).thenReturn(breakable);
@@ -252,7 +252,7 @@ class KineticDiggingAndMobUseTest {
         when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
         when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
         when(block.removedByPlayer(world, player, 1, 64, 0, true)).thenReturn(true);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.dig(10));
@@ -276,7 +276,7 @@ class KineticDiggingAndMobUseTest {
         when(protectedWorld.getBlockMetadata(1, 64, 0)).thenReturn(0);
         when(protectedWorld.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
         when(protectedWorld.canMineBlock(player, 1, 64, 0)).thenReturn(false);
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session protectedSession = playerSession(protectedWorld, player);
 
         LuaException protectedError = assertThrows(LuaException.class, () -> protectedSession.target.dig(10));
@@ -298,7 +298,7 @@ class KineticDiggingAndMobUseTest {
         when(world.getBlock(1, 64, 0)).thenReturn(noEditBlock);
         when(world.getBlockMetadata(1, 64, 0)).thenReturn(0);
         when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
-        KineticModuleTarget.setWearerResolverForTest(id -> noEditPlayer);
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> noEditPlayer);
         Session noEditSession = playerSession(world, noEditPlayer);
         LuaException noEditError = assertThrows(LuaException.class, () -> noEditSession.target.dig(10));
         assertTrue(
@@ -346,15 +346,15 @@ class KineticDiggingAndMobUseTest {
         when(world.rayTraceBlocks(any(Vec3.class), any(Vec3.class), eq(false))).thenReturn(hit(1, 64, 0));
         when(block.getPlayerRelativeBlockHardness(player, world, 1, 64, 0)).thenReturn(0.1F);
         List<Integer> feedbackActions = new ArrayList<>();
-        KineticModuleTarget.setFeedbackSenderForTest((sender, action, duration) -> feedbackActions.add(action));
-        KineticModuleTarget.setWearerResolverForTest(id -> player);
+        NeuralControlModuleTarget.setFeedbackSenderForTest((sender, action, duration) -> feedbackActions.add(action));
+        NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
         Session session = playerSession(world, player);
 
         assertTrue(session.target.dig(10));
         verify(player).swingItem();
         assertEquals(1, feedbackActions.size());
         assertEquals(
-            NeuralKineticFeedbackMessage.ACTION_SWING,
+            NeuralControlFeedbackMessage.ACTION_SWING,
             feedbackActions.get(0)
                 .intValue());
         clock.set(4);
@@ -363,7 +363,7 @@ class KineticDiggingAndMobUseTest {
         assertTrue(feedbackActions.size() >= 2);
         assertTrue(
             feedbackActions.stream()
-                .allMatch(action -> action == NeuralKineticFeedbackMessage.ACTION_SWING));
+                .allMatch(action -> action == NeuralControlFeedbackMessage.ACTION_SWING));
         assertTrue(session.target.stopDigging());
     }
 
@@ -417,7 +417,7 @@ class KineticDiggingAndMobUseTest {
         boolean oldTurtleProtection = dan200.computercraft.ComputerCraft.turtlesObeyBlockProtection;
         dan200.computercraft.ComputerCraft.turtlesObeyBlockProtection = false;
         try {
-            KineticModuleTarget.setWearerResolverForTest(id -> player);
+            NeuralControlModuleTarget.setWearerResolverForTest(id -> player);
             Session session = playerSession(protectedWorld, player);
             assertTrue(session.target.dig(10));
             clock.set(5);
@@ -453,7 +453,7 @@ class KineticDiggingAndMobUseTest {
         clock.set(5);
         session.target.onServerTick(session.context);
         verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(0));
-        Config.neuralKineticDiggingEnabled = false;
+        Config.neuralControlDiggingEnabled = false;
         clock.set(6);
         session.target.onServerTick(session.context);
         verify(world).destroyBlockInWorldPartially(eq(host.getEntityId()), eq(1), eq(64), eq(0), eq(-1));
@@ -515,14 +515,14 @@ class KineticDiggingAndMobUseTest {
             unsupported.getMessage()
                 .contains("not supported"));
 
-        Config.neuralKineticMobUseEnabled = false;
+        Config.neuralControlMobUseEnabled = false;
         when(host.getHeldItem()).thenReturn(new ItemStack(new ItemFood(8, 0.6F, true)));
         LuaException disabled = assertThrows(LuaException.class, () -> session.target.use(10));
         assertTrue(
             disabled.getMessage()
                 .contains("disabled"));
 
-        Config.neuralKineticMobUseEnabled = true;
+        Config.neuralControlMobUseEnabled = true;
         net.minecraft.entity.item.EntityMinecartEmpty cart = new net.minecraft.entity.item.EntityMinecartEmpty(world);
         cart.worldObj = world;
         cart.isDead = false;
@@ -645,17 +645,18 @@ class KineticDiggingAndMobUseTest {
     private Session mobSession(Entity entity, World world) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         MobNeuralHost host = new MobNeuralHost(
             ALICE,
             "Alice",
             hostId,
             computerId,
             entity,
-            TestNeuralModuleItems.kineticStack());
+            TestNeuralModuleItems.neuralControlStack());
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -663,11 +664,12 @@ class KineticDiggingAndMobUseTest {
     private Session playerSession(World world, EntityPlayerMP player) {
         UUID hostId = UUID.randomUUID();
         int computerId = nextComputerId.getAndIncrement();
-        NeuralComputer computer = new NeuralComputer(world, computerId, "kinetic", 1, hostId, ALICE);
+        NeuralComputer computer = new NeuralComputer(world, computerId, "neural_control", 1, hostId, ALICE);
         PlayerNeuralHost host = new PlayerNeuralHost(ALICE, hostId, computerId, "Alice");
         host.attachComputer(computer);
         TestContext context = new TestContext(host, computer, world, ALICE.toString());
-        KineticModuleTarget target = (KineticModuleTarget) new KineticModuleDefinition().createTarget(context);
+        NeuralControlModuleTarget target = (NeuralControlModuleTarget) new NeuralControlModuleDefinition()
+            .createTarget(context);
         target.onActivate(context);
         return new Session(target, context);
     }
@@ -765,10 +767,10 @@ class KineticDiggingAndMobUseTest {
 
     private static final class Session {
 
-        private final KineticModuleTarget target;
+        private final NeuralControlModuleTarget target;
         private final TestContext context;
 
-        private Session(KineticModuleTarget target, TestContext context) {
+        private Session(NeuralControlModuleTarget target, TestContext context) {
             this.target = target;
             this.context = context;
         }
@@ -779,7 +781,7 @@ class KineticDiggingAndMobUseTest {
         private final NeuralHost host;
         private final NeuralComputer computer;
         private final World world;
-        private final ItemStack moduleStack = TestNeuralModuleItems.kineticStack();
+        private final ItemStack moduleStack = TestNeuralModuleItems.neuralControlStack();
         private final String ownerId;
         private boolean active = true;
 
@@ -807,7 +809,7 @@ class KineticDiggingAndMobUseTest {
 
         @Override
         public String getModuleId() {
-            return KineticModuleDefinition.ID;
+            return NeuralControlModuleDefinition.ID;
         }
 
         @Override

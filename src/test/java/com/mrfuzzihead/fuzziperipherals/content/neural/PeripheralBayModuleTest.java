@@ -115,7 +115,7 @@ class PeripheralBayModuleTest {
         ItemStack bayStack = TestNeuralModuleItems.peripheralBayStack();
         TestContext context = context(bayStack, ALICE);
         assertTrue(new PeripheralBayModuleDefinition().isSupported(context));
-        TestContext wrongItem = context(TestNeuralModuleItems.kineticStack(), ALICE);
+        TestContext wrongItem = context(TestNeuralModuleItems.neuralControlStack(), ALICE);
         assertFalse(new PeripheralBayModuleDefinition().isSupported(wrongItem));
         TestContext noItem = context(null, ALICE);
         assertFalse(new PeripheralBayModuleDefinition().isSupported(noItem));

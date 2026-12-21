@@ -113,10 +113,10 @@ final class LuaGameChecks {
             "Lua neural modules example loads without neural API",
             result.contains("fuzzipNeuralModulesLoad=true"));
         GameTestChecks
-            .check("Lua neural kinetic example is mounted", result.contains("fuzzipNeuralKineticExists=true"));
+            .check("Lua neural control example is mounted", result.contains("fuzzipNeuralControlExists=true"));
         GameTestChecks.check(
-            "Lua neural kinetic example loads without neural API",
-            result.contains("fuzzipNeuralKineticLoad=true"));
+            "Lua neural control example loads without neural API",
+            result.contains("fuzzipNeuralControlLoad=true"));
         GameTestChecks.check("Lua neural bay example is mounted", result.contains("fuzzipNeuralBayExists=true"));
         GameTestChecks
             .check("Lua neural bay example loads without neural API", result.contains("fuzzipNeuralBayLoad=true"));
@@ -189,13 +189,13 @@ final class LuaGameChecks {
             "  local modfn, moderr = load(modsrc, \"@/fuzzip/examples/neural_modules.lua\")",
             "  out.write(\"fuzzipNeuralModulesLoad=\" .. tostring(modfn ~= nil) .. \"\\n\")",
             "  if not modfn then out.write(\"fuzzipNeuralModulesLoadErr=\" .. tostring(moderr) .. \"\\n\") end",
-            "  local kineticExists = fs.exists(\"/fuzzip/examples/neural_kinetic.lua\")",
-            "  out.write(\"fuzzipNeuralKineticExists=\" .. tostring(kineticExists) .. \"\\n\")",
-            "  local kineticf = fs.open(\"/fuzzip/examples/neural_kinetic.lua\", \"r\")",
-            "  local kineticsrc = kineticf and kineticf.readAll() or \"\"", "  if kineticf then kineticf.close() end",
-            "  local kineticfn, kineticerr = load(kineticsrc, \"@/fuzzip/examples/neural_kinetic.lua\")",
-            "  out.write(\"fuzzipNeuralKineticLoad=\" .. tostring(kineticfn ~= nil) .. \"\\n\")",
-            "  if not kineticfn then out.write(\"fuzzipNeuralKineticLoadErr=\" .. tostring(kineticerr) .. \"\\n\") end",
+            "  local controlExists = fs.exists(\"/fuzzip/examples/neural_control.lua\")",
+            "  out.write(\"fuzzipNeuralControlExists=\" .. tostring(controlExists) .. \"\\n\")",
+            "  local controlf = fs.open(\"/fuzzip/examples/neural_control.lua\", \"r\")",
+            "  local controlsrc = controlf and controlf.readAll() or \"\"", "  if controlf then controlf.close() end",
+            "  local controlfn, controlerr = load(controlsrc, \"@/fuzzip/examples/neural_control.lua\")",
+            "  out.write(\"fuzzipNeuralControlLoad=\" .. tostring(controlfn ~= nil) .. \"\\n\")",
+            "  if not controlfn then out.write(\"fuzzipNeuralControlLoadErr=\" .. tostring(controlerr) .. \"\\n\") end",
             "  local bayExists = fs.exists(\"/fuzzip/examples/neural_bay.lua\")",
             "  out.write(\"fuzzipNeuralBayExists=\" .. tostring(bayExists) .. \"\\n\")",
             "  local bayf = fs.open(\"/fuzzip/examples/neural_bay.lua\", \"r\")",
