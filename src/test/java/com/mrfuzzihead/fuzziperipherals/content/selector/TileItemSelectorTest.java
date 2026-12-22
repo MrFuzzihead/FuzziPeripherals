@@ -21,6 +21,8 @@ import static org.mockito.Mockito.when;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
@@ -405,5 +407,105 @@ class TileItemSelectorTest {
         assertFalse(selector.isUseableByPlayer(player));
         selector.setWorldObj(null);
         assertFalse(selector.isUseableByPlayer(player));
+        assertFalse(selector.isUseableByPlayer(null));
+    }
+
+    @Test
+    void outOfRangeDisplaysAndNullDisplaysAreIgnoredOrCleared() {
+        TileItemSelector selector = new TileItemSelector();
+        selector.setDisplay(-1, stack(1));
+        selector.setDisplay(TileItemSelector.SLOTS, stack(1));
+        assertNull(selector.getDisplay(0));
+        assertEquals(0, selector.getGridSize());
+
+        selector.setDisplay(0, stack(1));
+        selector.setDisplays(null);
+        assertNull(selector.getDisplay(0));
+        assertEquals(0, selector.getGridSize());
+
+        assertNull(selector.getSelection(SelectorOrientation.UP_SOUTH, 0.5D, 1.0D, 0.5D));
+        assertEquals(-1, selector.getClickedSlot(SelectorOrientation.UP_SOUTH, 0.5D, 1.0D, 0.5D));
+
+        selector.attach(null);
+        selector.detach(null);
+        selector.setDisplay(0, stack(1));
+        selector.fireSlotClick(0);
+        assertEquals(-1, selector.getClickedSlot(null, 0.5D, 1.0D, 0.5D));
+        selector.clearDisplay();
+        assertEquals(-1, selector.getClickedSlot(SelectorOrientation.UP_SOUTH, 0.5D, 1.0D, 0.5D));
+    }
+
+    @Test
+    void slotClickUsesEmptyNameWhenComputerReturnsNullAttachment() {
+        TileItemSelector selector = new TileItemSelector();
+        IComputerAccess computer = mock(IComputerAccess.class);
+        when(computer.getAttachmentName()).thenReturn(null);
+        selector.attach(computer);
+        selector.setDisplay(0, stack(1));
+
+        selector.fireSlotClick(0);
+
+        ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
+        verify(computer).queueEvent(eq("slot_click"), args.capture());
+        assertArrayEquals(new Object[] { 1, "" }, args.getValue());
+    }
+
+    @Test
+    void nullItemStackIsClearedAndNullWorldPlayerChecksAreSafe() {
+        TileItemSelector selector = new TileItemSelector();
+        selector.setDisplay(0, new ItemStack((net.minecraft.item.Item) null));
+        assertNull(selector.getDisplay(0));
+
+        World world = mock(World.class);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(selector);
+        selector.setWorldObj(world);
+        assertFalse(selector.isUseableByPlayer(null));
+
+        selector.onDataPacket(null, (S35PacketUpdateTileEntity) selector.getDescriptionPacket());
+        assertEquals(SelectorOrientation.UP_SOUTH, SelectorOrientation.fromMetadata(1));
+    }
+
+    @Test
+    void dataPacketWithoutWorldDoesNotTouchWorld() {
+        TileItemSelector selector = new TileItemSelector();
+        selector.xCoord = 1;
+        selector.yCoord = 2;
+        selector.zCoord = 3;
+        selector.setDisplay(0, stack(1));
+        S35PacketUpdateTileEntity update = (S35PacketUpdateTileEntity) selector.getDescriptionPacket();
+
+        TileItemSelector loaded = new TileItemSelector();
+        loaded.onDataPacket(null, update);
+        assertNotNull(loaded.getDisplay(0));
+        assertEquals(1, loaded.getGridSize());
+    }
+
+    @Test
+    void descriptionPacketRoundTripsToClientAndMarksBlockForUpdate() {
+        TileItemSelector selector = new TileItemSelector();
+        selector.xCoord = 5;
+        selector.yCoord = 6;
+        selector.zCoord = 7;
+        selector.setDisplay(0, stack(1));
+
+        Packet packet = selector.getDescriptionPacket();
+        assertTrue(packet instanceof S35PacketUpdateTileEntity);
+        S35PacketUpdateTileEntity update = (S35PacketUpdateTileEntity) packet;
+        assertNotNull(update.func_148857_g());
+        assertTrue(
+            update.func_148857_g()
+                .hasKey("Stack0", 10));
+
+        TileItemSelector clientTile = new TileItemSelector();
+        World world = mock(World.class);
+        clientTile.setWorldObj(world);
+        clientTile.onDataPacket(null, update);
+        assertNotNull(clientTile.getDisplay(0));
+        assertEquals(
+            TestSelectorItems.STONE,
+            clientTile.getDisplay(0)
+                .getItem());
+        assertEquals(1, clientTile.getGridSize());
+        verify(world).markBlockForUpdate(5, 6, 7);
     }
 }

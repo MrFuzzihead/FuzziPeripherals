@@ -113,6 +113,9 @@ class SelectorLayoutTest {
         assertNull(SelectorLayout.findSlotAt(3, 0.25D, 0.7D, 0.25D), "behind the slot box");
         assertNull(SelectorLayout.findSlotAt(3, 0.25D, 1.3D, 0.25D), "in front of the slot box");
         assertNull(SelectorLayout.findSlotAt(3, 0.335D, 1.0D, 0.25D), "boundary is exclusive like AABB.isVecInside");
+        assertNull(SelectorLayout.findSlotAt(3, 0.25D, 1.0D, 0.125D), "inside x/y but outside z");
+        assertNull(SelectorLayout.findSlotAt(3, 0.25D, 1.0D, 0.335D), "z boundary is exclusive");
+        assertEquals(5, SelectorLayout.findSlotAt(3, 0.75D, 1.0D, 0.5D).slot);
     }
 
     private static void assertSlot(SelectorLayout.SlotInfo slot, int index, double x, double z, double size) {

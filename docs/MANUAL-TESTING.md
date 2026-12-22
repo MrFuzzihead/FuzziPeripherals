@@ -1527,66 +1527,69 @@ remain deferred; the debug connector remains debug-only local (8 blocks, connect
 
 ## Item selector
 
-Manual validation pending. Automated coverage lives in `SelectorOrientationTest`, `SelectorLayoutTest`,
+Manual validation complete on **Computer 55** in Test World using `selector_selftest.lua`,
+`selector_visual.lua`, `selector_events.lua`, `item_selector.lua` and `item_selector_checklist.txt`
+in `run/client/saves/Test World/computer/55/`; displayed items render at full brightness. Automated
+coverage lives in `BlockItemSelectorTest`, `SelectorOrientationTest`, `SelectorLayoutTest`,
 `TileItemSelectorTest`, `ItemSelectorAdapterTest`, `ContainerItemSelectorTest`,
-`TileItemSelectorRendererTest`, `ItemSelectorConfigTest` and `ItemSelectorModuleTest`, plus game
-test `ItemSelectorChecks` and `RecipeChecks` gating. Config defaults:
+`TileItemSelectorRendererTest`, `SelectorResourceTest`, `ItemSelectorConfigTest` and
+`ItemSelectorModuleTest`, plus game test `ItemSelectorChecks` and `RecipeChecks` gating. Config defaults:
 `[item_selector] enabled=true`, `crafting=true`. Recipe: shaped `IGI / GSG / IGI` with `I` =
 `ingotIron`, `G` = `paneGlass`, `S` = `dustRedstone` ore dictionary entries.
 
-- [ ] Confirm the default config shows `[item_selector] enabled=true` and `crafting=true`, and that
+- [x] Confirm the default config shows `[item_selector] enabled=true` and `crafting=true`, and that
 the recipe book/NEI displays the iron ingot, glass pane and redstone dust `IGI / GSG / IGI` recipe
 (not the old OpenPeripheral recipe). Craft the block and confirm the block/item name, tooltip and
 inventory preview icon render correctly.
-- [ ] Place the selector against a floor, wall and ceiling and from different player yaw/pitch angles;
+- [x] Place the selector against a floor, wall and ceiling and from different player yaw/pitch angles;
 confirm placement uses the 12-direction metadata order (0-11), the front/display face is local +Y,
 the block uses the stone step sound and hardness 1.0 (`ground` material), and the front, side and
 bottom textures (`item_selector.png`, `item_selector_side.png`, `item_selector_bottom.png`) map
 correctly. Right-click with a tool (for example a wrench or pickaxe that calls `rotateBlock`) and
 confirm it rotates predictably among the 12 orientations.
-- [ ] Right-click the block outside the displayed grid; confirm the Item Selector GUI opens with the
+- [x] Right-click the block outside the displayed grid; confirm the Item Selector GUI opens with the
 localized title, grid indicator (`empty`/`1x1`/`2x2`/`3x3`) and tiered slot backgrounds. Confirm
 right-clicking a displayed item fires the click event path instead of opening the GUI, and that
 sneak-right-click does nothing.
-- [ ] Hover displayed items in the world and confirm the selection outline matches the hovered 3D
+- [x] Hover displayed items in the world and confirm the selection outline matches the hovered 3D
 slot box and orientation; confirm empty visible slots show no item and clicking an empty slot or
 clicking outside the visible slots does not fire `slot_click`.
-- [ ] In the GUI, left-click a slot with an item on the cursor and confirm the ghost slot shows the
+- [x] In the GUI, left-click a slot with an item on the cursor and confirm the ghost slot shows the
 item at count 1; left-click with an empty cursor clears it. Right-click a slot and confirm the same
 set/clear behavior appropriate to the button. Confirm the held stack and inventory are never
 consumed or modified.
-- [ ] In creative mode, middle-click/pick-block a ghost slot and confirm the item is cloned to the
+- [x] In creative mode, middle-click/pick-block a ghost slot and confirm the item is cloned to the
 cursor at the item's max stack size. Confirm shift-click, dragging items between slots and
 hopper/automation insertion are blocked (the tile is not an `IInventory` and exposes no automation).
-- [ ] From Lua, call all six methods and confirm each returns the documented shape: `getSlot(slot)`
+- [x] From Lua, call all six methods and confirm each returns the documented shape: `getSlot(slot)`
 returns an item table or `nil`; `getSlots()` returns a sparse table keyed by 1-based slot number with
 non-empty slots only; `setSlot(slot[, item])` returns boolean `true` (copies item, shows count 1, `nil`
 clears); `setSlots(items)` returns boolean `true` (replaces all nine slots, missing entries clear,
 whole-number keys 1-9 accepted, fractional/non-number keys rejected with a clear error); `clear()`
 returns boolean `true`; `getGridSize()` returns 0 empty, 1 for one item in slot 1, 2 for 2x2
 (slots 1/2/4/5) and 3 for 3x3.
-- [ ] Verify returned item tables include both the OpenPeripheral-compatible keys (`id`, `name`,
+- [x] Verify returned item tables include both the OpenPeripheral-compatible keys (`id`, `name`,
 `mod_id`, `display_name`, `raw_name`, `qty`, `dmg`, `max_dmg`, `max_size`, optional `health_bar`) and
 the current aliases (`registryName`, `displayName`, `count`, `damage`, `maxStackSize`). Pass input
 tables using `id`/`name`, `count`/`qty` and `damage`/`dmg`; confirm `count` and `damage` take
 precedence when both forms are present.
-- [ ] With a computer attached, right-click a displayed slot and confirm the `slot_click` event
+- [x] With a computer attached, right-click a displayed slot and confirm the `slot_click` event
 receives two arguments: the 1-based slot number and the computer attachment/peripheral name (for
 example `5` and `"right"`). Confirm empty visible slots, sneak-clicks and clicks outside visible
 slots do not fire the event.
-- [ ] Confirm grid sizing and ordering in both the GUI and the world: empty slots show grid 0; one
+- [x] Confirm grid sizing and ordering in both the GUI and the world: empty slots show grid 0; one
 item in slot 1 shows grid 1; items in the 2x2 slots (1/2/4/5) show grid 2; any item in slots
 3/6/7/8/9 forces grid 3. Confirm world-rendered items align with the GUI slot order and use the
 correct per-grid scale/center and orientation transform.
-- [ ] Verify NBT persistence: place items in several slots, save/reload the world or unload/reload
+- [x] Verify NBT persistence: place items in several slots, save/reload the world or unload/reload
 that chunk, and confirm canonical `Stack0`..`Stack8` tags are written, stale keys are cleared when
 slots become empty, and loaded stacks normalize to count 1. In a test world, edit tile NBT to use
 legacy `slot0`..`slot8` keys only (and a malformed canonical `StackN`) and confirm the selector loads
 the legacy slot with fallback and then rewrites canonical `Stack0`..`Stack8` only.
-- [ ] Break the selector and confirm only the selector block item drops; no displayed ghost items
+- [x] Break the selector and confirm only the selector block item drops; no displayed ghost items
 drop and the original items are not duplicated or lost. Confirm the tile loads a stored item stack
 with count > 1 as count 1 only (no duplication).
-- [ ] Config gates: set `[item_selector] enabled=false`, restart, and confirm the block, recipe,
+- [x] Config gates: set `[item_selector] enabled=false`, restart, and confirm the block, recipe,
 peripheral, renderer/highlight registration and creative entry are unavailable/inert. Restore
 `enabled=true`, set `crafting=false`, restart, and confirm the block/peripheral still work but the
 recipe is absent.
@@ -1595,7 +1598,7 @@ recipe is absent.
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
 - [ ] Run `computer_upgrade.lua` and confirm the item instructions are clear.
-- [ ] Run `/fuzzip/examples/item_selector.lua` on an enabled item selector (`enabled=true`) and confirm it finds/wraps the selector, sets two slots, prints grid/slot info, clears, and prints the clear result without looping.
+- [x] Run `/fuzzip/examples/item_selector.lua` on an enabled item selector (`enabled=true`) and confirm it finds/wraps the selector, sets two slots, prints grid/slot info, clears, and prints the clear result without looping.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
 - [ ] Run `/fuzzip/examples/neural_control.lua` with `controlEnabled=true` and an installed Neural Control Chip on Neural Computer 34 (see the K1/K2/K3/K5a checklists above; K5a adds `dig`/`stopDigging` and mob capability use).

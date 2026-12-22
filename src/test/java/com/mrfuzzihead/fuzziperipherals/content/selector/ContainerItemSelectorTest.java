@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.entity.player.PlayerCapabilities;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 import org.junit.jupiter.api.Test;
 
@@ -161,15 +163,60 @@ class ContainerItemSelectorTest {
         SelectorInventory inventory = new SelectorInventory(tile);
         tile.setDisplay(0, TestSelectorItems.stack(TestSelectorItems.STONE));
 
+        assertNotNull(inventory.getStackInSlot(0));
+        assertEquals("container.fuzziperipherals.item_selector", inventory.getInventoryName());
+        assertFalse(inventory.hasCustomInventoryName());
+        inventory.openInventory();
+        inventory.closeInventory();
+        inventory.markDirty();
+        assertFalse(inventory.isUseableByPlayer(player()));
+        assertFalse(inventory.isUseableByPlayer(null));
+        inventory.setInventorySlotContents(1, TestSelectorItems.stack(TestSelectorItems.APPLE));
+        assertEquals(
+            TestSelectorItems.APPLE,
+            tile.getDisplay(1)
+                .getItem());
+
         ItemStack removed = inventory.decrStackSize(0, 1);
         assertNotNull(removed);
         assertEquals(1, removed.stackSize);
         assertNull(tile.getDisplay(0));
         assertNull(inventory.decrStackSize(0, 1));
+        tile.setDisplay(2, TestSelectorItems.stack(TestSelectorItems.STONE));
+        assertNull(inventory.decrStackSize(2, 0));
         assertNull(inventory.getStackInSlotOnClosing(0));
         assertEquals(9, inventory.getSizeInventory());
         assertEquals(1, inventory.getInventoryStackLimit());
         assertTrue(inventory.isItemValidForSlot(0, TestSelectorItems.stack(TestSelectorItems.APPLE)));
+
+        EntityPlayer player = player();
+        World world = mock(World.class);
+        when(world.getTileEntity(0, 0, 0)).thenReturn(tile);
+        tile.setWorldObj(world);
+        when(player.getDistanceSq(0.5D, 0.5D, 0.5D)).thenReturn(1.0D);
+        assertTrue(inventory.isUseableByPlayer(player));
+    }
+
+    @Test
+    void containerAccessorsAndGhostSlotCapabilitiesAreEnforced() {
+        TileItemSelector tile = new TileItemSelector();
+        EntityPlayer player = player();
+        ContainerItemSelector container = new ContainerItemSelector(player.inventory, tile);
+
+        assertFalse(container.canInteractWith(null));
+        assertFalse(container.canInteractWith(player));
+        assertFalse(container.canDragIntoSlot(null));
+        assertFalse(
+            container.getSlot(0)
+                .canTakeStack(player));
+        assertEquals(
+            1,
+            container.getSlot(0)
+                .getSlotStackLimit());
+        assertTrue(container.canDragIntoSlot(container.getSlot(TileItemSelector.SLOTS)));
+        assertNull(container.slotClick(-1, 0, 0, player));
+        assertNull(container.slotClick(0, 2, 0, player));
+        assertEquals(SelectorLayout.isDisplayed(0, 7), container.isSlotDisplayed(7));
     }
 
 }

@@ -275,10 +275,37 @@ class ItemSelectorAdapterTest {
     }
 
     @Test
-    void attachAndDetachIgnoreNull() {
+    void attachAndDetachIgnoreNullAndIncompatibleTargets() {
         TileItemSelector selector = new TileItemSelector();
+        IComputerAccess computer = mock(IComputerAccess.class);
         adapter.attach(selector, null);
         adapter.detach(selector, null);
+        adapter.attach(null, computer);
+        adapter.detach(null, computer);
+        adapter.attach("not-a-selector", computer);
+        adapter.detach("not-a-selector", computer);
         selector.fireSlotClick(0);
+        verify(computer, never()).queueEvent(eq("slot_click"), any(Object[].class));
+    }
+
+    @Test
+    void setSlotsAcceptsNullMapAndNullValuesAsClear() throws Exception {
+        TileItemSelector selector = new TileItemSelector();
+        selector.setDisplay(0, TestSelectorItems.stack(TestSelectorItems.STONE));
+        Map<Object, Object> items = new LinkedHashMap<>();
+        items.put(1, null);
+        items.put(2, itemTable("fuzziperipherals:selector_test_apple", 1.0D, 0.0D));
+        assertTrue(adapter.setSlots(selector, items));
+        assertNull(selector.getDisplay(0));
+        assertEquals(
+            TestSelectorItems.APPLE,
+            selector.getDisplay(1)
+                .getItem());
+
+        assertTrue(adapter.setSlots(selector, (Map<?, ?>) null));
+        assertTrue(
+            adapter.getSlots(selector)
+                .isEmpty());
+        assertEquals(0, selector.getGridSize());
     }
 }

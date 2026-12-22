@@ -147,8 +147,20 @@ class SelectorOrientationTest {
     }
 
     @Test
+    void lookupYZReturnsNullForInvalidAxisPairs() {
+        assertNull(SelectorOrientation.lookupYZ(ForgeDirection.UP, ForgeDirection.UP));
+        assertNull(SelectorOrientation.lookupYZ(ForgeDirection.UNKNOWN, ForgeDirection.DOWN));
+        assertNull(SelectorOrientation.lookupYZ(ForgeDirection.UP, ForgeDirection.UNKNOWN));
+        assertNull(SelectorOrientation.lookupYZ(null, ForgeDirection.DOWN));
+        assertNull(SelectorOrientation.lookupYZ(ForgeDirection.UP, null));
+    }
+
+    @Test
     void toolRotationMatchesTwelveDirectionRules() {
         assertEquals(SelectorOrientation.EAST_DOWN, SelectorOrientation.NORTH_DOWN.rotateWithTool(ForgeDirection.EAST));
+        assertEquals(
+            SelectorOrientation.DOWN_NORTH,
+            SelectorOrientation.NORTH_DOWN.rotateWithTool(ForgeDirection.DOWN));
         assertEquals(SelectorOrientation.NORTH_DOWN, SelectorOrientation.UP_WEST.rotateWithTool(ForgeDirection.NORTH));
         assertEquals(SelectorOrientation.UP_SOUTH, SelectorOrientation.NORTH_DOWN.rotateWithTool(ForgeDirection.UP));
         assertEquals(SelectorOrientation.DOWN_WEST, SelectorOrientation.DOWN_NORTH.rotateWithTool(ForgeDirection.DOWN));
