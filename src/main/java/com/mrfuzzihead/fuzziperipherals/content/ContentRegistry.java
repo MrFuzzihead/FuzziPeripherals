@@ -133,7 +133,7 @@ public final class ContentRegistry {
             neuralLink = new ItemNeuralModule(NeuralModuleItems.NEURAL_LINK_MODULE_ID, NEURAL_LINK_NAME);
             GameRegistry.registerItem(neuralLink, NEURAL_LINK_NAME);
         }
-        if (neuralDebugConnector == null) {
+        if (Config.neuralDebugConnectorEnabled && neuralDebugConnector == null) {
             neuralDebugConnector = new com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralDebugConnector();
             GameRegistry.registerItem(neuralDebugConnector, NEURAL_DEBUG_CONNECTOR_NAME);
         }

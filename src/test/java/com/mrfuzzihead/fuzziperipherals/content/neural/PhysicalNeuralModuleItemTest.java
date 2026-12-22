@@ -15,6 +15,7 @@ import net.minecraft.item.ItemStack;
 
 import org.junit.jupiter.api.Test;
 
+import com.mrfuzzihead.fuzziperipherals.Config;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
 class PhysicalNeuralModuleItemTest {
@@ -139,5 +140,18 @@ class PhysicalNeuralModuleItemTest {
         assertEquals(
             NeuralModuleItems.NEURAL_LINK_MODULE_ID,
             NeuralModuleItems.moduleId(TestNeuralModuleItems.neuralLinkStack()));
+    }
+
+    @Test
+    void debugConnectorCreativeTabIsOptIn() {
+        boolean old = Config.neuralDebugConnectorEnabled;
+        try {
+            Config.neuralDebugConnectorEnabled = false;
+            assertNull(new ItemNeuralDebugConnector().getCreativeTab());
+            Config.neuralDebugConnectorEnabled = true;
+            assertEquals(ContentRegistry.CREATIVE_TAB, new ItemNeuralDebugConnector().getCreativeTab());
+        } finally {
+            Config.neuralDebugConnectorEnabled = old;
+        }
     }
 }

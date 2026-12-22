@@ -859,7 +859,7 @@ public final class DocGenerator {
                 + "`NeuralMobTerminalService` without requiring the debug connector and with no post-pair range limit. "
                 + "The target must still be the owner's same-dimension loaded mob host with an active neural computer and "
                 + "valid reciprocal link records; the debug `neural_debug_connector` path remains a separate debug-only "
-                + "local opener limited to 8 blocks with the connector held. Remote sessions are invalidated and closed "
+                + "local opener limited to 8 blocks with the connector held and requires opt-in `[neural] debugConnectorEnabled=true` (default false, debugging only; disabled omits the item and denies old held connectors). Remote sessions are invalidated and closed "
                 + "on module removal, interface unwear/detach, unpair, host death, host/chunk unload, owner logout or "
                 + "dimension change, host/computer loss and `linkEnabled=false` (opt-out master gate, default `true`), "
                 + "which also disables pairing/opening and makes the module unavailable. Config keys: `[neural] "

@@ -250,6 +250,11 @@ public final class Config {
     public static boolean neuralEnabled = true;
     public static boolean neuralCrafting = true;
     public static boolean neuralDebugHotkeyEnabled = true;
+    /**
+     * DEBUGGING ONLY: opt-in for the temporary Neural Debug Connector item and local 8-block mob terminal opener
+     * (default false; do not enable for normal play).
+     */
+    public static boolean neuralDebugConnectorEnabled = false;
     public static int neuralOpenRequestsPerSecond = 2;
     public static boolean neuralAuditLog = false;
     /** Maximum installed neural module slots stored on one neural interface item. */
@@ -1191,6 +1196,11 @@ public final class Config {
             CATEGORY_NEURAL,
             neuralDebugHotkeyEnabled,
             "Enable the initial debug hotkey that opens the neural computer terminal. Later terminal-opening paths are deferred.");
+        neuralDebugConnectorEnabled = config.getBoolean(
+            "debugConnectorEnabled",
+            CATEGORY_NEURAL,
+            neuralDebugConnectorEnabled,
+            "DEBUGGING ONLY: enable the temporary Neural Debug Connector item and its local 8-block mob terminal opener (opt-in, default false). Disable for normal play.");
         neuralOpenRequestsPerSecond = config.getInt(
             "openRequestsPerSecond",
             CATEGORY_NEURAL,
@@ -1443,6 +1453,7 @@ public final class Config {
             glassesWidgetsEnabled = true;
             glassesWorldEnabled = true;
             neuralEnabled = true;
+            neuralDebugConnectorEnabled = true;
         }
 
         if (config.hasChanged()) {

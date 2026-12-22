@@ -1,9 +1,12 @@
 -- Manual K3 mob-host neural computer check and control action runner.
 --
--- Reach this computer by right-clicking an owned mob Neural Interface host with the debug-only
--- Neural Debug Connector ("fuzziperipherals:neural_debug_connector") within 8 blocks. Keep the
--- connector held while the terminal is open; closing, moving out of range, changing dimension,
--- losing ownership, or the host/interface becoming unavailable ends the connector session.
+-- Reach this computer by right-clicking an owned mob Neural Interface host with the opt-in
+-- debugging-only Neural Debug Connector ("fuzziperipherals:neural_debug_connector") within 8 blocks.
+-- The debug connector requires [neural] debugConnectorEnabled=true (default false; debugging only)
+-- and a restart; for normal play use a paired Neural Link Module controller and its remote terminal.
+-- Keep the connector held while the terminal is open; closing, moving out of range, changing
+-- dimension, losing ownership, disabling debugConnectorEnabled, or the host/interface becoming
+-- unavailable ends the connector session.
 --
 -- Requirements:
 --   * Attach a claimed Neural Interface to a non-player mob by right-clicking the mob with the

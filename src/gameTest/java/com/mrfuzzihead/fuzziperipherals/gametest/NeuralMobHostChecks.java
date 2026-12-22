@@ -86,6 +86,7 @@ final class NeuralMobHostChecks {
         boolean oldCore = Config.coreEnabled;
         boolean oldAdapters = Config.adaptersEnabled;
         boolean oldNeural = Config.neuralEnabled;
+        boolean oldDebugConnector = Config.neuralDebugConnectorEnabled;
         boolean oldDocs = Config.docsEnabled;
         boolean oldKineticEnabled = Config.neuralControlEnabled;
         int oldMaxActions = Config.neuralControlMaxActionsPerSecond;
@@ -139,6 +140,7 @@ final class NeuralMobHostChecks {
             Config.coreEnabled = true;
             Config.adaptersEnabled = true;
             Config.neuralEnabled = true;
+            Config.neuralDebugConnectorEnabled = true;
             Config.docsEnabled = false;
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
@@ -762,6 +764,34 @@ final class NeuralMobHostChecks {
                     container != null && !container.canInteractWith(owner)
                         && !NeuralMobTerminalService.isAuthorizedPacketSender(owner, mainHost.computer));
 
+                // The debug connector is an opt-in debugging feature; disabling it denies opening and closes live
+                // sessions.
+                owner.inventory.mainInventory[0] = connector;
+                owner.inventory.currentItem = 0;
+                boolean reopenedForGate = NeuralMobTerminalService.openTerminal(owner, mainMob);
+                ContainerMobNeuralComputer gatedContainer = NeuralMobTerminalService.createServerContainer(
+                    owner,
+                    mainHost.computer.getInstanceID(),
+                    mainHost.computer.getID(),
+                    mainMob.getEntityId());
+                boolean gateLive = reopenedForGate && gatedContainer != null
+                    && gatedContainer.canInteractWith(owner)
+                    && NeuralMobTerminalService.isConnectorEnabled()
+                    && NeuralMobTerminalService.isConnectorHeld(owner);
+                Config.neuralDebugConnectorEnabled = false;
+                boolean gateDenied = !NeuralMobTerminalService.isConnectorEnabled()
+                    && !NeuralMobTerminalService.isConnectorHeld(owner)
+                    && !NeuralMobTerminalService.openTerminal(owner, mainMob)
+                    && !NeuralMobTerminalService.isViewing(owner, mainHost.computer)
+                    && gatedContainer != null
+                    && !gatedContainer.canInteractWith(owner)
+                    && !NeuralMobTerminalService.isAuthorizedPacketSender(owner, mainHost.computer);
+                Config.neuralDebugConnectorEnabled = true;
+                owner.inventory.mainInventory[0] = null;
+                GameTestChecks.check(
+                    "K3 debug connector opt-in gate denies opening and closes live connector sessions",
+                    gateLive && gateDenied);
+
                 // Config disable invalidates module and restores transient runtime state.
                 boolean disableAgain = Boolean.TRUE.equals(callModule(mainHost.handle, "disableAI"));
                 boolean jumpOverride = Boolean.TRUE.equals(callModule(mainHost.handle, "toggleJumping"));
@@ -983,6 +1013,7 @@ final class NeuralMobHostChecks {
             Config.coreEnabled = oldCore;
             Config.adaptersEnabled = oldAdapters;
             Config.neuralEnabled = oldNeural;
+            Config.neuralDebugConnectorEnabled = oldDebugConnector;
             Config.docsEnabled = oldDocs;
             Config.neuralControlEnabled = oldKineticEnabled;
             Config.neuralControlMaxActionsPerSecond = oldMaxActions;

@@ -243,6 +243,7 @@ class NeuralConfigTest {
 
     @Test
     void linkDefaultsAreSafeAndBounded() {
+        assertFalse(Config.neuralDebugConnectorEnabled, "debug connector is opt-in off by default");
         assertTrue(Config.neuralLinkEnabled, "physical neural link master gate defaults on");
         assertEquals(8, Config.neuralLinkMaxEndpoints);
         assertTrue(Config.neuralLinkMaxEndpoints >= 1 && Config.neuralLinkMaxEndpoints <= 32);
@@ -264,21 +265,29 @@ class NeuralConfigTest {
         boolean oldEnabled = Config.neuralLinkEnabled;
         int oldMaxEndpoints = Config.neuralLinkMaxEndpoints;
         float oldPairRange = Config.neuralLinkPairRange;
+        boolean oldDebugConnector = Config.neuralDebugConnectorEnabled;
         try {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
             assertNotNull(configuration);
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
-            for (String key : new String[] { "linkEnabled", "linkMaxEndpoints", "linkPairRange" }) {
+            for (String key : new String[] { "debugConnectorEnabled", "linkEnabled", "linkMaxEndpoints",
+                "linkPairRange" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
                 assertFalse(
                     category.get(key).comment.trim()
                         .isEmpty());
             }
+            assertTrue(
+                category.get("debugConnectorEnabled").comment.toUpperCase()
+                    .contains("DEBUGGING"),
+                "debug connector key must be clearly labeled for debugging");
             assertRange(category, "linkMaxEndpoints", "1", "32");
             assertRange(category, "linkPairRange", "1.0", "32.0");
 
+            category.get("debugConnectorEnabled")
+                .setValue("true");
             category.get("linkEnabled")
                 .setValue("false");
             category.get("linkMaxEndpoints")
@@ -290,8 +299,10 @@ class NeuralConfigTest {
             Config.neuralLinkEnabled = true;
             Config.neuralLinkMaxEndpoints = 8;
             Config.neuralLinkPairRange = 8.0F;
+            Config.neuralDebugConnectorEnabled = false;
             Config.synchronizeConfiguration(file.toFile());
 
+            assertTrue(Config.neuralDebugConnectorEnabled);
             assertFalse(Config.neuralLinkEnabled);
             assertEquals(24, Config.neuralLinkMaxEndpoints);
             assertEquals(20.5F, Config.neuralLinkPairRange, 0.0F);
@@ -302,6 +313,7 @@ class NeuralConfigTest {
             Config.neuralLinkEnabled = oldEnabled;
             Config.neuralLinkMaxEndpoints = oldMaxEndpoints;
             Config.neuralLinkPairRange = oldPairRange;
+            Config.neuralDebugConnectorEnabled = oldDebugConnector;
             Files.deleteIfExists(file);
         }
     }

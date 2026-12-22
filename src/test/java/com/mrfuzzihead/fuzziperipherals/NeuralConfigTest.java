@@ -24,6 +24,7 @@ class NeuralConfigTest {
         assertTrue(Config.neuralEnabled, "neural module defaults on");
         assertTrue(Config.neuralCrafting);
         assertTrue(Config.neuralDebugHotkeyEnabled);
+        assertFalse(Config.neuralDebugConnectorEnabled, "debug connector is opt-in off by default");
         assertEquals(2, Config.neuralOpenRequestsPerSecond);
         assertTrue(Config.neuralOpenRequestsPerSecond >= 1 && Config.neuralOpenRequestsPerSecond <= 10);
         assertFalse(Config.neuralAuditLog, "audit logging defaults off");
@@ -85,6 +86,7 @@ class NeuralConfigTest {
         boolean oldEnabled = Config.neuralEnabled;
         boolean oldCrafting = Config.neuralCrafting;
         boolean oldHotkey = Config.neuralDebugHotkeyEnabled;
+        boolean oldDebugConnector = Config.neuralDebugConnectorEnabled;
         int oldRate = Config.neuralOpenRequestsPerSecond;
         boolean oldAudit = Config.neuralAuditLog;
         int oldMaxModules = Config.neuralMaxModules;
@@ -111,17 +113,21 @@ class NeuralConfigTest {
                 configuration.getCategoryNames()
                     .contains(Config.CATEGORY_NEURAL));
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
-            for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "openRequestsPerSecond",
-                "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist", "moduleDenylist",
-                "linkEnabled", "linkMaxEndpoints", "linkPairRange", "controlEnabled", "controlMaxActionsPerSecond",
-                "controlActionCooldownTicks", "controlLookMaxPitch", "controlLaunchMaxPower", "controlWalkRange",
-                "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
+            for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "debugConnectorEnabled",
+                "openRequestsPerSecond", "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist",
+                "moduleDenylist", "linkEnabled", "linkMaxEndpoints", "linkPairRange", "controlEnabled",
+                "controlMaxActionsPerSecond", "controlActionCooldownTicks", "controlLookMaxPitch",
+                "controlLaunchMaxPower", "controlWalkRange", "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
                 assertFalse(
                     category.get(key).comment.trim()
                         .isEmpty());
             }
+            assertTrue(
+                category.get("debugConnectorEnabled").comment.toUpperCase()
+                    .contains("DEBUGGING"),
+                "debug connector key must be clearly labeled for debugging");
             assertEquals(
                 "1",
                 category.get("openRequestsPerSecond")
@@ -173,6 +179,8 @@ class NeuralConfigTest {
                 .setValue("12");
             category.get("linkPairRange")
                 .setValue("16.5");
+            category.get("debugConnectorEnabled")
+                .setValue("true");
             category.get("controlEnabled")
                 .setValue("true");
             category.get("controlMaxActionsPerSecond")
@@ -199,6 +207,7 @@ class NeuralConfigTest {
             Config.neuralLinkEnabled = true;
             Config.neuralLinkMaxEndpoints = 8;
             Config.neuralLinkPairRange = 8.0F;
+            Config.neuralDebugConnectorEnabled = false;
             Config.neuralControlEnabled = false;
             Config.neuralControlMaxActionsPerSecond = 4;
             Config.neuralControlActionCooldownTicks = 2;
@@ -219,6 +228,7 @@ class NeuralConfigTest {
             assertFalse(Config.neuralLinkEnabled);
             assertEquals(12, Config.neuralLinkMaxEndpoints);
             assertEquals(16.5F, Config.neuralLinkPairRange, 0.0F);
+            assertTrue(Config.neuralDebugConnectorEnabled);
             assertTrue(Config.neuralControlEnabled);
             assertEquals(9, Config.neuralControlMaxActionsPerSecond);
             assertEquals(7, Config.neuralControlActionCooldownTicks);
@@ -234,6 +244,7 @@ class NeuralConfigTest {
             Config.neuralEnabled = oldEnabled;
             Config.neuralCrafting = oldCrafting;
             Config.neuralDebugHotkeyEnabled = oldHotkey;
+            Config.neuralDebugConnectorEnabled = oldDebugConnector;
             Config.neuralOpenRequestsPerSecond = oldRate;
             Config.neuralAuditLog = oldAudit;
             Config.neuralMaxModules = oldMaxModules;

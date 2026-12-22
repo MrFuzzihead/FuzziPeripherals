@@ -44,8 +44,13 @@ public final class NeuralMobTerminalService {
         return Config.coreEnabled && Config.adaptersEnabled && Config.neuralEnabled;
     }
 
+    /** Whether the debug-only connector terminal path is enabled by the opt-in debugging config. */
+    public static boolean isConnectorEnabled() {
+        return isEnabled() && Config.neuralDebugConnectorEnabled;
+    }
+
     public static boolean isConnectorHeld(EntityPlayer player) {
-        if (player == null || player.worldObj == null) {
+        if (!isConnectorEnabled() || player == null || player.worldObj == null) {
             return false;
         }
         for (HeldStack held : HeldHands.heldStacks(player)) {
@@ -60,6 +65,13 @@ public final class NeuralMobTerminalService {
     public static boolean openTerminal(EntityPlayer player, Entity target) {
         if (player == null || target == null || player.worldObj == null || player.worldObj.isRemote || !isEnabled()) {
             logDenied(player, target, "invalid-or-disabled");
+            return false;
+        }
+        if (!Config.neuralDebugConnectorEnabled) {
+            logDenied(player, target, "debug-connector-disabled");
+            player.addChatMessage(
+                new ChatComponentText(
+                    "The Neural Debug Connector is disabled. Enable [neural] debugConnectorEnabled=true (debugging only) and restart."));
             return false;
         }
         if (!isConnectorHeld(player)) {
@@ -400,7 +412,7 @@ public final class NeuralMobTerminalService {
                 removeSession(player, session);
                 return false;
             }
-        } else if (requireConnector && !isConnectorHeld(player)) {
+        } else if (!isConnectorEnabled() || (requireConnector && !isConnectorHeld(player))) {
             removeSession(player, session);
             return false;
         }

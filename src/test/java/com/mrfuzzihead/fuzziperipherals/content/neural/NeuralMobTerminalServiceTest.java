@@ -51,12 +51,15 @@ class NeuralMobTerminalServiceTest {
     private boolean oldCore;
     private boolean oldAdapters;
     private boolean oldNeural;
+    private boolean oldDebugConnector;
 
     @BeforeEach
     void setUp() {
         oldCore = Config.coreEnabled;
         oldAdapters = Config.adaptersEnabled;
         oldNeural = Config.neuralEnabled;
+        oldDebugConnector = Config.neuralDebugConnectorEnabled;
+        Config.neuralDebugConnectorEnabled = true;
         Config.coreEnabled = true;
         Config.adaptersEnabled = true;
         Config.neuralEnabled = true;
@@ -80,6 +83,7 @@ class NeuralMobTerminalServiceTest {
         Config.coreEnabled = oldCore;
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
+        Config.neuralDebugConnectorEnabled = oldDebugConnector;
     }
 
     @Test
@@ -277,6 +281,36 @@ class NeuralMobTerminalServiceTest {
             eq(expectedInstance),
             eq(expectedComputerId),
             eq(expectedEntityId));
+    }
+
+    @Test
+    void debugConnectorOptInGateDeniesOpenAndClosesLiveConnectorSessions() {
+        Fixture fixture = fixture();
+        when(fixture.player.getCurrentEquippedItem()).thenReturn(fixture.connector);
+        assertTrue(NeuralMobTerminalService.isConnectorEnabled());
+        assertTrue(NeuralMobTerminalService.openTerminal(fixture.player, fixture.target));
+        ContainerMobNeuralComputer container = NeuralMobTerminalService.createServerContainer(
+            fixture.player,
+            fixture.computer.getInstanceID(),
+            fixture.computer.getID(),
+            fixture.target.getEntityId());
+        assertNotNull(container);
+        assertTrue(container.canInteractWith(fixture.player));
+
+        Config.neuralDebugConnectorEnabled = false;
+        assertFalse(NeuralMobTerminalService.isConnectorEnabled());
+        assertFalse(NeuralMobTerminalService.isConnectorHeld(fixture.player));
+        assertFalse(NeuralMobTerminalService.isViewing(fixture.player, fixture.computer));
+        assertFalse(container.canInteractWith(fixture.player));
+        assertFalse(NeuralMobTerminalService.isAuthorizedPacketSender(fixture.player, fixture.computer));
+        assertFalse(NeuralMobTerminalService.openTerminal(fixture.player, fixture.target));
+        verify(fixture.player, org.mockito.Mockito.times(1))
+            .openGui(any(), eq(NeuralMobTerminalService.GUI_ID), eq(fixture.world), anyInt(), anyInt(), anyInt());
+
+        Config.neuralDebugConnectorEnabled = true;
+        assertTrue(NeuralMobTerminalService.isConnectorEnabled());
+        assertTrue(NeuralMobTerminalService.isConnectorHeld(fixture.player));
+        assertTrue(NeuralMobTerminalService.openTerminal(fixture.player, fixture.target));
     }
 
     private void open(Fixture fixture) {

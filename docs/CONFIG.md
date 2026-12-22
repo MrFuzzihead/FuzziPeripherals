@@ -188,6 +188,9 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Enable the initial debug hotkey (Controls: FuzziPeripherals -> Open Neural Terminal, default N).
     debugHotkeyEnabled = true
 
+    # DEBUGGING ONLY: enable the temporary Neural Debug Connector item and local 8-block mob terminal opener (opt-in, default false).
+    debugConnectorEnabled = false
+
     # Maximum neural terminal-open requests accepted per player per second (1-10).
     openRequestsPerSecond = 2
 
@@ -354,8 +357,10 @@ attached mob endpoint Neural Interface; controller links and the reciprocal endp
 persisted as bounded schema-1 data in each interface's module entry. The worn owner pairs locally in
 the Neural Links GUI (id `54`, default key `L`), sees multi-host Paired/Nearby lists, and opens a
 paired Ready mob terminal without the debug connector or a post-pair range limit when the target is
-same-dimension, loaded, owner-controlled and active. The debug `neural_debug_connector` remains a
-debug-only local opener (8 blocks, connector held). Sharing grants, cross-player access,
+same-dimension, loaded, owner-controlled and active. The debug `neural_debug_connector` remains an
+opt-in debugging-only local opener (8 blocks, connector held): `[neural] debugConnectorEnabled=false`
+by default, which omits the item from registration/creative and denies any old held connector; set it
+to `true` and restart only for debugging. Sharing grants, cross-player access,
 player-to-player remote access and multi-host leases are excluded.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
@@ -375,8 +380,8 @@ owner/wearer self-permission (manual validation complete on computer 34). K2 add
 physical Neural Control Chip requirement for neural control and the Peripheral Bay fixed `list`/`wrap`
 hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
 children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
-implicit mob host permission, the debug-only `neural_debug_connector` mob terminal opener (GUI id
-53), the `host="mob"` capability surface, the 17-method neural control fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
+implicit mob host permission, the opt-in debug-only `neural_debug_connector` mob terminal opener
+(`debugConnectorEnabled=true`, default false; GUI id 53), the `host="mob"` capability surface, the 17-method neural control fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
 to 54 methods) with config-gated
 `teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
 `setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump

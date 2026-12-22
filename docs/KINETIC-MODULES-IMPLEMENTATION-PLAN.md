@@ -8,7 +8,7 @@ interaction implementation complete on `feature/neural-modules-k5a` (automated v
 manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
 `feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
 34); K7 exclusive owner-only remote Neural Links implementation complete on
-`feature/neural-remote-links` (automated validation covered: 1,730 unit tests, 2,450/2,450 game
+`feature/neural-remote-links` (automated validation covered: 1,732 unit tests, 2,451/2,451 game
 checks and smoke test passed; manual validation pending on computer 34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; hybrid CC exposure
 and other K8/later milestones remain deferred, and remaining open decisions in §7 are preserved.
 This is the phase-2 plan for
@@ -506,10 +506,13 @@ Implemented K3 details:
   path and still requires a valid claimed interface. The item tooltip is now
   `Unclaimed - wear or right-click to claim`.
 - **Debug connector and mob computer access:** the temporary debug-only item
-  `fuzziperipherals:neural_debug_connector` ("Neural Debug Connector", creative tab, no recipe)
-  opens a mob host's neural terminal for its owner via right-click. `NeuralMobTerminalService`
-  validates owner control, range (`8` blocks, `MAX_RANGE_SQUARED=64`), dimension, session lifetime,
-  the held connector, active/alive host and live computer, and opens GUI id `53`. Mob host
+  `fuzziperipherals:neural_debug_connector` ("Neural Debug Connector", creative tab when enabled,
+  no recipe) is opt-in via `[neural] debugConnectorEnabled=true` (default `false`; clearly labeled
+  debugging-only in config/tooltip). When disabled the item is not registered/obtainable and any old
+  held item is denied with a clear message. When enabled it opens a mob host's neural terminal for its
+  owner via right-click. `NeuralMobTerminalService` validates owner control, range (`8` blocks,
+  `MAX_RANGE_SQUARED=64`), dimension, session lifetime, the held connector, active/alive host and
+  live computer, and opens GUI id `53`. Mob host
   capabilities report `host="mob"`, `computer=true`, `glasses=false`, `modules=true`; the item is
   debug-scoped and not a stable long-term public API. Control through the player's own Neural
   Interface remains deferred.
@@ -802,7 +805,8 @@ Locked decisions:
   the existing `NeuralMobTerminalService` session service (GUI id 53) without requiring the debug
   connector and with no post-pair range limit. The target must still be the owner's same-dimension
   loaded mob host with an active, live neural computer and valid reciprocal records; the debug
-  `neural_debug_connector` path remains a separate debug-only local opener (8 blocks, connector held).
+  `neural_debug_connector` path remains a separate opt-in debugging-only local opener
+  (`debugConnectorEnabled=true`, default false; 8 blocks, connector held).
   Unload/inactive/missing-module/mismatched-record targets reject with clear chat feedback and a
   disabled Open button/state.
 - **Security and invalidation:** every action is server-authoritative and revalidates config, owner/
@@ -819,8 +823,8 @@ Locked decisions:
   `NeuralLinkServiceTest`, `NeuralLinkActionMessageTest`, `NeuralLinkStateMessageTest`,
   `ClientNeuralLinkStateTest`, plus config/asset/key/client updates (`NeuralConfigTest`,
   `PhysicalNeuralModuleItemTest`, `NeuralKeyHandlerTest`). Real-server game checks add owner-only
-  pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,730 unit tests,
-  `./gradlew gameTestServer` passed 2,450/2,450 checks, and `./gradlew runServer25 -PsmokeTest`
+  pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,732 unit tests,
+  `./gradlew gameTestServer` passed 2,451/2,451 checks, and `./gradlew runServer25 -PsmokeTest`
   printed `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual checks are queued on computer 34 in
   [`MANUAL-TESTING.md`](MANUAL-TESTING.md); bundled examples are unchanged.
 
@@ -882,8 +886,9 @@ Resolved and implemented in K3:
 - Ownership claim: first wear/attach or first non-sneak right-click/open claims an unowned Neural
   Interface; the first right-click claims and opens the Neural Module Bay with chat feedback; the
   tooltip reads `Unclaimed - wear or right-click to claim`.
-- Mob computer access: temporary debug-only `fuzziperipherals:neural_debug_connector` item
-  (GUI id 53, owner/range 8 blocks/dimension/lifetime/held-connector checks); owner-only implicit
+- Mob computer access: temporary opt-in debug-only `fuzziperipherals:neural_debug_connector` item
+  (`[neural] debugConnectorEnabled=true`, default false; GUI id 53, owner/range 8
+  blocks/dimension/lifetime/held-connector checks); owner-only implicit
   permissions; no permission cards, leases or multi-host association in K3.
 - K3 action scope: 17 fixed neural control methods consisting of safe player/mob baseline (`look`,
   `launch`, `swing`, `use`, `walk`, `disableAI`, `enableAI`, read-only `isWalking`) plus
@@ -948,7 +953,8 @@ Resolved and implemented in K7 (`feature/neural-remote-links`):
   pagination.
 - A paired Ready host opens its existing mob terminal session with no debug connector and no post-pair
   range limit, requiring a same-dimension loaded owner-controlled host with active computer and
-  reciprocal records; the debug connector remains debug-only local (8 blocks). `[neural] linkEnabled`
+  reciprocal records; the debug connector remains opt-in debugging-only local (8 blocks;
+  `debugConnectorEnabled=true`, default false). `[neural] linkEnabled`
   (default `true`) is the opt-out master gate. Sessions close on module removal, unwear/detach, unpair,
   death, unload, logout/dimension change and config disable.
 - Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases, remote

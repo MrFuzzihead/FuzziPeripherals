@@ -52,6 +52,7 @@ class MobNeuralHostEventsTest {
     private boolean oldAdapters;
     private boolean oldNeural;
     private boolean oldAudit;
+    private boolean oldDebugConnector;
 
     @BeforeEach
     void setUp() {
@@ -59,6 +60,8 @@ class MobNeuralHostEventsTest {
         oldAdapters = Config.adaptersEnabled;
         oldNeural = Config.neuralEnabled;
         oldAudit = Config.neuralAuditLog;
+        oldDebugConnector = Config.neuralDebugConnectorEnabled;
+        Config.neuralDebugConnectorEnabled = true;
         Config.coreEnabled = true;
         Config.adaptersEnabled = true;
         Config.neuralEnabled = true;
@@ -79,6 +82,7 @@ class MobNeuralHostEventsTest {
         Config.adaptersEnabled = oldAdapters;
         Config.neuralEnabled = oldNeural;
         Config.neuralAuditLog = oldAudit;
+        Config.neuralDebugConnectorEnabled = oldDebugConnector;
     }
 
     @Test
@@ -425,8 +429,11 @@ class MobNeuralHostEventsTest {
         playerTarget.worldObj = clientWorld;
 
         ItemNeuralDebugConnector connector = new ItemNeuralDebugConnector();
+        Config.neuralDebugConnectorEnabled = true;
         assertTrue(connector.itemInteractionForEntity(new ItemStack(connector), player, mob));
         assertFalse(connector.itemInteractionForEntity(new ItemStack(connector), player, playerTarget));
+        Config.neuralDebugConnectorEnabled = false;
+        assertFalse(connector.itemInteractionForEntity(new ItemStack(connector), player, mob));
         assertTrue(
             TestNeuralInterfaceItems.ITEM.itemInteractionForEntity(TestNeuralInterfaceItems.stack(), player, mob));
         assertFalse(

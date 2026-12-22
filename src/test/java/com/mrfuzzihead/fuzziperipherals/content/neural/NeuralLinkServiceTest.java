@@ -130,6 +130,8 @@ class NeuralLinkServiceTest {
         FixtureHost pig = fixture.mobs.get(0);
 
         assertTrue(NeuralLinkService.canUseLinks(alice.player));
+        assertFalse(Config.neuralDebugConnectorEnabled);
+        assertFalse(NeuralMobTerminalService.isConnectorEnabled());
         assertTrue(NeuralLinkService.pair(alice.player, pig.entity.getEntityId()));
 
         List<NeuralLinkStorage.LinkRecord> links = NeuralLinkStorage.readLinks(NeuralSlots.worn(alice.player));

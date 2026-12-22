@@ -1129,8 +1129,9 @@ existing `look`, `launch`, `swing`, `use`, `walk`; new safe `disableAI`, `enable
 state; disabled/missing module entries remain inertly preserved without auto-prune; committed
 action effects are not rolled back.
 
-- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`, keep
-  all K3 boolean gates at their default `false` values and keep the K3 numeric defaults
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`, set
+  `debugConnectorEnabled=true` (debugging only, opt-in; default false) for the K3 debug connector
+  checks, keep all K3 boolean gates at their default `false` values and keep the K3 numeric defaults
   (`controlTeleportRange=8.0`, `controlShootMaxPotency=1.0`, `controlPropelMax=2.0`,
   `controlTargetRange=32.0`), restart/reload, and confirm the `neural` config category shows all K0-K3
   keys and ranges. Do not use `-Dfuzziperipherals.debug=true` for config-off checks.
@@ -1156,13 +1157,18 @@ action effects are not rolled back.
 - [ ] **Tamed/owned restriction:** with a tamed mob owned by player A, confirm player B cannot attach,
   eject or access the host (`This entity belongs to another player.` / `You do not control this Neural
   Interface.`) while player A can.
-- [ ] **Debug connector item and terminal:** confirm `fuzziperipherals:neural_debug_connector` is in
-  the creative tab as **Neural Debug Connector** with its debug tooltip and has no crafting recipe.
+- [ ] **Debug connector opt-in item and terminal:** confirm `[neural] debugConnectorEnabled=true`
+  (the opt-in debugging-only config) makes `fuzziperipherals:neural_debug_connector` appear in the
+  creative tab as **Neural Debug Connector** with its debugging-only tooltip and no crafting recipe.
   Hold it and right-click the owned mob host within 8 blocks; confirm the mob host neural terminal
   opens at GUI id 53. Confirm it rejects when more than 8 blocks away (`Move closer to the neural host
   to connect.`), for another player's mob (`You do not control this neural host.`), and when the held
   connector is removed/swapped, the session closes, the player changes dimension, the host dies/detaches,
   or the computer is not live.
+- [ ] **Debug connector off gate:** set `[neural] debugConnectorEnabled=false`, restart, and confirm
+  the Neural Debug Connector is absent from registration/creative and any old held connector is
+  denied with the disabled message; confirm the opt-in config comment clearly labels it as debugging
+  only. Restore `debugConnectorEnabled=true`, restart, and continue the K3 connector checks.
 - [ ] On the mob host terminal run `/fuzzip/examples/neural_mob.lua capabilities` and confirm
   `K3_MOB_CAPABILITIES_OK host=mob computer=true glasses=false modules=true`. Run
   `/fuzzip/examples/neural_mob.lua status` and confirm `K3_MOB_STATUS_OK ... capabilities.host=mob`
@@ -1420,15 +1426,16 @@ Neural Links GUI (id 54, default key `L`) with multi-host list/unpair and nearby
 remote mob terminal opened through the existing mob terminal session service with no debug connector
 and no post-pair range limit. Config defaults: `[neural] enabled=true`, `linkEnabled=true`
 (opt-out master gate), `linkMaxEndpoints=8` (range 1-32), `linkPairRange=8.0` (range 1.0-32.0).
-Automated validation passed: `./gradlew check` (1,730 unit tests),
-`./gradlew gameTestServer` (2,450/2,450 checks) and `./gradlew runServer25 -PsmokeTest`
+Automated validation passed: `./gradlew check` (1,732 unit tests),
+`./gradlew gameTestServer` (2,451/2,451 checks) and `./gradlew runServer25 -PsmokeTest`
 (`FUZZIPERIPHERALS_SMOKE_TEST_OK`).
 Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases and K6
 remain deferred; the debug connector remains debug-only local (8 blocks, connector held).
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `crafting=true`,
-  `linkEnabled=true`, `linkMaxEndpoints=8` and `linkPairRange=8.0` (defaults), restart, and confirm
-  the `neural` config category shows the three new keys with the descriptions/ranges above. Wear the
+  `linkEnabled=true`, `linkMaxEndpoints=8`, `linkPairRange=8.0` (defaults) and leave
+  `debugConnectorEnabled=false` (debugging-only opt-in), restart, and confirm the `neural` config
+  category shows the new keys with the descriptions/ranges and clearly labeled debugging flag. Wear the
   claimed player Neural Interface in the Baubles brain/head slot so Neural Computer 34 is active.
 - [ ] Craft the **Neural Link Module** (`fuzziperipherals:neural_link`) using the shaped recipe
   `IRI / RDR / IRI` (iron ingots around redstone dust with a diamond in the center; requires
@@ -1470,10 +1477,13 @@ remain deferred; the debug connector remains debug-only local (8 blocks, connect
   and confirm the mob host's terminal opens through the existing mob terminal session service and
   accepts commands. Confirm no range restriction applies after pairing while the target remains in
   the same dimension, loaded, owner-controlled and active.
-- [ ] **Debug connector path regression:** with the Neural Debug Connector held, right-click the mob
-  host within 8 blocks and confirm its terminal still opens locally (GUI id 53); move beyond 8 blocks
-  or drop the connector and confirm the debug connector path rejects with its existing range/message
-  behavior. Confirm the remote link path still opens without the connector when paired.
+- [ ] **Debug connector path regression:** with `debugConnectorEnabled=false` confirm the Neural
+  Debug Connector item is absent/inert and remote link terminals still work. Then set
+  `debugConnectorEnabled=true`, restart, hold the Neural Debug Connector, right-click the mob host
+  within 8 blocks and confirm its terminal still opens locally (GUI id 53); move beyond 8 blocks or
+  drop the connector and confirm the debug connector path rejects with its existing range/message
+  behavior. Confirm the remote link path still opens without the connector when paired. Restore
+  `debugConnectorEnabled=false` afterward.
 - [ ] **Unavailable/unloaded host states:** with the paired mob host chunk unloaded (or while you are
   in another dimension), press Refresh and confirm its Paired Host row shows `Unloaded` and Open is
   disabled; a direct/duplicate Open request is denied with `That paired neural host is not loaded in
