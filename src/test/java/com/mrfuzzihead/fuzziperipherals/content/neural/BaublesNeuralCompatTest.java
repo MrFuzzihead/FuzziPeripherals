@@ -1,10 +1,13 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+
+import java.io.InputStream;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -74,6 +77,37 @@ class BaublesNeuralCompatTest {
         assertTrue(item instanceof ItemNeuralInterface);
         assertTrue(item instanceof IBauble);
         assertTrue(item instanceof IBaubleExpanded);
+    }
+
+    @Test
+    void dedicatedBrainSlotTextureIsBundledForBaubles() throws Exception {
+        String path = "/assets/baubles/textures/items/empty_bauble_slot_" + BaublesNeuralCompat.BRAIN_SLOT_TYPE
+            + ".png";
+        try (InputStream stream = BaublesNeuralCompatTest.class.getResourceAsStream(path)) {
+            assertTrue(stream != null, "Baubles dedicated brain slot icon must be bundled");
+            byte[] header = new byte[24];
+            int read = 0;
+            while (read < header.length) {
+                int count = stream.read(header, read, header.length - read);
+                if (count < 0) {
+                    break;
+                }
+                read += count;
+            }
+            assertEquals(24, read, "Brain slot PNG header must be complete");
+            assertEquals(0x89, header[0] & 0xFF);
+            assertEquals('P', header[1]);
+            assertEquals('N', header[2]);
+            assertEquals('G', header[3]);
+            assertEquals(16, readInt(header, 16), "Brain slot icon width must be 16px");
+            assertEquals(16, readInt(header, 20), "Brain slot icon height must be 16px");
+        }
+    }
+
+    private static int readInt(byte[] bytes, int offset) {
+        return ((bytes[offset] & 0xFF) << 24) | ((bytes[offset + 1] & 0xFF) << 16)
+            | ((bytes[offset + 2] & 0xFF) << 8)
+            | (bytes[offset + 3] & 0xFF);
     }
 
     private static EntityPlayer player() {

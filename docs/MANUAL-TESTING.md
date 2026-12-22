@@ -1426,7 +1426,7 @@ Neural Links GUI (id 54, default key `L`) with multi-host list/unpair and nearby
 remote mob terminal opened through the existing mob terminal session service with no debug connector
 and no post-pair range limit. Config defaults: `[neural] enabled=true`, `linkEnabled=true`
 (opt-out master gate), `linkMaxEndpoints=8` (range 1-32), `linkPairRange=8.0` (range 1.0-32.0).
-Automated validation passed: `./gradlew check` (1,732 unit tests),
+Automated validation passed: `./gradlew check` (1,733 unit tests),
 `./gradlew gameTestServer` (2,451/2,451 checks) and `./gradlew runServer25 -PsmokeTest`
 (`FUZZIPERIPHERALS_SMOKE_TEST_OK`).
 Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases and K6

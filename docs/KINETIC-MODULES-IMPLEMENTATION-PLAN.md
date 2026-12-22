@@ -8,7 +8,7 @@ interaction implementation complete on `feature/neural-modules-k5a` (automated v
 manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
 `feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
 34); K7 exclusive owner-only remote Neural Links implementation complete on
-`feature/neural-remote-links` (automated validation covered: 1,732 unit tests, 2,451/2,451 game
+`feature/neural-remote-links` (automated validation covered: 1,733 unit tests, 2,451/2,451 game
 checks and smoke test passed; manual validation pending on computer 34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; hybrid CC exposure
 and other K8/later milestones remain deferred, and remaining open decisions in §7 are preserved.
 This is the phase-2 plan for
@@ -823,7 +823,7 @@ Locked decisions:
   `NeuralLinkServiceTest`, `NeuralLinkActionMessageTest`, `NeuralLinkStateMessageTest`,
   `ClientNeuralLinkStateTest`, plus config/asset/key/client updates (`NeuralConfigTest`,
   `PhysicalNeuralModuleItemTest`, `NeuralKeyHandlerTest`). Real-server game checks add owner-only
-  pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,732 unit tests,
+  pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,733 unit tests,
   `./gradlew gameTestServer` passed 2,451/2,451 checks, and `./gradlew runServer25 -PsmokeTest`
   printed `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual checks are queued on computer 34 in
   [`MANUAL-TESTING.md`](MANUAL-TESTING.md); bundled examples are unchanged.
