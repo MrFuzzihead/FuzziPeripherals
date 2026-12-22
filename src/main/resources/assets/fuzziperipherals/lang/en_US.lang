@@ -74,15 +74,15 @@ glasses.capture.hintPlain=Keyboard and mouse input active
 glasses.widget.placeholder=Type here...
 
 item.fuzziperipherals.neural_interface.name=Neural Interface
-item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble; equips in a Baubles brain or head slot.
+item.fuzziperipherals.neural_interface.tooltip=Wearable neural computer Brain bauble.
 item.fuzziperipherals.neural_debug_connector.name=Neural Debug Connector
-item.fuzziperipherals.neural_debug_connector.tooltip=DEBUGGING ONLY (requires [neural] debugConnectorEnabled=true, default false): right-click an owned mob Neural Interface host within 8 blocks to open its terminal.
+item.fuzziperipherals.neural_debug_connector.tooltip=DEBUGGING ONLY : right-click an owned mob Neural Interface host within 8 blocks to open its terminal.
 item.fuzziperipherals.neural_control_chip.name=Neural Control Chip
-item.fuzziperipherals.neural_control_chip.tooltip=Physical neural module: install in a Neural Module Bay to enable owner-only neural control actions when enabled.
+item.fuzziperipherals.neural_control_chip.tooltip=Neural module: enables player/mob control.
 item.fuzziperipherals.peripheral_bay.name=Peripheral Bay
-item.fuzziperipherals.peripheral_bay.tooltip=Physical neural module: stores portable peripheral hardware and exposes list() and wrap().
+item.fuzziperipherals.peripheral_bay.tooltip=Neural module: stores peripherals.
 item.fuzziperipherals.neural_link.name=Neural Link Module
-item.fuzziperipherals.neural_link.tooltip=Physical neural module: install in a worn Neural Interface and a mob Neural Interface to pair owner-only remote terminal links.
+item.fuzziperipherals.neural_link.tooltip=Neural module: allows remote controlling other neural interfaces.
 container.fuzziperipherals.neural_module_bay=Neural Module Bay
 slot.brain=§aBrain§7
 
