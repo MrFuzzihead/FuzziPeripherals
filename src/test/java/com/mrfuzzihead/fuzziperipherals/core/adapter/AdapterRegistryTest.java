@@ -134,6 +134,24 @@ class AdapterRegistryTest {
     }
 
     @Test
+    void unregisterRemovesAdapterAndClearsResolutionCache() {
+        AdapterRegistry.register(new BaseAdapter());
+        assertTrue(AdapterRegistry.isRegistered("base"));
+        assertEquals(
+            1,
+            AdapterRegistry.adaptersFor(ChildTile.class)
+                .size());
+
+        assertTrue(AdapterRegistry.unregister("base"));
+        assertTrue(!AdapterRegistry.isRegistered("base"));
+        assertTrue(
+            AdapterRegistry.adaptersFor(ChildTile.class)
+                .isEmpty());
+        assertTrue(!AdapterRegistry.unregister("base"));
+        assertTrue(!AdapterRegistry.unregister(null));
+    }
+
+    @Test
     void unknownTargetHasNoModules() {
         AdapterRegistry.register(new BaseAdapter());
         assertTrue(

@@ -28,6 +28,8 @@ public final class HeldHands {
         ItemStack offStack(EntityPlayer player);
 
         void registerOffhandPriority(Class<? extends Item> itemClass);
+
+        default void setOffStack(EntityPlayer player, ItemStack stack) {}
     }
 
     private static final Access NO_BACKHAND = new Access() {
@@ -112,6 +114,11 @@ public final class HeldHands {
 
     public static void registerOffhandPriority(Class<? extends Item> itemClass) {
         currentAccess().registerOffhandPriority(itemClass);
+    }
+
+    /** Clears or replaces the offhand stack when the optional Backhand backend is installed. */
+    public static void setOffStack(EntityPlayer player, ItemStack stack) {
+        currentAccess().setOffStack(player, stack);
     }
 
     /** Test-only seam for simulating Backhand's offhand without loading the mod/mixins. */

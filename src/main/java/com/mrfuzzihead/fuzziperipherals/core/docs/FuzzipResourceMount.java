@@ -41,6 +41,10 @@ final class FuzzipResourceMount implements IMount {
         "examples/glasses_widgets.lua",
         "examples/glasses_world.lua",
         "examples/neural.lua",
+        "examples/neural_modules.lua",
+        "examples/neural_control.lua",
+        "examples/neural_bay.lua",
+        "examples/neural_mob.lua",
         "examples/neural_glasses.lua");
     private static final List<String> DIRECTORIES = Arrays.asList("", "examples");
 

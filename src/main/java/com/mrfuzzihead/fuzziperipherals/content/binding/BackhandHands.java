@@ -42,6 +42,12 @@ final class BackhandHands {
         return player != null && BackhandUtils.isUsingOffhand(player);
     }
 
+    static void setOffhand(EntityPlayer player, ItemStack stack) {
+        if (player != null) {
+            BackhandUtils.setPlayerOffhandItem(player, stack);
+        }
+    }
+
     static void registerOffhandPriority(Class<? extends Item> itemClass) {
         if (itemClass == null) {
             return;

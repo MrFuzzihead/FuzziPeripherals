@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.content.neural;
 import java.util.List;
 import java.util.UUID;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -46,8 +47,59 @@ public class ItemNeuralInterface extends Item implements BindableItem {
             }
             return stack;
         }
-        HeldBindings.tryPair(stack, player, world);
+        if (player.isSneaking()) {
+            boolean pairingApplicable = HeldBindings.shouldConsumeClientPair(player, stack);
+            if (HeldBindings.tryPair(stack, player, world) || pairingApplicable) {
+                return stack;
+            }
+        }
+        NeuralModuleBayService.tryOpen(player, stack);
         return stack;
+    }
+
+    @Override
+    public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null) {
+            return false;
+        }
+        // Let the client send its normal block-use packet so the server opens the GUI and keeps the container
+        // authority server-side.
+        if (world.isRemote) {
+            return false;
+        }
+        if (player.isSneaking() && HeldBindings.tryPair(stack, player, world)) {
+            return true;
+        }
+        return NeuralModuleBayService.tryOpen(player, stack);
+    }
+
+    @Override
+    public boolean onItemUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side,
+        float hitX, float hitY, float hitZ) {
+        if (stack == null || world == null || player == null) {
+            return false;
+        }
+        if (world.isRemote) {
+            return player.isSneaking() && HeldBindings.shouldConsumeClientBlock(player, stack, world, x, y, z);
+        }
+        if (player.isSneaking() && HeldBindings.tryPair(stack, player, world)) {
+            return true;
+        }
+        return NeuralModuleBayService.tryOpen(player, stack);
+    }
+
+    @Override
+    public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase target) {
+        if (player == null || target == null || player.worldObj == null) {
+            return false;
+        }
+        if (player.worldObj.isRemote) {
+            // Suppress Backhand's duplicate entity-use packet on the client; the server event handler performs the
+            // authoritative attach/claim and sends the one chat confirmation.
+            return MobNeuralSlot.isEligible(target);
+        }
+        return MobNeuralHostEvents.tryAttach(player, target, stack);
     }
 
     @Override
@@ -96,7 +148,7 @@ public class ItemNeuralInterface extends Item implements BindableItem {
         }
         UUID owner = NeuralNbt.getOwner(stack);
         if (owner == null) {
-            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear to bind");
+            tooltip.add(EnumChatFormatting.YELLOW + "Unclaimed - wear or right-click to claim");
         } else {
             String ownerName = resolveOwnerName(stack, player, owner);
             tooltip.add(EnumChatFormatting.GREEN + "Bound to " + (ownerName == null ? owner : ownerName));

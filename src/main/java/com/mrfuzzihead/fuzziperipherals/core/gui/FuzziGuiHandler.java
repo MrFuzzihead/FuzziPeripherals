@@ -5,11 +5,20 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralLinks;
+import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralModuleBay;
+import com.mrfuzzihead.fuzziperipherals.client.neural.GuiPeripheralBayItem;
 import com.mrfuzzihead.fuzziperipherals.client.player.GuiPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.client.rack.GuiPeripheralRack;
 import com.mrfuzzihead.fuzziperipherals.client.selector.GuiItemSelector;
 import com.mrfuzzihead.fuzziperipherals.client.ticket.GuiTicketMachine;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerMobNeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerNeuralLinks;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleBayService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayItemService;
 import com.mrfuzzihead.fuzziperipherals.content.player.ContainerPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
 import com.mrfuzzihead.fuzziperipherals.content.rack.ContainerPeripheralRack;
@@ -37,6 +46,18 @@ public final class FuzziGuiHandler implements IGuiHandler {
         if (id == NeuralTerminalService.GUI_ID) {
             return NeuralTerminalService.createServerContainer(player, x);
         }
+        if (id == NeuralModuleBayService.GUI_ID) {
+            return NeuralModuleBayService.createServerContainer(player, x);
+        }
+        if (id == PeripheralBayItemService.GUI_ID) {
+            return PeripheralBayItemService.createServerContainer(player, x);
+        }
+        if (id == NeuralMobTerminalService.GUI_ID) {
+            return NeuralMobTerminalService.createServerContainer(player, x, y, z);
+        }
+        if (id == NeuralLinkService.GUI_ID) {
+            return NeuralLinkService.createServerContainer(player, x, y, z);
+        }
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileTicketMachine) {
             return new ContainerTicketMachine(player.inventory, (TileTicketMachine) tile);
@@ -57,6 +78,20 @@ public final class FuzziGuiHandler implements IGuiHandler {
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
         if (id == NeuralTerminalService.GUI_ID) {
             return NeuralTerminalService.isTerminalEnabled() && x >= 0 ? new GuiNeuralComputer(player, x) : null;
+        }
+        if (id == NeuralModuleBayService.GUI_ID) {
+            net.minecraft.item.ItemStack target = NeuralModuleBayService.resolveClientStack(player, x);
+            return target == null ? null : new GuiNeuralModuleBay(player, target);
+        }
+        if (id == PeripheralBayItemService.GUI_ID) {
+            net.minecraft.item.ItemStack target = PeripheralBayItemService.resolveClientStack(player, x);
+            return target == null ? null : new GuiPeripheralBayItem(player, target);
+        }
+        if (id == NeuralMobTerminalService.GUI_ID) {
+            return x >= 0 ? new GuiNeuralComputer(new ContainerMobNeuralComputer(player, x, y, z), x) : null;
+        }
+        if (id == NeuralLinkService.GUI_ID) {
+            return NeuralLinkService.isEnabled() ? new GuiNeuralLinks(player, new ContainerNeuralLinks(player)) : null;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileTicketMachine) {

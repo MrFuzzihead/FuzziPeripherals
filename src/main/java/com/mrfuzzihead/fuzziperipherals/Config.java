@@ -250,8 +250,103 @@ public final class Config {
     public static boolean neuralEnabled = true;
     public static boolean neuralCrafting = true;
     public static boolean neuralDebugHotkeyEnabled = true;
+    /**
+     * DEBUGGING ONLY: opt-in for the temporary Neural Debug Connector item and local 8-block mob terminal opener
+     * (default false; do not enable for normal play).
+     */
+    public static boolean neuralDebugConnectorEnabled = false;
     public static int neuralOpenRequestsPerSecond = 2;
     public static boolean neuralAuditLog = false;
+    /** Maximum installed neural module slots stored on one neural interface item. */
+    public static int neuralMaxModules = 5;
+    /** Maximum serialized NBT bytes of data stored for one neural module. */
+    public static int neuralMaxModuleDataBytes = 4096;
+    /** Maximum peripheral hardware slots in a Neural Peripheral Bay module. */
+    public static int neuralRackSlots = 3;
+    /** Exact module IDs permitted when nonempty; empty allows all registered modules. */
+    public static String[] neuralModuleAllowlist = new String[0];
+    /** Exact module IDs always denied; the denylist wins over the allowlist. */
+    public static String[] neuralModuleDenylist = new String[0];
+    /** Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links. */
+    public static boolean neuralLinkEnabled = true;
+    /** Maximum stored neural link endpoints per controller module (1-32). */
+    public static int neuralLinkMaxEndpoints = 8;
+    /** Maximum controller-to-endpoint pairing range in blocks (1.0-32.0). */
+    public static float neuralLinkPairRange = 8.0F;
+    /** Opt-out master gate for the built-in Neural Control module (enabled by default). */
+    public static boolean neuralControlEnabled = true;
+    /** Maximum successful neural control actions per activation in one 20-tick window. */
+    public static int neuralControlMaxActionsPerSecond = 4;
+    /** Minimum ticks between successful neural control actions; 0 disables cooldown spacing. */
+    public static int neuralControlActionCooldownTicks = 2;
+    /** Maximum absolute pitch in degrees accepted by look and launch. */
+    public static int neuralControlLookMaxPitch = 90;
+    /** Maximum launch power in blocks per tick applied along the look direction. */
+    public static float neuralControlLaunchMaxPower = 1.0F;
+    /** Maximum horizontal walk vector magnitude in blocks per tick. */
+    public static float neuralControlWalkRange = 8.0F;
+    /** Maximum horizontal walk speed in blocks per tick. */
+    public static float neuralControlWalkMaxSpeed = 1.0F;
+    /** Maximum item use duration in ticks accepted by neural control use. */
+    public static int neuralControlUseMaxDuration = 200;
+    /**
+     * Opt-out gate for real neural control block digging (enabled by default in K5a); false disables dig with a clear
+     * error.
+     */
+    public static boolean neuralControlDiggingEnabled = true;
+    /** Maximum dig duration in ticks accepted by neural control dig. */
+    public static int neuralControlDigMaxDuration = 200;
+    /**
+     * Opt-out gate for real neural control mob use capability interactions (enabled by default in K5a); false disables
+     * mob
+     * use with a clear error.
+     */
+    public static boolean neuralControlMobUseEnabled = true;
+    /** Opt-out gate for K5b movement and steering actions (enabled by default). */
+    public static boolean neuralControlMovementControlEnabled = true;
+    /** Opt-out gate for K5b combat/entity actions (enabled by default). */
+    public static boolean neuralControlCombatControlEnabled = true;
+    /** Opt-out gate for K5b mob capability actions (enabled by default). */
+    public static boolean neuralControlCapabilitiesEnabled = true;
+    /** Opt-out gate for K5b self-only damage/heal actions (enabled by default). */
+    public static boolean neuralControlVitalsEnabled = true;
+    /** Maximum neural control damage/heal amount per action. */
+    public static float neuralControlVitalsMaxAmount = 20.0F;
+    /** Maximum neural control follow distance in blocks. */
+    public static float neuralControlFollowMaxDistance = 16.0F;
+    /** Maximum neural control guard radius in blocks. */
+    public static float neuralControlGuardMaxRadius = 32.0F;
+    /**
+     * Opt-out gate for real neural control swing entity attacks (enabled by default in K4); false restores
+     * animation-only
+     * swing.
+     */
+    public static boolean neuralControlSwingAttackEnabled = true;
+    /**
+     * Opt-out gate for real player-host neural control use world interaction (enabled by default in K4); false restores
+     * animation-only use.
+     */
+    public static boolean neuralControlUseWorldInteractionEnabled = true;
+    /** Opt-out gate for neural control teleport advanced action (enabled by default in K4). */
+    public static boolean neuralControlTeleportEnabled = true;
+    /** Maximum absolute per-axis neural control teleport offset in blocks. */
+    public static float neuralControlTeleportRange = 8.0F;
+    /** Opt-out gate for neural control creeper explosion advanced action (enabled by default in K4). */
+    public static boolean neuralControlExplodeEnabled = true;
+    /** Opt-out gate for host-specific neural control shoot advanced actions (enabled by default in K4). */
+    public static boolean neuralControlShootEnabled = true;
+    /** Maximum neural control shoot potency for skeleton and witch hosts. */
+    public static float neuralControlShootMaxPotency = 1.0F;
+    /** Opt-out gate for neural control minecart propel advanced action (enabled by default in K4). */
+    public static boolean neuralControlPropelEnabled = true;
+    /** Maximum absolute neural control minecart propel value. */
+    public static float neuralControlPropelMax = 2.0F;
+    /**
+     * Opt-out gate for neural control target, navigation, turn and jump advanced actions (enabled by default in K4).
+     */
+    public static boolean neuralControlTargetingEnabled = true;
+    /** Maximum neural control targeting and relative movement target range in blocks. */
+    public static float neuralControlTargetRange = 32.0F;
     public static boolean commandsRequireOp = true;
 
     private static Configuration configuration;
@@ -1101,6 +1196,11 @@ public final class Config {
             CATEGORY_NEURAL,
             neuralDebugHotkeyEnabled,
             "Enable the initial debug hotkey that opens the neural computer terminal. Later terminal-opening paths are deferred.");
+        neuralDebugConnectorEnabled = config.getBoolean(
+            "debugConnectorEnabled",
+            CATEGORY_NEURAL,
+            neuralDebugConnectorEnabled,
+            "DEBUGGING ONLY: enable the temporary Neural Debug Connector item and its local 8-block mob terminal opener (opt-in, default false). Disable for normal play.");
         neuralOpenRequestsPerSecond = config.getInt(
             "openRequestsPerSecond",
             CATEGORY_NEURAL,
@@ -1113,6 +1213,233 @@ public final class Config {
             CATEGORY_NEURAL,
             neuralAuditLog,
             "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).");
+        neuralMaxModules = config.getInt(
+            "maxModules",
+            CATEGORY_NEURAL,
+            neuralMaxModules,
+            1,
+            32,
+            "Maximum installed neural module slots stored on one neural interface item (1-32).");
+        neuralMaxModuleDataBytes = config.getInt(
+            "maxModuleDataBytes",
+            CATEGORY_NEURAL,
+            neuralMaxModuleDataBytes,
+            256,
+            65536,
+            "Maximum serialized NBT bytes of bounded data stored for one neural module (256-65536).");
+        neuralModuleAllowlist = normalizeConfigIds(
+            config.getStringList(
+                "moduleAllowlist",
+                CATEGORY_NEURAL,
+                neuralModuleAllowlist,
+                "Exact stable namespaced neural module IDs allowed when this list is nonempty. Empty allows every registered module."));
+        neuralModuleDenylist = normalizeConfigIds(
+            config.getStringList(
+                "moduleDenylist",
+                CATEGORY_NEURAL,
+                neuralModuleDenylist,
+                "Exact stable namespaced neural module IDs always denied. The denylist wins over the allowlist."));
+        neuralRackSlots = config.getInt(
+            "rackSlots",
+            CATEGORY_NEURAL,
+            neuralRackSlots,
+            1,
+            6,
+            "Maximum peripheral hardware slots stored in one Neural Peripheral Bay module (1-6).");
+        neuralLinkEnabled = config.getBoolean(
+            "linkEnabled",
+            CATEGORY_NEURAL,
+            neuralLinkEnabled,
+            "Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links. Set false to disable them with a clear denial.");
+        neuralLinkMaxEndpoints = config.getInt(
+            "linkMaxEndpoints",
+            CATEGORY_NEURAL,
+            neuralLinkMaxEndpoints,
+            1,
+            32,
+            "Maximum stored neural link endpoints per controller module (1-32).");
+        neuralLinkPairRange = config.getFloat(
+            "linkPairRange",
+            CATEGORY_NEURAL,
+            neuralLinkPairRange,
+            1.0F,
+            32.0F,
+            "Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).");
+        neuralControlEnabled = config.getBoolean(
+            "controlEnabled",
+            CATEGORY_NEURAL,
+            neuralControlEnabled,
+            "Opt-out master gate for the player and mob-host Neural Control module. Requires an installed Neural Control Chip module item and is enabled by default; set false to disable the module.");
+        neuralControlMaxActionsPerSecond = config.getInt(
+            "controlMaxActionsPerSecond",
+            CATEGORY_NEURAL,
+            neuralControlMaxActionsPerSecond,
+            1,
+            20,
+            "Maximum successful neural control actions per activation in one 20-tick window (1-20).");
+        neuralControlActionCooldownTicks = config.getInt(
+            "controlActionCooldownTicks",
+            CATEGORY_NEURAL,
+            neuralControlActionCooldownTicks,
+            0,
+            40,
+            "Minimum ticks between successful neural control actions (0-40).");
+        neuralControlLookMaxPitch = config.getInt(
+            "controlLookMaxPitch",
+            CATEGORY_NEURAL,
+            neuralControlLookMaxPitch,
+            10,
+            90,
+            "Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).");
+        neuralControlLaunchMaxPower = config.getFloat(
+            "controlLaunchMaxPower",
+            CATEGORY_NEURAL,
+            neuralControlLaunchMaxPower,
+            0.1F,
+            4.0F,
+            "Maximum neural control launch power (0.1-4.0).");
+        neuralControlWalkRange = config.getFloat(
+            "controlWalkRange",
+            CATEGORY_NEURAL,
+            neuralControlWalkRange,
+            1.0F,
+            32.0F,
+            "Maximum horizontal neural control walk vector magnitude (1.0-32.0).");
+        neuralControlWalkMaxSpeed = config.getFloat(
+            "controlWalkMaxSpeed",
+            CATEGORY_NEURAL,
+            neuralControlWalkMaxSpeed,
+            0.1F,
+            4.0F,
+            "Maximum horizontal neural control walk speed (0.1-4.0).");
+        neuralControlUseMaxDuration = config.getInt(
+            "controlUseMaxDuration",
+            CATEGORY_NEURAL,
+            neuralControlUseMaxDuration,
+            1,
+            1200,
+            "Maximum item use duration in ticks accepted by neural control use (1-1200).");
+        neuralControlDiggingEnabled = config.getBoolean(
+            "controlDiggingEnabled",
+            CATEGORY_NEURAL,
+            neuralControlDiggingEnabled,
+            "Opt-out gate for real neural control block digging (enabled by default). Set false to disable dig with a clear error.");
+        neuralControlDigMaxDuration = config.getInt(
+            "controlDigMaxDuration",
+            CATEGORY_NEURAL,
+            neuralControlDigMaxDuration,
+            1,
+            1200,
+            "Maximum dig duration in ticks accepted by neural control dig (1-1200).");
+        neuralControlMobUseEnabled = config.getBoolean(
+            "controlMobUseEnabled",
+            CATEGORY_NEURAL,
+            neuralControlMobUseEnabled,
+            "Opt-out gate for real neural control mob use capability interactions (enabled by default). Set false to disable mob use.");
+        neuralControlMovementControlEnabled = config.getBoolean(
+            "controlMovementControlEnabled",
+            CATEGORY_NEURAL,
+            neuralControlMovementControlEnabled,
+            "Opt-out gate for K5b neural control movement and steering actions (enabled by default). Set false to disable stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount.");
+        neuralControlCombatControlEnabled = config.getBoolean(
+            "controlCombatControlEnabled",
+            CATEGORY_NEURAL,
+            neuralControlCombatControlEnabled,
+            "Opt-out gate for K5b neural control combat actions (enabled by default). Set false to disable attack/ignite/extinguish.");
+        neuralControlCapabilitiesEnabled = config.getBoolean(
+            "controlCapabilitiesEnabled",
+            CATEGORY_NEURAL,
+            neuralControlCapabilitiesEnabled,
+            "Opt-out gate for K5b neural control mob capability actions (enabled by default). Set false to disable sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent.");
+        neuralControlVitalsEnabled = config.getBoolean(
+            "controlVitalsEnabled",
+            CATEGORY_NEURAL,
+            neuralControlVitalsEnabled,
+            "Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default). Set false to disable damage/heal.");
+        neuralControlVitalsMaxAmount = config.getFloat(
+            "controlVitalsMaxAmount",
+            CATEGORY_NEURAL,
+            neuralControlVitalsMaxAmount,
+            1.0F,
+            100.0F,
+            "Maximum neural control damage/heal amount per action (1.0-100.0).");
+        neuralControlFollowMaxDistance = config.getFloat(
+            "controlFollowMaxDistance",
+            CATEGORY_NEURAL,
+            neuralControlFollowMaxDistance,
+            1.0F,
+            64.0F,
+            "Maximum neural control follow distance in blocks (1.0-64.0).");
+        neuralControlGuardMaxRadius = config.getFloat(
+            "controlGuardMaxRadius",
+            CATEGORY_NEURAL,
+            neuralControlGuardMaxRadius,
+            1.0F,
+            64.0F,
+            "Maximum neural control guard radius in blocks (1.0-64.0).");
+        neuralControlSwingAttackEnabled = config.getBoolean(
+            "controlSwingAttackEnabled",
+            CATEGORY_NEURAL,
+            neuralControlSwingAttackEnabled,
+            "Opt-out gate for real neural control swing entity attacks (enabled by default). Set false for animation-only swing.");
+        neuralControlUseWorldInteractionEnabled = config.getBoolean(
+            "controlUseWorldInteractionEnabled",
+            CATEGORY_NEURAL,
+            neuralControlUseWorldInteractionEnabled,
+            "Opt-out gate for real player-host neural control use world interaction (enabled by default). Set false for animation-only use.");
+        neuralControlTeleportEnabled = config.getBoolean(
+            "controlTeleportEnabled",
+            CATEGORY_NEURAL,
+            neuralControlTeleportEnabled,
+            "Opt-out gate for neural control teleport advanced action (enabled by default).");
+        neuralControlTeleportRange = config.getFloat(
+            "controlTeleportRange",
+            CATEGORY_NEURAL,
+            neuralControlTeleportRange,
+            1.0F,
+            32.0F,
+            "Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).");
+        neuralControlExplodeEnabled = config.getBoolean(
+            "controlExplodeEnabled",
+            CATEGORY_NEURAL,
+            neuralControlExplodeEnabled,
+            "Opt-out gate for neural control creeper explosion advanced action (enabled by default).");
+        neuralControlShootEnabled = config.getBoolean(
+            "controlShootEnabled",
+            CATEGORY_NEURAL,
+            neuralControlShootEnabled,
+            "Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).");
+        neuralControlShootMaxPotency = config.getFloat(
+            "controlShootMaxPotency",
+            CATEGORY_NEURAL,
+            neuralControlShootMaxPotency,
+            0.1F,
+            4.0F,
+            "Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).");
+        neuralControlPropelEnabled = config.getBoolean(
+            "controlPropelEnabled",
+            CATEGORY_NEURAL,
+            neuralControlPropelEnabled,
+            "Opt-out gate for neural control minecart propel advanced action (enabled by default).");
+        neuralControlPropelMax = config.getFloat(
+            "controlPropelMax",
+            CATEGORY_NEURAL,
+            neuralControlPropelMax,
+            0.1F,
+            10.0F,
+            "Maximum absolute neural control minecart propel value (0.1-10.0).");
+        neuralControlTargetingEnabled = config.getBoolean(
+            "controlTargetingEnabled",
+            CATEGORY_NEURAL,
+            neuralControlTargetingEnabled,
+            "Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).");
+        neuralControlTargetRange = config.getFloat(
+            "controlTargetRange",
+            CATEGORY_NEURAL,
+            neuralControlTargetRange,
+            1.0F,
+            64.0F,
+            "Maximum neural control targeting and relative movement target range in blocks (1.0-64.0).");
         commandsRequireOp = config.getBoolean(
             "commandsRequireOp",
             CATEGORY_DEBUG,
@@ -1126,11 +1453,30 @@ public final class Config {
             glassesWidgetsEnabled = true;
             glassesWorldEnabled = true;
             neuralEnabled = true;
+            neuralDebugConnectorEnabled = true;
         }
 
         if (config.hasChanged()) {
             config.save();
         }
+    }
+
+    /** Trimmed, duplicate-free, non-blank exact module ID list; null entries are ignored. */
+    static String[] normalizeConfigIds(String[] values) {
+        if (values == null || values.length == 0) {
+            return new String[0];
+        }
+        java.util.LinkedHashSet<String> normalized = new java.util.LinkedHashSet<>();
+        for (String value : values) {
+            if (value == null) {
+                continue;
+            }
+            String trimmed = value.trim();
+            if (!trimmed.isEmpty()) {
+                normalized.add(trimmed);
+            }
+        }
+        return normalized.toArray(new String[0]);
     }
 
     /** Re-read the file after the Forge config GUI saves its entries. */

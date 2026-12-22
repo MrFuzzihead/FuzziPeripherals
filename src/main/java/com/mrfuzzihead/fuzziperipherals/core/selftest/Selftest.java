@@ -247,6 +247,10 @@ public final class Selftest {
         check("fuzzip multiperipheral packaged", resourceExists("multiperipheral"));
         if (Config.neuralEnabled) {
             check("fuzzip neural example packaged", resourceExists("examples/neural.lua"));
+            check("fuzzip neural modules example packaged", resourceExists("examples/neural_modules.lua"));
+            check("fuzzip neural neural control example packaged", resourceExists("examples/neural_control.lua"));
+            check("fuzzip neural bay example packaged", resourceExists("examples/neural_bay.lua"));
+            check("fuzzip neural mob example packaged", resourceExists("examples/neural_mob.lua"));
             check("fuzzip neural glasses example packaged", resourceExists("examples/neural_glasses.lua"));
         }
     }

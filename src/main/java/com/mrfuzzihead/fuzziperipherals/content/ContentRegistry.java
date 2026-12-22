@@ -19,6 +19,8 @@ import com.mrfuzzihead.fuzziperipherals.content.glasses.ItemWirelessKeyboard;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.TileGlassesDebugHost;
 import com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralInterface;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralModule;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleItems;
 import com.mrfuzzihead.fuzziperipherals.content.player.BlockPlayerInterface;
 import com.mrfuzzihead.fuzziperipherals.content.player.ItemPermissionCard;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceTile;
@@ -53,6 +55,10 @@ public final class ContentRegistry {
     public static final String GLASSES_NAME = "glasses";
     public static final String GLASSES_DEBUG_HOST_NAME = "glasses_debug_host";
     public static final String NEURAL_INTERFACE_NAME = "neural_interface";
+    public static final String NEURAL_DEBUG_CONNECTOR_NAME = "neural_debug_connector";
+    public static final String NEURAL_CONTROL_CHIP_NAME = NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME;
+    public static final String PERIPHERAL_BAY_NAME = NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME;
+    public static final String NEURAL_LINK_NAME = NeuralModuleItems.NEURAL_LINK_ITEM_NAME;
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -71,6 +77,10 @@ public final class ContentRegistry {
     public static Item wirelessKeyboard;
     public static Block glassesDebugHost;
     public static Item neuralInterface;
+    public static Item neuralDebugConnector;
+    public static Item neuralControlChip;
+    public static Item peripheralBay;
+    public static Item neuralLink;
 
     private ContentRegistry() {}
 
@@ -108,6 +118,24 @@ public final class ContentRegistry {
         if (neuralInterface == null) {
             neuralInterface = createNeuralInterfaceItem();
             GameRegistry.registerItem(neuralInterface, NEURAL_INTERFACE_NAME);
+        }
+        if (neuralControlChip == null) {
+            neuralControlChip = new ItemNeuralModule(
+                NeuralModuleItems.NEURAL_CONTROL_MODULE_ID,
+                NEURAL_CONTROL_CHIP_NAME);
+            GameRegistry.registerItem(neuralControlChip, NEURAL_CONTROL_CHIP_NAME);
+        }
+        if (peripheralBay == null) {
+            peripheralBay = new ItemNeuralModule(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_NAME);
+            GameRegistry.registerItem(peripheralBay, PERIPHERAL_BAY_NAME);
+        }
+        if (neuralLink == null) {
+            neuralLink = new ItemNeuralModule(NeuralModuleItems.NEURAL_LINK_MODULE_ID, NEURAL_LINK_NAME);
+            GameRegistry.registerItem(neuralLink, NEURAL_LINK_NAME);
+        }
+        if (Config.neuralDebugConnectorEnabled && neuralDebugConnector == null) {
+            neuralDebugConnector = new com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralDebugConnector();
+            GameRegistry.registerItem(neuralDebugConnector, NEURAL_DEBUG_CONNECTOR_NAME);
         }
     }
 

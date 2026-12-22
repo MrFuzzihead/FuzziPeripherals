@@ -64,7 +64,10 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrDeepStorageAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrEjectorAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkModuleAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.railcraft.RailcraftAnchorAdapter;
@@ -723,6 +726,149 @@ public final class DocGenerator {
                         + "local caps = neural.getCapabilities()\n"
                         + "print(caps.host, caps.computer, caps.glasses, caps.modules)")));
 
+        String controlPage = renderPage(
+            "neural_control",
+            "Player- and mob-host Neural Control module returned by neural.getModule(\"fuzziperipherals:neural_control\") on an active worn neural interface or attached non-player mob host with a physical Neural Control Chip item installed in a stored module slot when enabled and allowed. Provides 54 fixed methods: read-only budget-free queries, safe player/mob actions, opt-out config-gated movement/combat/vitals/capability actions and advanced actions (default on) with strict validation, bounded action budget/cooldown and deterministic cleanup. Requires [neural] controlEnabled=true (opt-out default true) and an installed Neural Control Chip item.",
+            null,
+            Collections.singletonList(compose(new NeuralControlModuleAdapter())),
+            Arrays.asList(
+                "local control = neural.getModule(\"fuzziperipherals:neural_control\")\n" + "if control then\n"
+                    + "    print(control.look(90, 15))\n"
+                    + "    print(control.walk(1, 0, 0, 0.5))\n"
+                    + "    print(control.swing())\n"
+                    + "else\n"
+                    + "    print(\"Neural Control module unavailable (install Neural Control Chip and keep [neural] controlEnabled=true)\")\n"
+                    + "end"));
+        controlPage = controlPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Access the module object through `neural.getModule(\"fuzziperipherals:neural_control\")` on an active worn "
+                + "neural interface or an attached non-player mob host with the physical Neural Control Chip item "
+                + "(`fuzziperipherals:neural_control_chip`) installed in a stored module slot when enabled, allowed and "
+                + "supported; `neural.listModules()` and `hasModule()` report availability. `controlEnabled` is "
+                + "the opt-out master gate (default true); K2 requires the physical item and K3 extends single-host, owner-bound "
+                + "implicit permission to attached mob hosts with no attach, lease or release method. Actions revalidate "
+                + "config, owner, host, protection, range and line of sight where applicable on every call, share the "
+                + "configured 20-tick action budget and cooldown, are audited when `neuralAuditLog` is enabled, and "
+                + "fail cleanly after invalidation. Read-only ungated budget-free queries are `getHealth`, "
+                + "`getPosition`, `getLook`, `getVelocity`, `getAttackTarget`, `getEquipment` (held/head/chest/"
+                + "legs/feet), `getVehicle`, `isOnGround`, `isInWater`, `isBurning`, `isAlive` and "
+                + "`isAIEnabled`. Safe actions are `look`, `launch`, `swing` (real entity attacks when "
+                + "`controlSwingAttackEnabled` is true, default; animation only when false; entity-only, block "
+                + "digging uses `dig`), `use` (player hosts perform real item/block/entity interaction when "
+                + "`controlUseWorldInteractionEnabled` is true, default; mob hosts use capability handlers (food "
+                + "consumption and bow release) when `controlMobUseEnabled` is true, default; unsupported mob items "
+                + "reject clearly; returns `false` with an empty hand), `dig` (config-gated `controlDiggingEnabled`, "
+                + "default true; server-side hardness/tool progress up to `controlDigMaxDuration`, arm-swing and "
+                + "block-break progress broadcasts, tool durability, vanilla drops, protection/adventure/no-edit denial), "
+                + "`stopDigging`, `walk` (horizontal only; `y` must be 0), `disableAI`, `enableAI` and read-only "
+                + "budget-free `isWalking`. K5b opt-out groups default true: movement/steering "
+                + "(`controlMovementControlEnabled`) adds `stop`, `jump`, `lookAt`, `follow`, `guard`, "
+                + "`sneak`, `sprint`, `mount` and `dismount`; combat (`controlCombatControlEnabled`) adds "
+                + "`attack`, `ignite` and `extinguish`; vitals (`controlVitalsEnabled`) adds self-only capped "
+                + "`damage` and `heal` (max `controlVitalsMaxAmount`); capabilities (`controlCapabilitiesEnabled`) "
+                + "adds `sit`, `love`, `endLove`, `setBaby`, `grow`, `shear`, `setAngry`, `setPowered` and "
+                + "`setPersistent`. `follow` accepts a player name or entity id with `controlFollowMaxDistance`; "
+                + "`guard` accepts a host-relative point plus radius or current-position radius up to "
+                + "`controlGuardMaxRadius`. Config-gated advanced actions default on (opt-out): `teleport`, `explode` "
+                + "(creeper host; drops the attached interface stack), `shoot` (skeleton/witch/ghast/snow golem potency "
+                + "or blaze yaw/pitch), `propel` (minecart/boat), `setTarget`/`setAttackTarget` (player name or "
+                + "relative coordinates), `setMovementTarget`, `setTurnAngle` and `toggleJumping`, with numeric bounds "
+                + "`controlTeleportRange`, `controlShootMaxPotency`, `controlPropelMax` and `controlTargetRange`. "
+                + "AI, look-helper, navigation, target, follow/guard, sneak/sprint, jumping and active dig/use overrides "
+                + "are runtime-only transient state restored or stopped on explicit `enableAI` and on source/module "
+                + "removal, unwear/detach, death, logout, dimension change, world unload, config disable and server stop; "
+                + "vanilla-persisted capability/vitals/fire/mount effects are committed and not rolled back, and no AI "
+                + "disable is persisted to entity/module NBT. Disabled or missing module entries remain inertly preserved "
+                + "without auto-prune. K5b excludes external-mod capability registration (K6, hard-deferred), "
+                + "cross-player control, remote input/chat, infection/swarm, chip variants and CC side-peripheral exposure.\n\n"
+                + "## Runtime metadata");
+        pages.put("neural_control.md", controlPage);
+
+        String peripheralBayPage = renderPage(
+            "neural_peripheral_bay",
+            "Fixed-method Lua surface for the physical Peripheral Bay neural module returned by neural.getModule(\"fuzziperipherals:peripheral_bay\") on an active worn neural interface or attached mob host. Stores detached-safe peripheral hardware in the bay item's own NBT (`fuzziperipherals_bay` schema 1) and exposes `list()` and `wrap(selector)`.",
+            null,
+            Collections.singletonList(compose(new PeripheralBayAdapter())),
+            Arrays.asList(
+                "local bay = neural.getModule(\"fuzziperipherals:peripheral_bay\")\n" + "if bay then\n"
+                    + "    for _, entry in ipairs(bay.list()) do\n"
+                    + "        print(entry.index, entry.type, entry.name)\n"
+                    + "    end\n"
+                    + "    local sensor = bay.wrap(\"sensor\")\n"
+                    + "    print(sensor.getRange())\n"
+                    + "else\n"
+                    + "    print(\"peripheral bay module unavailable (install a Peripheral Bay item)\")\n"
+                    + "end"));
+        peripheralBayPage = peripheralBayPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Install the physical `peripheral_bay` item in a Neural Module Bay module slot. Bay hardware slots "
+                + "accept existing block items explicitly registered with `RackModules`: debug peripheral, sensor, "
+                + "environment sensor, player interface and wireless/ender modems when available. Monitors, printers, "
+                + "computers, turtles, wired modems, disk drives and other unregistered, live-block or GUI hardware "
+                + "are rejected. `list()` returns 1-based `index`, `type` and display `name` entries; `wrap(selector)` "
+                + "accepts a 1-based index or peripheral type name and returns a typed wrapper object. Attach is "
+                + "deduplicated per computer, wrappers become stale after hardware or bay removal, unwear or config "
+                + "disable, contained hardware ticks only while the bay is installed and the neural host is active, "
+                + "and detached tile NBT persists in the bay item. Removing the bay module returns the bay item with "
+                + "all hardware stacks and tile NBT preserved; reinsertion restores them. Config: `[neural] "
+                + "rackSlots` default 3 (range 1-6). K3 allows the bay on mob hosts through the same owner-bound "
+                + "module runtime. K3 excludes chip variants, cross-player control and CC side-peripheral exposure; "
+                + "no new global Lua API is added.\n\n"
+                + "## Runtime metadata");
+        pages.put("neural_peripheral_bay.md", peripheralBayPage);
+
+        String neuralLinkPage = renderPage(
+            "neural_link",
+            "Fixed-method Lua surface for the physical Neural Link module returned by neural.getModule(\"fuzziperipherals:neural_link\") on an active worn player neural interface (controller) or attached mob host (endpoint). The module stores bounded reciprocal owner-only link records and enables the worn controller's Neural Links GUI and no-range remote mob terminal access.",
+            null,
+            Collections.singletonList(compose(new NeuralLinkModuleAdapter())),
+            Arrays.asList(
+                "local link = neural.getModule(\"fuzziperipherals:neural_link\")\n" + "if link then\n"
+                    + "    print(link.getRole(), link.getLinkCount())\n"
+                    + "else\n"
+                    + "    print(\"Neural Link module unavailable (install a Neural Link Module item and keep [neural] linkEnabled=true)\")\n"
+                    + "end"));
+        neuralLinkPage = neuralLinkPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Install the physical Neural Link Module item (`fuzziperipherals:neural_link`, module ID "
+                + "`fuzziperipherals:neural_link`) in a stored module slot on **both** interfaces: a worn player "
+                + "Neural Interface acts as the controller (`getRole()` returns `controller`, `getLinkCount()` returns "
+                + "the stored controller link count), and an attached mob Neural Interface acts as the endpoint "
+                + "(`getRole()` returns `endpoint`, `getLinkCount()` returns `1` while a reciprocal controller record is "
+                + "stored or `0` otherwise). The module is available through `neural.getModule` only when the "
+                + "physical item is installed, the host is active and owned by the wearer/owner, and core/adapters plus "
+                + "`[neural] enabled` and `linkEnabled` are enabled; otherwise the module is absent and stale handles raise "
+                + "`LuaException`. The fixed surface has only `getRole()` and `getLinkCount()` and adds no pairing, "
+                + "unpairing or terminal-open Lua methods.\n\n"
+                + "Owner-only pairing happens in the Neural Links GUI (id `54`, default key `L`, Controls -> "
+                + "FuzziPeripherals -> Open Neural Links) while wearing an active owned player Neural Interface with "
+                + "the module installed. The server-authoritative screen lists **Paired Hosts** (Ready/Unloaded/"
+                + "Unavailable rows with Open/Unpair actions and pagination of 8 rows per page) and **Nearby Hosts** "
+                + "(up to 8 owned, active, unlinked mob hosts within `linkPairRange` blocks, default `8.0`, range "
+                + "`1.0-32.0`). Pairing requires an eligible, alive, loaded, same-dimension mob host controlled by the "
+                + "owner, an active mob host computer, and a physical Neural Link Module installed on the mob endpoint; "
+                + "out-of-range (greater than `linkPairRange` blocks), foreign-owner or full-capacity pairs are rejected "
+                + "with chat feedback. `linkMaxEndpoints` (default `8`, range `1-32`) bounds stored controller links; "
+                + "re-pairing the same mob replaces its existing link record. Pairing writes reciprocal schema-1 records "
+                + "into each interface's module data, and unpairing clears the controller record and the loaded endpoint's "
+                + "reciprocal record and closes any live link session.\n\n"
+                + "Opening **Open** on a Ready paired host opens the mob host's existing mob terminal session through "
+                + "`NeuralMobTerminalService` without requiring the debug connector and with no post-pair range limit. "
+                + "The target must still be the owner's same-dimension loaded mob host with an active neural computer and "
+                + "valid reciprocal link records; the debug `neural_debug_connector` path remains a separate debug-only "
+                + "local opener limited to 8 blocks with the connector held and requires opt-in `[neural] debugConnectorEnabled=true` (default false, debugging only; disabled omits the item and denies old held connectors). Remote sessions are invalidated and closed "
+                + "on module removal, interface unwear/detach, unpair, host death, host/chunk unload, owner logout or "
+                + "dimension change, host/computer loss and `linkEnabled=false` (opt-out master gate, default `true`), "
+                + "which also disables pairing/opening and makes the module unavailable. Config keys: `[neural] "
+                + "linkEnabled` (default `true`), `linkMaxEndpoints` (default `8`, range `1-32`) and `linkPairRange` "
+                + "(default `8.0`, range `1.0-32.0`). Excluded: sharing grants, cross-player access, player-to-player "
+                + "remote access, multi-host/swarm leases and hybrid CC side-peripheral exposure.\n\n"
+                + "## Runtime metadata");
+        pages.put("neural_link.md", neuralLinkPage);
+
         pages.put(
             "environment_sensor.md",
             renderPage(
@@ -1273,6 +1419,12 @@ public final class DocGenerator {
             "| `tool_manipulator` | [tool_manipulator](tool_manipulator.md) | Programmable right/left clicks with the turtle\'s selected item. |\n");
         out.append(
             "| `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |\n");
+        out.append(
+            "| `neural_control` | [neural_control](neural_control.md) | Neural Control module queries, movement/steering, combat/vitals, capabilities and host-control actions. |\n");
+        out.append(
+            "| `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |\n");
+        out.append(
+            "| `neural_link` | [neural_link](neural_link.md) | Physical Neural Link module controller/endpoint role and link-count surface for owner-only remote mob hosts. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

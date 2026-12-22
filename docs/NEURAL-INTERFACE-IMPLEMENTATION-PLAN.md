@@ -4,6 +4,16 @@ Status: design and read-only verification complete (`e3f5604` on `feature/neural
 N1 merged (`9f6f9e0`), N2 merged (`a827ca1`), N3 merged (`891c91a`), and N4 merged (`7addb5d`;
 N4 validation `d1860f9`) into `feature/neural-interface`. N5 implementation and automated
 validation are complete on `feature/neural-interface-n5` (manual validation/merge pending).
+Phase-2 K0 neural module seam and storage are implemented and manually validated (computer 34);
+K1 player-host neural control module is implemented and automated-validated on
+`feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items,
+owner-only Neural Module Bay GUI and Peripheral Bay module are implemented on
+`feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34);
+K3 mob hosts and advanced Neural Control expansion are implemented on `feature/neural-modules-k3`
+(automated validation covered; manual validation pending on computer 34); K4 makes the
+advanced neural control gates opt-out defaults and add real `swing`/`use` world interaction, while hybrid CC
+side-peripheral exposure is deferred to a later milestone. See
+[`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 This is the v1 contract for the item-hosted neural interface computer and Brain bauble, based on
 the merged terminal-glasses architecture.
 
@@ -38,13 +48,13 @@ reconcile the compile/declared minimum before implementation (see §11).
 | Computer identity | **Fresh unique persistent computer ID per neural item**, allocated and persisted on the server when the item first becomes worn/activated. Do not copy a pocket computer or other item's ID. |
 | Running lifetime | **Runs only while worn** by its owning player. Not worn, carried, stored, dropped, dead, logged out or dimension-changed means the live `ServerComputer` is removed from the CC registry and no longer runs. |
 | Terminal opening | Initial v1 path is a config-gated **debug hotkey** that opens the neural computer's terminal in front of the player, like opening a pocket/standard computer terminal. Later more elegant paths (connector item, right-click-style GUI, keyboard direct-computer mode) are deferred. |
-| Sequencing | **Computer + Brain + terminal + glasses link first**; kinetic augment and nano/control lease features are phase 2, not part of this first implementation slice. |
+| Sequencing | **Computer + Brain + terminal + glasses link first**; Neural Control module and nano/control lease features are phase 2, not part of this first implementation slice. |
 | Glasses link | Bind glasses to the neural computer ID using the existing `ComputerBinding` / terminal-GUID model, **leveraging the Backhand-compatible held-item binding abstraction** (`BindableItem`, `HeldBindings`, `HeldHands`). The neural computer is a glasses `DisplayHost` provider, so the existing per-computer `glasses` API and HUD surface stack renders on linked glasses. |
 | Lua surface | The item-hosted computer is itself a CC computer: normal terminal/filesystem/CC APIs, against the existing global `glasses` API (for HUD/surfaces when glasses are linked), plus a small `neural` host API for identity/owner/status. No new HUD protocol and no entity-control methods in v1. |
 | Access control | **Owner-only by default**: first server-side wear claims the owner UUID; only that owner may activate, run, open the terminal, or bind/use glasses through the host. **Permission-card sharing and mob access are deferred.** |
 | Addon/module boundary | Provide a **ranked recommendation only** for a lightweight internal `NeuralAddon`/module seam; do not bring in Plethora's capability/ASM/context/cost framework. Concrete module items, slots, GUI, and install/remove UX remain deferred. V1 ships no installable modules. |
 | Security exclusions | No `java.awt.Robot`, no always-on keylogging/input capture, no blind chat/whisper injection, no client-authoritative control, no mixins for this slice, and no copying Plethora/P++ frameworks or source. Plethora's MIT neural model/item textures are reused for N1 with NOTICE attribution; no P++ GPL assets are used. |
-| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; manual validation/merge and phase-2 kinetic remain pending. |
+| Current step | N4 merged (`7addb5d`); N5 (docs, hardening, smoke, release) implemented and automated-validated on `feature/neural-interface-n5`; K5a deferred interaction (block digging and capable mob use) implemented on `feature/neural-modules-k5a` (automated validation covered; manual validation pending on computer 34); K5b AI/host-control expansion implemented on `feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer 34); phase-2 K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host neural control module implemented and automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical module items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 persistent custom mob neural slots, claim/open flow, opt-in debug-only `neural_debug_connector` mob terminal opener (`debugConnectorEnabled=true`, default false; GUI id 53), mob capabilities `host=mob`, and 17-method neural control expansion with default-off advanced action gates and runtime-only AI/navigation cleanup implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34); K4 (implemented on `feature/neural-modules-k4`) flips the five advanced gates to opt-out defaults and adds real `swing`/`use` world interaction, with hybrid CC side-peripheral exposure deferred to a later milestone per [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 
 ## 2. Verified CC-Legacy 3.5 item-hosted computer contract
 
@@ -380,8 +390,8 @@ Use existing item binding semantics and extend them minimally for the neural tar
 
 | Rank | Option | Pros | Cons / verdict |
 |---:|---|---|---|
-| **1 (recommended)** | **Lightweight internal `NeuralAddon`/module seam** | Explicit registry keyed by stable module ID / item mapping; host stores bounded module IDs/data; fixed Lua method set with `getCapabilities`/`listModules`/`hasModule` returning empty/false in v1; per-host allowlists/global blacklist; quotas and prune-on-remove; no capabilities/ASM/context/cost framework. Fits adapter engine and future fixed kinetic modules. | Needs a small new registry/data contract; concrete module items/slots/GUI/install UX intentionally deferred; requires tests for quotas, removal/stale handles and method gating. |
-| 2 | **No module composition; fixed built-in features only** | Smallest implementation; no addon/data quotas; config flags gate features. | Least extensible; adding kinetic/nano modules later requires reopening API and data design; does not preserve Plethora's module concept well. |
+| **1 (recommended)** | **Lightweight internal `NeuralAddon`/module seam** | Explicit registry keyed by stable module ID / item mapping; host stores bounded module IDs/data; fixed Lua method set with `getCapabilities`/`listModules`/`hasModule` returning empty/false in v1; per-host allowlists/global blacklist; quotas and prune-on-remove; no capabilities/ASM/context/cost framework. Fits adapter engine and future fixed neural control modules. | Needs a small new registry/data contract; concrete module items/slots/GUI/install UX intentionally deferred; requires tests for quotas, removal/stale handles and method gating. |
+| 2 | **No module composition; fixed built-in features only** | Smallest implementation; no addon/data quotas; config flags gate features. | Least extensible; adding neural control/nano modules later requires reopening API and data design; does not preserve Plethora's module concept well. |
 | 3 | **Adapter-per-module / dynamic method surfaces** | Natural if each module adds adapter methods/objects. | Rejected: method-name `equals` churn, collision/priority rules, docs instability, dynamic attach/detach and addon-loaded classes; more complexity than v1 needs. |
 | 4 | **Plethora capability/ASM/context/cost framework** | Closest source parity. | Rejected: Forge capabilities/IItemHandler absent on 1.7.10; ASM annotation bytecode generation and context framework not portable; cleanroom policy prohibits copying the framework; high security/complexity cost. |
 
@@ -426,7 +436,7 @@ running on it use:
      `modules = false` in v1)
    - Module-specific methods are not exposed in v1; future names must be additive and
      capability-gated, never rewrite the fixed method array dynamically.
-   - No entity-control/kinetic methods in v1 (phase 2).
+   - No entity-control/neural control methods in v1 (phase 2).
 4. **No new side peripheral in v1.** The host is the computer itself; future module/peripheral
    addons may register side peripherals according to the deferred addon design.
 
@@ -494,8 +504,22 @@ update `docs/CONFIG.md`):
 - `neuralBaublesEnabled` is not needed: Baubles integration is optional/reflection-only and
   mandatory for the item to function; no helmet fallback. If a toggle is desired later, mirror
   `glasses.baublesEnabled`; do not add silent armor fallback.
-- Deferred module/addon config keys (not registered in v1): `neuralMaxModules`,
-  `neuralMaxModuleDataBytes`, module allowlist/blacklist; document only in the addon section.
+- Registered by K0: `maxModules` (`neuralMaxModules`, default 5, range 1-32),
+  `maxModuleDataBytes` (`neuralMaxModuleDataBytes`, default 4096, range 256-65536),
+  `moduleAllowlist` and `moduleDenylist`; see [`CONFIG.md`](CONFIG.md).
+- Registered by K1 for the player-host neural control module: `controlEnabled` (default true, opt-out),
+  `controlMaxActionsPerSecond`, `controlActionCooldownTicks`, `controlLookMaxPitch`,
+  `controlLaunchMaxPower`, `controlWalkRange`, `controlWalkMaxSpeed` and `controlUseMaxDuration`;
+  `controlEnabled` is an opt-out master gate (default true) and K2 additionally requires an installed physical
+  Neural Control Chip item; see [`CONFIG.md`](CONFIG.md) and the K1/K2 status in
+  [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
+- Registered by K2 for the physical Peripheral Bay module: `rackSlots` (Config `neuralRackSlots`,
+  default 3, range 1-6); see [`CONFIG.md`](CONFIG.md).
+- Registered by K3 for mob hosts and advanced neural control actions: default-off gates
+  `controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`
+  and `controlTargetingEnabled`, plus `controlTeleportRange=8.0` (1-32),
+  `controlShootMaxPotency=1.0` (0.1-4), `controlPropelMax=2.0` (0.1-10) and
+  `controlTargetRange=32.0` (1-64); see [`CONFIG.md`](CONFIG.md).
 
 ## 10. Phased milestones and acceptance criteria
 
@@ -625,16 +649,58 @@ update `docs/CONFIG.md`):
   passed (selftest 40 passed/0 failed, including neural recipe/selftest checks); `./gradlew
   runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation must use
   neural computer ID 34 for all neural Lua programs.
-- No addon modules or kinetic actions in N1–N5; they remain phase 2 after this contract is proven.
+- No addon modules or neural control actions in N1–N5; they remain phase 2 after this contract is proven.
 
-### Phase 2 (next goal, out of current scope)
-- Kinetic augment/entity-control/lease features (walk/look/launch/use/swing/AI/lease/budget/
-  host-specific actions) built on `NeuralHost`; owner-only consent config, per-action opt-in,
-  budgets/cooldowns, range/LOS/protection checks, AI restoration, cleanup, audit; no
-  `java.awt.Robot`, keylogging, blind chat injection or client-authoritative control. Nano/swarm
-  partial merge per [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md) remains deferred.
-- Addon/module concrete implementation remains deferred until the ranked recommendation in §6 is
-  revisited.
+### Phase 2 (K0-K5b implemented; K6 hard-deferred, K7+ deferred)
+- K0 neural module seam and storage are implemented and automated-validated on
+  `feature/neural-modules-k0` (manual validation complete on computer 34); see
+  [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
+- K1 player-host neural control module (five safe self-control actions, automatic owner/wearer
+  self-permission, budgets/cooldowns, deterministic cleanup) is implemented and
+  automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34).
+- K2 adds physical `neural_control_chip`/`peripheral_bay` module items, the owner-only Neural Module Bay
+  GUI (GUI id 51), the physical Neural Control Chip requirement under the opt-out `[neural]
+  controlEnabled=true` master gate (default true), and the Peripheral Bay fixed `list`/`wrap` hardware surface with
+  explicit rack-registered block hardware and NBT hardware preservation; implemented on
+  `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer
+  34).
+- K3 adds persistent custom per-entity mob neural slots (Forge entity data, not head armor; any
+  non-player entity including children; right-click attach/eject/death drop; tamed/owned owner
+  restriction; head render where supported), claim on wear/attach or first non-sneak right-click/
+  open (first right-click claims and opens the Neural Module Bay with chat confirmation; tooltip
+  `Unclaimed - wear or right-click to claim`), the temporary debug-only
+  `neural_debug_connector` mob terminal opener (GUI id 53; owner/range 8 blocks/dimension/lifetime/
+  held-connector checks), mob capabilities `host=mob`/`computer=true`/`glasses=false`/`modules=true`,
+  single-host owner-bound implicit permission (one interface = one host/computer; no cards/leases/
+  Lua attach API; player K0-K2 unchanged), and the 17-method neural control surface: existing `look`/
+  `launch`/`swing`/`use`/`walk`, new safe `disableAI`/`enableAI`/read-only `isWalking`, and
+  config-gated `teleport`/`explode`/`shoot`/`propel`/`setTarget`/`setAttackTarget`/
+  `setMovementTarget`/`setTurnAngle`/`toggleJumping` behind default-off gates with accompanying
+  range/potency/propel/target config keys. Advanced actions are audited and share budget/cooldown
+  with host capability/protection/range/LOS validation; AI/navigation/target/look/jump overrides
+  are runtime-only transient state restored on all source/module/host invalidation paths, with no
+  entity/module NBT persistence of AI disable and no rollback of committed effects; disabled/missing
+  module entries remain inertly preserved without auto-prune. Implemented on
+  `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer
+  34) with updated `neural_control.lua` and new `neural_mob.lua` examples.
+- K4 (implemented on `feature/neural-modules-k4`) makes the neural control module useful by default and interactive in the real world:
+  flip the five K3 advanced gates to default `true` (opt-out), add opt-out
+  `controlSwingAttackEnabled=true` and `controlUseWorldInteractionEnabled=true`, implement real
+  player/mob `swing` entity attacks (block digging deferred to K5a), and implement player-host real
+  `use` item/block/entity interactions including bow charge/release, food/potion completion and
+  protected block placement; add explicit default-on and opt-out unit/game/manual test runs.
+- K5a (implemented on `feature/neural-modules-k5a`) adds deferred interaction: block digging via
+  dedicated `dig`/`stopDigging` methods and mob `use` via explicit capability paths (food/bow),
+  with opt-out `controlDiggingEnabled=true` and `controlMobUseEnabled=true`. K5b (implemented on
+  `feature/neural-modules-k5b`) adds the AI/host-control expansion on the neural control module (54
+  fixed methods: ungated budget-free queries, movement/steering, combat, opt-out self-only vitals
+  with `controlVitalsEnabled=true`, mobility capabilities, and ghast/snow golem shoot + boat
+  propel extensions) with all K5b gates opt-out true; the K6 external-mod neural control capability seam
+  is hard-deferred and not planned. Hybrid CC side-peripheral exposure/chip-style
+  bridge modules are deferred to K7/later. Cross-player consent/remote terminal control, multi-host/
+  swarm leases, remote input/chat and infection/swarm remain deferred to K7 or later per
+  [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md); no `java.awt.Robot`, keylogging, blind
+  chat injection or client-authoritative control. Nano/swarm partial merge remains deferred.
 
 ## 11. Required documentation updates (at implementation time)
 
@@ -643,7 +709,7 @@ update `docs/CONFIG.md`):
 | `docs/NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md` | This plan: keep status/progress current as milestones land. |
 | `docs/NEURAL-INTERFACE-SPIKE.md` | Link to this plan; note Option 3 supersedes the earlier Option 1 recommendation. |
 | `docs/GLASSES-IMPLEMENTATION-PLAN.md` | Update §2.5 "Future neural host" and §4 "Neural interface..." to record Option 3 (item-hosted computer + Brain bauble) and the glasses host hook; update W6/phase wording from deferred external `neural_link` recommendation; reconcile "head slot reserved for future neural interface" with `brain`/`head` Baubles slot and no helmet fallback; update Backhand notes. |
-| `docs/ROADMAP.md` | Update Phase 6 task 6.13 from deferred to planned neural implementation; add milestone subtasks/status/acceptance; keep kinetic/nano phase 2 deferred. |
+| `docs/ROADMAP.md` | Update Phase 6 task 6.13 from deferred to planned neural implementation; add milestone subtasks/status/acceptance; keep neural control/nano phase 2 deferred. |
 | `docs/FEATURE-MATRIX.md` | Add neural interface computer / Brain bauble / terminal / glasses link rows; update P++ smart-helmet/nano and Plethora neural notes to point here; record owner-only/player-only v1 scope. |
 | `docs/CONTENT-CATALOGUE.md` | Add item `fuzziperipherals:neural_interface`, Baubles brain/head slot contract, no block, global `neural` API + existing `glasses` API, config keys, creative tab/recipe/assets/examples, API/event method catalog. |
 | `docs/CONFIG.md` | Add `[neural]` section with all keys/defaults/ranges/restart semantics and config GUI/lang-key convention note. |
@@ -696,8 +762,12 @@ update `docs/CONFIG.md`):
    held-only pairing is acceptable to defer if schedule slips.
 7. **Addon boundary:** ranked recommendation in §6 is locked as guidance only; concrete modules
    remain undecided/deferred per user decision.
-8. **Phase 2:** kinetic/nano questions and options remain deferred; no entity-control behavior in
-   this slice.
+8. **Phase 2:** K0-K2 player-host module seam, neural control module, physical module items/Neural Module
+   Bay GUI and Peripheral Bay are implemented; K3 mob hosts and advanced neural control expansion are
+   implemented (persistent custom mob slot, claim flow, debug connector GUI id 53, mob capabilities
+   `host=mob`, 17-method neural control surface with default-off advanced gates, runtime-only AI/navigation
+   cleanup); K4 is implemented as opt-out advanced defaults plus real `swing`/`use` world interaction;
+   hybrid CC side-exposure is deferred to a later milestone; no cross-player control in this slice.
 
 ## 14. Critical source files for implementation
 

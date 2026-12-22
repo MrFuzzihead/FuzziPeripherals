@@ -1,6 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -9,6 +10,9 @@ import net.minecraft.item.ItemStack;
 
 import com.mrfuzzihead.fuzziperipherals.api.glasses.TerminalId;
 import com.mrfuzzihead.fuzziperipherals.content.glasses.GlassesBindingService;
+
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /**
  * Player-hosted NeuralHost implementation for v1. It owns the item identity/owner mapping and exposes the live
@@ -127,12 +131,27 @@ public final class PlayerNeuralHost implements NeuralHost {
     }
 
     @Override
+    public List<String> listModules() {
+        return NeuralHostManager.listModules(this);
+    }
+
+    @Override
+    public boolean hasModule(String moduleId) {
+        return NeuralHostManager.hasModule(this, moduleId);
+    }
+
+    @Override
+    public ILuaObject getModule(String moduleId, IComputerAccess computer) {
+        return NeuralHostManager.getModule(this, moduleId, computer);
+    }
+
+    @Override
     public Map<String, Object> getCapabilities() {
         Map<String, Object> capabilities = new LinkedHashMap<>();
         capabilities.put("host", "player");
         capabilities.put("computer", true);
         capabilities.put("glasses", true);
-        capabilities.put("modules", false);
+        capabilities.put("modules", true);
         return capabilities;
     }
 }

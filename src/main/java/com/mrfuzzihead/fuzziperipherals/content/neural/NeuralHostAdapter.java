@@ -1,14 +1,19 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import java.util.List;
 import java.util.Map;
 
 import com.mrfuzzihead.fuzziperipherals.api.adapter.Asynchronous;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.IPeripheralAdapter;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Arg;
+import com.mrfuzzihead.fuzziperipherals.api.adapter.method.Env;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ReturnType;
 import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
+
+import dan200.computercraft.api.lua.ILuaObject;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 
 /**
  * Adapter-backed Lua surface for the active neural interface host. N2 wires live identity, label, status and
@@ -108,5 +113,38 @@ public final class NeuralHostAdapter implements IPeripheralAdapter {
         returnTypes = { ReturnType.TABLE })
     public Map<String, Object> getCapabilities(NeuralHost host) {
         return host.getCapabilities();
+    }
+
+    @ScriptCallable(
+        name = "listModules",
+        description = "List installed, enabled and supported neural module IDs in deterministic slot order.",
+        returnTypes = { ReturnType.TABLE })
+    public List<String> listModules(NeuralHost host) {
+        return host.listModules();
+    }
+
+    @ScriptCallable(
+        name = "hasModule",
+        description = "Whether the exact stable neural module ID is installed, enabled and supported.",
+        returnTypes = { ReturnType.BOOLEAN })
+    public boolean hasModule(NeuralHost host, @Arg(
+        name = "id",
+        description = "Exact stable namespaced module ID, for example fuzziperipherals:neural_control.") String moduleId) {
+        return host.hasModule(moduleId);
+    }
+
+    @ScriptCallable(
+        name = "getModule",
+        description = "Get the typed Lua object for an installed, enabled and supported module, or nil when unavailable.",
+        returnTypes = { ReturnType.OBJECT })
+    public ILuaObject getModule(NeuralHost host,
+        @Arg(name = "id", description = "Exact stable namespaced module ID.") String moduleId,
+        @Env("computer") IComputerAccess computer) {
+        return host.getModule(moduleId, computer);
+    }
+
+    /** Direct-call convenience for tests; Lua invokes the annotated overload with the computer environment. */
+    public ILuaObject getModule(NeuralHost host, String moduleId) {
+        return getModule(host, moduleId, null);
     }
 }

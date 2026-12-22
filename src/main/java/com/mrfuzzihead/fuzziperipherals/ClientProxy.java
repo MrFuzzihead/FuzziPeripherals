@@ -15,6 +15,28 @@ public class ClientProxy extends CommonProxy {
         }
         if (Config.neuralEnabled) {
             com.mrfuzzihead.fuzziperipherals.client.neural.NeuralKeyHandler.register();
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setNeuralControlClientSink(
+                new com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralControlSink());
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setAttachmentClientSink(
+                new com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.AttachmentClientSink() {
+
+                    @Override
+                    public void setAttachment(int entityId, boolean attached) {
+                        com.mrfuzzihead.fuzziperipherals.client.neural.NeuralAttachmentClientState
+                            .set(entityId, attached);
+                    }
+                });
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setLinkStateClientSink(
+                new com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.LinkStateClientSink() {
+
+                    @Override
+                    public void setSnapshot(
+                        com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkSnapshot snapshot) {
+                        com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralLinkState.setSnapshot(snapshot);
+                    }
+                });
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS
+                .register(new com.mrfuzzihead.fuzziperipherals.client.neural.MobNeuralInterfaceRenderer());
         }
         if (Config.neuralEnabled
             && com.mrfuzzihead.fuzziperipherals.content.neural.BaublesNeuralCompat.isExpandedAvailable()) {

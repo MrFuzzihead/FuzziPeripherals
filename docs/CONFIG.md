@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5)
+## 1b. Neural interface (N1-N5, K0-K7)
 
 ```ini
 [neural]
@@ -188,12 +188,180 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
     # Enable the initial debug hotkey (Controls: FuzziPeripherals -> Open Neural Terminal, default N).
     debugHotkeyEnabled = true
 
+    # DEBUGGING ONLY: enable the temporary Neural Debug Connector item and local 8-block mob terminal opener (opt-in, default false).
+    debugConnectorEnabled = false
+
     # Maximum neural terminal-open requests accepted per player per second (1-10).
     openRequestsPerSecond = 2
 
     # Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).
     auditLog = false
+
+    # Maximum installed neural module slots stored on one neural interface item (1-32).
+    maxModules = 5
+
+    # Maximum serialized NBT bytes of bounded data stored for one neural module (256-65536).
+    maxModuleDataBytes = 4096
+
+    # Comma-separated exact stable namespaced module IDs allowed when nonempty; empty allows all registered modules.
+    moduleAllowlist = ""
+
+    # Comma-separated exact stable namespaced module IDs always denied; the denylist wins over the allowlist.
+    moduleDenylist = ""
+
+    # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
+    rackSlots = 3
+
+    # Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links (default true).
+    linkEnabled = true
+
+    # Maximum stored neural link endpoints per controller module (1-32).
+    linkMaxEndpoints = 8
+
+    # Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).
+    linkPairRange = 8.0
+
+    # Opt-out master gate for the player/mob-host Neural Control module; requires an installed Neural Control Chip item (default true).
+    controlEnabled = true
+
+    # Maximum successful neural control actions per activation in one 20-tick window (1-20).
+    controlMaxActionsPerSecond = 4
+
+    # Minimum ticks between successful neural control actions; 0 disables cooldown spacing (0-40).
+    controlActionCooldownTicks = 2
+
+    # Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).
+    controlLookMaxPitch = 90
+
+    # Maximum neural control launch power in blocks per tick (0.1-4.0).
+    controlLaunchMaxPower = 1.0
+
+    # Maximum horizontal neural control walk vector magnitude in blocks per tick (1.0-32.0).
+    controlWalkRange = 8.0
+
+    # Maximum horizontal neural control walk speed in blocks per tick (0.1-4.0).
+    controlWalkMaxSpeed = 1.0
+
+    # Maximum item use duration in ticks accepted by neural control use (1-1200).
+    controlUseMaxDuration = 200
+
+    # Opt-out gate for real neural control block digging (enabled by default).
+    controlDiggingEnabled = true
+
+    # Maximum dig duration in ticks accepted by neural control dig (1-1200).
+    controlDigMaxDuration = 200
+
+    # Opt-out gate for real neural control mob use capability interactions (enabled by default).
+    controlMobUseEnabled = true
+
+    # Opt-out gate for K5b neural control movement and steering actions (enabled by default).
+    controlMovementControlEnabled = true
+
+    # Opt-out gate for K5b neural control combat actions (enabled by default).
+    controlCombatControlEnabled = true
+
+    # Opt-out gate for K5b neural control mob capability actions (enabled by default).
+    controlCapabilitiesEnabled = true
+
+    # Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default).
+    controlVitalsEnabled = true
+
+    # Maximum neural control damage/heal amount per action (1.0-100.0).
+    controlVitalsMaxAmount = 20.0
+
+    # Maximum neural control follow distance in blocks (1.0-64.0).
+    controlFollowMaxDistance = 16.0
+
+    # Maximum neural control guard radius in blocks (1.0-64.0).
+    controlGuardMaxRadius = 32.0
+
+    # Opt-out gate for real neural control swing entity attacks (enabled by default).
+    controlSwingAttackEnabled = true
+
+    # Opt-out gate for real player-host neural control use world interaction (enabled by default).
+    controlUseWorldInteractionEnabled = true
+
+    # Opt-out gate for neural control teleport advanced action (enabled by default).
+    controlTeleportEnabled = true
+
+    # Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).
+    controlTeleportRange = 8.0
+
+    # Opt-out gate for neural control creeper explosion advanced action (enabled by default).
+    controlExplodeEnabled = true
+
+    # Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).
+    controlShootEnabled = true
+
+    # Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).
+    controlShootMaxPotency = 1.0
+
+    # Opt-out gate for neural control minecart propel advanced action (enabled by default).
+    controlPropelEnabled = true
+
+    # Maximum absolute neural control minecart propel value (0.1-10.0).
+    controlPropelMax = 2.0
+
+    # Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).
+    controlTargetingEnabled = true
+
+    # Maximum neural control targeting and relative movement target range in blocks (1.0-64.0).
+    controlTargetRange = 32.0
 ```
+
+K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
+`moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
+registered module, and the denylist always wins. Module state lives in the neural item NBT under
+`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight neural control keys above for the
+player-host module `fuzziperipherals:neural_control`: `controlEnabled` is an opt-out master gate
+(default `true`). K2 requires the physical Neural Control Chip item (`fuzziperipherals:neural_control_chip`, module
+ID `fuzziperipherals:neural_control`) in a stored module slot, and the module is available only when
+enabled, allowed and supported on an active worn neural interface. K2 adds `rackSlots`
+(`neuralRackSlots`, default 3, range 1-6) for the physical Peripheral Bay module
+(`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI opened by right-clicking
+while holding a claimed owned Neural Interface, and bounded hardware storage on the Peripheral Bay
+item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
+variants, mob hosts, advanced neural control actions and CC side-peripheral exposure.
+
+K5a adds three opt-out keys: `controlDiggingEnabled=true` (dedicated `dig(duration)` / `stopDigging()`
+server-side block digging; `swing` remains entity-only), `controlDigMaxDuration=200` (range 1-1200)
+and `controlMobUseEnabled=true` (mob `use` through explicit item capability handlers: food
+consumption and bow release; unsupported mob items reject clearly). K5b adds seven opt-out keys:
+`controlMovementControlEnabled=true`, `controlCombatControlEnabled=true`,
+`controlCapabilitiesEnabled=true`, `controlVitalsEnabled=true`,
+`controlVitalsMaxAmount=20.0` (1-100), `controlFollowMaxDistance=16.0` (1-64) and
+`controlGuardMaxRadius=32.0` (1-64). All booleans default true; setting one false disables that
+category with a clear error. The neural control fixed surface is now 54 methods (19 through K5a plus 35
+K5b methods: read-only queries, movement/steering, combat/vitals and capability actions). K3 added
+the nine neural control expansion keys above. K4 flips the five advanced action gates
+(`controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`
+and `controlTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
+gates, `controlSwingAttackEnabled=true` and `controlUseWorldInteractionEnabled=true`; the companion numeric keys are `controlTeleportRange=8.0`
+(range 1.0-32.0 blocks per axis), `controlShootMaxPotency=1.0` (range 0.1-4.0),
+`controlPropelMax=2.0` (range 0.1-10.0) and `controlTargetRange=32.0` (range 1.0-64.0 blocks).
+All existing K0/K1/K2 keys remain. The `neural control` module now supports both worn player hosts and
+attached non-player mob hosts (`host="mob"` capabilities) with the same physical Neural Control Chip
+item requirement and shared action budget/cooldowns. `[neural] controlEnabled=true` remains the
+master gate for both host kinds; advanced actions also require their individual gates, host
+capability, protection, range and line-of-sight checks where applicable, and are audited through
+the neural audit log when enabled.
+
+K7 adds the physical Neural Link Module item (`fuzziperipherals:neural_link`, module ID
+`fuzziperipherals:neural_link`) and three opt-out keys under `[neural]`: `linkEnabled=true` is the
+master gate for physical Link modules, pairing and remote mob-host terminal links (set false to
+disable them with a clear denial and close remote sessions); `linkMaxEndpoints=8` (range `1-32`,
+hard cap `32`) bounds stored controller link records; and `linkPairRange=8.0` (range `1.0-32.0`
+blocks) bounds local controller-to-endpoint pairing and Nearby Hosts scanning. The module must be
+installed in a stored module slot on both the worn player controller Neural Interface and the
+attached mob endpoint Neural Interface; controller links and the reciprocal endpoint record are
+persisted as bounded schema-1 data in each interface's module entry. The worn owner pairs locally in
+the Neural Links GUI (id `54`, default key `L`), sees multi-host Paired/Nearby lists, and opens a
+paired Ready mob terminal without the debug connector or a post-pair range limit when the target is
+same-dimension, loaded, owner-controlled and active. The debug `neural_debug_connector` remains an
+opt-in debugging-only local opener (8 blocks, connector held): `[neural] debugConnectorEnabled=false`
+by default, which omits the item from registration/creative and denies any old held connector; set it
+to `true` and restart only for debugging. Sharing grants, cross-player access,
+player-to-player remote access and multi-host leases are excluded.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
@@ -203,8 +371,30 @@ GUI; N4 adds owner-only glasses linking and HUD rendering through the existing `
 adds bundled `neural.lua`/`neural_glasses.lua` examples, extended selftest/recipe checks,
 server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, with no new config
 keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
-`feature/neural-interface-n5` (release/manual validation pending). Kinetic features remain later
-milestones.
+`feature/neural-interface-n5` (release/manual validation pending). K0 module seam/storage is
+implemented and manually validated on computer 34; K1 adds the config-gated player-host
+`fuzziperipherals:neural_control` module (`controlEnabled` now defaults to `true`; opt-out master gate) with five safe self-control
+methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldowns and automatic
+owner/wearer self-permission (manual validation complete on computer 34). K2 adds the physical
+`neural_control_chip` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
+physical Neural Control Chip requirement for neural control and the Peripheral Bay fixed `list`/`wrap`
+hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
+children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
+implicit mob host permission, the opt-in debug-only `neural_debug_connector` mob terminal opener
+(`debugConnectorEnabled=true`, default false; GUI id 53), the `host="mob"` capability surface, the 17-method neural control fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
+to 54 methods) with config-gated
+`teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
+`setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
+override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to default
+`true` (opt-out), adds opt-out `controlSwingAttackEnabled=true` and
+`controlUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
+and player-host `use` item/world interaction (immediate right-click/block/entity callbacks, bow
+charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
+excluded; block digging and mob `use` deferred to K5a). K5a (implemented on
+`feature/neural-modules-k5a`) adds `dig`/`stopDigging` block digging and capability-based mob `use`;
+K5b (implemented on `feature/neural-modules-k5b`) adds the AI/host-control expansion and
+K6 (external-mod capability seam) is hard-deferred and not planned; hybrid CC side-peripheral
+exposure remains a later milestone.
 The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
 registration checks; normal runs now default to enabled, with audit logging off by default.
 

@@ -15,7 +15,10 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 > standalone ComputerCraft add-on, not a GTNH-dependent mod. The Option 3 neural interface
 > release track is implemented through N5 on `feature/neural-interface-n5` (N1–N4 merged; N5
 > release hardening; release/manual validation pending); see
-> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md).
+> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). The neural
+> module track is implemented through K7 Remote Neural Links on `feature/neural-remote-links`
+> (manual validation pending on computer 34); see
+> [KINETIC-MODULES-IMPLEMENTATION-PLAN.md](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 
 ## Read in this order
 
@@ -38,11 +41,12 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Historical Phase 2 snapshot |
 | [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
 | [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
+| [STRETCH-GOALS.md](STRETCH-GOALS.md) | Post-release wishlist: cross-player neural access, multi-host/swarm leases and infection/swarm explorations |
 | [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
 | [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
 | [WEARABLES-SPIKE.md](WEARABLES-SPIKE.md) | Consolidated wearable/AR spike across Plethora, OPA, P++ and Advanced Peripherals, with options and recommendation |
 | [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) | Canonical tracker for the OPA-first glasses implementation, keyboard/neural/nano decisions and phases |
-| [NEURAL-INTERFACE-SPIKE.md](NEURAL-INTERFACE-SPIKE.md) | Source-level analysis and options for the Plethora-style neural interface and kinetic track |
+| [NEURAL-INTERFACE-SPIKE.md](NEURAL-INTERFACE-SPIKE.md) | Source-level analysis and options for the Plethora-style neural interface and neural control track |
 | [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) | Locked Option 3 v1 contract and N1–N5 implementation/validation record for the item-hosted neural interface computer, Brain bauble and glasses link |
 | [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot features that go beyond Plethora’s kinetic augment |
 | [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review, FuzziTTS assessment and recommended self-hosted direction |

@@ -117,18 +117,18 @@ class NeuralNbtTest {
     void modulesAreDefensivelyCopiedAndClearable() {
         ItemStack stack = new ItemStack(new ItemNeuralInterface());
         NBTTagCompound modules = new NBTTagCompound();
-        modules.setString("kinetic", "enabled");
+        modules.setString("neural_control", "enabled");
         NeuralNbt.setModules(stack, modules);
-        modules.setString("kinetic", "mutated");
+        modules.setString("neural_control", "mutated");
 
         NBTTagCompound first = NeuralNbt.getModules(stack);
         assertNotNull(first);
-        assertEquals("enabled", first.getString("kinetic"));
-        first.setString("kinetic", "mutated-again");
+        assertEquals("enabled", first.getString("neural_control"));
+        first.setString("neural_control", "mutated-again");
         assertEquals(
             "enabled",
             NeuralNbt.getModules(stack)
-                .getString("kinetic"));
+                .getString("neural_control"));
 
         NeuralNbt.setModules(stack, null);
         assertNull(NeuralNbt.getModules(stack));

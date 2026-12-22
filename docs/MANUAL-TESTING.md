@@ -3,9 +3,9 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**.
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline: `./gradlew check` - **1506 unit tests**; `./gradlew gameTestServer` - **2171/2171 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`
+Automated baseline (last recorded K2 run): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 automated validation is covered by the lead's updated unit/game checks and example packaging; record final counts when those K3 checks run.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -911,6 +911,620 @@ extended neural selftest (40 passed, 0 failed) and recipe checks; `./gradlew run
 green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. N5 manual validation uses Computer 34 for all neural
 Lua programs.
 
+## Neural modules K0 — module seam and storage
+
+Manual validation complete on **Neural Computer 34** using the bundled example
+`/fuzzip/examples/neural_modules.lua` (source `examples/neural_modules.lua`). Defaults for the new
+`[neural]` keys are `maxModules=5`, `maxModuleDataBytes=4096`, empty `moduleAllowlist` (allows all
+registered modules) and empty `moduleDenylist` (always wins). K0 introduces no physical module items/GUI,
+Neural Rack hardware, peripheral bridges or neural control actions. K1 registers the built-in neural control module
+and the master gate `controlEnabled` now defaults to `true`; on this K0 baseline check set `controlEnabled=false` before scanning if you need 0 active modules.
+
+- [ ] Enable `[neural] enabled=true` (default), wear the claimed Neural Interface in the Brain slot so
+  computer 34 is claimed/active, and open its terminal with the debug hotkey (default `N`).
+- [ ] Confirm `/fuzzip/examples/neural_modules.lua` is listed in the `/fuzzip/examples` mount, then
+  run it on Neural Computer 34 with `/fuzzip/examples/neural_modules.lua` (or
+  `shell.run("/fuzzip/examples/neural_modules.lua")`).
+- [ ] Confirm the program checks the K0 surface without error: `neural.listModules`, `hasModule`,
+  `getModule`, `getComputerId`, `getOwner` and `getCapabilities` are functions; existing host methods
+  (`getHostId`, `getOwnerId`, `getLabel`, `setLabel`, `isWorn`, `isBoundToGlasses`,
+  `getBoundGlassesTerminal`) remain available and work; `getCapabilities().modules` is `true`;
+  `listModules()` returns a table/array and, with no modules installed in K0, its count is `0`;
+  `hasModule("fuzziperipherals:k0_missing")` and other unknown IDs are `false`;
+  `getModule("fuzziperipherals:k0_missing")` is `nil`.
+- [ ] Confirm the program prints per-check `PASS` lines and the clear success marker
+  `K0_NEURAL_MODULES_OK modules=0` (on failure it prints
+  `K0_NEURAL_MODULES_FAILED failures=<n>` after the failing checks). Expected K0 result: module count
+  `0`, unknown module `false`/`nil`, and existing host methods still work.
+- [ ] Repeat from a fresh shell after `Ctrl+T` shutdown/restart and after unequip/re-equip; confirm the
+  same `K0_NEURAL_MODULES_OK modules=0` marker and 0-module result with no stale handles or errors.
+- [ ] Optional future-module check (not run on K0, which has no registered modules): the example
+  accepts `neural_modules.lua expect <module-id>` to verify that a listed module reports `true` and
+  returns a typed handle.
+- [ ] Config sanity check: confirm the `neural` config category lists `maxModules=5`,
+  `maxModuleDataBytes=4096`, empty `moduleAllowlist` and empty `moduleDenylist`; leave the defaults
+  for the K0 run (no modules are registered, so allow/deny changes only gate future modules).
+
+K0 automated verification: `./gradlew check` green (1546 unit tests, coverage, checkstyle, spotless,
+docs verification); `./gradlew gameTestServer` green at 2226/2226 checks including the K0 checks in
+`NeuralModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest` green with
+`FUZZIPERIPHERALS_SMOKE_TEST_OK`. K0 manual validation is complete on Neural Computer 34 for the
+bundled example.
+
+## Neural modules K1 — player-host neural control module
+
+Manual validation complete on **Neural Computer 34** using the bundled example
+`/fuzzip/examples/neural_control.lua` (source `examples/neural_control.lua`). K1 introduced the
+built-in config-gated module (`fuzziperipherals:neural_control`) with no NBT installation slot or rewrite
+(K2 now requires the physical Neural Control Chip item; see the K2 checklist below); it is available
+through `neural.listModules`/`hasModule`/`getModule` only when enabled, allowed and supported.
+Wearing an active neural interface with neural control enabled and allowed automatically authorizes the
+owner/wearer for safe self-control actions; no explicit attach/lease/release call is required.
+`[neural] controlEnabled` now defaults to `true` (opt-out master gate), and the other K1 defaults are
+`controlMaxActionsPerSecond=4`, `controlActionCooldownTicks=2`, `controlLookMaxPitch=90`,
+`controlLaunchMaxPower=1.0`, `controlWalkRange=8.0`, `controlWalkMaxSpeed=1.0` and
+`controlUseMaxDuration=200`. K1 excluded physical module items/GUI, Neural Rack hardware,
+peripheral bridges, mob hosts, `disableAI`/`enableAI` and advanced neural control actions; K2 adds the
+physical module items/GUI and Peripheral Bay.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] controlEnabled=true` (requires restart; the
+  default is `false`), restart/reload the server, and wear the claimed Neural Interface in the Brain
+  slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default
+  `N`).
+- [ ] Confirm `/fuzzip/examples/neural_control.lua` is listed in the `/fuzzip/examples` mount and run
+  `/fuzzip/examples/neural_control.lua status` on Neural Computer 34. Confirm it reports that the
+  neural neural control module exists; K1 originally validated the five safe methods (`look`, `launch`,
+  `swing`, `use`, `walk`), and the current K5b example reports all 54 fixed methods. It prints
+  `K1_NEURAL_CONTROL_MISSING` if the module is disabled or absent.
+- [ ] Run `/fuzzip/examples/neural_control.lua selftest`. Confirm it checks that invalid calls reject
+  cleanly and finishes with `K1_NEURAL_CONTROL_SELFTEST_OK`; on failure it prints
+  `K1_NEURAL_CONTROL_SELFTEST_FAILED failures=<n>` after the failing checks.
+- [ ] `look`: run `/fuzzip/examples/neural_control.lua look 90 15` and confirm your view rotates to
+  the requested yaw/pitch with `K1_NEURAL_CONTROL_ACTION_OK look=true`. Run
+  `/fuzzip/examples/neural_control.lua look 0 95` and confirm it is rejected with error details
+  (default `controlLookMaxPitch=90`) and does not rotate the view.
+- [ ] `launch`: in an open area (away from ceilings/ledges) run
+  `/fuzzip/examples/neural_control.lua launch 0 -25 0.5` and confirm a bounded launch impulse with
+  `K1_NEURAL_CONTROL_ACTION_OK launch=true`. Run
+  `/fuzzip/examples/neural_control.lua launch 0 0 2` and confirm it is rejected with error details
+  because the default `controlLaunchMaxPower=1.0` is exceeded.
+- [ ] `walk`: run `/fuzzip/examples/neural_control.lua walk 1 0 0 0.5` and confirm a bounded
+  horizontal velocity nudge (not a teleport) with `K1_NEURAL_CONTROL_ACTION_OK walk=true`. Run `/fuzzip/examples/neural_control.lua walk 0 1 0 0.5` and confirm it is rejected with
+  error details because K1 walking is horizontal only (`y` must be 0).
+- [ ] `swing`: run `/fuzzip/examples/neural_control.lua swing` and confirm the wearer's arm/item swing
+  animation plays with `K1_NEURAL_CONTROL_ACTION_OK swing=true`, with no attack,
+  digging or block interaction.
+- [ ] `use`: hold a usable item (for example food or a tool) and run
+  `/fuzzip/examples/neural_control.lua use 40`; confirm bounded item use starts on the held item with
+  `K1_NEURAL_CONTROL_ACTION_OK use=true` and no block/entity interaction. With an
+  empty hand run `use 40` and confirm it returns false rather than starting use. Run `use 0` and
+  confirm it is rejected with error details (duration must be 1 to `controlUseMaxDuration`).
+- [ ] Cooldown/budget: rapidly repeat a valid action (for example several `look` or `swing` calls in
+  quick succession). Confirm calls exceeding `controlActionCooldownTicks=2` or the
+  `controlMaxActionsPerSecond=4` window budget are rejected with cooldown/budget error details and
+  that rejected calls do not mutate the wearer or consume budget.
+- [ ] Cleanup: obtain the module handle (or run an action) then unwear the Neural Interface; confirm
+  `neural.hasModule("fuzziperipherals:neural_control")` becomes `false`, any previously obtained handle
+  throws a Lua error on use, and module-started matching item use stops. Rewear to confirm the module
+  and fresh handle return. Then set `[neural] controlEnabled=false`, restart/reload, and confirm
+  `neural_control.lua status` prints `K1_NEURAL_CONTROL_MISSING` (module absent from `listModules`, `false`
+  from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
+  Restore the config afterward.
+
+K1 automated verification: `./gradlew check` green (1568 unit tests at K1, coverage, checkstyle, spotless,
+docs verification) including `NeuralControlModuleTest` and neural control config defaults/ranges/round-trip
+coverage in `NeuralConfigTest`; `./gradlew gameTestServer` green at 2277/2277 checks including the 49
+K1 checks in `NeuralControlModuleChecks` and Lua example packaging; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K1 manual validation completed on Neural Computer 34
+for the bundled example.
+
+## Neural modules K2 — physical module items, module bay GUI and Peripheral Bay
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_bay.lua`. K2 adds physical module
+items `neural_control_chip` (module ID `fuzziperipherals:neural_control`) and `peripheral_bay` (module ID
+`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI (GUI id 51, opened by
+right-clicking while holding a claimed owned Neural Interface), the physical Neural Control Chip
+requirement for neural control, and the Peripheral Bay fixed `list`/`wrap` hardware surface. Defaults:
+`[neural] maxModules=5`, `rackSlots=3` (range 1-6); `[neural] controlEnabled=true` is the opt-out master gate (default true). K2 excludes chip variants, mob hosts, advanced neural control actions and CC
+side-peripheral exposure.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true` and
+  `rackSlots=3` (default), restart/rebuild the client/server, and wear the claimed Neural Interface
+  in the Brain slot so Neural Computer 34 is claimed/active.
+- [ ] Obtain/craft the **Neural Control Chip** and **Peripheral Bay** items (both recipes are gated by
+  `[neural] crafting` / `neuralCrafting`; craft in a crafting table or take from the creative tab).
+  Confirm display names/tooltips (`Neural Control Chip`, `Peripheral Bay`) and that crafted outputs are
+  plain NBT-free items.
+- [ ] Take the claimed Neural Interface out of the Brain slot and hold it in either hand (main hand or Backhand offhand); then
+  right-click in air or while looking at a block. Confirm the owner-only **Neural Module Bay** GUI
+  opens with 5 module slots (default `maxModules=5`), 3 hardware slots (default `rackSlots=3`) and
+  the player inventory. Confirm sneak-right-click/held glasses pairing still follows the existing
+  glasses pairing path instead of opening the bay. Right-clicking a fresh unclaimed Neural Interface
+  without sneaking claims it and opens the bay with chat confirmation (K3 supersedes the K2 rejection
+  flow); right-clicking a module item shows its helper hint and does not open a GUI. A Neural
+  Interface owned by another player is rejected server-side with no item loss.
+- [ ] Install the Neural Control Chip and Peripheral Bay items in module slots. Close and reopen the bay
+  GUI, then restart the server/client and reopen it; confirm both modules and their exact NBT stacks
+  are still installed in their slots. Remove each module and confirm the exact item stack (including
+  NBT) returns to the player inventory and the slot clears; reinsert to confirm persistence.
+- [ ] With the Neural Control Chip installed and `controlEnabled=true`, run
+  `/fuzzip/examples/neural_control.lua status` on Neural Computer 34 and confirm it reports the
+  module (K2 originally exposed five fixed methods; the current K5b example reports all 54 fixed
+  methods), not `K1_NEURAL_CONTROL_MISSING`. Run `/fuzzip/examples/neural_control.lua selftest` and confirm
+  `K1_NEURAL_CONTROL_SELFTEST_OK`, then run one or two quick actions (for example
+  `/fuzzip/examples/neural_control.lua look 90 15` and
+  `/fuzzip/examples/neural_control.lua swing`) and confirm `K1_NEURAL_CONTROL_ACTION_OK look=true` /
+  `swing=true` with the expected view/animation effect.
+- [ ] Remove the Neural Control Chip from its module slot and run
+  `/fuzzip/examples/neural_control.lua status` again; confirm it reports `K1_NEURAL_CONTROL_MISSING` and
+  the updated hint directs installing the physical Neural Control Chip item (and enabling
+  `controlEnabled=true`). Reinsert the Neural Control Chip and confirm `status`/actions work again.
+- [ ] With the Peripheral Bay installed, insert accepted block hardware into the bay hardware
+  slots: sensor, environment sensor, debug peripheral (when debug is enabled), player interface and
+  a wireless or ender modem (when available). Confirm each accepted item appears in its slot and
+  survives closing/reopening the GUI and restart. Confirm rejected items such as monitor, printer,
+  computer, turtle, wired modem and disk drive cannot enter a bay slot and are not consumed/lost.
+- [ ] Also right-click in air or at a block while holding the physical Peripheral Bay item itself (either hand):
+  confirm its standalone **Peripheral Bay** hardware GUI (3 bay slots + inventory) opens, accepts and
+  removes the same accepted/rejected hardware, and persists those hardware items in the bay item
+  when it is later installed in a Neural Interface module slot.
+- [ ] Run `/fuzzip/examples/neural_bay.lua status` and confirm it reports the bay (not
+  `K2_PERIPHERAL_BAY_MISSING`), then `/fuzzip/examples/neural_bay.lua selftest` and confirm
+  `K2_PERIPHERAL_BAY_SELFTEST_OK`. Run `/fuzzip/examples/neural_bay.lua list` and confirm
+  `K2_PERIPHERAL_BAY_LIST_OK count=<n>` with the inserted hardware count. Run
+  `/fuzzip/examples/neural_bay.lua methods 1` (and/or `methods sensor`) and confirm
+  `K2_PERIPHERAL_BAY_METHODS_OK`. Run `/fuzzip/examples/neural_bay.lua call 1 getRange` (or
+  `call sensor getRange` for a sensor) and confirm `K2_PERIPHERAL_BAY_CALL_OK` with a typed result.
+- [ ] In the Lua terminal (optional prompt check), obtain wrappers with
+  `local bay = neural.getModule("fuzziperipherals:peripheral_bay"); local s = bay.wrap(1)`, call a
+  method, then remove that hardware from the bay slot and confirm the old wrapper throws a clear
+  stale-wrapper Lua error while `bay.list()` reflects the removal.
+- [ ] Remove the Peripheral Bay module from its module slot and confirm the returned bay item
+  preserves all nested hardware stacks and tile NBT; reinsert it and confirm `list`/`wrap` restore
+  the hardware. Unwear the Neural Interface and confirm wrappers/hardware handles go stale/clean up;
+  rewear and confirm the bay returns. Test config cleanup by setting `rackSlots=1` (restart) and
+  confirming only one hardware slot is available without item loss, then restore `rackSlots=3`.
+- [ ] Confirm invalid/overflow/duplicate module or bay insertions (duplicate module type, stack size
+  >1, excess module beyond `maxModules`, excess hardware beyond `rackSlots`, wrong/foreign items)
+  reject without mutating existing entries or losing the player's item stacks.
+- [ ] Confirm `/fuzzip/examples/neural_bay.lua status` reports `K2_PERIPHERAL_BAY_MISSING` when the
+  Peripheral Bay module is absent, and that `/fuzzip/examples/neural_control.lua status` reports
+  `K1_NEURAL_CONTROL_MISSING` when the Neural Control Chip is absent (also when `controlEnabled=false` is set).
+  Record expected markers/commands if the example scripts change; on a failed bay selftest expect
+  `K2_PERIPHERAL_BAY_SELFTEST_FAILED`, and `call` reports `K2_PERIPHERAL_BAY_CALL_OK` or a clear
+  error.
+
+K2 automated verification: `./gradlew check` green (1584 unit tests, coverage, checkstyle, spotless,
+docs verification); `./gradlew gameTestServer` green at 2344/2344 checks including K2 checks in
+`NeuralModuleBayChecks`, updated physical Neural Control Chip checks and recipe/Lua packaging;
+`./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K2 manual validation
+uses Neural Computer 34 for `/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_bay.lua`.
+
+## Neural modules K3 — mob hosts, claim flow, debug connector and advanced neural control actions
+
+Manual validation pending on **Neural Computer 34** for player-host checks and on a **mob host
+terminal** opened with the held debug connector for mob-host checks. Sources
+`neural_control.lua`, `neural_mob.lua`, `neural_bay.lua` and `k3_manual_checklist.txt` are copied to
+`run/client/saves/Test World/computer/34/`; the bundled mount exposes
+`/fuzzip/examples/neural_control.lua`, `/fuzzip/examples/neural_mob.lua` and
+`/fuzzip/examples/neural_bay.lua`. K3 adds persistent custom per-entity mob neural slots in Forge
+entity data (`fuzziperipherals_neural_host.stack`, not head armor; any non-player entity including
+children; right-click attach with a claimed/owned Neural Interface; sneak-right-click empty-hand
+eject; death drops the exact interface stack/modules; tamed/owned mobs owner-restricted; head render
+where supported), the unowned-interface claim flow (first wear/attach or first non-sneak right-click/
+open claims; first right-click claims and opens the Neural Module Bay with chat confirmation; tooltip
+`Unclaimed - wear or right-click to claim`; sneak-right-click glasses pairing still requires a
+claimed interface), and the temporary debug-only `fuzziperipherals:neural_debug_connector` item
+("Neural Debug Connector", creative tab, no recipe) that opens a mob host terminal for the owner
+(GUI id 53; owner/range 8 blocks/dimension/lifetime/held-connector checks; mob capabilities
+`host=mob`, `computer=true`, `glasses=false`, `modules=true`). Neural Control has 17 fixed methods:
+existing `look`, `launch`, `swing`, `use`, `walk`; new safe `disableAI`, `enableAI`, read-only
+`isWalking`; and config-gated `teleport`, `explode`, `shoot`, `propel`, `setTarget`,
+`setAttackTarget`, `setMovementTarget`, `setTurnAngle`, `toggleJumping` behind default-off
+`controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`,
+`controlTargetingEnabled` plus numeric defaults `controlTeleportRange=8.0` (1-32),
+`controlShootMaxPotency=1.0` (0.1-4), `controlPropelMax=2.0` (0.1-10) and
+`controlTargetRange=32.0` (1-64). AI/navigation/target/look/jump overrides are runtime-only
+state; disabled/missing module entries remain inertly preserved without auto-prune; committed
+action effects are not rolled back.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`, set
+  `debugConnectorEnabled=true` (debugging only, opt-in; default false) for the K3 debug connector
+  checks, keep all K3 boolean gates at their default `false` values and keep the K3 numeric defaults
+  (`controlTeleportRange=8.0`, `controlShootMaxPotency=1.0`, `controlPropelMax=2.0`,
+  `controlTargetRange=32.0`), restart/reload, and confirm the `neural` config category shows all K0-K3
+  keys and ranges. Do not use `-Dfuzziperipherals.debug=true` for config-off checks.
+- [ ] **Claim flow and tooltip:** obtain a fresh unowned Neural Interface and confirm its tooltip
+  reads `Unclaimed - wear or right-click to claim`. Hold it in either hand (main or Backhand offhand)
+  and right-click air or a block (not sneaking); confirm chat shows `Neural Interface claimed by
+  <player>.` and the Neural Module Bay GUI (GUI id 51) opens in the same interaction. Confirm a second
+  player cannot claim/open a foreign-owned interface, and that sneak-right-click glasses pairing still
+  follows the glasses path and requires a claimed interface. Confirm wearing an unowned interface
+  also claims it.
+- [ ] **Mob attach/eject/custom slot:** with a claimed Neural Interface and a module (for example the
+  Neural Control Chip) installed, right-click any non-player mob (test both an adult and a child such as a
+  baby cow/pig) and confirm chat `Neural Interface attached to <name>.`. Confirm the interface is not
+  in the mob's head armor slot, is removed from the player stack (or not consumed in creative), and
+  renders on the mob's head for tracked clients (test biped zombie/skeleton, quadruped pig/cow/sheep,
+  chicken, creeper, and optionally spider/wolf/villager/horse). Confirm it scales to the head and follows
+  the mob's live head yaw/pitch while it looks/moves (for example during `neural_mob.lua look 90 15`),
+  then confirm it stays attached while the mob walks/turns. Right-click the same mob again and confirm
+  `This entity already has a Neural Interface.` Sneak-right-click the mob with an empty
+  hand and confirm `Neural Interface removed from host.` plus return of the exact interface stack and
+  module NBT. Reattach and kill the mob; confirm the exact interface stack and installed modules drop
+  at the mob's death location.
+- [ ] **Tamed/owned restriction:** with a tamed mob owned by player A, confirm player B cannot attach,
+  eject or access the host (`This entity belongs to another player.` / `You do not control this Neural
+  Interface.`) while player A can.
+- [ ] **Debug connector opt-in item and terminal:** confirm `[neural] debugConnectorEnabled=true`
+  (the opt-in debugging-only config) makes `fuzziperipherals:neural_debug_connector` appear in the
+  creative tab as **Neural Debug Connector** with its debugging-only tooltip and no crafting recipe.
+  Hold it and right-click the owned mob host within 8 blocks; confirm the mob host neural terminal
+  opens at GUI id 53. Confirm it rejects when more than 8 blocks away (`Move closer to the neural host
+  to connect.`), for another player's mob (`You do not control this neural host.`), and when the held
+  connector is removed/swapped, the session closes, the player changes dimension, the host dies/detaches,
+  or the computer is not live.
+- [ ] **Debug connector off gate:** set `[neural] debugConnectorEnabled=false`, restart, and confirm
+  the Neural Debug Connector is absent from registration/creative and any old held connector is
+  denied with the disabled message; confirm the opt-in config comment clearly labels it as debugging
+  only. Restore `debugConnectorEnabled=true`, restart, and continue the K3 connector checks.
+- [ ] On the mob host terminal run `/fuzzip/examples/neural_mob.lua capabilities` and confirm
+  `K3_MOB_CAPABILITIES_OK host=mob computer=true glasses=false modules=true`. Run
+  `/fuzzip/examples/neural_mob.lua status` and confirm `K3_MOB_STATUS_OK ... capabilities.host=mob`
+  with all 54 sorted fixed methods listed (`attack,damage,dig,disableAI,dismount,enableAI,endLove,explode,extinguish,follow,getAttackTarget,getEquipment,getHealth,getLook,getPosition,getVehicle,getVelocity,grow,guard,heal,ignite,isAIEnabled,isAlive,isBurning,isInWater,isOnGround,isWalking,jump,launch,look,lookAt,love,mount,propel,setAngry,setAttackTarget,setBaby,setMovementTarget,setPersistent,setPowered,setTarget,setTurnAngle,shear,shoot,sit,sneak,sprint,stop,stopDigging,swing,teleport,toggleJumping,use,walk`).
+  Run `/fuzzip/examples/neural_mob.lua methods` and confirm `K3_MOB_METHODS_OK count=54`.
+- [ ] Run `/fuzzip/examples/neural_mob.lua selftest` and confirm method presence, invalid argument
+  rejection and default-off gate rejection finish with `K3_MOB_SELFTEST_OK`; on failure expect
+  `K3_MOB_SELFTEST_FAILED failures=<n>`. Remove the Neural Control Chip or disable `controlEnabled` and
+  confirm `status`/`selftest` report `K3_MOB_MISSING` with the attach/Augment/connector hint.
+- [ ] **Mob safe actions:** run `/fuzzip/examples/neural_mob.lua look 90 15`, `launch 0 0 0.5`,
+  `swing`, and `walk 1 0 0 0.5`; confirm each prints `K3_MOB_ACTION_OK <action>=true` with the expected
+  mob view/velocity/swing/motion effect. Run `isWalking` and confirm `K3_MOB_ACTION_OK isWalking=true`
+  or `false` succeeds without consuming actions. Run `use 20` with an empty hand and confirm it
+  returns `false` (K5a adds capability-based mob use for supported held items; see the K5a checklist).
+  K3 was animation-only for swing/use; K4 added real entity swings and player-host use, and K5a adds
+  digging and mob capability use.
+- [ ] **AI disable/runtime cleanup:** run `/fuzzip/examples/neural_mob.lua disableAI` and confirm
+  `K3_MOB_ACTION_OK disableAI=true` and that the mob's autonomous AI/look/navigation/target behavior
+  stops. Start/rerun another program or reopen a program while the source remains active and confirm
+  AI stays disabled across new program runs. Run `enableAI` and confirm
+  `K3_MOB_ACTION_OK enableAI=true` restores AI/look behavior. Re-disable AI and verify restoration on
+  each invalidation path: source removed/off, Neural Control Chip/module removed, `controlEnabled=false`
+  config disable, sneak-eject/detach/interface unwear, mob death, owner logout/login, dimension change,
+  world unload and server stop. Confirm AI disable is not persisted in entity/module NBT (after a
+  server restart while disabled, AI is restored) and that committed action effects (launch/teleport/
+  explosion) are not rolled back.
+- [ ] **Config-gated advanced actions (default off first):** with all K3 gates at default `false`, run
+  `teleport 0 0 0`, `explode`, `shoot 0.5`, `propel 1`, `setTarget 0 0 0`, `setAttackTarget 0 0 0`,
+  `setMovementTarget 0 0 0`, `setTurnAngle 0`, and `toggleJumping`; confirm each is rejected with a clear
+  disabled/capability error and no world/entity effect. Also confirm `teleport 99 0 0`, `propel 99`,
+  `shoot` with no value, `setMovementTarget 999 0 0` and non-numeric arguments are rejected even when
+  gates are enabled, and rejected calls do not consume action budget.
+- [ ] **Teleport gate:** set `controlTeleportEnabled=true`, restart, and run
+  `/fuzzip/examples/neural_mob.lua teleport 1 0 0`; confirm `K3_MOB_ACTION_OK teleport=true` and the mob
+  moves relative by (1,0,0). Confirm offsets beyond `controlTeleportRange` (default 8), world-height
+  violations, unloaded destinations and non-finite arguments are rejected without moving the mob.
+- [ ] **Creeper explode gate:** on a creeper mob host with `controlExplodeEnabled=true`, run `explode`
+  and confirm `K3_MOB_ACTION_OK explode=true`, explosion radius behavior (3 unpowered / 6 powered),
+  the creeper dies, and `mobGriefing=false` prevents block damage while `true` allows it. Confirm
+  non-creeper hosts reject `explode` with a clear EntityCreeper capability error.
+- [ ] **Shoot gate:** enable `controlShootEnabled=true`; on a skeleton host run `shoot 0.5` and confirm
+  `K3_MOB_ACTION_OK shoot=true` plus arrow spawn; on a witch host run `shoot 0.25` and confirm potion
+  spawn; on a blaze host run `shoot 0 0` (yaw/pitch) and confirm small fireball spawn. Confirm wrong
+  signatures (skeleton/witch `shoot yaw pitch`, blaze `shoot potency`), out-of-range potency
+  (`<0.1` or `>controlShootMaxPotency`), out-of-range pitch, and non-skeleton/blaze/witch hosts are
+  rejected clearly.
+- [ ] **Propel gate:** on a minecart host with `controlPropelEnabled=true`, run `propel 1` and confirm
+  `K3_MOB_ACTION_OK propel=true` and scaled forward motion (velocity * 0.1 along facing); confirm
+  `propel 99` (beyond `controlPropelMax=2`) and non-minecart hosts are rejected clearly.
+- [ ] **Targeting/navigation/turn/jump gate:** enable `controlTargetingEnabled=true`; on a compatible
+  EntityLiving mob host run `setTarget <playerName>` and `setTarget 1 0 0`, then `setAttackTarget
+  <playerName>`/`setAttackTarget 1 0 0`, `setMovementTarget 1 0 0`, `setTurnAngle 90` and
+  `toggleJumping`, confirming each prints `K3_MOB_ACTION_OK <action>=true` with the expected target,
+  path, normalized turn angle and jump-state effect. Confirm out-of-range offsets, empty/missing
+  targets, unreachable paths, non-EntityLiving/non-EntityLivingBase hosts and invalid arguments are
+  rejected; confirm override restoration on `enableAI` and all invalidation paths, and that `setTarget`
+  name lookup returns a clear false/error when no matching target exists in range.
+- [ ] **Module preservation and audit:** set `moduleDenylist=fuzziperipherals:neural_control` (or
+  `controlEnabled=false`), restart, and confirm the stored Neural Control Chip entry remains installed and
+  inert (disabled/missing module entries are inertly preserved, no auto-prune); restore config and
+  confirm the module works again. With `[neural] auditLog=true`, trigger allowed/denied advanced
+  actions and confirm structured `[neural] ...` audit log entries (rate-limited denials) are written.
+- [ ] **Player K0-K2 regression on Computer 34:** on Computer 34 run
+  `/fuzzip/examples/neural_control.lua status` and confirm `K1_NEURAL_CONTROL_STATUS_OK` lists all 54 methods
+  and player capabilities `host=player`, then `selftest` -> `K1_NEURAL_CONTROL_SELFTEST_OK`; run K1 `look 90 15`,
+  `launch 0 0 0.5`, `swing`, `use 40` with a held item, and `walk 1 0 0 0.5` and confirm
+  `K1_NEURAL_CONTROL_ACTION_OK ...=true`. Confirm player `disableAI` is rejected with a clear EntityLiving
+  capability error, and advanced gates reject only when set false (K4 opt-out defaults). Confirm `/fuzzip/examples/neural.lua`,
+  `neural_glasses.lua`, `neural_modules.lua` and `neural_bay.lua` behavior is unchanged from N5/K0/K2.
+- [ ] **Cleanup/restart:** with mob terminal open and AI/targeting overrides active, stop and restart
+  the server; confirm no stale host/terminal/override remains, the mob AI is restored, and reattaching/
+  reopening the connector works cleanly. Unwear/eject/detach/death/dimension/config-off paths restore all
+  AI/look/nav/target/jump overrides as above.
+- [ ] Expected K3 markers: `K3_MOB_STATUS_OK`, `K3_MOB_CAPABILITIES_OK`, `K3_MOB_METHODS_OK`,
+  `K3_MOB_SELFTEST_OK`/`K3_MOB_SELFTEST_FAILED failures=<n>`,
+  `K3_MOB_ACTION_OK <action>=true`/`K3_MOB_ACTION_OK isWalking=true|false`,
+  `K3_MOB_ACTION_FAILED <action>=...`, and `K3_MOB_MISSING` when the module is unavailable. K3 player
+  checks preserve `K1_NEURAL_CONTROL_STATUS_OK`, `K1_NEURAL_CONTROL_SELFTEST_OK`, `K1_NEURAL_CONTROL_ACTION_OK`,
+  `K1_NEURAL_CONTROL_ACTION_FAILED` and `K1_NEURAL_CONTROL_MISSING`.
+
+K3 automated verification: `./gradlew check` green (1,651 unit tests including `NeuralControlExpansionTest`,
+`MobNeuralSlotTest`, `MobNeuralHostEventsTest`, `NeuralHostManagerMobTest`,
+`NeuralMobTerminalServiceTest`, `NeuralAttachmentSyncMessageTest`, `MobNeuralInterfaceRendererTest`
+and `NeuralConfigTest`, plus coverage/checkstyle/spotless/docs verification); `./gradlew gameTestServer`
+green at 2384/2384 checks including the new `NeuralMobHostChecks` and updated
+`NeuralControlModuleChecks`/`NeuralModuleBayChecks`/`LuaGameChecks`; `./gradlew runServer25 -PsmokeTest`
+green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Bundled `/fuzzip/examples/neural_control.lua` and
+`neural_mob.lua` are packaged for manual validation.
+
+## Neural modules K4 — opt-out defaults and real swing/use world interaction
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K4 flips the five
+K3 advanced gates to opt-out defaults of `true` (`controlTeleportEnabled`,
+`controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`,
+`controlTargetingEnabled`), adds opt-out `controlSwingAttackEnabled=true` and
+`controlUseWorldInteractionEnabled=true`, and makes `swing` attack living entities and `use`
+perform real player-host item/world interaction. `[neural] controlEnabled=true` and a physical
+Neural Control Chip remain required. Block digging, mob `use`, new AI methods and hybrid CC
+side-peripheral exposure are deferred to K5a/K5b/K6 (hard-deferred)/later.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`
+  and leave all seven boolean K4 gates at their new `true` defaults, restart, wear the claimed
+  Neural Interface with a Neural Control Chip installed, and run
+  `/fuzzip/examples/neural_control.lua selftest`; confirm `K1_NEURAL_CONTROL_SELFTEST_OK` (the
+  default-off gate cases pass as "gate enabled; skipped").
+- [ ] **Default-on advanced actions (player host):** with all gates `true`, confirm
+  `teleport 1 0 0`, `setTurnAngle 90` and `toggleJumping` print `K1_NEURAL_CONTROL_ACTION_OK` with
+  the expected movement/turn/jump effects. On mob hosts (debug connector terminal), confirm the
+  K3 action checks now pass with no gate edits: creeper `explode`, skeleton/witch `shoot`,
+  blaze `shoot 0 0`, minecart `propel 1`, and targeting/navigation actions print
+  `K3_MOB_ACTION_OK <action>=true`.
+- [ ] **Player swing (real attack):** hold a sword, aim at a zombie/pig within reach, run
+  `swing`; confirm the mob takes damage (health drops, hurt flash) and the swing animation plays.
+  Aim at empty air and confirm `swing` still returns `true` with only the animation. Confirm
+  swinging at a player with PvP disabled does not damage them.
+- [ ] **Mob swing (real attack):** attach a Neural Interface with a Neural Control Chip to a zombie
+  (or other mob), open its terminal with the debug connector, aim it at a pig within 3 blocks
+  with `look`, run `swing`; confirm the pig takes damage. Confirm a tamed wolf is not attacked.
+- [ ] **Player use (real interaction):** hold a bow with arrows in inventory and run `use 20`;
+  confirm an arrow is fired. Hold an apple (hunger below full) and run `use 40`; confirm the
+  apple is consumed and hunger rises. Hold a block item, aim at a replaceable/placeable surface
+  and run `use 10`; confirm the block is placed. Aim at a chest/crafting table and run
+  `use 10`; confirm no GUI opens. Hold a non-use item (e.g. a torch) and run `use 10`; confirm
+  the right-click effect occurs. Run `use 10` with an empty hand and confirm it returns `false`.
+- [ ] **Opt-out checks:** set each boolean gate to `false` one at a time and restart:
+  `controlTeleportEnabled=false` rejects `teleport` with a clear disabled error;
+  `controlExplodeEnabled=false` rejects `explode`; `controlShootEnabled=false` rejects
+  `shoot`; `controlPropelEnabled=false` rejects `propel`; `controlTargetingEnabled=false`
+  rejects `setTarget`/`setAttackTarget`/`setMovementTarget`/`setTurnAngle`/`toggleJumping`;
+  `controlSwingAttackEnabled=false` makes `swing` animation-only (no damage); and
+  `controlUseWorldInteractionEnabled=false` makes `use` animation-only (no arrow, no apple
+  consumption). Restore all gates to `true` afterwards.
+- [ ] **K0-K3 regressions:** repeat the K3 selftest and one K2 Peripheral Bay `list`/`wrap` run;
+  confirm no behavior change apart from the new K4 defaults.
+
+## Neural modules K5a — block digging and capability-based mob use
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K5a adds dedicated
+server-side block digging (`dig(duration)` / `stopDigging()`; `swing` remains entity-only) behind
+opt-out `controlDiggingEnabled=true` with `controlDigMaxDuration=200` (range 1-1200), and extends
+`use(duration)` to mob hosts through explicit item capability handlers (food consumption and bow
+release) behind opt-out `controlMobUseEnabled=true`. Hardness-zero blocks break immediately; other
+blocks require enough active dig time for vanilla hardness/tool progress, apply tool durability and
+vanilla drops, and deny protected, adventure/no-edit and unbreakable blocks without mutation. Mob
+use is limited to capability items; unsupported items reject clearly and an empty hand returns false.
+K5b AI/host-control methods are implemented; K6 external-mod capabilities are hard-deferred and
+hybrid CC side exposure remains deferred.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`,
+  leave `controlDiggingEnabled=true`, `controlDigMaxDuration=200` and `controlMobUseEnabled=true`,
+  restart, wear the claimed Neural Interface with a Neural Control Chip, and run
+  `/fuzzip/examples/neural_control.lua selftest`; confirm `K1_NEURAL_CONTROL_SELFTEST_OK` (dig duration
+  rejection cases pass).
+- [ ] **Player dig (instant hardness-zero):** place a hardness-zero full block such as TNT within
+  reach, aim at it (or look at any hardness-zero block), and run
+  `/fuzzip/examples/neural_control.lua dig 10`; confirm `K1_NEURAL_CONTROL_ACTION_OK dig=true`, the block
+  becomes air immediately, and its item drops.
+- [ ] **Dig animation visibility:** with a second player watching the digging host (or watching the
+  host while the terminal is open on another client), start a hard-block `dig` and confirm the
+  host's arm/item swing animation and block-cracking stages are visible; stop/expire the dig and
+  confirm the cracking overlay clears.
+- [ ] **Player dig (hardness/tool progress):** aim at a stone block with a pickaxe and run
+  `dig 100`; confirm `K1_NEURAL_CONTROL_ACTION_OK dig=true` and that the block breaks after enough active
+  dig time with stone drops and one point of pickaxe durability. Confirm a wrong tool or bare hand
+  breaks noticeably slower, and `dig 10` on a hard block expires without breaking it.
+  Use `stopDigging` during an active dig; confirm `K1_NEURAL_CONTROL_ACTION_OK stopDigging=true` and the
+  block remains. Confirm `swing` still only attacks entities and never digs blocks.
+- [ ] **Dig denial and opt-out:** aim at bedrock and run `dig 10`; confirm a clear `unbreakable`
+  error and no block change. Test a protected block (permission provider/spawn protection) or
+  adventure/no-edit mode and confirm a clear `protected` / `adventure or no-edit` error, no block
+  change and no drop. Set `controlDiggingEnabled=false`, restart, and confirm `dig 10` rejects with
+  a clear `disabled` error; restore `true`.
+- [ ] **Mob use (food and bow capabilities):** attach a Neural Interface with a Neural Control Chip to a
+  pig/zombie (for example `/summon EntityZombie ~ ~ ~ {Equipment:[{id:"minecraft:cooked_beef",Count:2}]}`),
+  damage it, open its terminal with the held debug Neural Debug Connector within 8 blocks, and run
+  `/fuzzip/examples/neural_mob.lua use 40`; confirm `K3_MOB_ACTION_OK use=true`, one food item is
+  consumed and health increases. Equip a bow and run `use 20`; confirm an arrow fires and bow
+  durability increases. Equip an unsupported item (for example a stick) and run `use 10`; confirm a
+  clear `not supported` error; with an empty hand confirm `use 10` returns `false`.
+  Set `controlMobUseEnabled=false`, restart and confirm `use 40` rejects with a clear `disabled`
+  error; restore `true`.
+- [ ] **Dig lifecycle and regressions:** start `dig 100` on stone, then unwear/eject the interface,
+  remove the Neural Control Chip, or disable `controlEnabled`; confirm active digging stops and the
+  block remains unchanged. Repeat the K4 swing/use checks and K3 selftest; confirm no regressions
+  apart from the two new fixed methods and mob capability use.
+
+## Neural modules K5b — AI and host-control expansion
+
+Manual validation pending on **Neural Computer 34** using the bundled examples
+`/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K5b expands the
+neural control module to **54 fixed methods** (all K5b methods remain on the Neural Control Chip) with all new
+boolean gates opt-out true: `controlMovementControlEnabled=true`,
+`controlCombatControlEnabled=true`, `controlCapabilitiesEnabled=true`,
+`controlVitalsEnabled=true`; numeric `controlVitalsMaxAmount=20.0` (1-100),
+`controlFollowMaxDistance=16.0` (1-64) and `controlGuardMaxRadius=32.0` (1-64). K6
+external-mod capability registration is hard-deferred and K7 items remain excluded.
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`,
+  leave all K5b gates at their `true` defaults and numeric keys at the defaults above, restart, wear
+  the claimed Neural Interface with a Neural Control Chip installed, and run
+  `/fuzzip/examples/neural_control.lua status`; confirm `K1_NEURAL_CONTROL_STATUS_OK` lists all 54
+  fixed methods. Run `/fuzzip/examples/neural_control.lua selftest` and confirm
+  `K1_NEURAL_CONTROL_SELFTEST_OK` (new invalid-argument cases pass).
+- [ ] **Read-only queries (player host):** run `getHealth`, `getPosition`, `getLook`,
+  `getVelocity`, `getEquipment held` (after holding an item), `getAttackTarget`, `getVehicle`,
+  `isOnGround`, `isInWater`, `isBurning`, `isAlive` and `isAIEnabled`; confirm each prints
+  `K1_NEURAL_CONTROL_ACTION_OK <name>=...` with the expected values and consumes no action budget.
+  Confirm `getEquipment invalid` rejects with a clear slot error and an empty slot returns nil.
+- [ ] **Movement and steering (player host):** run `stop` after `launch`/`walk` and confirm
+  horizontal motion stops; `jump` while on ground and confirm upward motion; `lookAt <x> <y> <z>`
+  and confirm view turns toward the point (clamped by `controlLookMaxPitch`); `sneak true`/`false`
+  and `sprint true`/`false` and confirm sneaking/sprinting states change.
+- [ ] **Mob movement and steering:** attach a Neural Interface with a Neural Control Chip to a pig or
+  zombie, open its terminal with the debug connector within 8 blocks, and run `jump`, `stop`,
+  `lookAt <x> <y> <z>`, `follow <playerName|entityId> [distance]`, `guard <radius>`,
+  `guard <x> <y> <z> <radius>`, `sneak true`, `sprint true`, `mount <entityId>` and
+  `dismount`; confirm `K3_MOB_ACTION_OK <action>=true` with the expected movement/pathing/riding
+  effects and that `stop` clears follow/guard. Run `enableAI` and confirm follow/guard, sneak and
+  sprint overrides restore. Confirm out-of-range/invalid radius/distance/arguments reject clearly.
+- [ ] **Combat:** on a mob host terminal, run `attack <playerName|entityId>` against a mob within
+  melee reach and confirm it takes damage; confirm the mob host cannot attack its owner, PvP-off
+  players are protected, tamed mobs are not attacked and out-of-reach targets return false.
+  Run `ignite 5` and confirm the host burns; run `extinguish` and confirm it clears. Confirm
+  `ignite 0`/`ignite 61` reject. Set `controlCombatControlEnabled=false`, restart, and confirm
+  `attack`/`ignite`/`extinguish` reject with clear disabled errors; restore `true`.
+- [ ] **Vitals:** on a player host set health below max (or use a disposable mob host) and run
+  `damage 5`, confirming health drops; run `heal 5` and confirm health rises (clamped to max).
+  Confirm `damage 0`, `damage 21` and `heal -1` reject. Set `controlVitalsEnabled=false`,
+  restart, and confirm both reject with a clear disabled error; restore `true`. Optional: on a
+  disposable mob host run lethal `damage 20` and confirm normal death drops the interface stack.
+- [ ] **Capabilities:** test each supported host: tamed wolf/ocelot `sit true`/`false`; cow or pig
+  `love`/`endLove`; pig/cow `setBaby true`/`grow`; adult unsheared sheep `shear` (drops wool;
+  second call returns false); wolf and zombie pigman `setAngry true`/`false`; creeper
+  `setPowered true`/`false` (then `explode` radius reflects powered state); any EntityLiving
+  `setPersistent true`/`false`. Confirm committed state persists after unwear/removal, unsupported
+  hosts reject with clear capability errors, and `controlCapabilitiesEnabled=false` (restart)
+  rejects capability actions as disabled; restore `true`.
+- [ ] **Shoot/propel extensions:** on a ghast host run `shoot 0.5` and confirm a large fireball
+  spawns; on a snow golem host run `shoot 0.5` and confirm a snowball spawns; both reject the
+  yaw/pitch form and out-of-range potency. On a boat host run `propel 1` and confirm forward motion;
+  existing skeleton/witch/blaze/minecart behavior remains unchanged.
+- [ ] **Opt-out and regressions:** set `controlMovementControlEnabled=false`, restart, and confirm
+  `stop`/`jump`/`lookAt`/`follow`/`guard`/`sneak`/`sprint`/`mount`/`dismount` reject
+  with clear disabled errors; restore `true`. Run the K5a selftest, K4 swing/use checks and K3
+  selftest; confirm no regressions apart from the new methods and opt-out gates.
+
+## Remote Neural Links
+
+Manual validation pending on **Neural Computer 34** using the existing neural interface and mob host
+items. K7 adds exclusive owner-only remote Neural Links: a physical `fuzziperipherals:neural_link`
+module on both a worn player controller and an attached mob endpoint, local owner-only pairing in the
+Neural Links GUI (id 54, default key `L`) with multi-host list/unpair and nearby candidates, and a
+remote mob terminal opened through the existing mob terminal session service with no debug connector
+and no post-pair range limit. Config defaults: `[neural] enabled=true`, `linkEnabled=true`
+(opt-out master gate), `linkMaxEndpoints=8` (range 1-32), `linkPairRange=8.0` (range 1.0-32.0).
+Automated validation passed: `./gradlew check` (1,733 unit tests),
+`./gradlew gameTestServer` (2,451/2,451 checks) and `./gradlew runServer25 -PsmokeTest`
+(`FUZZIPERIPHERALS_SMOKE_TEST_OK`).
+Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases and K6
+remain deferred; the debug connector remains debug-only local (8 blocks, connector held).
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `crafting=true`,
+  `linkEnabled=true`, `linkMaxEndpoints=8`, `linkPairRange=8.0` (defaults) and leave
+  `debugConnectorEnabled=false` (debugging-only opt-in), restart, and confirm the `neural` config
+  category shows the new keys with the descriptions/ranges and clearly labeled debugging flag. Wear the
+  claimed player Neural Interface in the Baubles brain/head slot so Neural Computer 34 is active.
+- [ ] Craft the **Neural Link Module** (`fuzziperipherals:neural_link`) using the shaped recipe
+  `IRI / RDR / IRI` (iron ingots around redstone dust with a diamond in the center; requires
+  `[neural] crafting=true`); confirm the display name/tooltip and that the crafted stack is fresh
+  with no copied NBT. Obtain two additional Neural Interfaces for the two mob endpoints.
+- [ ] Before attaching, install a Neural Link Module in a stored module slot on the player Neural
+  Interface and on each mob Neural Interface using the Neural Module Bay (right-click while holding a
+  claimed owned interface); confirm the module entries persist across close/reopen and that the mob
+  interface is prepared and claimed (owner-claimed/owned) before attaching.
+- [ ] Attach a prepared mob Neural Interface (with a Neural Link Module installed) to a pig by
+  right-clicking it while holding the claimed interface; repeat with a second mob (for example a
+  sheep). Confirm the mob hosts activate and no debug connector is in hand.
+- [ ] Press `L` (Controls -> FuzziPeripherals -> Open Neural Links) while wearing the player controller
+  with its Link Module; confirm GUI id 54 titled `Neural Links` opens with **Paired Hosts** and
+  **Nearby Hosts** sections and Refresh. Confirm both nearby owned mob hosts appear in Nearby Hosts
+  with their names/labels. If more than 8 paired hosts exist (with `linkMaxEndpoints` raised), confirm
+  Paired Hosts paginates with Prev/Next and the `Page n/m` label.
+- [ ] Click **Pair** on the pig in Nearby Hosts; confirm chat feedback `Paired Neural Link with ...`,
+  the pig appears under Paired Hosts with status `Ready`, and unpair/pair does not require the debug
+  connector. Click **Pair** on the second mob; confirm multiple paired hosts are listed, each with
+  Open and Unpair and its own status.
+- [ ] On the worn controller's terminal (for example Computer 34 with the controller worn), confirm the module's Lua surface reports `controller` and the current stored link count, for example run `print(neural.getModule("fuzziperipherals:neural_link").getRole(), neural.getModule("fuzziperipherals:neural_link").getLinkCount())` and confirm `controller 2` after pairing two hosts. Open a paired mob host's terminal remotely, run the same expression, and confirm `endpoint 1` while paired (after unpairing, reopen the mob terminal with the debug connector within 8 blocks to confirm `endpoint 0`). Confirm `getLinkCount`/`getRole` are the only two module methods and no pairing/terminal Lua methods exist.
+- [ ] Move more than 8 blocks (`> linkPairRange`) from an unpaired nearby mob host and press Refresh;
+  confirm it no longer appears in Nearby Hosts, and that attempting to pair an out-of-range host is
+  rejected with `Move closer to pair that neural host.`/no link created. Confirm pairing a mob owned
+  by another player (tamed/owned by a second player) or not controlled by you is rejected with
+  `You do not control this neural host.` and no reciprocal records are written. With a second player
+  wearing their own controller Neural Interface and Neural Link Module, confirm they cannot pair or
+  open your mob host and your paired host does not appear in their Paired or Nearby lists.
+- [ ] With a fresh controller (or after unpairing existing links), set `linkMaxEndpoints=1` (or 2),
+  restart, pair up to the limit, then attempt another pair; confirm the clear full-capacity chat
+  feedback `This Neural Link Module is full (...)` and no partial write. Re-pairing an already paired
+  mob still replaces its record without exceeding the limit. Restore `linkMaxEndpoints=8`.
+- [ ] Click **Unpair** on a paired host; confirm chat feedback `Unpaired Neural Link with ...`, the
+  row disappears from Paired Hosts, the loaded endpoint's reciprocal `getLinkCount()` returns `0`,
+  any live session for that link closes, and the unpaired candidate reappears in Nearby Hosts.
+- [ ] **Remote terminal:** move far away in the same dimension (well over 8 blocks, with no Neural
+  Debug Connector in hand), press `L`, confirm the paired host still shows `Ready`, click **Open**,
+  and confirm the mob host's terminal opens through the existing mob terminal session service and
+  accepts commands. Confirm no range restriction applies after pairing while the target remains in
+  the same dimension, loaded, owner-controlled and active.
+- [ ] **Debug connector path regression:** with `debugConnectorEnabled=false` confirm the Neural
+  Debug Connector item is absent/inert and remote link terminals still work. Then set
+  `debugConnectorEnabled=true`, restart, hold the Neural Debug Connector, right-click the mob host
+  within 8 blocks and confirm its terminal still opens locally (GUI id 53); move beyond 8 blocks or
+  drop the connector and confirm the debug connector path rejects with its existing range/message
+  behavior. Confirm the remote link path still opens without the connector when paired. Restore
+  `debugConnectorEnabled=false` afterward.
+- [ ] **Unavailable/unloaded host states:** with the paired mob host chunk unloaded (or while you are
+  in another dimension), press Refresh and confirm its Paired Host row shows `Unloaded` and Open is
+  disabled; a direct/duplicate Open request is denied with `That paired neural host is not loaded in
+  your dimension.`. With the host loaded in your dimension but inactive/dead, or its Link Module
+  removed or reciprocal record mismatched, confirm the row shows `Unavailable`, Open is disabled, and
+  a direct/duplicate Open request gives the corresponding clear message (for example `That paired
+  neural host is not active.`, `That mob no longer has a valid Neural Link Module.` or `That Neural
+  Link is no longer reciprocal. Unpair and pair it again.`).
+- [ ] **Invalidation - module removal/data clear:** with a remote terminal open, unwear the
+  controller interface; confirm the terminal closes and pairing/opening stops. While holding the
+  interface, open the Neural Module Bay, remove the Neural Link Module (the module entry and its
+  stored link data are removed), and confirm `neural.getModule("fuzziperipherals:neural_link")` is
+  absent when worn and pressing `L` does not open pairing. Reinstall a Neural Link Module, rewear,
+  and confirm you must pair again (fresh module has no links); repeat pairing two hosts and confirm
+  operation resumes. Repeat the equivalent flow on a mob endpoint interface: sneak-eject it (remote
+  session closes), remove its Link Module via Module Bay while holding it, reinstall/reattach, and
+  confirm the endpoint is unavailable until paired again.
+- [ ] **Invalidation - unwear/detach/unpair:** open a remote terminal, then unwear the controller
+  interface; confirm the terminal closes and pairing/opening stops. Reopen, then sneak-eject/detach
+  the mob endpoint interface; confirm the terminal closes and the host becomes unavailable. Reopen
+  again and unpair the host from the GUI; confirm the terminal closes immediately.
+- [ ] **Invalidation - death/unload/logout/dimension:** open a remote terminal and confirm it closes
+  on each path: mob host death (including normal interface drop), mob host chunk unload/host unload,
+  owner logout/login, owner dimension change, and world/server stop-restart (no stale paired session
+  reopens until explicitly reopened). Confirm the config path below also closes sessions.
+- [ ] **Invalidation - config opt-out:** set `[neural] linkEnabled=false`, restart; confirm pressing
+  `L` does not open the Neural Links GUI, pairing/opening are denied with clear messaging, any open
+  remote link session closes, and `neural.getModule("fuzziperipherals:neural_link")` is absent/stale
+  handles fail. Set `linkEnabled=true`, restart, and confirm existing stored pairings work again.
+- [ ] **Remote control regression:** through a remote mob terminal opened via **Open**, run existing
+  K3/K5 checks from `/fuzzip/examples/neural_mob.lua` (for example `status`, `selftest`, `methods`,
+  `look` and representative supported action commands such as `walk`, `getHealth`, `isWalking`,
+  `dig`/`use` where supported) and confirm existing control gates/configs still apply (for example
+  `controlEnabled=false` or individual opt-out gates still reject with clear disabled errors, and
+  action budgets/cooldowns/cleanup are unchanged).
+- [ ] **Existing regression suites:** confirm bundled `/fuzzip/examples/neural.lua`,
+  `neural_glasses.lua`, `neural_modules.lua`, `neural_bay.lua`, `neural_control.lua` and
+  `neural_mob.lua` remain present and unchanged/working; no new Lua example is required for K7
+  beyond the generated `neural_link` reference page example. Confirm K0/K1/K2/K3/K4/K5a/K5b neural
+  checks still pass unchanged.
+
 ## Examples
 
 - [ ] Mount `/fuzzip` on a computer and run `/fuzzip/examples/sensor.lua`, `environment_sensor.lua`, `player_interface.lua`, `teleporter.lua` and `tool_manipulator.lua` with the matching peripheral attached.
@@ -918,6 +1532,9 @@ Lua programs.
 - [ ] Run `item_selector.lua` with the deferred block disabled and confirm it reports the block is unavailable rather than throwing.
 - [ ] Run `/fuzzip/examples/glasses.lua` on a linked glasses host and confirm it prints the surface object count and draws the sample surface.
 - [ ] Run `/fuzzip/examples/neural.lua` and `/fuzzip/examples/neural_glasses.lua` on Neural Computer 34 (see the N5 checklist above).
+- [ ] Run `/fuzzip/examples/neural_control.lua` with `controlEnabled=true` and an installed Neural Control Chip on Neural Computer 34 (see the K1/K2/K3/K5a checklists above; K5a adds `dig`/`stopDigging` and mob capability use).
+- [ ] Run `/fuzzip/examples/neural_bay.lua` with a Peripheral Bay installed on Neural Computer 34 (see the K2 checklist above).
+- [ ] Run `/fuzzip/examples/neural_mob.lua` on a mob host terminal opened with the held debug Neural Debug Connector within 8 blocks (see the K3 checklist above).
 - [ ] Run `/fuzzip/examples/glasses_widgets.lua` with widgets enabled (the default), click/type in capture, and confirm widget events print and cleanup runs after the timer.
 - [ ] Run `/fuzzip/examples/glasses_world.lua` with world rendering enabled (the default) and confirm the wearer-relative world scene appears.
 - [ ] Confirm `teleporter.lua` only moves a turtle when called with the `teleport` argument.
