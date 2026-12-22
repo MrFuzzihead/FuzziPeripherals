@@ -104,6 +104,8 @@ final class NeuralControlModuleChecks {
         ItemStack previousWorn = BaublesNeuralCompat.getNeural(owner);
         ItemStack previousHeld = owner.inventory.mainInventory[0];
         int previousCurrentItem = owner.inventory.currentItem;
+        boolean previousOwnerCreative = owner.capabilities.isCreativeMode;
+        boolean previousOwnerAllowEdit = owner.capabilities.allowEdit;
 
         boolean controlDefinitionAdded = false;
         boolean controlAdapterAdded = false;
@@ -403,6 +405,17 @@ final class NeuralControlModuleChecks {
             }
             Config.neuralControlUseWorldInteractionEnabled = true;
 
+            // Prepare a deterministic air arena near spawn so the player combat/dig checks do not depend on
+            // worldgen, water or stale blocks from an earlier test run.
+            clearTestAir(world, -1, 64, -1, 5, 68, 7);
+            for (int x = -1; x <= 5; x++) {
+                for (int z = -1; z <= 7; z++) {
+                    world.setBlock(x, 63, z, Blocks.stone);
+                }
+            }
+            owner.capabilities.isCreativeMode = false;
+            owner.capabilities.allowEdit = true;
+
             // K4: real player swing attacks the living entity in the look direction; opt-out is animation only.
             owner.setPosition(0.5D, 64.0D, 0.5D);
             owner.rotationYaw = 0.0F;
@@ -431,10 +444,10 @@ final class NeuralControlModuleChecks {
             Config.neuralControlSwingAttackEnabled = true;
 
             // K5a: real player block digging (hardness-zero TNT block) with vanilla drops and protection denial.
-            int digX = 16;
+            int digX = 100;
             int digY = 80;
-            int digZ = 16;
-            world.getChunkFromBlockCoords(digX, digZ);
+            int digZ = 100;
+            clearTestAir(world, digX - 2, digY - 2, digZ - 2, digX + 5, digY + 4, digZ + 5);
             world.setBlock(digX, digY, digZ, Blocks.tnt, 0, 3);
             int tntItemId = Item.getIdFromItem(Item.getItemFromBlock(Blocks.tnt));
             int tntDropsBefore = countTntDrops(world, tntItemId);
@@ -443,10 +456,25 @@ final class NeuralControlModuleChecks {
             owner.rotationPitch = 28.0F;
             owner.isSwingInProgress = false;
             boolean digOk = Boolean.TRUE.equals(callModule(kinetic, "dig", 10.0D));
-            GameTestChecks.check(
-                "K5a player dig breaks a hardness-zero block and spawns drops",
-                digOk && world.getBlock(digX, digY, digZ) == Blocks.air
-                    && countTntDrops(world, tntItemId) > tntDropsBefore);
+            boolean digBroken = digOk && world.getBlock(digX, digY, digZ) == Blocks.air;
+            int tntDropsAfter = countTntDrops(world, tntItemId);
+            boolean digPassed = digBroken && tntDropsAfter > tntDropsBefore;
+            if (!digPassed) {
+                System.out.println(
+                    GameTestMod.PREFIX + " detail K5a player dig digOk="
+                        + digOk
+                        + " block="
+                        + world.getBlock(digX, digY, digZ)
+                        + " dropsBefore="
+                        + tntDropsBefore
+                        + " dropsAfter="
+                        + tntDropsAfter
+                        + " creative="
+                        + owner.capabilities.isCreativeMode
+                        + " allowEdit="
+                        + owner.capabilities.allowEdit);
+            }
+            GameTestChecks.check("K5a player dig breaks a hardness-zero block and spawns drops", digPassed);
             GameTestChecks.check("K5a player dig broadcast starts the swing animation state", owner.isSwingInProgress);
             boolean digStopOk = Boolean.TRUE.equals(callModule(kinetic, "stopDigging"));
             GameTestChecks.check("K5a stopDigging succeeds after an instant dig", digStopOk);
@@ -468,12 +496,23 @@ final class NeuralControlModuleChecks {
                 }
             });
             String digProtectedError = luaError(kinetic, "dig", 10.0D);
-            GameTestChecks.check(
-                "K5a protected block dig is denied without world mutation",
-                digProtectedError != null && digProtectedError.toLowerCase(Locale.ENGLISH)
-                    .contains("protected")
-                    && world.getBlock(digX, digY, digZ) == Blocks.tnt
-                    && countTntDrops(world, tntItemId) == tntDropsBeforeProtected);
+            int tntDropsAfterProtected = countTntDrops(world, tntItemId);
+            boolean protectedDenied = digProtectedError != null && digProtectedError.toLowerCase(Locale.ENGLISH)
+                .contains("protected");
+            boolean protectedPassed = protectedDenied && world.getBlock(digX, digY, digZ) == Blocks.tnt
+                && tntDropsAfterProtected == tntDropsBeforeProtected;
+            if (!protectedPassed) {
+                System.out.println(
+                    GameTestMod.PREFIX + " detail K5a protected dig error="
+                        + digProtectedError
+                        + " block="
+                        + world.getBlock(digX, digY, digZ)
+                        + " dropsBefore="
+                        + tntDropsBeforeProtected
+                        + " dropsAfter="
+                        + tntDropsAfterProtected);
+            }
+            GameTestChecks.check("K5a protected block dig is denied without world mutation", protectedPassed);
             ComputerCraft.turtlesObeyBlockProtection = oldTurtleProtection;
             world.setBlockToAir(digX, digY, digZ);
             owner.setPosition(0.5D, 64.0D, 0.5D);
@@ -548,20 +587,40 @@ final class NeuralControlModuleChecks {
             net.minecraft.entity.monster.EntityZombie k5bTarget = new net.minecraft.entity.monster.EntityZombie(world);
             k5bTarget.setPosition(0.5D, 64.0D, 2.5D);
             world.spawnEntityInWorld(k5bTarget);
-            boolean attackOk = Boolean.TRUE.equals(callModule(kinetic, "attack", k5bTarget.getEntityId()))
-                && k5bTarget.getHealth() < 20.0F;
+            boolean attackCall = Boolean.TRUE.equals(callModule(kinetic, "attack", k5bTarget.getEntityId()));
+            boolean attackOk = attackCall && k5bTarget.getHealth() < 20.0F;
             Config.neuralControlCombatControlEnabled = false;
             String combatDisabled = luaError(kinetic, "attack", k5bTarget.getEntityId());
             Config.neuralControlCombatControlEnabled = true;
             boolean igniteOk = Boolean.TRUE.equals(callModule(kinetic, "ignite", 2)) && owner.isBurning();
             boolean extinguishOk = Boolean.TRUE.equals(callModule(kinetic, "extinguish")) && !owner.isBurning();
-            GameTestChecks.check(
-                "K5b player attack/ignite/extinguish and combat opt-out work",
-                attackOk && combatDisabled != null
-                    && combatDisabled.toLowerCase(Locale.ENGLISH)
-                        .contains("disabled")
-                    && igniteOk
-                    && extinguishOk);
+            boolean combatPassed = attackOk && combatDisabled != null
+                && combatDisabled.toLowerCase(Locale.ENGLISH)
+                    .contains("disabled")
+                && igniteOk
+                && extinguishOk;
+            if (!combatPassed) {
+                System.out.println(
+                    GameTestMod.PREFIX + " detail K5b combat attackCall="
+                        + attackCall
+                        + " targetHealth="
+                        + k5bTarget.getHealth()
+                        + " targetDead="
+                        + k5bTarget.isDead
+                        + " targetInWater="
+                        + k5bTarget.isInWater()
+                        + " ownerInWater="
+                        + owner.isInWater()
+                        + " combatDisabled="
+                        + combatDisabled
+                        + " igniteOk="
+                        + igniteOk
+                        + " ownerBurning="
+                        + owner.isBurning()
+                        + " extinguishOk="
+                        + extinguishOk);
+            }
+            GameTestChecks.check("K5b player attack/ignite/extinguish and combat opt-out work", combatPassed);
             k5bTarget.setDead();
             world.removeEntity(k5bTarget);
 
@@ -838,6 +897,8 @@ final class NeuralControlModuleChecks {
                 owner.inventory.mainInventory[0] = previousHeld;
                 owner.inventory.currentItem = previousCurrentItem;
             }
+            owner.capabilities.isCreativeMode = previousOwnerCreative;
+            owner.capabilities.allowEdit = previousOwnerAllowEdit;
             BaublesNeuralCompat.setNeural(owner, previousWorn);
             if (storedDefinitionAdded && NeuralModuleRegistry.contains(STORED_ID)) {
                 NeuralModuleRegistry.unregister(STORED_ID);
@@ -883,6 +944,21 @@ final class NeuralControlModuleChecks {
         }
     }
 
+    private static void clearTestAir(WorldServer world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                world.getChunkFromBlockCoords(x, z);
+            }
+        }
+        for (int y = minY; y <= maxY; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    world.setBlockToAir(x, y, z);
+                }
+            }
+        }
+    }
+
     private static int countTntDrops(WorldServer world, int tntItemId) {
         int count = 0;
         for (Object entity : world.loadedEntityList) {
@@ -891,7 +967,7 @@ final class NeuralControlModuleChecks {
             }
             ItemStack stack = ((EntityItem) entity).getEntityItem();
             if (stack != null && stack.getItem() != null && Item.getIdFromItem(stack.getItem()) == tntItemId) {
-                count++;
+                count += stack.stackSize;
             }
         }
         return count;
