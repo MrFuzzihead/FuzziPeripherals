@@ -1,5 +1,16 @@
-The ${**}Item Selector${**} displays nine item slots and
-reports player clicks as ${*}slot_click${*} events.
+The ${**}Item Selector${**} displays up to nine ghost item slots
+in a 1x1, 2x2 or 3x3 grid for computer-controlled GUIs.
 
-It is experimental and disabled by default because its
-GUI and client rendering are still being reworked.
+The slots are display-only: items are copied and shown at stack size 1,
+nothing is consumed, and breaking the block drops only the selector.
+Use the GUI or the Lua methods ${*}getSlot${*}, ${*}getSlots${*},
+${*}setSlot${*} and ${*}setSlots${*} to manage the displayed items.
+
+Right-click a displayed item to emit a ${*}slot_click${*} event with
+two arguments: the 1-based slot number and the computer attachment or
+peripheral name, for example ${*}slot_click${*} with 5 and "right".
+Right-click outside the visible slots to open the GUI. Clicking an
+empty slot does not fire the event, and sneaking does nothing.
+
+The block supports 12-direction placement and can be rotated with a
+tool.

@@ -45,7 +45,7 @@ final class RecipeChecks {
         checkOreBackedRecipe("teleporter_upgrade", ContentRegistry.teleporterUpgrade, 0, ShapedOreRecipe.class);
         checkOreBackedRecipe("tool_host", ContentRegistry.toolHost, 0, ShapedOreRecipe.class);
         checkOreBackedRecipe("tool_manipulator", ContentRegistry.toolHost, 1, ShapedOreRecipe.class);
-        if (ContentRegistry.itemSelector != null) {
+        if (ContentRegistry.itemSelector != null && Config.itemSelectorCrafting) {
             checkOreBackedRecipe("item_selector", ContentRegistry.itemSelector, 0, ShapedOreRecipe.class);
         }
         if (PocketMotionContent.motionDetector != null) {
@@ -114,7 +114,7 @@ final class RecipeChecks {
                 "player interface recipe accepts ore dictionary stained glass",
                 crafts(glassGrid, world, Item.getItemFromBlock(ContentRegistry.playerInterface)));
         }
-        if (ContentRegistry.itemSelector != null) {
+        if (ContentRegistry.itemSelector != null && Config.itemSelectorCrafting) {
             InventoryCrafting paneGrid = grid(
                 new ItemStack(Items.iron_ingot),
                 new ItemStack(Blocks.stained_glass_pane, 1, 14),

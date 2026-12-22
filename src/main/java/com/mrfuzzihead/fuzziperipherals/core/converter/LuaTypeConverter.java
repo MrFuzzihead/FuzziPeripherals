@@ -372,8 +372,10 @@ public final class LuaTypeConverter {
             if (item == null) {
                 throw new LuaException("Unknown item '" + name + "' for argument '" + argument + "'");
             }
-            int count = number(table.get("count"), 1);
-            int damage = number(table.get("damage"), 0);
+            Object countValue = table.containsKey("count") ? table.get("count") : table.get("qty");
+            Object damageValue = table.containsKey("damage") ? table.get("damage") : table.get("dmg");
+            int count = number(countValue, 1);
+            int damage = number(damageValue, 0);
             return new ItemStack(item, count, damage);
         }
 

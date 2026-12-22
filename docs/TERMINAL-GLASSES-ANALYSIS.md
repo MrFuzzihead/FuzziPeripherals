@@ -353,8 +353,8 @@ These are non-negotiable, not polish:
   clobbering unrelated NBT.
 - Old OPI blocks/items have different registry names; a drop-in world migration is a
   separate Postea concern.
-- The item selector remains disabled and is documented as not ported. It is not part of
-  this work.
+- The item selector is a supported released block and is outside the scope of this
+  glasses/OPI work.
 
 ## 9. Phased implementation
 

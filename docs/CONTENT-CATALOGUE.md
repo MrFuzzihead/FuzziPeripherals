@@ -79,7 +79,7 @@ documented in `getAdvancedMethodsData()` under a synthetic `__events` key (or a 
 | `command` | chat box | `player, command, argsTable` |
 | `death` | chat box | `player, killer, damageType` |
 | `player_on` / `player_off` | player interface / PIM | `player, uuid` |
-| `slot_click` | item selector | `slot` (1-based) |
+| `slot_click` | item selector | `slot` (1-based), `name` (computer attachment/peripheral name) |
 | `entity_enter` / `entity_leave` | sensor (optional) | `id, type` |
 | `player_enter` / `player_leave` | sensor (optional) | `name, uuid` |
 | `neural_link_changed` | neural interface computer | `bound:boolean, terminalId:string\|nil, computerId:number` |
@@ -336,32 +336,67 @@ World time and calendar methods are deliberately omitted: ComputerCraft's `os.ti
 
 ### 2.7 Item Selector
 
-**Status: not ported.** The block, adapter and ghost-slot model exist only as an internal partial
-implementation; the GUI and client rendering are unfinished. The feature is disabled by default via
-`item_selector.enabled=false` and is not part of the supported release surface. The legacy type alias
-remains `openperipheral_selector` for future migration work.
+**Status: implemented and supported.** The nine-slot ghost display block, custom renderer, TESR,
+GUI and adapter landed with 12-direction orientation matching OpenPeripheral's old
+`BlockRotationMode.TWELVE_DIRECTIONS` metadata order (0-11). Enabled by default
+(`[item_selector] enabled=true`, `crafting=true`); the recipe is the existing shaped
+`IGI / GSG / IGI` recipe (`I` = `ingotIron`, `G` = `paneGlass`, `S` = `dustRedstone` ore dictionary
+entries). The primary peripheral type is `item_selector` with legacy alias
+`openperipheral_selector`.
 
 | Property | Value |
 |---|---|
 | Block | `item_selector` |
-| Type | `item_selector` |
+| Type | `item_selector` (alias `openperipheral_selector`) |
 | Priority | P1 |
 | Depends | none |
-| GUI | 9-slot selector GUI |
-| Textures | front face with 3×3 slots |
+| Config | `item_selector.enabled=true`, `item_selector.crafting=true` |
+| Recipe | `IGI / GSG / IGI` (`ingotIron`, `paneGlass`, `dustRedstone`) |
+| Orientation | 12 directions, metadata 0-11; front/display face local +Y |
+| Hardness | `Material.ground`, hardness 1.0, stone step sound |
+| GUI | 9-slot ghost selector GUI with localized title/grid indicator and tiered slot backgrounds |
+| Textures | front `item_selector.png`, side `item_selector_side.png`, bottom `item_selector_bottom.png` |
 
 Methods:
 
 ```
-getSlot(slot)               -> ItemStack table or nil
-getSlots()                  -> { [1] = item, ... }
-setSlot(slot, item?)        -> boolean
-setSlots(items)             -> boolean
-getGridSize()               -> 0..3
-clear()                     -> boolean
+getSlot(slot)               -> item table or nil
+getSlots()                  -> sparse { [slot] = item, ... }
+setSlot(slot[, item])       -> boolean true (copies item, stack size normalized to 1, nil clears)
+setSlots(items)             -> boolean true (replaces all nine slots; missing entries clear)
+clear()                     -> boolean true
+getGridSize()               -> 0 empty, 1 single slot 1, 2 for 2x2 (slots 1/2/4/5), 3 for 3x3
 ```
 
-Event: `slot_click` with the 1-based slot when a player clicks a displayed item.
+- `getSlot(slot)` and `getSlots()` return the full inventory metadata schema: both
+  OpenPeripheral-compatible keys (`id`, `name`, `mod_id`, `display_name`, `raw_name`, `qty`, `dmg`,
+  `max_dmg`, `max_size`, optional `health_bar`) and current aliases (`registryName`, `displayName`,
+  `count`, `damage`, `maxStackSize`). Input item tables accept `id`/`name`, `count`/`qty` and
+  `damage`/`dmg` (`count` and `damage` take precedence if both are present).
+- `setSlots(items)` keys must be whole numbers 1-9; fractional or non-number keys are rejected.
+
+Event: `slot_click` sends two arguments: the 1-based slot number and the computer
+attachment/peripheral name, for example `("slot_click", 5, "right")`. Empty visible slots,
+sneak-clicks and clicks outside visible slots do not fire it.
+
+Rules:
+
+- Display-only ghost slots: stacks are defensively copied and forced to count 1, the tile exposes no
+  automation/`IInventory`, items are never consumed, and breaking the block drops only the selector
+  block.
+- The GUI supports left/right set/clear and creative middle-click/pick-block clone to cursor at max
+  stack size, and deliberately blocks shift-click, drag and automation.
+- World interaction maps hit vectors through the orientation and the actual 3D slot boxes; the
+  selection highlight matches the hovered displayed slot. A custom block renderer handles
+  orientation-mapped icons and the inventory preview; the TESR renders display items with correct
+  per-grid scales/centers, orientation transform, cached display entity and
+  `RenderItem.renderInFrame` restoration. Renderer/highlight registration is gated by
+  `item_selector.enabled`.
+- NBT reads both legacy/current `Stack0`..`Stack8` and `slot0`..`slot8` (canonical `StackN`
+  preferred, falling back to `slotN` for missing or malformed canonical keys), writes canonical
+  `Stack0`..`Stack8` only, clears stale keys and normalizes loaded stacks to count 1. The old
+  OpenPeripheral world/block/TE item-stack payload transformer remains a separate Postea
+  compatibility feature branch; the current NBT/type/block migration is ready for it.
 
 ### 2.8 Peripheral Proxy (closed by design)
 
@@ -842,7 +877,7 @@ getDurability()             -> { damage, maxDamage }
     glasses.lua             -- basic surface example
     glasses_widgets.lua     -- W3b button/text-field/event example
     glasses_world.lua       -- W4b world-space example
-    item_selector.lua       -- deferred block; reports that it is unavailable
+    item_selector.lua       -- enabled selector block: set slots, print grid/slot info, clear
     neural.lua
     neural_bay.lua          -- K2 Peripheral Bay hardware list/wrap example
     neural_glasses.lua

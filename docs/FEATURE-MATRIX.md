@@ -83,7 +83,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | ⏸ Not ported | `item_selector` | P1 | Never enabled in normal play. A partial implementation exists only as an internal experiment; GUI and rendering are unfinished. The legacy alias remains `openperipheral_selector` for future migration work. |
+| Item Selector | OpenPeripheral-Addons | ✅ Port | `item_selector` | P1 | Nine ghost display slots with custom renderer/TESR, GUI, 12-direction orientation, full item-table metadata, boolean-returning Lua methods and two-argument `slot_click`. Enabled by default (`item_selector.enabled=true`, `crafting=true`) with the iron/glass-pane/redstone `IGI / GSG / IGI` recipe. Legacy alias `openperipheral_selector`; NBT reads `StackN`/`slotN` and writes canonical `StackN`. Old world/block/TE item-stack payload Postea transformer remains a separate compatibility branch. |
 | Interactive Sorter | PPP | ❌ Drop | — | — | Duplicates native CC inventory transfer and our generic `transfer` adapter; not worth a legacy block. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
@@ -222,7 +222,7 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Addons | OPA terminal API | ⏸ deferred indefinitely | Third-party OPA API shims are not provided |
 | Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and the Neural Control module cover the tracks |
 | OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
-| OpenPeripheral-Addons | Item selector | ⏸ deferred | Disabled by default; not part of the supported surface |
+| OpenPeripheral-Addons | Item selector | ✅ implemented | Supported block, GUI, rendering, orientation, adapter and automated coverage; old world/item-stack Postea payload transformer remains a separate compatibility branch |
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ❌ dropped | UniDict-Legacy + Forge Lexicon cover the conversion surface |

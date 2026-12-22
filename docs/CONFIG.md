@@ -581,10 +581,17 @@ registration checks; normal runs now default to enabled, with audit logging off 
 
 ```ini
 [item_selector]
-    # Experimental: the GUI and client rendering still need rework.
-    enabled = false
+    # Enable the item_selector block, GUI and peripheral
+    enabled = true
+
+    # Enable the item_selector crafting recipe (iron ingots, glass panes and redstone dust;
+    # shaped IGI / GSG / IGI using ingotIron, paneGlass and dustRedstone ore dictionary entries)
     crafting = true
 ```
+
+`enabled=false` removes the block, peripheral, GUI, renderer and highlight registration;
+`crafting=false` keeps the block and peripheral but omits the recipe. Both require a restart.
+The primary type is `item_selector` with legacy alias `openperipheral_selector`.
 
 ## 9. Player interface / PIM
 

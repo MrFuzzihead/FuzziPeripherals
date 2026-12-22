@@ -36,7 +36,7 @@ public final class ItemSelectorModule implements IModule {
 
     @Override
     public void init(FMLInitializationEvent event) {
-        if (!Config.itemSelectorCrafting) {
+        if (ContentRegistry.itemSelector == null || !Config.itemSelectorCrafting) {
             return;
         }
         GameRegistry.addRecipe(

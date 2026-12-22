@@ -78,13 +78,21 @@ upstream long ago).
 | Old | New | Kind |
 |---|---|---|
 | `OpenPeripheral:sensor` | `fuzziperipherals:sensor` | block |
-| `OpenPeripheral:selector` | `fuzziperipherals:item_selector` | block |
+| `OpenPeripheral:selector` | `fuzziperipherals:item_selector` (legacy type alias `openperipheral_selector`) | block + NBT |
 | `OpenPeripheral:pim` | `fuzziperipherals:player_interface` (PIM mode) | block + NBT |
 | `OpenPeripheral:glassesbridge` | deferred (wearables) | block |
 | `OpenPeripheral:ticketmachine` | `fuzziperipherals:ticket_machine` | block + NBT |
 | `OpenPeripheral:glasses` | deferred | item |
 | `OpenPeripheral:keyboard` | deferred | item |
 | `OpenPeripheral:generic` | no equivalent; leave alone | item |
+
+Selector migration notes: the current block is `fuzziperipherals:item_selector`, and its primary
+peripheral type is `item_selector` with legacy alias `openperipheral_selector`. The tile reads both
+canonical `Stack0`..`Stack8` and legacy `slot0`..`slot8` tags (canonical preferred, with `slotN`
+fallback for missing or malformed canonical keys), writes canonical `Stack0`..`Stack8` only, clears
+stale keys and normalizes loaded stacks to count 1. The full old OpenPeripheral world/block/TE-ID
+and item-stack payload transformer remains a separate Postea compatibility feature branch; the
+current NBT, type and block migration surface is ready for it.
 
 ### 3.3 Peripherals++ (`PeripheralsPlusPlus`)
 
