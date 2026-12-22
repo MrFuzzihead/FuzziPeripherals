@@ -1126,6 +1126,15 @@ final class NeuralMobHostChecks {
     }
 
     private static void buildPlatform(WorldServer world) {
+        // Hodgepodge's pathfinding mixin returns no path unless every chunk in the search box around the
+        // pathing entity (path search range + 8 blocks) is loaded. Preload a margin around the platform so
+        // mob navigation checks do not depend on whether worldgen or an earlier test loaded those chunks.
+        int chunkMargin = 32;
+        for (int x = FLOOR_MIN - chunkMargin; x <= FLOOR_MAX + chunkMargin; x += 16) {
+            for (int z = FLOOR_MIN - chunkMargin; z <= FLOOR_MAX + chunkMargin; z += 16) {
+                world.getChunkFromBlockCoords(x, z);
+            }
+        }
         for (int x = FLOOR_MIN; x <= FLOOR_MAX; x++) {
             for (int z = FLOOR_MIN; z <= FLOOR_MAX; z++) {
                 world.getChunkFromBlockCoords(x, z);
