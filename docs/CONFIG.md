@@ -175,7 +175,7 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
 ---
 
-## 1b. Neural interface (N1-N5, K0-K3)
+## 1b. Neural interface (N1-N5, K0-K7)
 
 ```ini
 [neural]
@@ -208,6 +208,15 @@ widgets and W4b world-space rendering are enabled by default; disable either wit
 
     # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
     rackSlots = 3
+
+    # Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links (default true).
+    linkEnabled = true
+
+    # Maximum stored neural link endpoints per controller module (1-32).
+    linkMaxEndpoints = 8
+
+    # Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).
+    linkPairRange = 8.0
 
     # Opt-out master gate for the player/mob-host Neural Control module; requires an installed Neural Control Chip item (default true).
     controlEnabled = true
@@ -333,6 +342,21 @@ item requirement and shared action budget/cooldowns. `[neural] controlEnabled=tr
 master gate for both host kinds; advanced actions also require their individual gates, host
 capability, protection, range and line-of-sight checks where applicable, and are audited through
 the neural audit log when enabled.
+
+K7 adds the physical Neural Link Module item (`fuzziperipherals:neural_link`, module ID
+`fuzziperipherals:neural_link`) and three opt-out keys under `[neural]`: `linkEnabled=true` is the
+master gate for physical Link modules, pairing and remote mob-host terminal links (set false to
+disable them with a clear denial and close remote sessions); `linkMaxEndpoints=8` (range `1-32`,
+hard cap `32`) bounds stored controller link records; and `linkPairRange=8.0` (range `1.0-32.0`
+blocks) bounds local controller-to-endpoint pairing and Nearby Hosts scanning. The module must be
+installed in a stored module slot on both the worn player controller Neural Interface and the
+attached mob endpoint Neural Interface; controller links and the reciprocal endpoint record are
+persisted as bounded schema-1 data in each interface's module entry. The worn owner pairs locally in
+the Neural Links GUI (id `54`, default key `L`), sees multi-host Paired/Nearby lists, and opens a
+paired Ready mob terminal without the debug connector or a post-pair range limit when the target is
+same-dimension, loaded, owner-controlled and active. The debug `neural_debug_connector` remains a
+debug-only local opener (8 blocks, connector held). Sharing grants, cross-player access,
+player-to-player remote access and multi-host leases are excluded.
 
 N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
 brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`

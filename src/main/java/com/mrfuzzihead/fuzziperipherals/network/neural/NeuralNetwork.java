@@ -1,8 +1,12 @@
 package com.mrfuzzihead.fuzziperipherals.network.neural;
 
+import java.util.UUID;
+
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkService;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkSnapshot;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
 
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -19,15 +23,21 @@ public final class NeuralNetwork {
     private static volatile SimpleNetworkWrapper channel;
     private static volatile NeuralControlClientSink neuralControlClientSink;
     private static volatile AttachmentClientSink attachmentClientSink;
+    private static volatile LinkStateClientSink linkStateClientSink;
 
     public interface AttachmentClientSink {
 
         void setAttachment(int entityId, boolean attached);
     }
 
+    public interface LinkStateClientSink {
+
+        void setSnapshot(NeuralLinkSnapshot snapshot);
+    }
+
     private NeuralNetwork() {}
 
-    public static void init() {
+    public static synchronized void init() {
         if (channel != null) {
             return;
         }
@@ -35,6 +45,8 @@ public final class NeuralNetwork {
         created.registerMessage(OpenRequestHandler.class, NeuralOpenRequestMessage.class, 0, Side.SERVER);
         created.registerMessage(NeuralControlFeedbackHandler.class, NeuralControlFeedbackMessage.class, 1, Side.CLIENT);
         created.registerMessage(AttachmentSyncHandler.class, NeuralAttachmentSyncMessage.class, 2, Side.CLIENT);
+        created.registerMessage(LinkActionHandler.class, NeuralLinkActionMessage.class, 3, Side.SERVER);
+        created.registerMessage(LinkStateHandler.class, NeuralLinkStateMessage.class, 4, Side.CLIENT);
         channel = created;
     }
 
@@ -44,6 +56,10 @@ public final class NeuralNetwork {
 
     public static void setAttachmentClientSink(AttachmentClientSink sink) {
         attachmentClientSink = sink;
+    }
+
+    public static void setLinkStateClientSink(LinkStateClientSink sink) {
+        linkStateClientSink = sink;
     }
 
     public static void sendAttachmentSync(EntityPlayerMP player, int entityId, boolean attached) {
@@ -80,6 +96,54 @@ public final class NeuralNetwork {
         SimpleNetworkWrapper current = channel;
         if (current != null) {
             current.sendToServer(new NeuralOpenRequestMessage());
+        }
+    }
+
+    public static void sendLinksOpenRequest() {
+        sendAction(NeuralLinkActionMessage.open());
+    }
+
+    public static void sendLinkPair(int entityId) {
+        if (entityId <= 0) {
+            return;
+        }
+        sendAction(NeuralLinkActionMessage.pair(entityId));
+    }
+
+    public static void sendLinkUnpair(UUID linkId) {
+        if (linkId == null) {
+            return;
+        }
+        sendAction(NeuralLinkActionMessage.unpair(linkId));
+    }
+
+    public static void sendRemoteTerminalOpen(UUID linkId) {
+        if (linkId == null) {
+            return;
+        }
+        sendAction(NeuralLinkActionMessage.openTerminal(linkId));
+    }
+
+    private static void sendAction(NeuralLinkActionMessage message) {
+        if (channel == null) {
+            init();
+        }
+        SimpleNetworkWrapper current = channel;
+        if (current != null) {
+            current.sendToServer(message);
+        }
+    }
+
+    public static void sendLinkState(EntityPlayerMP player, NeuralLinkSnapshot snapshot) {
+        if (player == null || player.playerNetServerHandler == null || snapshot == null) {
+            return;
+        }
+        if (channel == null) {
+            init();
+        }
+        SimpleNetworkWrapper current = channel;
+        if (current != null) {
+            current.sendTo(new NeuralLinkStateMessage(snapshot), player);
         }
     }
 
@@ -122,6 +186,50 @@ public final class NeuralNetwork {
             AttachmentClientSink sink = attachmentClientSink;
             if (sink != null) {
                 sink.setAttachment(message.getEntityId(), message.isAttached());
+            }
+            return null;
+        }
+    }
+
+    public static final class LinkActionHandler implements IMessageHandler<NeuralLinkActionMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(NeuralLinkActionMessage message, MessageContext context) {
+            if (message == null || context == null
+                || context.side != Side.SERVER
+                || !message.isValid()
+                || !message.isSupportedVersion()) {
+                return null;
+            }
+            NetHandlerPlayServer handler = context.getServerHandler();
+            if (handler != null && handler.playerEntity != null) {
+                NeuralLinkService.handleAction(
+                    handler.playerEntity,
+                    message.getAction(),
+                    message.getEntityId(),
+                    message.getLinkId());
+            }
+            return null;
+        }
+    }
+
+    public static final class LinkStateHandler implements IMessageHandler<NeuralLinkStateMessage, IMessage> {
+
+        @Override
+        public IMessage onMessage(NeuralLinkStateMessage message, MessageContext context) {
+            if (message == null || context == null
+                || context.side != Side.CLIENT
+                || !message.isValid()
+                || !message.isSupportedVersion()) {
+                return null;
+            }
+            NeuralLinkSnapshot snapshot = message.getSnapshot();
+            if (snapshot == null) {
+                return null;
+            }
+            LinkStateClientSink sink = linkStateClientSink;
+            if (sink != null) {
+                sink.setSnapshot(snapshot);
             }
             return null;
         }

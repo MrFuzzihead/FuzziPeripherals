@@ -27,17 +27,25 @@ class PhysicalNeuralModuleItemTest {
         ItemNeuralModule bay = new ItemNeuralModule(
             NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
             NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME);
+        ItemNeuralModule link = new ItemNeuralModule(
+            NeuralModuleItems.NEURAL_LINK_MODULE_ID,
+            NeuralModuleItems.NEURAL_LINK_ITEM_NAME);
         assertEquals(NeuralModuleItems.NEURAL_CONTROL_MODULE_ID, kinetic.getModuleId());
         assertEquals(NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME, kinetic.getRegistryItemName());
         assertEquals(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, bay.getModuleId());
         assertEquals(NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME, bay.getRegistryItemName());
+        assertEquals(NeuralModuleItems.NEURAL_LINK_MODULE_ID, link.getModuleId());
+        assertEquals(NeuralModuleItems.NEURAL_LINK_ITEM_NAME, link.getRegistryItemName());
         assertEquals(
             "neural_control_chip",
             NeuralModuleItems.expectedItemName(NeuralModuleItems.NEURAL_CONTROL_MODULE_ID));
         assertEquals("peripheral_bay", NeuralModuleItems.expectedItemName(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID));
+        assertEquals("neural_link", NeuralModuleItems.expectedItemName(NeuralModuleItems.NEURAL_LINK_MODULE_ID));
 
         assertTrue(NeuralModuleItems.isKnownMapping(NeuralModuleItems.NEURAL_CONTROL_MODULE_ID, "neural_control_chip"));
         assertFalse(NeuralModuleItems.isKnownMapping(NeuralModuleItems.NEURAL_CONTROL_MODULE_ID, "peripheral_bay"));
+        assertTrue(NeuralModuleItems.isKnownMapping(NeuralModuleItems.NEURAL_LINK_MODULE_ID, "neural_link"));
+        assertFalse(NeuralModuleItems.isKnownMapping(NeuralModuleItems.NEURAL_LINK_MODULE_ID, "neural_control_chip"));
         assertFalse(NeuralModuleItems.isKnownMapping("fuzziperipherals:unknown", "unknown"));
         assertThrows(
             IllegalArgumentException.class,
@@ -97,5 +105,39 @@ class PhysicalNeuralModuleItemTest {
         assertEquals(
             NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
             NeuralModuleItems.moduleId(TestNeuralModuleItems.peripheralBayStack()));
+
+        ItemNeuralModule linkItem = new ItemNeuralModule(
+            NeuralModuleItems.NEURAL_LINK_MODULE_ID,
+            NeuralModuleItems.NEURAL_LINK_ITEM_NAME);
+        ItemStack linkStack = new ItemStack(linkItem);
+        assertEquals(1, linkItem.getItemStackLimit());
+        assertEquals(ContentRegistry.CREATIVE_TAB, linkItem.getCreativeTab());
+        assertEquals("item.fuzziperipherals.neural_link", linkItem.getUnlocalizedName());
+        assertNull(linkStack.getTagCompound());
+        assertEquals(NeuralModuleItems.NEURAL_LINK_MODULE_ID, NeuralModuleItems.moduleId(linkStack));
+        assertTrue(NeuralModuleItems.matchesModule(linkStack, NeuralModuleItems.NEURAL_LINK_MODULE_ID));
+        assertFalse(NeuralModuleItems.matchesModule(linkStack, NeuralModuleItems.NEURAL_CONTROL_MODULE_ID));
+        assertTrue(NeuralModuleItems.isModuleItem(linkStack));
+
+        List<String> linkTooltip = new ArrayList<>();
+        linkItem.addInformation(linkStack, null, linkTooltip, false);
+        assertEquals(1, linkTooltip.size());
+        assertNotNull(linkTooltip.get(0));
+        assertFalse(
+            linkTooltip.get(0)
+                .trim()
+                .isEmpty());
+
+        try (InputStream linkTexture = PhysicalNeuralModuleItemTest.class
+            .getResourceAsStream("/assets/fuzziperipherals/textures/items/neural_link.png")) {
+            assertNotNull(linkTexture, "neural link item texture must be bundled");
+            assertTrue(linkTexture.read() >= 0);
+        }
+        assertTrue(
+            TestNeuralModuleItems.neuralLinkStack()
+                .getItem() instanceof ItemNeuralModule);
+        assertEquals(
+            NeuralModuleItems.NEURAL_LINK_MODULE_ID,
+            NeuralModuleItems.moduleId(TestNeuralModuleItems.neuralLinkStack()));
     }
 }

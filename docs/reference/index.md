@@ -35,6 +35,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `neural` | [neural](neural.md) | Neural interface host identity, label, worn/glasses status and capabilities. |
 | `neural_control` | [neural_control](neural_control.md) | Neural Control module queries, movement/steering, combat/vitals, capabilities and host-control actions. |
 | `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |
+| `neural_link` | [neural_link](neural_link.md) | Physical Neural Link module controller/endpoint role and link-count surface for owner-only remote mob hosts. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
 
 ## Wrapping and discovery

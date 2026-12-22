@@ -159,6 +159,7 @@ final class RecipeChecks {
         if (Config.neuralEnabled && Config.neuralCrafting) {
             checkOreBackedRecipe("neural_control_chip", ContentRegistry.neuralControlChip, 0, ShapedOreRecipe.class);
             checkOreBackedRecipe("peripheral_bay", ContentRegistry.peripheralBay, 0, ShapedOreRecipe.class);
+            checkOreBackedRecipe("neural_link", ContentRegistry.neuralLink, 0, ShapedOreRecipe.class);
             if (ContentRegistry.neuralControlChip != null) {
                 InventoryCrafting controlGrid = grid(
                     new ItemStack(Items.iron_ingot),
@@ -196,6 +197,25 @@ final class RecipeChecks {
                     bayResult != null && bayResult.getItem() == ContentRegistry.peripheralBay
                         && bayResult.stackSize == 1
                         && bayResult.getTagCompound() == null);
+            }
+            if (ContentRegistry.neuralLink != null) {
+                InventoryCrafting linkGrid = grid(
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.diamond),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot),
+                    new ItemStack(Items.redstone),
+                    new ItemStack(Items.iron_ingot));
+                ItemStack linkResult = CraftingManager.getInstance()
+                    .findMatchingRecipe(linkGrid, world);
+                check(
+                    "neural_link recipe crafts a fresh physical module item",
+                    linkResult != null && linkResult.getItem() == ContentRegistry.neuralLink
+                        && linkResult.stackSize == 1
+                        && linkResult.getTagCompound() == null);
             }
         }
 

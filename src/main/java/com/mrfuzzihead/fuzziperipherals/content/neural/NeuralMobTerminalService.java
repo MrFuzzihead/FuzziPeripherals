@@ -1,5 +1,7 @@
 package com.mrfuzzihead.fuzziperipherals.content.neural;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,6 +28,11 @@ public final class NeuralMobTerminalService {
     public static final double MAX_RANGE_SQUARED = 64.0D;
 
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+
+    private enum SessionKind {
+        CONNECTOR,
+        REMOTE_LINK
+    }
 
     private NeuralMobTerminalService() {}
 
@@ -104,7 +111,10 @@ public final class NeuralMobTerminalService {
                 computer.getID(),
                 target.getEntityId(),
                 target.getUniqueID(),
-                player.worldObj.provider.dimensionId));
+                player.worldObj.provider.dimensionId,
+                null,
+                null,
+                SessionKind.CONNECTOR));
         if (previous == null || previous.computerId != computer.getID()) {
             computer.turnOn();
         }
@@ -124,6 +134,75 @@ public final class NeuralMobTerminalService {
             computer.getID(),
             target.getEntityId());
         return true;
+    }
+
+    /** Opens a paired mob-host terminal through the owner's worn Neural Link Module without a range limit. */
+    public static boolean openRemoteTerminal(EntityPlayer player, UUID linkId) {
+        if (!isEnabled() || !Config.neuralLinkEnabled
+            || player == null
+            || linkId == null
+            || player.worldObj == null
+            || player.worldObj.isRemote) {
+            logLinkDenied(player, linkId, "invalid-or-disabled");
+            return false;
+        }
+        if (!player.isEntityAlive() || player.getUniqueID() == null) {
+            logLinkDenied(player, linkId, "player-inactive");
+            return false;
+        }
+        NeuralHostManager.refreshPlayerHost(player);
+        NeuralLinkService.RemoteHost resolved = NeuralLinkService.resolveRemoteHost(player, linkId, true);
+        if (resolved == null) {
+            return false;
+        }
+        NeuralComputer computer = resolved.computer;
+        Entity target = resolved.target;
+        ServerComputer live = ComputerCraft.serverComputerRegistry == null ? null
+            : ComputerCraft.serverComputerRegistry.get(computer.getInstanceID());
+        if (live != computer) {
+            logLinkDenied(player, linkId, "computer-not-live");
+            player.addChatMessage(new ChatComponentText("That neural computer is not active."));
+            return false;
+        }
+        Session previous = SESSIONS.put(
+            player.getUniqueID(),
+            new Session(
+                computer.getInstanceID(),
+                computer.getID(),
+                target.getEntityId(),
+                target.getUniqueID(),
+                player.worldObj.provider.dimensionId,
+                linkId,
+                resolved.controllerHost.getHostUuid(),
+                SessionKind.REMOTE_LINK));
+        if (previous == null || previous.computerId != computer.getID()) {
+            computer.turnOn();
+        }
+        computer.sendState(player);
+        FuzziPeripherals.LOG.info(
+            "[neural-link] opened player={} target={} link={} computer={} instance={} entityId={}",
+            player.getUniqueID(),
+            target.getUniqueID(),
+            linkId,
+            computer.getID(),
+            computer.getInstanceID(),
+            target.getEntityId());
+        player.openGui(
+            FuzziPeripherals.instance,
+            GUI_ID,
+            player.worldObj,
+            computer.getInstanceID(),
+            computer.getID(),
+            target.getEntityId());
+        return true;
+    }
+
+    private static void logLinkDenied(EntityPlayer player, UUID linkId, String reason) {
+        FuzziPeripherals.LOG.info(
+            "[neural-link] denied reason={} player={} link={}",
+            reason,
+            player == null ? null : player.getUniqueID(),
+            linkId);
     }
 
     private static void logDenied(EntityPlayer player, Entity target, String reason) {
@@ -166,8 +245,81 @@ public final class NeuralMobTerminalService {
         if (computerId <= 0) {
             return;
         }
-        SESSIONS.entrySet()
-            .removeIf(entry -> entry.getValue().computerId == computerId);
+        List<UUID> removed = new ArrayList<>();
+        for (Map.Entry<UUID, Session> entry : new ArrayList<>(SESSIONS.entrySet())) {
+            Session session = entry.getValue();
+            if (session != null && session.computerId == computerId && SESSIONS.remove(entry.getKey(), session)) {
+                removed.add(entry.getKey());
+            }
+        }
+        closeViewers(removed);
+    }
+
+    /** Closes remote-link sessions controlled by the given player, leaving debug-connector sessions unchanged. */
+    public static void closeRemoteSessionsForController(UUID controllerUuid) {
+        if (controllerUuid == null) {
+            return;
+        }
+        List<UUID> removed = new ArrayList<>();
+        for (Map.Entry<UUID, Session> entry : new ArrayList<>(SESSIONS.entrySet())) {
+            Session session = entry.getValue();
+            if (session != null && session.kind == SessionKind.REMOTE_LINK
+                && controllerUuid.equals(entry.getKey())
+                && SESSIONS.remove(entry.getKey(), session)) {
+                removed.add(entry.getKey());
+            }
+        }
+        closeViewers(removed);
+    }
+
+    /** Closes remote-link sessions viewing the given mob computer, leaving debug-connector sessions unchanged. */
+    public static void closeRemoteSessionsForComputer(int computerId) {
+        if (computerId <= 0) {
+            return;
+        }
+        List<UUID> removed = new ArrayList<>();
+        for (Map.Entry<UUID, Session> entry : new ArrayList<>(SESSIONS.entrySet())) {
+            Session session = entry.getValue();
+            if (session != null && session.kind == SessionKind.REMOTE_LINK
+                && session.computerId == computerId
+                && SESSIONS.remove(entry.getKey(), session)) {
+                removed.add(entry.getKey());
+            }
+        }
+        closeViewers(removed);
+    }
+
+    /** Closes a remote-link session for one player/link pair, leaving any other session untouched. */
+    public static void closeRemoteSessionsForLink(UUID playerUuid, UUID linkId) {
+        if (playerUuid == null || linkId == null) {
+            return;
+        }
+        Session session = SESSIONS.get(playerUuid);
+        if (session != null && session.kind == SessionKind.REMOTE_LINK
+            && linkId.equals(session.linkId)
+            && SESSIONS.remove(playerUuid, session)) {
+            closeViewers(java.util.Collections.singletonList(playerUuid));
+        }
+    }
+
+    private static void closeViewers(List<UUID> playerUuids) {
+        if (playerUuids == null || playerUuids.isEmpty()) {
+            return;
+        }
+        for (UUID playerUuid : playerUuids) {
+            EntityPlayer player = findOnlinePlayer(playerUuid);
+            if (!(player instanceof EntityPlayerMP)) {
+                continue;
+            }
+            EntityPlayerMP viewer = (EntityPlayerMP) player;
+            if (viewer.openContainer instanceof ContainerMobNeuralComputer) {
+                try {
+                    viewer.closeContainer();
+                } catch (RuntimeException ignored) {
+                    // The session was already removed; the container is closing or already closed.
+                }
+            }
+        }
     }
 
     public static boolean isAuthorizedPacketSender(EntityPlayer player, NeuralComputer computer) {
@@ -202,9 +354,10 @@ public final class NeuralMobTerminalService {
                 continue;
             }
             FuzziPeripherals.LOG.info(
-                "[neural-connector] session invalidated player={} computer={} connectorHeld={}",
+                "[neural-connector] session invalidated player={} computer={} kind={} connectorHeld={}",
                 entry.getKey(),
                 session.computerId,
+                session.kind,
                 isConnectorHeld(player));
             EntityPlayerMP viewer = (EntityPlayerMP) player;
             if (viewer.openContainer instanceof ContainerMobNeuralComputer) {
@@ -242,7 +395,12 @@ public final class NeuralMobTerminalService {
             removeSession(player, session);
             return false;
         }
-        if (requireConnector && !isConnectorHeld(player)) {
+        if (session.kind == SessionKind.REMOTE_LINK) {
+            if (!Config.neuralLinkEnabled) {
+                removeSession(player, session);
+                return false;
+            }
+        } else if (requireConnector && !isConnectorHeld(player)) {
             removeSession(player, session);
             return false;
         }
@@ -260,8 +418,12 @@ public final class NeuralMobTerminalService {
             removeSession(player, session);
             return false;
         }
-        if (player.getDistanceSqToEntity(target) > MAX_RANGE_SQUARED || !MobNeuralSlot.isOwnerCompatible(target, player)
-            || !MobNeuralSlot.isControlledBy(target, player)) {
+        if (!MobNeuralSlot.isOwnerCompatible(target, player) || !MobNeuralSlot.isControlledBy(target, player)) {
+            removeSession(player, session);
+            return false;
+        }
+        if (session.kind == SessionKind.CONNECTOR && requireConnector
+            && player.getDistanceSqToEntity(target) > MAX_RANGE_SQUARED) {
             removeSession(player, session);
             return false;
         }
@@ -279,6 +441,10 @@ public final class NeuralMobTerminalService {
             || !NeuralHostManager.isAuthorizedMobOwner(computer, player)) {
             removeSession(player, session);
             return false;
+        }
+        if (session.kind == SessionKind.REMOTE_LINK) {
+            return NeuralLinkService
+                .validateRemoteSession(player, session.linkId, session.controllerHostId, target, host, computer);
         }
         return true;
     }
@@ -315,13 +481,20 @@ public final class NeuralMobTerminalService {
         private final int entityId;
         private final UUID entityUuid;
         private final int dimension;
+        private final UUID linkId;
+        private final UUID controllerHostId;
+        private final SessionKind kind;
 
-        private Session(int instanceId, int computerId, int entityId, UUID entityUuid, int dimension) {
+        private Session(int instanceId, int computerId, int entityId, UUID entityUuid, int dimension, UUID linkId,
+            UUID controllerHostId, SessionKind kind) {
             this.instanceId = instanceId;
             this.computerId = computerId;
             this.entityId = entityId;
             this.entityUuid = entityUuid;
             this.dimension = dimension;
+            this.linkId = linkId;
+            this.controllerHostId = controllerHostId;
+            this.kind = kind == null ? SessionKind.CONNECTOR : kind;
         }
     }
 }

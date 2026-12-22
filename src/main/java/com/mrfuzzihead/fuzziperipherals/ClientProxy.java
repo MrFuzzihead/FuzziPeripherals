@@ -26,6 +26,15 @@ public class ClientProxy extends CommonProxy {
                             .set(entityId, attached);
                     }
                 });
+            com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.setLinkStateClientSink(
+                new com.mrfuzzihead.fuzziperipherals.network.neural.NeuralNetwork.LinkStateClientSink() {
+
+                    @Override
+                    public void setSnapshot(
+                        com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkSnapshot snapshot) {
+                        com.mrfuzzihead.fuzziperipherals.client.neural.ClientNeuralLinkState.setSnapshot(snapshot);
+                    }
+                });
             net.minecraftforge.common.MinecraftForge.EVENT_BUS
                 .register(new com.mrfuzzihead.fuzziperipherals.client.neural.MobNeuralInterfaceRenderer());
         }

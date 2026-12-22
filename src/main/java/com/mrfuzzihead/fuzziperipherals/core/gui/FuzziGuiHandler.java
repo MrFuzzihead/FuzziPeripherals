@@ -5,6 +5,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralLinks;
 import com.mrfuzzihead.fuzziperipherals.client.neural.GuiNeuralModuleBay;
 import com.mrfuzzihead.fuzziperipherals.client.neural.GuiPeripheralBayItem;
 import com.mrfuzzihead.fuzziperipherals.client.player.GuiPlayerInterface;
@@ -12,6 +13,8 @@ import com.mrfuzzihead.fuzziperipherals.client.rack.GuiPeripheralRack;
 import com.mrfuzzihead.fuzziperipherals.client.selector.GuiItemSelector;
 import com.mrfuzzihead.fuzziperipherals.client.ticket.GuiTicketMachine;
 import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerMobNeuralComputer;
+import com.mrfuzzihead.fuzziperipherals.content.neural.ContainerNeuralLinks;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralMobTerminalService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralModuleBayService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
@@ -52,6 +55,9 @@ public final class FuzziGuiHandler implements IGuiHandler {
         if (id == NeuralMobTerminalService.GUI_ID) {
             return NeuralMobTerminalService.createServerContainer(player, x, y, z);
         }
+        if (id == NeuralLinkService.GUI_ID) {
+            return NeuralLinkService.createServerContainer(player, x, y, z);
+        }
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileTicketMachine) {
             return new ContainerTicketMachine(player.inventory, (TileTicketMachine) tile);
@@ -83,6 +89,9 @@ public final class FuzziGuiHandler implements IGuiHandler {
         }
         if (id == NeuralMobTerminalService.GUI_ID) {
             return x >= 0 ? new GuiNeuralComputer(new ContainerMobNeuralComputer(player, x, y, z), x) : null;
+        }
+        if (id == NeuralLinkService.GUI_ID) {
+            return NeuralLinkService.isEnabled() ? new GuiNeuralLinks(player, new ContainerNeuralLinks(player)) : null;
         }
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof TileTicketMachine) {

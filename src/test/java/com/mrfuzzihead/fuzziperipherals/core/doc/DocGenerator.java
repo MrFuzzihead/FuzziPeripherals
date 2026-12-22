@@ -66,6 +66,7 @@ import com.mrfuzzihead.fuzziperipherals.content.mfr.MfrHarvesterAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.mystcraft.MystcraftWritingDeskAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkModuleAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.player.PlayerInterfaceAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.rack.PeripheralRackAdapter;
@@ -818,6 +819,56 @@ public final class DocGenerator {
                 + "## Runtime metadata");
         pages.put("neural_peripheral_bay.md", peripheralBayPage);
 
+        String neuralLinkPage = renderPage(
+            "neural_link",
+            "Fixed-method Lua surface for the physical Neural Link module returned by neural.getModule(\"fuzziperipherals:neural_link\") on an active worn player neural interface (controller) or attached mob host (endpoint). The module stores bounded reciprocal owner-only link records and enables the worn controller's Neural Links GUI and no-range remote mob terminal access.",
+            null,
+            Collections.singletonList(compose(new NeuralLinkModuleAdapter())),
+            Arrays.asList(
+                "local link = neural.getModule(\"fuzziperipherals:neural_link\")\n" + "if link then\n"
+                    + "    print(link.getRole(), link.getLinkCount())\n"
+                    + "else\n"
+                    + "    print(\"Neural Link module unavailable (install a Neural Link Module item and keep [neural] linkEnabled=true)\")\n"
+                    + "end"));
+        neuralLinkPage = neuralLinkPage.replace(
+            "## Runtime metadata",
+            "## Access and behavior\n\n"
+                + "Install the physical Neural Link Module item (`fuzziperipherals:neural_link`, module ID "
+                + "`fuzziperipherals:neural_link`) in a stored module slot on **both** interfaces: a worn player "
+                + "Neural Interface acts as the controller (`getRole()` returns `controller`, `getLinkCount()` returns "
+                + "the stored controller link count), and an attached mob Neural Interface acts as the endpoint "
+                + "(`getRole()` returns `endpoint`, `getLinkCount()` returns `1` while a reciprocal controller record is "
+                + "stored or `0` otherwise). The module is available through `neural.getModule` only when the "
+                + "physical item is installed, the host is active and owned by the wearer/owner, and core/adapters plus "
+                + "`[neural] enabled` and `linkEnabled` are enabled; otherwise the module is absent and stale handles raise "
+                + "`LuaException`. The fixed surface has only `getRole()` and `getLinkCount()` and adds no pairing, "
+                + "unpairing or terminal-open Lua methods.\n\n"
+                + "Owner-only pairing happens in the Neural Links GUI (id `54`, default key `L`, Controls -> "
+                + "FuzziPeripherals -> Open Neural Links) while wearing an active owned player Neural Interface with "
+                + "the module installed. The server-authoritative screen lists **Paired Hosts** (Ready/Unloaded/"
+                + "Unavailable rows with Open/Unpair actions and pagination of 8 rows per page) and **Nearby Hosts** "
+                + "(up to 8 owned, active, unlinked mob hosts within `linkPairRange` blocks, default `8.0`, range "
+                + "`1.0-32.0`). Pairing requires an eligible, alive, loaded, same-dimension mob host controlled by the "
+                + "owner, an active mob host computer, and a physical Neural Link Module installed on the mob endpoint; "
+                + "out-of-range (greater than `linkPairRange` blocks), foreign-owner or full-capacity pairs are rejected "
+                + "with chat feedback. `linkMaxEndpoints` (default `8`, range `1-32`) bounds stored controller links; "
+                + "re-pairing the same mob replaces its existing link record. Pairing writes reciprocal schema-1 records "
+                + "into each interface's module data, and unpairing clears the controller record and the loaded endpoint's "
+                + "reciprocal record and closes any live link session.\n\n"
+                + "Opening **Open** on a Ready paired host opens the mob host's existing mob terminal session through "
+                + "`NeuralMobTerminalService` without requiring the debug connector and with no post-pair range limit. "
+                + "The target must still be the owner's same-dimension loaded mob host with an active neural computer and "
+                + "valid reciprocal link records; the debug `neural_debug_connector` path remains a separate debug-only "
+                + "local opener limited to 8 blocks with the connector held. Remote sessions are invalidated and closed "
+                + "on module removal, interface unwear/detach, unpair, host death, host/chunk unload, owner logout or "
+                + "dimension change, host/computer loss and `linkEnabled=false` (opt-out master gate, default `true`), "
+                + "which also disables pairing/opening and makes the module unavailable. Config keys: `[neural] "
+                + "linkEnabled` (default `true`), `linkMaxEndpoints` (default `8`, range `1-32`) and `linkPairRange` "
+                + "(default `8.0`, range `1.0-32.0`). Excluded: sharing grants, cross-player access, player-to-player "
+                + "remote access, multi-host/swarm leases and hybrid CC side-peripheral exposure.\n\n"
+                + "## Runtime metadata");
+        pages.put("neural_link.md", neuralLinkPage);
+
         pages.put(
             "environment_sensor.md",
             renderPage(
@@ -1372,6 +1423,8 @@ public final class DocGenerator {
             "| `neural_control` | [neural_control](neural_control.md) | Neural Control module queries, movement/steering, combat/vitals, capabilities and host-control actions. |\n");
         out.append(
             "| `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |\n");
+        out.append(
+            "| `neural_link` | [neural_link](neural_link.md) | Physical Neural Link module controller/endpoint role and link-count surface for owner-only remote mob hosts. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
         out.append("\n## Wrapping and discovery\n\n");

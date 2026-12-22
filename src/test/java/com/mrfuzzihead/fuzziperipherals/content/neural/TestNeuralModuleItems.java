@@ -13,6 +13,7 @@ final class TestNeuralModuleItems {
 
     static final ItemNeuralModule KINETIC_ITEM;
     static final ItemNeuralModule PERIPHERAL_BAY_ITEM;
+    static final ItemNeuralModule NEURAL_LINK_ITEM;
 
     static {
         KINETIC_ITEM = new ItemNeuralModule(
@@ -21,11 +22,15 @@ final class TestNeuralModuleItems {
         PERIPHERAL_BAY_ITEM = new ItemNeuralModule(
             NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID,
             NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME);
+        NEURAL_LINK_ITEM = new ItemNeuralModule(
+            NeuralModuleItems.NEURAL_LINK_MODULE_ID,
+            NeuralModuleItems.NEURAL_LINK_ITEM_NAME);
         register(KINETIC_ITEM, "fuzziperipherals:" + NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME, NEXT_ID_BASE);
         register(
             PERIPHERAL_BAY_ITEM,
             "fuzziperipherals:" + NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME,
             NEXT_ID_BASE + 1);
+        register(NEURAL_LINK_ITEM, "fuzziperipherals:" + NeuralModuleItems.NEURAL_LINK_ITEM_NAME, NEXT_ID_BASE + 2);
     }
 
     private TestNeuralModuleItems() {}
@@ -36,6 +41,10 @@ final class TestNeuralModuleItems {
 
     static ItemStack peripheralBayStack() {
         return new ItemStack(PERIPHERAL_BAY_ITEM);
+    }
+
+    static ItemStack neuralLinkStack() {
+        return new ItemStack(NEURAL_LINK_ITEM);
     }
 
     private static void register(Item item, String name, int fallbackId) {

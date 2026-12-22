@@ -34,6 +34,11 @@ class NeuralConfigTest {
         assertTrue(Config.neuralMaxModuleDataBytes >= 256 && Config.neuralMaxModuleDataBytes <= 65536);
         assertEquals(3, Config.neuralRackSlots);
         assertTrue(Config.neuralRackSlots >= 1 && Config.neuralRackSlots <= 6);
+        assertTrue(Config.neuralLinkEnabled, "physical neural link module defaults on (opt-out master gate)");
+        assertEquals(8, Config.neuralLinkMaxEndpoints);
+        assertTrue(Config.neuralLinkMaxEndpoints >= 1 && Config.neuralLinkMaxEndpoints <= 32);
+        assertEquals(8.0F, Config.neuralLinkPairRange, 0.0F);
+        assertTrue(Config.neuralLinkPairRange >= 1.0F && Config.neuralLinkPairRange <= 32.0F);
         assertNotNull(Config.neuralModuleAllowlist);
         assertNotNull(Config.neuralModuleDenylist);
         assertEquals(0, Config.neuralModuleAllowlist.length);
@@ -87,6 +92,9 @@ class NeuralConfigTest {
         int oldRackSlots = Config.neuralRackSlots;
         String[] oldAllowlist = Config.neuralModuleAllowlist;
         String[] oldDenylist = Config.neuralModuleDenylist;
+        boolean oldLinkEnabled = Config.neuralLinkEnabled;
+        int oldLinkMaxEndpoints = Config.neuralLinkMaxEndpoints;
+        float oldLinkPairRange = Config.neuralLinkPairRange;
         boolean oldKineticEnabled = Config.neuralControlEnabled;
         int oldMaxActions = Config.neuralControlMaxActionsPerSecond;
         int oldCooldown = Config.neuralControlActionCooldownTicks;
@@ -105,8 +113,9 @@ class NeuralConfigTest {
             ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
             for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "openRequestsPerSecond",
                 "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist", "moduleDenylist",
-                "controlEnabled", "controlMaxActionsPerSecond", "controlActionCooldownTicks", "controlLookMaxPitch",
-                "controlLaunchMaxPower", "controlWalkRange", "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
+                "linkEnabled", "linkMaxEndpoints", "linkPairRange", "controlEnabled", "controlMaxActionsPerSecond",
+                "controlActionCooldownTicks", "controlLookMaxPitch", "controlLaunchMaxPower", "controlWalkRange",
+                "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
                 assertNotNull(category.get(key), "missing neural config key " + key);
                 assertNotNull(category.get(key).comment);
                 assertFalse(
@@ -138,6 +147,8 @@ class NeuralConfigTest {
                 category.get("maxModuleDataBytes")
                     .getMaxValue());
             assertRange(category, "rackSlots", "1", "6");
+            assertRange(category, "linkMaxEndpoints", "1", "32");
+            assertRange(category, "linkPairRange", "1.0", "32.0");
             assertRange(category, "controlMaxActionsPerSecond", "1", "20");
             assertRange(category, "controlActionCooldownTicks", "0", "40");
             assertRange(category, "controlLookMaxPitch", "10", "90");
@@ -156,6 +167,12 @@ class NeuralConfigTest {
                 .setValues(new String[] { "fuzziperipherals:neural_control", " test:module ", "" });
             category.get("moduleDenylist")
                 .setValues(new String[] { "fuzziperipherals:denied" });
+            category.get("linkEnabled")
+                .setValue("false");
+            category.get("linkMaxEndpoints")
+                .setValue("12");
+            category.get("linkPairRange")
+                .setValue("16.5");
             category.get("controlEnabled")
                 .setValue("true");
             category.get("controlMaxActionsPerSecond")
@@ -179,6 +196,9 @@ class NeuralConfigTest {
             Config.neuralRackSlots = 3;
             Config.neuralModuleAllowlist = new String[0];
             Config.neuralModuleDenylist = new String[0];
+            Config.neuralLinkEnabled = true;
+            Config.neuralLinkMaxEndpoints = 8;
+            Config.neuralLinkPairRange = 8.0F;
             Config.neuralControlEnabled = false;
             Config.neuralControlMaxActionsPerSecond = 4;
             Config.neuralControlActionCooldownTicks = 2;
@@ -196,6 +216,9 @@ class NeuralConfigTest {
                 new String[] { "fuzziperipherals:neural_control", "test:module" },
                 Config.neuralModuleAllowlist);
             assertArrayEquals(new String[] { "fuzziperipherals:denied" }, Config.neuralModuleDenylist);
+            assertFalse(Config.neuralLinkEnabled);
+            assertEquals(12, Config.neuralLinkMaxEndpoints);
+            assertEquals(16.5F, Config.neuralLinkPairRange, 0.0F);
             assertTrue(Config.neuralControlEnabled);
             assertEquals(9, Config.neuralControlMaxActionsPerSecond);
             assertEquals(7, Config.neuralControlActionCooldownTicks);
@@ -218,6 +241,9 @@ class NeuralConfigTest {
             Config.neuralRackSlots = oldRackSlots;
             Config.neuralModuleAllowlist = oldAllowlist;
             Config.neuralModuleDenylist = oldDenylist;
+            Config.neuralLinkEnabled = oldLinkEnabled;
+            Config.neuralLinkMaxEndpoints = oldLinkMaxEndpoints;
+            Config.neuralLinkPairRange = oldLinkPairRange;
             Config.neuralControlEnabled = oldKineticEnabled;
             Config.neuralControlMaxActionsPerSecond = oldMaxActions;
             Config.neuralControlActionCooldownTicks = oldCooldown;

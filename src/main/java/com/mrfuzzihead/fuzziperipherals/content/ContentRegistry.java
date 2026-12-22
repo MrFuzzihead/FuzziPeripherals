@@ -58,6 +58,7 @@ public final class ContentRegistry {
     public static final String NEURAL_DEBUG_CONNECTOR_NAME = "neural_debug_connector";
     public static final String NEURAL_CONTROL_CHIP_NAME = NeuralModuleItems.NEURAL_CONTROL_ITEM_NAME;
     public static final String PERIPHERAL_BAY_NAME = NeuralModuleItems.PERIPHERAL_BAY_ITEM_NAME;
+    public static final String NEURAL_LINK_NAME = NeuralModuleItems.NEURAL_LINK_ITEM_NAME;
 
     public static Block debugPeripheral;
     public static Block sensor;
@@ -79,6 +80,7 @@ public final class ContentRegistry {
     public static Item neuralDebugConnector;
     public static Item neuralControlChip;
     public static Item peripheralBay;
+    public static Item neuralLink;
 
     private ContentRegistry() {}
 
@@ -126,6 +128,10 @@ public final class ContentRegistry {
         if (peripheralBay == null) {
             peripheralBay = new ItemNeuralModule(NeuralModuleItems.PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_NAME);
             GameRegistry.registerItem(peripheralBay, PERIPHERAL_BAY_NAME);
+        }
+        if (neuralLink == null) {
+            neuralLink = new ItemNeuralModule(NeuralModuleItems.NEURAL_LINK_MODULE_ID, NEURAL_LINK_NAME);
+            GameRegistry.registerItem(neuralLink, NEURAL_LINK_NAME);
         }
         if (neuralDebugConnector == null) {
             neuralDebugConnector = new com.mrfuzzihead.fuzziperipherals.content.neural.ItemNeuralDebugConnector();

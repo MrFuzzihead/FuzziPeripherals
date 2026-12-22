@@ -19,6 +19,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
@@ -166,6 +167,7 @@ public final class NeuralHostManager {
         NeuralHosts.clear();
         NeuralComputers.reset();
         NeuralMobTerminalService.reset();
+        NeuralLinkService.reset();
         MobNeuralHostEvents.resetInteractionDedupe();
         ticks = 0;
     }
@@ -672,6 +674,43 @@ public final class NeuralHostManager {
         }
     }
 
+    /** Reconciles one player host immediately (used after worn-module/link data edits). */
+    public static void refreshPlayerHost(EntityPlayer player) {
+        if (player != null && isEnabled() && player.worldObj != null && !player.worldObj.isRemote) {
+            List<EntityPlayer> players = new ArrayList<>(onlinePlayers());
+            boolean present = false;
+            for (EntityPlayer online : players) {
+                if (online == player) {
+                    present = true;
+                    break;
+                }
+            }
+            if (!present) {
+                players.add(player);
+            }
+            processPlayer(player, players);
+        }
+    }
+
+    /**
+     * Replaces one active module's bounded data through its live context so dirty sync, mob stack persistence and
+     * invalidation remain centralized.
+     */
+    static boolean setActiveModuleData(NeuralHost host, String moduleId, NBTTagCompound data) {
+        if (host == null || !NeuralModuleId.isValid(moduleId)) {
+            return false;
+        }
+        ActiveHost active = activeForHost(host);
+        if (active == null) {
+            return false;
+        }
+        ActiveModule module = active.modules.get(moduleId);
+        if (module == null || module.context == null || !module.context.isActive()) {
+            return false;
+        }
+        return module.context.setData(data);
+    }
+
     private static List<ActiveHost> allActiveHosts() {
         Set<ActiveHost> seen = Collections.newSetFromMap(new IdentityHashMap<ActiveHost, Boolean>());
         List<ActiveHost> result = new ArrayList<>();
@@ -955,6 +994,7 @@ public final class NeuralHostManager {
         active.modules.remove(module.id, module);
         active.moduleOrder.remove(module.id);
         invalidateModule(module, reason);
+        closeRemoteSessionsForInvalidatedModule(active, module.id);
     }
 
     private static void invalidateAllModules(ActiveHost active, NeuralModuleInvalidationReason reason) {
@@ -977,6 +1017,19 @@ public final class NeuralHostManager {
         active.moduleOrder.clear();
         for (ActiveModule module : modules) {
             invalidateModule(module, reason);
+            closeRemoteSessionsForInvalidatedModule(active, module.id);
+        }
+    }
+
+    /** Remote terminal sessions require an active Link Module on both ends; close them with the module. */
+    private static void closeRemoteSessionsForInvalidatedModule(ActiveHost active, String moduleId) {
+        if (active == null || !NeuralLinkModuleDefinition.ID.equals(moduleId)) {
+            return;
+        }
+        if (active.host instanceof PlayerNeuralHost) {
+            NeuralMobTerminalService.closeRemoteSessionsForController(active.ownerUuid);
+        } else if (active.host instanceof MobNeuralHost) {
+            NeuralMobTerminalService.closeRemoteSessionsForComputer(active.computerId);
         }
     }
 
@@ -1488,6 +1541,9 @@ public final class NeuralHostManager {
             return;
         }
         invalidateAllModules(active, reason);
+        if (active.host instanceof PlayerNeuralHost) {
+            NeuralMobTerminalService.closeRemoteSessionsForController(active.ownerUuid);
+        }
         NeuralMobTerminalService.closeForComputer(active.computerId);
         if (clearRuntimeIds) {
             clearRuntimeIdsForActive(active);
@@ -1743,6 +1799,14 @@ public final class NeuralHostManager {
             return;
         }
         player.inventory.markDirty();
+        IInventory baubles = BaublesNeuralCompat.getInventoryForScan(player);
+        if (baubles != null) {
+            try {
+                baubles.markDirty();
+            } catch (RuntimeException ignored) {
+                // A test or optional Baubles implementation may not expose dirty sync.
+            }
+        }
         if (player instanceof EntityPlayerMP) {
             EntityPlayerMP mp = (EntityPlayerMP) player;
             if (mp.inventoryContainer != null) {

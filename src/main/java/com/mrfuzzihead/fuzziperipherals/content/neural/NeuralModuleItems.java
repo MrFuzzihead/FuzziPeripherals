@@ -16,6 +16,8 @@ public final class NeuralModuleItems {
     public static final String NEURAL_CONTROL_ITEM_NAME = "neural_control_chip";
     public static final String PERIPHERAL_BAY_MODULE_ID = "fuzziperipherals:peripheral_bay";
     public static final String PERIPHERAL_BAY_ITEM_NAME = "peripheral_bay";
+    public static final String NEURAL_LINK_MODULE_ID = "fuzziperipherals:neural_link";
+    public static final String NEURAL_LINK_ITEM_NAME = "neural_link";
 
     private static final Map<String, String> ITEM_NAME_BY_MODULE_ID;
 
@@ -23,6 +25,7 @@ public final class NeuralModuleItems {
         Map<String, String> mapping = new LinkedHashMap<>();
         mapping.put(NEURAL_CONTROL_MODULE_ID, NEURAL_CONTROL_ITEM_NAME);
         mapping.put(PERIPHERAL_BAY_MODULE_ID, PERIPHERAL_BAY_ITEM_NAME);
+        mapping.put(NEURAL_LINK_MODULE_ID, NEURAL_LINK_ITEM_NAME);
         ITEM_NAME_BY_MODULE_ID = Collections.unmodifiableMap(mapping);
     }
 

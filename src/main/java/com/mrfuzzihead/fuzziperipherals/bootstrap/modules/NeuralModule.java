@@ -18,6 +18,7 @@ import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralComputers;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralControlModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralHostManager;
+import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralLinkModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.content.neural.NeuralTerminalService;
 import com.mrfuzzihead.fuzziperipherals.content.neural.PeripheralBayModuleDefinition;
 import com.mrfuzzihead.fuzziperipherals.core.adapter.AdapterRegistry;
@@ -55,6 +56,7 @@ public final class NeuralModule implements IModule {
         AdapterRegistry.register(new NeuralHostAdapter());
         registerNeuralControlModule();
         PeripheralBayModuleDefinition.register();
+        NeuralLinkModuleDefinition.register();
         LuaEnvironment.instance.registerAPI(new NeuralComputerApiFactory());
         ComputerHostResolver.registerNeuralResolver(NeuralComputers::isExpected);
         NeuralHostManager.init();
@@ -98,7 +100,8 @@ public final class NeuralModule implements IModule {
     }
 
     static void registerModuleRecipes() {
-        if (ContentRegistry.neuralControlChip == null || ContentRegistry.peripheralBay == null) {
+        if (ContentRegistry.neuralControlChip == null || ContentRegistry.peripheralBay == null
+            || ContentRegistry.neuralLink == null) {
             return;
         }
         GameRegistry.addRecipe(
@@ -127,6 +130,18 @@ public final class NeuralModule implements IModule {
                 RecipeIngredients.ore("ingotGold", Items.gold_ingot),
                 'C',
                 RecipeIngredients.ore("chestWood", net.minecraft.init.Blocks.chest)));
+        GameRegistry.addRecipe(
+            new ShapedOreRecipe(
+                createRecipeOutput(ContentRegistry.neuralLink),
+                "IRI",
+                "RDR",
+                "IRI",
+                'I',
+                RecipeIngredients.ore("ingotIron", Items.iron_ingot),
+                'R',
+                RecipeIngredients.ore("dustRedstone", Items.redstone),
+                'D',
+                RecipeIngredients.ore("gemDiamond", Items.diamond)));
     }
 
     @Override

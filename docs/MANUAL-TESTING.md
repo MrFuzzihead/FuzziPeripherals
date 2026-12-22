@@ -3,7 +3,7 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2 and K3 — manual validation pending on computer 34** (K0/K1 manual validation complete).
+Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
 Automated baseline (last recorded K2 run): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 automated validation is covered by the lead's updated unit/game checks and example packaging; record final counts when those K3 checks run.
 
@@ -1410,6 +1410,110 @@ external-mod capability registration is hard-deferred and K7 items remain exclud
   `stop`/`jump`/`lookAt`/`follow`/`guard`/`sneak`/`sprint`/`mount`/`dismount` reject
   with clear disabled errors; restore `true`. Run the K5a selftest, K4 swing/use checks and K3
   selftest; confirm no regressions apart from the new methods and opt-out gates.
+
+## Remote Neural Links
+
+Manual validation pending on **Neural Computer 34** using the existing neural interface and mob host
+items. K7 adds exclusive owner-only remote Neural Links: a physical `fuzziperipherals:neural_link`
+module on both a worn player controller and an attached mob endpoint, local owner-only pairing in the
+Neural Links GUI (id 54, default key `L`) with multi-host list/unpair and nearby candidates, and a
+remote mob terminal opened through the existing mob terminal session service with no debug connector
+and no post-pair range limit. Config defaults: `[neural] enabled=true`, `linkEnabled=true`
+(opt-out master gate), `linkMaxEndpoints=8` (range 1-32), `linkPairRange=8.0` (range 1.0-32.0).
+Automated validation passed: `./gradlew check` (1,730 unit tests),
+`./gradlew gameTestServer` (2,450/2,450 checks) and `./gradlew runServer25 -PsmokeTest`
+(`FUZZIPERIPHERALS_SMOKE_TEST_OK`).
+Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases and K6
+remain deferred; the debug connector remains debug-only local (8 blocks, connector held).
+
+- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `crafting=true`,
+  `linkEnabled=true`, `linkMaxEndpoints=8` and `linkPairRange=8.0` (defaults), restart, and confirm
+  the `neural` config category shows the three new keys with the descriptions/ranges above. Wear the
+  claimed player Neural Interface in the Baubles brain/head slot so Neural Computer 34 is active.
+- [ ] Craft the **Neural Link Module** (`fuzziperipherals:neural_link`) using the shaped recipe
+  `IRI / RDR / IRI` (iron ingots around redstone dust with a diamond in the center; requires
+  `[neural] crafting=true`); confirm the display name/tooltip and that the crafted stack is fresh
+  with no copied NBT. Obtain two additional Neural Interfaces for the two mob endpoints.
+- [ ] Before attaching, install a Neural Link Module in a stored module slot on the player Neural
+  Interface and on each mob Neural Interface using the Neural Module Bay (right-click while holding a
+  claimed owned interface); confirm the module entries persist across close/reopen and that the mob
+  interface is prepared and claimed (owner-claimed/owned) before attaching.
+- [ ] Attach a prepared mob Neural Interface (with a Neural Link Module installed) to a pig by
+  right-clicking it while holding the claimed interface; repeat with a second mob (for example a
+  sheep). Confirm the mob hosts activate and no debug connector is in hand.
+- [ ] Press `L` (Controls -> FuzziPeripherals -> Open Neural Links) while wearing the player controller
+  with its Link Module; confirm GUI id 54 titled `Neural Links` opens with **Paired Hosts** and
+  **Nearby Hosts** sections and Refresh. Confirm both nearby owned mob hosts appear in Nearby Hosts
+  with their names/labels. If more than 8 paired hosts exist (with `linkMaxEndpoints` raised), confirm
+  Paired Hosts paginates with Prev/Next and the `Page n/m` label.
+- [ ] Click **Pair** on the pig in Nearby Hosts; confirm chat feedback `Paired Neural Link with ...`,
+  the pig appears under Paired Hosts with status `Ready`, and unpair/pair does not require the debug
+  connector. Click **Pair** on the second mob; confirm multiple paired hosts are listed, each with
+  Open and Unpair and its own status.
+- [ ] On the worn controller's terminal (for example Computer 34 with the controller worn), confirm the module's Lua surface reports `controller` and the current stored link count, for example run `print(neural.getModule("fuzziperipherals:neural_link").getRole(), neural.getModule("fuzziperipherals:neural_link").getLinkCount())` and confirm `controller 2` after pairing two hosts. Open a paired mob host's terminal remotely, run the same expression, and confirm `endpoint 1` while paired (after unpairing, reopen the mob terminal with the debug connector within 8 blocks to confirm `endpoint 0`). Confirm `getLinkCount`/`getRole` are the only two module methods and no pairing/terminal Lua methods exist.
+- [ ] Move more than 8 blocks (`> linkPairRange`) from an unpaired nearby mob host and press Refresh;
+  confirm it no longer appears in Nearby Hosts, and that attempting to pair an out-of-range host is
+  rejected with `Move closer to pair that neural host.`/no link created. Confirm pairing a mob owned
+  by another player (tamed/owned by a second player) or not controlled by you is rejected with
+  `You do not control this neural host.` and no reciprocal records are written. With a second player
+  wearing their own controller Neural Interface and Neural Link Module, confirm they cannot pair or
+  open your mob host and your paired host does not appear in their Paired or Nearby lists.
+- [ ] With a fresh controller (or after unpairing existing links), set `linkMaxEndpoints=1` (or 2),
+  restart, pair up to the limit, then attempt another pair; confirm the clear full-capacity chat
+  feedback `This Neural Link Module is full (...)` and no partial write. Re-pairing an already paired
+  mob still replaces its record without exceeding the limit. Restore `linkMaxEndpoints=8`.
+- [ ] Click **Unpair** on a paired host; confirm chat feedback `Unpaired Neural Link with ...`, the
+  row disappears from Paired Hosts, the loaded endpoint's reciprocal `getLinkCount()` returns `0`,
+  any live session for that link closes, and the unpaired candidate reappears in Nearby Hosts.
+- [ ] **Remote terminal:** move far away in the same dimension (well over 8 blocks, with no Neural
+  Debug Connector in hand), press `L`, confirm the paired host still shows `Ready`, click **Open**,
+  and confirm the mob host's terminal opens through the existing mob terminal session service and
+  accepts commands. Confirm no range restriction applies after pairing while the target remains in
+  the same dimension, loaded, owner-controlled and active.
+- [ ] **Debug connector path regression:** with the Neural Debug Connector held, right-click the mob
+  host within 8 blocks and confirm its terminal still opens locally (GUI id 53); move beyond 8 blocks
+  or drop the connector and confirm the debug connector path rejects with its existing range/message
+  behavior. Confirm the remote link path still opens without the connector when paired.
+- [ ] **Unavailable/unloaded host states:** with the paired mob host chunk unloaded (or while you are
+  in another dimension), press Refresh and confirm its Paired Host row shows `Unloaded` and Open is
+  disabled; a direct/duplicate Open request is denied with `That paired neural host is not loaded in
+  your dimension.`. With the host loaded in your dimension but inactive/dead, or its Link Module
+  removed or reciprocal record mismatched, confirm the row shows `Unavailable`, Open is disabled, and
+  a direct/duplicate Open request gives the corresponding clear message (for example `That paired
+  neural host is not active.`, `That mob no longer has a valid Neural Link Module.` or `That Neural
+  Link is no longer reciprocal. Unpair and pair it again.`).
+- [ ] **Invalidation - module removal/data clear:** with a remote terminal open, unwear the
+  controller interface; confirm the terminal closes and pairing/opening stops. While holding the
+  interface, open the Neural Module Bay, remove the Neural Link Module (the module entry and its
+  stored link data are removed), and confirm `neural.getModule("fuzziperipherals:neural_link")` is
+  absent when worn and pressing `L` does not open pairing. Reinstall a Neural Link Module, rewear,
+  and confirm you must pair again (fresh module has no links); repeat pairing two hosts and confirm
+  operation resumes. Repeat the equivalent flow on a mob endpoint interface: sneak-eject it (remote
+  session closes), remove its Link Module via Module Bay while holding it, reinstall/reattach, and
+  confirm the endpoint is unavailable until paired again.
+- [ ] **Invalidation - unwear/detach/unpair:** open a remote terminal, then unwear the controller
+  interface; confirm the terminal closes and pairing/opening stops. Reopen, then sneak-eject/detach
+  the mob endpoint interface; confirm the terminal closes and the host becomes unavailable. Reopen
+  again and unpair the host from the GUI; confirm the terminal closes immediately.
+- [ ] **Invalidation - death/unload/logout/dimension:** open a remote terminal and confirm it closes
+  on each path: mob host death (including normal interface drop), mob host chunk unload/host unload,
+  owner logout/login, owner dimension change, and world/server stop-restart (no stale paired session
+  reopens until explicitly reopened). Confirm the config path below also closes sessions.
+- [ ] **Invalidation - config opt-out:** set `[neural] linkEnabled=false`, restart; confirm pressing
+  `L` does not open the Neural Links GUI, pairing/opening are denied with clear messaging, any open
+  remote link session closes, and `neural.getModule("fuzziperipherals:neural_link")` is absent/stale
+  handles fail. Set `linkEnabled=true`, restart, and confirm existing stored pairings work again.
+- [ ] **Remote control regression:** through a remote mob terminal opened via **Open**, run existing
+  K3/K5 checks from `/fuzzip/examples/neural_mob.lua` (for example `status`, `selftest`, `methods`,
+  `look` and representative supported action commands such as `walk`, `getHealth`, `isWalking`,
+  `dig`/`use` where supported) and confirm existing control gates/configs still apply (for example
+  `controlEnabled=false` or individual opt-out gates still reject with clear disabled errors, and
+  action budgets/cooldowns/cleanup are unchanged).
+- [ ] **Existing regression suites:** confirm bundled `/fuzzip/examples/neural.lua`,
+  `neural_glasses.lua`, `neural_modules.lua`, `neural_bay.lua`, `neural_control.lua` and
+  `neural_mob.lua` remain present and unchanged/working; no new Lua example is required for K7
+  beyond the generated `neural_link` reference page example. Confirm K0/K1/K2/K3/K4/K5a/K5b neural
+  checks still pass unchanged.
 
 ## Examples
 

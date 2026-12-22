@@ -112,6 +112,7 @@ public final class MobNeuralInterfaceRenderer {
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         NeuralAttachmentClientState.clear();
+        ClientNeuralLinkState.clear();
     }
 
     /**

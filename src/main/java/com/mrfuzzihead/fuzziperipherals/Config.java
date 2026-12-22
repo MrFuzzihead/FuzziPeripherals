@@ -262,6 +262,12 @@ public final class Config {
     public static String[] neuralModuleAllowlist = new String[0];
     /** Exact module IDs always denied; the denylist wins over the allowlist. */
     public static String[] neuralModuleDenylist = new String[0];
+    /** Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links. */
+    public static boolean neuralLinkEnabled = true;
+    /** Maximum stored neural link endpoints per controller module (1-32). */
+    public static int neuralLinkMaxEndpoints = 8;
+    /** Maximum controller-to-endpoint pairing range in blocks (1.0-32.0). */
+    public static float neuralLinkPairRange = 8.0F;
     /** Opt-out master gate for the built-in Neural Control module (enabled by default). */
     public static boolean neuralControlEnabled = true;
     /** Maximum successful neural control actions per activation in one 20-tick window. */
@@ -1230,6 +1236,25 @@ public final class Config {
             1,
             6,
             "Maximum peripheral hardware slots stored in one Neural Peripheral Bay module (1-6).");
+        neuralLinkEnabled = config.getBoolean(
+            "linkEnabled",
+            CATEGORY_NEURAL,
+            neuralLinkEnabled,
+            "Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links. Set false to disable them with a clear denial.");
+        neuralLinkMaxEndpoints = config.getInt(
+            "linkMaxEndpoints",
+            CATEGORY_NEURAL,
+            neuralLinkMaxEndpoints,
+            1,
+            32,
+            "Maximum stored neural link endpoints per controller module (1-32).");
+        neuralLinkPairRange = config.getFloat(
+            "linkPairRange",
+            CATEGORY_NEURAL,
+            neuralLinkPairRange,
+            1.0F,
+            32.0F,
+            "Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).");
         neuralControlEnabled = config.getBoolean(
             "controlEnabled",
             CATEGORY_NEURAL,

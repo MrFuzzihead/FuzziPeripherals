@@ -241,6 +241,71 @@ class NeuralConfigTest {
         }
     }
 
+    @Test
+    void linkDefaultsAreSafeAndBounded() {
+        assertTrue(Config.neuralLinkEnabled, "physical neural link master gate defaults on");
+        assertEquals(8, Config.neuralLinkMaxEndpoints);
+        assertTrue(Config.neuralLinkMaxEndpoints >= 1 && Config.neuralLinkMaxEndpoints <= 32);
+        assertEquals(8.0F, Config.neuralLinkPairRange, 0.0F);
+        assertTrue(Config.neuralLinkPairRange >= 1.0F && Config.neuralLinkPairRange <= 32.0F);
+    }
+
+    @Test
+    void linkCategoryKeysRoundTripThroughConfigFile() throws Exception {
+        Path file = Files.createTempFile("fuzziperipherals-neural-link-", ".cfg");
+        Field configurationField = Config.class.getDeclaredField("configuration");
+        configurationField.setAccessible(true);
+        Object previousConfiguration = configurationField.get(null);
+        Field minecraftHomeField = cpw.mods.fml.relauncher.FMLInjectionData.class.getDeclaredField("minecraftHome");
+        minecraftHomeField.setAccessible(true);
+        Object previousHome = minecraftHomeField.get(null);
+        Path tempDir = Files.createTempDirectory("fuzziperipherals-link-config-");
+        minecraftHomeField.set(null, tempDir.toFile());
+        boolean oldEnabled = Config.neuralLinkEnabled;
+        int oldMaxEndpoints = Config.neuralLinkMaxEndpoints;
+        float oldPairRange = Config.neuralLinkPairRange;
+        try {
+            Config.synchronizeConfiguration(file.toFile());
+            Configuration configuration = Config.getConfiguration();
+            assertNotNull(configuration);
+            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
+            for (String key : new String[] { "linkEnabled", "linkMaxEndpoints", "linkPairRange" }) {
+                assertNotNull(category.get(key), "missing neural config key " + key);
+                assertNotNull(category.get(key).comment);
+                assertFalse(
+                    category.get(key).comment.trim()
+                        .isEmpty());
+            }
+            assertRange(category, "linkMaxEndpoints", "1", "32");
+            assertRange(category, "linkPairRange", "1.0", "32.0");
+
+            category.get("linkEnabled")
+                .setValue("false");
+            category.get("linkMaxEndpoints")
+                .setValue("24");
+            category.get("linkPairRange")
+                .setValue("20.5");
+            configuration.save();
+
+            Config.neuralLinkEnabled = true;
+            Config.neuralLinkMaxEndpoints = 8;
+            Config.neuralLinkPairRange = 8.0F;
+            Config.synchronizeConfiguration(file.toFile());
+
+            assertFalse(Config.neuralLinkEnabled);
+            assertEquals(24, Config.neuralLinkMaxEndpoints);
+            assertEquals(20.5F, Config.neuralLinkPairRange, 0.0F);
+        } finally {
+            configurationField.set(null, previousConfiguration);
+            minecraftHomeField.set(null, previousHome);
+            deleteRecursively(tempDir.toFile());
+            Config.neuralLinkEnabled = oldEnabled;
+            Config.neuralLinkMaxEndpoints = oldMaxEndpoints;
+            Config.neuralLinkPairRange = oldPairRange;
+            Files.deleteIfExists(file);
+        }
+    }
+
     private static void assertRange(ConfigCategory category, String key, String min, String max) {
         assertNotNull(category.get(key), "missing neural config key " + key);
         assertEquals(

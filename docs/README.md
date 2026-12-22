@@ -15,7 +15,10 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 > standalone ComputerCraft add-on, not a GTNH-dependent mod. The Option 3 neural interface
 > release track is implemented through N5 on `feature/neural-interface-n5` (N1–N4 merged; N5
 > release hardening; release/manual validation pending); see
-> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md).
+> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). The neural
+> module track is implemented through K7 Remote Neural Links on `feature/neural-remote-links`
+> (manual validation pending on computer 34); see
+> [KINETIC-MODULES-IMPLEMENTATION-PLAN.md](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
 
 ## Read in this order
 

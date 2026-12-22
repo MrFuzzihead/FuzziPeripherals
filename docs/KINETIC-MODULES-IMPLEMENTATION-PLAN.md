@@ -7,8 +7,11 @@ complete (automated validation covered; manual validation pending on computer 34
 interaction implementation complete on `feature/neural-modules-k5a` (automated validation covered;
 manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
 `feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
-34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; K7/later milestones
-remain deferred, and remaining open decisions in §7 are preserved. This is the phase-2 plan for
+34); K7 exclusive owner-only remote Neural Links implementation complete on
+`feature/neural-remote-links` (automated validation covered: 1,730 unit tests, 2,450/2,450 game
+checks and smoke test passed; manual validation pending on computer 34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; hybrid CC exposure
+and other K8/later milestones remain deferred, and remaining open decisions in §7 are preserved.
+This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
 
@@ -22,8 +25,11 @@ fixed `list`/`wrap` surface. K3 adds persistent custom per-entity mob neural slo
 mob host lifecycle, the debug-only connector terminal opener, the 17-method neural control surface with
 config-gated advanced actions and runtime-only AI/navigation cleanup. K4 flips the K3
 advanced gates to opt-out defaults and add real `swing`/`use` world interaction; K5a adds block
-digging and mob `use`, K5b adds the AI/host-control expansion, the K6 external-mod capability
-seam is hard-deferred, while hybrid CC side-peripheral exposure moves to a later milestone. This plan covers how augment modules (neural control first) attach to that host, how
+digging and mob `use`, K5b adds the AI/host-control expansion, K7 adds exclusive owner-only remote
+Neural Links from a worn player controller module to paired mob host endpoints (multi-host list/
+unpair GUI and remote mob terminal without the debug connector or post-pair range limit), the K6
+external-mod capability seam is hard-deferred, while hybrid CC side-peripheral exposure moves to
+K8/later. This plan covers how augment modules (neural control first) attach to that host, how
 physical module items are installed and removed, how module data is stored, and how existing
 ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack module.
 
@@ -41,7 +47,7 @@ ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack m
 | Module installation | Installation and removal are player/container actions only, never Lua actions. The owner opens the bounded Neural Module Bay GUI by right-clicking while holding a claimed owned Neural Interface (sneak-right-click retains glasses pairing). Module items are stored as bounded physical stacks in the neural interface item's NBT; removal returns the exact module stack. Only the owner may modify the item. |
 | Module storage | Store installed physical module entries (module ID, optional module item stack, bounded per-module data) in the neural item's `fuzziperipherals_neural.modules` NBT compound. The item, not the CC computer save directory, is the source of truth. |
 | Host scope | **Player hosts in K1/K2; non-player entity hosts in K3 (implemented).** Keep the module context host-neutral. K3 attaches the same Neural Interface item to any non-player entity through a custom persisted host slot and validates per-entity capabilities. |
-| Mob host attachment and access | K3 implements a custom per-entity neural slot (not the head armor slot), rendered on the head where the entity has one. The interface owner is the implicit controller; owner-bound single-host binding replaces permission cards/leases for K3. A temporary debug connector item opens a mob host's neural terminal; control through the player's own Neural Interface is a long-term goal but deferred. |
+| Mob host attachment and access | K3 implements a custom per-entity neural slot (not the head armor slot), rendered on the head where the entity has one. The interface owner is the implicit controller; owner-bound single-host binding replaces permission cards/leases for K3. The temporary `neural_debug_connector` item remains debug-only local terminal access (8 blocks, connector held, GUI id 53). K7 adds owner-only remote mob terminal access through physical `fuzziperipherals:neural_link` modules installed on both the worn player controller and the mob endpoint, with no debug connector or post-pair range limit; sharing grants, cross-player access and player-to-player remote access remain deferred. |
 | Neural Control safety model | Owner/worn/host checks on every action, bounded action budget/cooldowns, safe player and mob actions first, config-gated advanced actions, deterministic cleanup. K1/K2 use user-approved automatic self-permission for the actively worn owner; K3 implements implicit self-permission for the owner of an attached mob host (no Lua attach/lease/release call). Cross-player control remains deferred. Follow the exclusions in `KINETIC-AUGMENT-DELTA.md`. |
 
 ## 2. Attachment options considered
@@ -758,6 +764,66 @@ Locked K5b method groups:
   swarm leases, remote input/chat, infection/swarm and hybrid CC side exposure; the post-release follow-up
   discussion is recorded in [`STRETCH-GOALS.md`](STRETCH-GOALS.md).
 
+### K7 - Remote Neural Links (implemented on feature/neural-remote-links)
+
+Status: implementation complete on `feature/neural-remote-links` (automated validation covered; manual
+validation pending on computer 34). Exclusive owner-only remote Neural Links are implemented for a worn
+player controller interface and attached mob endpoint interfaces. Sharing grants, cross-player access,
+player-to-player remote access, multi-host leases and K6 remain deferred.
+
+Locked decisions:
+- **Physical module on both ends:** add physical `fuzziperipherals:neural_link` item ("Neural Link
+  Module", module ID `fuzziperipherals:neural_link`, recipe `IRI / RDR / IRI` = iron ingots,
+  redstone dust, diamond, gated by `[neural] crafting`). It must be installed in a stored module slot on
+  both the worn player controller Neural Interface and the mob endpoint Neural Interface. On an active
+  host it activates through the existing K0 module seam and exposes only the fixed adapter type
+  `neural_link` with `getRole()` (`controller` on a player host, `endpoint` on a mob host) and
+  `getLinkCount()` (controller link count, or `1`/`0` for an endpoint with/without a reciprocal record).
+  No pairing, unpairing or terminal-open Lua methods are added and no new global API is added.
+- **Owner-only local pairing:** the worn owned player controller pairs with an eligible, alive, loaded,
+  same-dimension mob host that it controls (owner-compatible/controlled, active mob host computer,
+  physical Link Module on the mob endpoint) within `[neural] linkPairRange` blocks (default `8.0`, range
+  `1.0-32.0`). Pairing writes reciprocal schema-1 records into each interface's `neural_link` module
+  data: the controller stores bounded link records (`linkId`, endpoint UUID, endpoint host UUID/computer
+  ID, sanitized display name) and the endpoint stores the controller authorization record (link ID,
+  endpoint host ID, controller owner UUID, controller host UUID/computer ID). `linkMaxEndpoints`
+  (default `8`, range `1-32`, hard cap `32`) bounds controller records; re-pairing the same mob replaces
+  its record. Foreign-owner, out-of-range, missing-module, inactive-target and full-capacity pairs reject
+  with chat feedback and no partial write; `linkEnabled` (default `true`) is the opt-out master gate.
+- **Multi-host GUI (id 54):** the owner opens the server-authoritative Neural Links screen with the
+  default `L` keybind (Controls -> FuzziPeripherals -> Open Neural Links) while wearing an active owned
+  player Neural Interface with the Link Module. The screen lists **Paired Hosts** with Ready/Unloaded/
+  Unavailable status, Open/Unpair actions and pagination of 8 rows per page (bounded snapshot up to 32
+  links), plus **Nearby Hosts** (up to 8 owned, active, unlinked mob hosts in `linkPairRange`) with Pair
+  and Refresh actions. Unpair clears the controller record, clears the loaded endpoint's reciprocal
+  record when present (an unloaded endpoint may retain a harmless stale record) and closes any live
+  link session.
+- **Remote mob terminal:** clicking Open on a Ready paired host opens that mob host's terminal through
+  the existing `NeuralMobTerminalService` session service (GUI id 53) without requiring the debug
+  connector and with no post-pair range limit. The target must still be the owner's same-dimension
+  loaded mob host with an active, live neural computer and valid reciprocal records; the debug
+  `neural_debug_connector` path remains a separate debug-only local opener (8 blocks, connector held).
+  Unload/inactive/missing-module/mismatched-record targets reject with clear chat feedback and a
+  disabled Open button/state.
+- **Security and invalidation:** every action is server-authoritative and revalidates config, owner/
+  wearer, physical module, live host/computer, reciprocal link records, same dimension, endpoint
+  liveness and owner control. Remote sessions are invalidated and closed on Link Module removal from
+  either end, interface unwear/detach, unpair, host death, host/chunk unload, owner logout or dimension
+  change, host/computer loss and `linkEnabled=false` (which also disables pairing/opening and makes
+  the module unavailable). Existing neural control gates, budgets and cleanup are unchanged and continue
+  to apply through the remote terminal.
+- **Explicit exclusions:** state sharing grants, cross-player access, player-to-player remote access,
+  multi-host/swarm leases, remote input/chat, infection/swarm, hybrid CC side-peripheral exposure and
+  K6 external-mod capabilities remain out of scope/deferred.
+- **Validation and examples:** unit coverage adds `NeuralLinkStorageTest`, `NeuralLinkModuleTest`,
+  `NeuralLinkServiceTest`, `NeuralLinkActionMessageTest`, `NeuralLinkStateMessageTest`,
+  `ClientNeuralLinkStateTest`, plus config/asset/key/client updates (`NeuralConfigTest`,
+  `PhysicalNeuralModuleItemTest`, `NeuralKeyHandlerTest`). Real-server game checks add owner-only
+  pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,730 unit tests,
+  `./gradlew gameTestServer` passed 2,450/2,450 checks, and `./gradlew runServer25 -PsmokeTest`
+  printed `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual checks are queued on computer 34 in
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md); bundled examples are unchanged.
+
 ### K6 - External-mod neural control capability seam (HARD-DEFERRED; not planned)
 
 Hard-deferred by explicit decision: do not implement this milestone, do not add `IKineticCapable`,
@@ -782,17 +848,18 @@ reflection probing.
 - Validation: unit tests with mock modded entities/handlers, capability dispatch/collisions/errors,
   gate opt-out, budget/audit/invalidation, and real-server game checks for a test capability handler.
 
-### K7/later - Hybrid CC peripheral exposure (deferred stretch)
+### K8/later - Hybrid CC peripheral exposure (deferred stretch)
 
 - Revisit optional stable `IPeripheral` side exposure for Neural Rack entries or dedicated chip-style
-  bridge modules only after K5a/K5b priorities; K6 remains hard-deferred.
+  bridge modules only after K5a/K5b/K7 priorities; K6 remains hard-deferred.
 - Never aggregate dynamic module methods onto one peripheral; keep neural control off side peripherals;
   rack-style `list`/`wrap` remains primary; preserve owner/host lifecycle checks and do not add
   dynamic side mapping without a separate locked decision.
-- Other deferred candidates: cross-player neural access consent and remote terminal control through
-  the owner's Neural Interface, multi-host/swarm lease association and explicit attach/lease API,
-  remote input/chat, infection/swarm projects, and any future migration of methods into
-  `senses`/`behavior` modules.
+- Other deferred candidates: cross-player neural access consent and cross-player remote terminal
+  control (owner-only remote access to the owner's own mob hosts via physical Neural Link modules is
+  implemented in K7), multi-host/swarm lease association and explicit attach/lease API, remote
+  input/chat, infection/swarm projects, and any future migration of methods into `senses`/`behavior`
+  modules.
 
 ## 7. Open decisions for later phases
 
@@ -846,7 +913,8 @@ Implemented in K4:
 Resolved in K5 planning:
 - K5 is split into **K5a** (deferred interaction: block digging and mob `use`) and **K5b** (AI and
   host-control expansion). The external-mod capability seam (**K6**) is **hard-deferred and not
-  planned**; hybrid CC side-peripheral exposure moves to **K7/later**.
+  planned**; hybrid CC side-peripheral exposure moves to **K8/later** (originally tracked as K7/later;
+  K7 is now Remote Neural Links).
 - Committed vanilla state changed by capability/vitals actions persists after module invalidation;
   only runtime override state is restored/stopped.
 - `damage`/`heal` are included in K5b behind opt-out `controlVitalsEnabled=true` with capped
@@ -867,8 +935,24 @@ Resolved in the K5b rename/follow-up decision:
   and `neural_control_chip`); no legacy kinetic module/item alias is kept.
 - Cross-player neural access, multi-host/swarm lease association, infection/swarm mechanics and remote
   input/chat are moved to the global post-release backlog in [`STRETCH-GOALS.md`](STRETCH-GOALS.md).
-- Hybrid CC side-peripheral exposure remains deferred to K7/later; K6 external-mod capability seam stays
+- Hybrid CC side-peripheral exposure remains deferred to K8/later; K6 external-mod capability seam stays
   hard-deferred (not planned) and is tracked with the post-release stretch goals.
+
+Resolved and implemented in K7 (`feature/neural-remote-links`):
+- Exclusive owner-only remote Neural Links use a physical `fuzziperipherals:neural_link` module on both
+  the worn player controller interface and the attached mob endpoint interface, exposed through
+  `neural.getModule("fuzziperipherals:neural_link")` with fixed `getRole`/`getLinkCount` methods.
+- Local pairing within `[neural] linkPairRange` (default `8.0`, range `1.0-32.0`) is owner-only and
+  bounded by `linkMaxEndpoints` (default `8`, range `1-32`) in the server-authoritative Neural Links
+  GUI (id `54`, default key `L`), which lists paired/nearby hosts with Open/Unpair/Pair/Refresh and
+  pagination.
+- A paired Ready host opens its existing mob terminal session with no debug connector and no post-pair
+  range limit, requiring a same-dimension loaded owner-controlled host with active computer and
+  reciprocal records; the debug connector remains debug-only local (8 blocks). `[neural] linkEnabled`
+  (default `true`) is the opt-out master gate. Sessions close on module removal, unwear/detach, unpair,
+  death, unload, logout/dimension change and config disable.
+- Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases, remote
+  input/chat, infection, hybrid CC exposure and K6 remain deferred.
 
 ## 8. References
 
