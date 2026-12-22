@@ -4,6 +4,8 @@ import java.nio.FloatBuffer;
 import java.util.EnumMap;
 import java.util.Map;
 
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
@@ -21,6 +23,9 @@ import com.mrfuzzihead.fuzziperipherals.content.selector.SelectorOrientation;
 import com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector;
 
 public final class TileItemSelectorRenderer extends TileEntitySpecialRenderer {
+
+    /** Packed full daylight lightmap coordinate value (0xF000F0), as used by full-bright item rendering. */
+    private static final float FULL_LIGHTMAP = 240.0F;
 
     private RenderItem renderer;
     private final Map<SelectorOrientation, FloatBuffer> orientationMatrices = new EnumMap<>(SelectorOrientation.class);
@@ -81,6 +86,11 @@ public final class TileItemSelectorRenderer extends TileEntitySpecialRenderer {
         itemRenderer.setRenderManager(RenderManager.instance);
         EntityItem display = getDisplayEntity(selector);
 
+        // Standard item lighting is normally enabled by RenderGlobal before the TESR pass, but other TESRs can
+        // change it. Re-enable it here while the modelview is still world/camera-oriented so the directional
+        // light transforms stay correct for every block orientation.
+        RenderHelper.enableStandardItemLighting();
+
         GL11.glPushMatrix();
         try {
             GL11.glTranslated(x + 0.5D, y + 0.5D, z + 0.5D);
@@ -98,6 +108,10 @@ public final class TileItemSelectorRenderer extends TileEntitySpecialRenderer {
                     GL11.glRotated(-90.0D, 1.0D, 0.0D, 0.0D);
                     double scale = slot.renderScale();
                     GL11.glScaled(scale, scale, scale);
+                    // TESRs do not get RenderManager's per-entity lightmap setup; use full daylight so display items
+                    // are not multiplied by a stale/dark lightmap sample left by an earlier render stage.
+                    OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, FULL_LIGHTMAP, FULL_LIGHTMAP);
+                    GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                     display.setEntityItemStack(stack);
                     runRenderInFrame(() -> itemRenderer.doRender(display, 0.0D, 0.0D, 0.0D, 0.0F, 0.0F));
                 } finally {
