@@ -253,18 +253,43 @@ public final class DocGenerator {
                         + "note.setNote(12)\n"
                         + "print(note.playNote())")));
 
-        pages.put(
-            "item_selector.md",
-            renderPage(
-                "item_selector",
-                "Not ported yet. A partial nine-slot display block exists internally, but its GUI and rendering are unfinished and it is disabled by default. Do not rely on it in released packs.",
-                null,
-                Collections.singletonList(compose(new ItemSelectorAdapter())),
-                Arrays.asList(
-                    "local selector = peripheral.wrap(\"left\")\n"
-                        + "selector.setSlot(1, { name = \"minecraft:stone\" })\n"
-                        + "print(selector.getGridSize(), selector.getSlot(1).displayName)\n"
-                        + "selector.clear()")));
+        String itemSelectorPage = renderPage(
+            "item_selector",
+            "A nine-slot display block with ghost-only slots, six Lua methods, full item-table metadata and a two-argument `slot_click` event. The block uses 12-direction orientation matching OpenPeripheral's old `BlockRotationMode.TWELVE_DIRECTIONS` order; the front/display face is local +Y. Enabled by default with `[item_selector] enabled=true` and `crafting=true`; the recipe is iron ingots, glass panes and redstone dust (`IGI / GSG / IGI`, ore dictionary `ingotIron`/`paneGlass`/`dustRedstone`). The legacy type alias is `openperipheral_selector`.",
+            null,
+            Collections.singletonList(compose(new ItemSelectorAdapter())),
+            Arrays.asList(
+                "local selector = peripheral.wrap(\"left\")\n"
+                    + "print(selector.setSlot(1, { name = \"minecraft:stone\", count = 16 }))\n"
+                    + "print(selector.setSlot(5, { id = \"minecraft:redstone\", dmg = 0 }))\n"
+                    + "print(selector.getGridSize(), selector.getSlot(1).displayName)\n"
+                    + "print(selector.getSlots()[5].qty)\n"
+                    + "print(selector.getGridSize())\n"
+                    + "selector.clear()"));
+        itemSelectorPage = itemSelectorPage.replace(
+            "## Runtime metadata",
+            "## Behavior and events\n\n"
+                + "All six methods are available: `getSlot(slot)` (item table or nil), `getSlots()` (sparse table keyed by "
+                + "1-based slot number containing non-empty slots), `setSlot(slot[, item])` (returns true, copies the item and "
+                + "normalizes stack size to 1, nil clears), `setSlots(items)` (returns true, replaces all nine slots; missing "
+                + "entries clear, keys must be whole numbers 1-9, fractional or non-number keys are rejected), `clear()` "
+                + "(returns true) and `getGridSize()` (0 empty, 1 for a single item in slot 1, 2 for 2x2 using slots "
+                + "1/2/4/5, 3 for 3x3).\n\n"
+                + "Item tables use the full inventory metadata schema: OpenPeripheral-compatible `id`, `name`, `mod_id`, "
+                + "`display_name`, `raw_name`, `qty`, `dmg`, `max_dmg`, `max_size`, optional `health_bar`, plus current "
+                + "aliases `registryName`, `displayName`, `count`, `damage` and `maxStackSize`. Input tables accept "
+                + "`id`/`name`, `count`/`qty` and `damage`/`dmg`; `count` and `damage` take precedence when both are present.\n\n"
+                + "The `slot_click` event sends two arguments: the 1-based slot number and the computer attachment/peripheral "
+                + "name, for example `(\"slot_click\", 5, \"right\")`. Empty visible slots, sneak-clicks and clicks outside "
+                + "visible slots do not fire it. Slots are display-only ghosts: stacks are defensively copied and forced to "
+                + "count 1, the tile exposes no automation/`IInventory`, items are never consumed, and breaking the block "
+                + "drops only the selector block. The GUI supports left/right set/clear, creative middle-click/pick-block "
+                + "clone to cursor at max stack size, and deliberately blocks shift-click, drag and automation.\n\n"
+                + "NBT reads both `Stack0`..`Stack8` and legacy `slot0`..`slot8` (canonical `StackN` preferred with fallback "
+                + "for missing or malformed canonical keys), writes canonical `Stack0`..`Stack8` only, clears stale keys and "
+                + "normalizes loaded stacks to count 1.\n\n"
+                + "## Runtime metadata");
+        pages.put("item_selector.md", itemSelectorPage);
 
         String playerInterfacePage = renderPage(
             "player_interface",
@@ -1382,7 +1407,7 @@ public final class DocGenerator {
         out.append(
             "| `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |\n");
         out.append(
-            "| `item_selector` | [item_selector](item_selector.md) | Not ported yet; partial display-slot code is disabled by default. |\n");
+            "| `item_selector` | [item_selector](item_selector.md) | Nine ghost display slots with 12-direction orientation, item-table metadata and two-argument `slot_click`. |\n");
         out.append(
             "| `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |\n");
         out.append(

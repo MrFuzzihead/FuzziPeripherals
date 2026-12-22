@@ -37,6 +37,7 @@ The mod has four test layers. Each one catches a different class of bug; none re
 | Vanilla item metadata | Enchantments, enchanted books, fluid containers, burn time, ore dict, NBT fingerprint, tool/armor/sword/potion fields |
 | Vanilla entity metadata | Item, painting, frame, bat, creeper, horse, living, pig, player, sheep, tameable, villager, witch, wolf, zombie and boss fields |
 | EnderStorage | Frequency bounds, colour bitmask/name parsing and aliases |
+| Item selector | `BlockItemSelectorTest` (material/hardness/render id, surface/entity placement, rotation metadata/no-op branches, activation client/sneak/empty/occupied/outside GUI flow, per-orientation icon lookup, slot selection cache and fallback), `SelectorOrientationTest` (12-direction metadata order, orthogonal basis matrices, yaw/pitch and surface placement, lookup rejection, tool rotation, local/world equations and side mapping for every orientation), `SelectorLayoutTest` (grid 0/1/2/3 thresholds, row-major slot boxes/centers/scales and 3D hit tests), `TileItemSelectorTest` (ghost-slot defensive copies/failure normalization, batched sync updates, selection box transforms, null/out-of-range/empty branches, event name/null-name/snapshot/failure handling, canonical `StackN` writes/clears, legacy `slotN` fallback, description packet/onDataPacket sync), `ItemSelectorAdapterTest` (six methods, boolean returns, full item metadata aliases, old/new input schema and precedence, atomic `setSlots` key/value/null rejection, attach/detach target guards, `slot_click` arguments), `ContainerItemSelectorTest` (left/right set/clear, creative middle-click/pick-block clone, blocked shift/drag/other modes, shared row-major coordinates, grid visibility, accessors and ghost-slot limits), `TileItemSelectorRendererTest` (orientation resolution, cached display entity, `RenderItem.renderInFrame` restoration on success/failure), `SelectorResourceTest` (16px front/side/bottom PNGs, localization keys, bundled tile docs/example), `ItemSelectorConfigTest` (enabled/crafting defaults and round-trip), `ItemSelectorModuleTest` (module gate combinations) |
 | ComputerCraft metadata | Computer, turtle, disk and printout fields |
 | Compass/sign reader | Facing, forward/up/down sign reads and disabled config |
 | Config | Defaults, validation/clamping, category presence, config GUI coverage (every key appears) |
@@ -105,6 +106,15 @@ verification passed: `./gradlew check` green (1,651 unit tests, coverage, checks
 verification), `./gradlew gameTestServer` green at 2384/2384 checks (including `NeuralMobHostChecks`),
 and `./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`.
 
+Item selector validation adds 60 unit tests across the selector test classes (74 selector tests
+including config, resource and module gating): `./gradlew check` passes **1,793 unit tests**
+(coverage, checkstyle, spotless and docs verification included), `./gradlew gameTestServer` passes
+**2533/2533 checks** with the selector enabled (including real-server placement/rotation, world
+hit/event behavior, NBT/legacy NBT, container routing, no display drops and gated recipe checks), and
+`./gradlew runServer25 -PsmokeTest` passes with `FUZZIPERIPHERALS_SMOKE_TEST_OK` and the selector
+block loaded. Manual validation is complete on computer 55 in
+[`MANUAL-TESTING.md`](MANUAL-TESTING.md).
+
 ### 1.3 Headless traps (learned from CCTweaks)
 
 - `net.minecraft.init.Items` / `Blocks` are **not** bootstrapped in a plain JUnit JVM. Construct
@@ -152,7 +162,7 @@ peripheral.
 | Proxy | Place proxy next to a chest; `inventory` methods still work; adapter method present; `getProxyInfo()` correct; break/place target refreshes |
 | Sensor | Spawn a mob/player; `getEntityIds("mob")`, `getEntityData`, `getPlayers`, `sonicScan`; range clamp; own block excluded |
 | Chat box | `say` reaches a fake player; range clamp; rate limit raises; event fires |
-| Item selector | Insert items, `getSlot`/`setSlot`/`setSlots`, click event |
+| Item selector | Supported feature (enabled by default): `ItemSelectorChecks` covers registration/config gating, tile registration and non-`IInventory` safety, 12-direction surface/entity placement, tool rotation, item-table metadata and old/new input aliases, all six Lua methods including boolean returns and grid 1/2/3 sizing, world slot hit detection for top and wall faces, sneak/empty/outside click behavior, two-argument `slot_click` payload, canonical `StackN` and legacy `slotN` NBT round-trip/entity loading, `FuzziGuiHandler` container routing, block-only break drops with no display stacks, and recipe gating; `RecipeChecks` covers the gated iron/glass-pane/redstone `IGI / GSG / IGI` recipe |
 | Player interface | Permission card required; `getPlayerInv` returns a Lua object; `player_on`/`player_off` |
 | Interactive sorter | Push/pull against a real chest; buffer slot |
 | Teleporter | Link two teleporters; turtle teleports; fuel cost; obstructed destination refuses |

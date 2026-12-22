@@ -14,6 +14,7 @@ import com.mrfuzzihead.fuzziperipherals.api.adapter.method.ScriptCallable;
 import com.mrfuzzihead.fuzziperipherals.api.architecture.FeatureGroup;
 import com.mrfuzzihead.fuzziperipherals.api.peripheral.PeripheralTypeId;
 import com.mrfuzzihead.fuzziperipherals.core.converter.LuaTypeConverter;
+import com.mrfuzzihead.fuzziperipherals.core.generic.InventoryAdapter;
 
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.peripheral.IComputerAccess;
@@ -56,24 +57,25 @@ public final class ItemSelectorAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "getSlot",
-        description = "Get the display item in a 1-based slot, or nil when empty.",
+        description = "Get the display item in a 1-based slot as an item table, or nil when empty.",
         returnTypes = { ReturnType.TABLE })
-    public ItemStack getSlot(TileItemSelector selector, @Arg(name = "slot", description = "Slot from 1 to 9.") int slot)
-        throws LuaException {
+    public Map<Object, Object> getSlot(TileItemSelector selector,
+        @Arg(name = "slot", description = "Slot from 1 to 9.") int slot) throws LuaException {
         checkSlot(slot);
-        return selector.getDisplay(slot - 1);
+        ItemStack stack = selector.getDisplay(slot - 1);
+        return stack == null ? null : InventoryAdapter.itemDetail(stack);
     }
 
     @ScriptCallable(
         name = "getSlots",
-        description = "Get the non-empty display slots keyed by 1-based slot number.",
+        description = "Get the non-empty display slots as a table keyed by 1-based slot number.",
         returnTypes = { ReturnType.TABLE })
-    public Map<Integer, ItemStack> getSlots(TileItemSelector selector) {
-        Map<Integer, ItemStack> result = new LinkedHashMap<>();
+    public Map<Integer, Map<Object, Object>> getSlots(TileItemSelector selector) {
+        Map<Integer, Map<Object, Object>> result = new LinkedHashMap<>();
         for (int i = 0; i < TileItemSelector.SLOTS; i++) {
             ItemStack stack = selector.getDisplay(i);
             if (stack != null) {
-                result.put(i + 1, stack);
+                result.put(i + 1, InventoryAdapter.itemDetail(stack));
             }
         }
         return result;
@@ -81,12 +83,12 @@ public final class ItemSelectorAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "setSlot",
-        description = "Set or clear one display slot. The item is copied and shown at stack size 1.",
+        description = "Set or clear one display slot. The item is copied and shown at stack size 1; the held item and display inventory are never consumed.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean setSlot(TileItemSelector selector, @Arg(name = "slot", description = "Slot from 1 to 9.") int slot,
         @Optionals @Arg(
             name = "item",
-            description = "Item to display, or nil to clear.",
+            description = "Item table to display, or nil to clear.",
             isNullable = true) ItemStack item)
         throws LuaException {
         checkSlot(slot);
@@ -96,28 +98,22 @@ public final class ItemSelectorAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "setSlots",
-        description = "Replace the display slots from a 1-based slot-to-item table.",
+        description = "Replace all nine display slots from a 1-based slot-to-item table. Missing entries clear their slots.",
         returnTypes = { ReturnType.BOOLEAN })
     public boolean setSlots(TileItemSelector selector,
-        @Arg(name = "items", description = "Table of 1-based slot numbers to display items.") Map<?, ?> items)
+        @Arg(name = "items", description = "Table of whole-number slot keys (1-9) to item tables.") Map<?, ?> items)
         throws LuaException {
         ItemStack[] next = new ItemStack[TileItemSelector.SLOTS];
         if (items != null) {
             for (Map.Entry<?, ?> entry : items.entrySet()) {
-                if (!(entry.getKey() instanceof Number)) {
-                    throw new LuaException("Slot keys must be numbers");
-                }
-                int slot = ((Number) entry.getKey()).intValue();
-                checkSlot(slot);
-                if (entry.getValue() != null) {
-                    next[slot - 1] = (ItemStack) LuaTypeConverter
-                        .fromLua(entry.getValue(), ItemStack.class, "items", true);
+                int slot = parseSlotKey(entry.getKey());
+                Object value = entry.getValue();
+                if (value != null) {
+                    next[slot - 1] = (ItemStack) LuaTypeConverter.fromLua(value, ItemStack.class, "items", true);
                 }
             }
         }
-        for (int i = 0; i < TileItemSelector.SLOTS; i++) {
-            selector.setDisplay(i, next[i]);
-        }
+        selector.setDisplays(next);
         return true;
     }
 
@@ -129,10 +125,24 @@ public final class ItemSelectorAdapter implements IPeripheralAdapter {
 
     @ScriptCallable(
         name = "getGridSize",
-        description = "Current visible grid size: 0 empty, 1 for one item, 2 for 2x2, 3 for 3x3.",
+        description = "Current visible grid size: 0 empty, 1 for one item in slot 1, 2 for 2x2 (slots 1/2/4/5), 3 for 3x3.",
         returnTypes = { ReturnType.NUMBER })
     public int getGridSize(TileItemSelector selector) {
         return selector.getGridSize();
+    }
+
+    private static int parseSlotKey(Object raw) throws LuaException {
+        if (!(raw instanceof Number)) {
+            throw new LuaException("Slot keys must be whole numbers between 1 and 9");
+        }
+        double value = ((Number) raw).doubleValue();
+        if (Double.isNaN(value) || Double.isInfinite(value)
+            || value < 1.0D
+            || value > 9.0D
+            || value != Math.rint(value)) {
+            throw new LuaException("Slot keys must be whole numbers between 1 and 9");
+        }
+        return (int) value;
     }
 
     private static void checkSlot(int slot) throws LuaException {

@@ -10,7 +10,7 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `fluid_storage` | [fluid_storage](fluid_storage.md) | Native fluid storage plus tank inspection and fill/drain helpers. |
 | `energy_storage` | [energy_storage](energy_storage.md) | Native RF plus optional CoFH side/per-tick and IC2 EU methods. |
 | `note_block` | [note_block](note_block.md) | Stateful vanilla note block access: note, instrument and playback. |
-| `item_selector` | [item_selector](item_selector.md) | Not ported yet; partial display-slot code is disabled by default. |
+| `item_selector` | [item_selector](item_selector.md) | Nine ghost display slots with 12-direction orientation, item-table metadata and two-argument `slot_click`. |
 | `machine` | [machine](machine.md) | Generic machine state; vanilla furnace and IC2 electric machines. |
 | `reactor` | [reactor](reactor.md) | IC2 reactor and chamber heat, output, cooling and tick state. |
 | `crop` | [crop](crop.md) | IC2 crop-tile statistics and crop-card metadata. |

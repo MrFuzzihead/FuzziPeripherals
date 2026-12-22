@@ -122,7 +122,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.2 | `time_sensor` | S | ❌ redundant with base `os.time`/`os.day`/`os.date`/`os.epoch`; not planned |
 | 3.3 | `environment_sensor` (+ turtle) | S | ✅ (block + id 410 turtle upgrade) |
 | 3.4 | Vanilla note-block adapter | S | ✅ stateful `TileEntityNote` adapter landed; no new iron block. CC's speaker remains the arbitrary-sound surface. |
-| 3.5 | `item_selector` + GUI + click events | M | ⏸ not ported — partial code exists but the GUI and rendering are unfinished; permanently disabled by default. Revisit only as a separate feature. |
+| 3.5 | `item_selector` + GUI + click events | M | ✅ implemented and supported — nine ghost display slots, custom renderer/TESR, GUI, 12-direction orientation, six Lua methods, two-argument `slot_click`, config defaults on, iron/glass-pane/redstone `IGI / GSG / IGI` recipe and automated coverage. |
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
 | 3.7 | `interactive_sorter` + GUI | M | ❌ dropped — its transfer/analyze surface is covered by CC native inventory methods, our generic `transfer` adapter and the player-interface scopes. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |

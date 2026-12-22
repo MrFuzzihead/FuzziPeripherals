@@ -5,9 +5,18 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init(cpw.mods.fml.common.event.FMLInitializationEvent event) {
         super.init(event);
-        cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
-            com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector.class,
-            new com.mrfuzzihead.fuzziperipherals.client.selector.TileItemSelectorRenderer());
+        if (Config.itemSelectorEnabled) {
+            int selectorRenderId = cpw.mods.fml.client.registry.RenderingRegistry.getNextAvailableRenderId();
+            com.mrfuzzihead.fuzziperipherals.content.selector.BlockItemSelector.renderId = selectorRenderId;
+            cpw.mods.fml.client.registry.RenderingRegistry.registerBlockHandler(
+                selectorRenderId,
+                new com.mrfuzzihead.fuzziperipherals.client.selector.TileItemSelectorBlockRenderer(selectorRenderId));
+            cpw.mods.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.mrfuzzihead.fuzziperipherals.content.selector.TileItemSelector.class,
+                new com.mrfuzzihead.fuzziperipherals.client.selector.TileItemSelectorRenderer());
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS
+                .register(new com.mrfuzzihead.fuzziperipherals.client.selector.ItemSelectorSelectionHandler());
+        }
         if (Config.glassesEnabled) {
             com.mrfuzzihead.fuzziperipherals.network.glasses.GlassesNetwork
                 .setClientSink(new com.mrfuzzihead.fuzziperipherals.client.glasses.ClientGlassesSink());

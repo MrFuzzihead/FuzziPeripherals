@@ -26,7 +26,7 @@ final class SelectorInventory implements IInventory {
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
         ItemStack result = tile.getDisplay(slot);
-        if (result == null) {
+        if (result == null || amount <= 0) {
             return null;
         }
         tile.setDisplay(slot, null);
@@ -45,7 +45,7 @@ final class SelectorInventory implements IInventory {
 
     @Override
     public String getInventoryName() {
-        return "item_selector";
+        return "container.fuzziperipherals.item_selector";
     }
 
     @Override

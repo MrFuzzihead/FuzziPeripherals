@@ -2,7 +2,7 @@
 
 # item_selector
 
-Not ported yet. A partial nine-slot display block exists internally, but its GUI and rendering are unfinished and it is disabled by default. Do not rely on it in released packs.
+A nine-slot display block with ghost-only slots, six Lua methods, full item-table metadata and a two-argument `slot_click` event. The block uses 12-direction orientation matching OpenPeripheral's old `BlockRotationMode.TWELVE_DIRECTIONS` order; the front/display face is local +Y. Enabled by default with `[item_selector] enabled=true` and `crafting=true`; the recipe is iron ingots, glass panes and redstone dust (`IGI / GSG / IGI`, ore dictionary `ingotIron`/`paneGlass`/`dustRedstone`). The legacy type alias is `openperipheral_selector`.
 
 **Methods:** 6
 
@@ -18,13 +18,13 @@ Returns: `boolean`
 
 ### `getGridSize()`
 
-Current visible grid size: 0 empty, 1 for one item, 2 for 2x2, 3 for 3x3.
+Current visible grid size: 0 empty, 1 for one item in slot 1, 2 for 2x2 (slots 1/2/4/5), 3 for 3x3.
 
 Returns: `number`
 
 ### `getSlot(slot)`
 
-Get the display item in a 1-based slot, or nil when empty.
+Get the display item in a 1-based slot as an item table, or nil when empty.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
@@ -34,28 +34,28 @@ Returns: `table`
 
 ### `getSlots()`
 
-Get the non-empty display slots keyed by 1-based slot number.
+Get the non-empty display slots as a table keyed by 1-based slot number.
 
 Returns: `table`
 
 ### `setSlot(slot, item?)`
 
-Set or clear one display slot. The item is copied and shown at stack size 1.
+Set or clear one display slot. The item is copied and shown at stack size 1; the held item and display inventory are never consumed.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
 | `slot` | `number` | no | Slot from 1 to 9. |
-| `item` | `table` | yes | Item to display, or nil to clear. |
+| `item` | `table` | yes | Item table to display, or nil to clear. |
 
 Returns: `boolean`
 
 ### `setSlots(items)`
 
-Replace the display slots from a 1-based slot-to-item table.
+Replace all nine display slots from a 1-based slot-to-item table. Missing entries clear their slots.
 
 | Argument | Type | Optional | Description |
 | --- | --- | --- | --- |
-| `items` | `table` | no | Table of 1-based slot numbers to display items. |
+| `items` | `table` | no | Table of whole-number slot keys (1-9) to item tables. |
 
 Returns: `boolean`
 
@@ -63,10 +63,23 @@ Returns: `boolean`
 
 ```lua
 local selector = peripheral.wrap("left")
-selector.setSlot(1, { name = "minecraft:stone" })
+print(selector.setSlot(1, { name = "minecraft:stone", count = 16 }))
+print(selector.setSlot(5, { id = "minecraft:redstone", dmg = 0 }))
 print(selector.getGridSize(), selector.getSlot(1).displayName)
+print(selector.getSlots()[5].qty)
+print(selector.getGridSize())
 selector.clear()
 ```
+
+## Behavior and events
+
+All six methods are available: `getSlot(slot)` (item table or nil), `getSlots()` (sparse table keyed by 1-based slot number containing non-empty slots), `setSlot(slot[, item])` (returns true, copies the item and normalizes stack size to 1, nil clears), `setSlots(items)` (returns true, replaces all nine slots; missing entries clear, keys must be whole numbers 1-9, fractional or non-number keys are rejected), `clear()` (returns true) and `getGridSize()` (0 empty, 1 for a single item in slot 1, 2 for 2x2 using slots 1/2/4/5, 3 for 3x3).
+
+Item tables use the full inventory metadata schema: OpenPeripheral-compatible `id`, `name`, `mod_id`, `display_name`, `raw_name`, `qty`, `dmg`, `max_dmg`, `max_size`, optional `health_bar`, plus current aliases `registryName`, `displayName`, `count`, `damage` and `maxStackSize`. Input tables accept `id`/`name`, `count`/`qty` and `damage`/`dmg`; `count` and `damage` take precedence when both are present.
+
+The `slot_click` event sends two arguments: the 1-based slot number and the computer attachment/peripheral name, for example `("slot_click", 5, "right")`. Empty visible slots, sneak-clicks and clicks outside visible slots do not fire it. Slots are display-only ghosts: stacks are defensively copied and forced to count 1, the tile exposes no automation/`IInventory`, items are never consumed, and breaking the block drops only the selector block. The GUI supports left/right set/clear, creative middle-click/pick-block clone to cursor at max stack size, and deliberately blocks shift-click, drag and automation.
+
+NBT reads both `Stack0`..`Stack8` and legacy `slot0`..`slot8` (canonical `StackN` preferred with fallback for missing or malformed canonical keys), writes canonical `Stack0`..`Stack8` only, clears stale keys and normalizes loaded stacks to count 1.
 
 ## Runtime metadata
 
