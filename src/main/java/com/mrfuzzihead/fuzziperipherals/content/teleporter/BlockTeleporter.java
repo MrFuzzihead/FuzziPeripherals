@@ -12,6 +12,7 @@ import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
+import com.mrfuzzihead.fuzziperipherals.api.rack.TileItemNbt;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
 import cpw.mods.fml.relauncher.Side;
@@ -39,6 +40,11 @@ public class BlockTeleporter extends BlockContainer {
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase entity, ItemStack stack) {
         int direction = BlockPistonBase.determineOrientation(world, x, y, z, entity);
         world.setBlockMetadataWithNotify(x, y, z, direction, 3);
+        // Preserve a detached teleporter snapshot carried by a migrated item (for example an old T2 item).
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TileTeleporter) {
+            TileItemNbt.apply(stack, tile);
+        }
     }
 
     @Override

@@ -73,8 +73,9 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 | `../OpenPeripheral-Integration` | OpenPeripheral Integration (`OpenPeripheralIntegration`) | MIT | Adapters for ~15 mods |
 | `../PeripheralsPlusPlus` | Peripherals++ (`PeripheralsPlusPlus`) | **GPLv2** | Large peripheral / turtle / pocket catalogue |
 
-External optional dependency: **Postea** (`postea`, MIT) is the planned like-block/item migration
-path; the compatibility module is still pending. See [MIGRATION.md](MIGRATION.md).
+External optional dependency: **Postea** (`postea`, MIT) is the like-block/item migration path;
+the optional compatibility module is implemented under `compat/postea/` for Postea 1.4.0. See
+[MIGRATION.md](MIGRATION.md).
 
 > **License policy:** FuzziPeripherals is MIT and pseudo-cleanroom. Behaviour from all source mods
 > is reimplemented as new code; MIT code is reference only unless explicitly noted. Peripherals++

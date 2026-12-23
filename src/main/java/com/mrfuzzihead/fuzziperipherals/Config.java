@@ -43,6 +43,7 @@ public final class Config {
     public static final String CATEGORY_DEBUG = "debug";
     public static final String CATEGORY_GLASSES = "glasses";
     public static final String CATEGORY_NEURAL = "neural";
+    public static final String CATEGORY_MIGRATION = "migration";
 
     public static boolean coreEnabled = true;
     public static boolean adaptersEnabled = true;
@@ -348,6 +349,10 @@ public final class Config {
     /** Maximum neural control targeting and relative movement target range in blocks. */
     public static float neuralControlTargetRange = 32.0F;
     public static boolean commandsRequireOp = true;
+    /** Register optional Postea legacy-world migrations when Postea is installed. */
+    public static boolean posteaMigrationEnabled = true;
+    /** Log every mapping decision and skipped legacy mapping at INFO. */
+    public static boolean posteaMigrationVerboseLog = false;
 
     private static Configuration configuration;
 
@@ -1445,6 +1450,16 @@ public final class Config {
             CATEGORY_DEBUG,
             commandsRequireOp,
             "Require permission level 2 for /fuzziperipherals dump and docs.");
+        posteaMigrationEnabled = config.getBoolean(
+            "postea",
+            CATEGORY_MIGRATION,
+            posteaMigrationEnabled,
+            "Register optional legacy-world mappings and transformers when Postea is installed. Unmappable data is always preserved.");
+        posteaMigrationVerboseLog = config.getBoolean(
+            "verbose",
+            CATEGORY_MIGRATION,
+            posteaMigrationVerboseLog,
+            "Log every legacy mapping and skipped legacy mapping at INFO.");
 
         // The game-test harness needs the debug block without editing the config of a reused dev world.
         if (Boolean.getBoolean("fuzziperipherals.debug")) {

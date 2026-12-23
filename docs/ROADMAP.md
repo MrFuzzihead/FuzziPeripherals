@@ -175,7 +175,7 @@ in `/fuzziperipherals modules`.
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Tinkers' Mechworks module | S | ✅ drawbridge extension and placement-direction state landed. |
 | 5.15 | Ticket machine | S | ✅ Railcraft ticket machine block, GUI, adapter, recipe, NBT and real ticket-generation coverage landed. |
-| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ✅ Optional Postea 1.4.0 module, verified CCTweaks/OPA/P++ mappings, tile/item NBT transformers, stamped upgrade-id migration, config/status gates, exhaustive unit/game-test coverage, and compatibility docs landed |
 
 **Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
 recorded, and the pack can remove the five old mods for a new world or accept the documented skips.
@@ -213,7 +213,7 @@ required (or the mixin is justified and documented).
 |---|---|---|---|
 | 7.1 | Config migration tests (old keys → new) | M | ⏳ |
 | 7.2 | Overlap detection tests for all five old mod ids | M | ⏳ |
-| 7.3 | Postea migration module: complete old→new mapping, NBT transformers, upgrade-id migration | L | ⏳ |
+| 7.3 | Postea migration module: complete old→new mapping, NBT transformers, upgrade-id migration | L | ✅ Automated validation complete (unit fixtures + real Postea 1.4.0 game-test execution); manual copied old-mod world validation queued in [MANUAL-TESTING.md](MANUAL-TESTING.md) and [MIGRATION.md](MIGRATION.md) |
 | 7.4 | Performance pass: sensor scans, proxy lookups, method caches | M | ⏳ |
 | 7.5 | Dedicated-server + client smoke tests in CI | M | ⏳ |
 | 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ |

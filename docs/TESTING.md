@@ -115,6 +115,14 @@ hit/event behavior, NBT/legacy NBT, container routing, no display drops and gate
 block loaded. Manual validation is complete on computer 55 in
 [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
+Postea migration validation adds 47 unit tests (mapping matrix, NBT/payload fixtures, upgrade IDs,
+resolver/collision gating, config/module isolation): `./gradlew check` passes **1,841 unit tests**
+(coverage, checkstyle, spotless and docs verification included). `./gradlew gameTestServer` passes
+**2559/2559 checks** with Postea 1.4.0 present and **2535/2535 checks** with `-PwithoutPostea`.
+`./gradlew runServer25 -PsmokeTest` passes both with Postea present and with `-PwithoutPostea`
+(`FUZZIPERIPHERALS_SMOKE_TEST_OK`). Manual copied-old-mod-world validation remains queued in
+[`MANUAL-TESTING.md`](MANUAL-TESTING.md) and [MIGRATION.md](MIGRATION.md).
+
 ### 1.3 Headless traps (learned from CCTweaks)
 
 - `net.minecraft.init.Items` / `Blocks` are **not** bootstrapped in a plain JUnit JVM. Construct
@@ -175,7 +183,7 @@ peripheral.
 | Generic split | `inventory`/`fluid_storage`/`energy_storage` keep their exact CC method sets; addon extras appear through the provider or decorator composite, and through a proxy where one is used |
 | Docs | `getAdvancedMethodsData` matches `getMethodNames`; `/fuzzip/docs` script parses |
 | Integrations | Per-mod game checks for AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH/TE/TD and Baubles. A cross-module matrix asserts every optional module is either loaded with a representative adapter or recorded as disabled when its mod is absent. Tests compile against optional APIs but skip cleanly when runtime mods are absent. |
-| Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone |
+| Postea migration | Load a copied world with old blocks/items; assert mappings, metadata and NBT; assert unmapped blocks are left alone. Automated `PosteaMigrationChecks` runs with Postea present and absent (`-PwithoutPostea`), verifies registrations through Postea, executes the registered tile transformer and stamped versioned transformer, and covers unit NBT/payload fixtures and config/source gating. |
 | Neural interface (N1-N5) | Real dedicated-server `NeuralComputer` registration/keepAlive/lifecycle, hotkey terminal open/close flow, real glasses + neural binding via held/offhand and worn/worn-to-worn paths, linked `glasses` HUD/surfaces and snapshot delivery, `neural_link_changed` bind/unbind args, copied glasses/neural denial, unwear/death/dimension/config-off cleanup, standalone fixed-host regression, extended selftest neural checks (module/adapter/item/`BindableItem`/packaged examples), neural recipe checks, and no-Baubles/no-Backhand environment |
 | Neural modules (K0) | Real dedicated-server neural module activation/listing/retrieval through the `neural` global, deterministic slot order, unknown/absent module false/nil behavior, config allow/deny visibility gating, stale-handle rejection after removal/unwear, bounded data persistence and the `/fuzzip/examples/neural_modules.lua` `K0_NEURAL_MODULES_OK` marker |
 | Neural Control module (K1/K2) | Real dedicated-server `fuzziperipherals:neural_control` activation/listing/retrieval through `neural` with an installed Neural Control Chip item, enabled/allowed config gating and absent behavior when no item is installed or disabled, implicit owner/wearer safe-action invocation and validation rejection, action budget/cooldown, deterministic invalidation/stale-handle cleanup, and the bundled `/fuzzip/examples/neural_control.lua` `K1_NEURAL_CONTROL_SELFTEST_OK`/`K1_NEURAL_CONTROL_MISSING` behavior |
@@ -240,17 +248,47 @@ Output: one `FUZZIPERIPHERALS-SELFTEST PASS|FAIL <name>` line per check plus a
 
 ## 4.1 Postea migration tests
 
-Postea is optional, so the migration test lives in its own game-test profile:
+Postea 1.4.0 is optional: the automated checks live in the normal unit/game layers and pass both
+with Postea on the development classpath and with `-PwithoutPostea`:
+
+- Unit coverage (`compat/postea/*Test`): `LegacyMappingTableTest` (every block/item row, meta and
+explicit unmapped-drops decision), `LegacyNbtTest` (named/numeric/extended legacy stacks,
+selector, ticket machine, player interface, teleporter T1/T2, ME Bridge, bare tiles, peripheral
+rack modules/cards, malformed/unresolved preservation, T2/repeater/container item payloads),
+`LegacyUpgradeIdsTest` (all turtle/pocket ids, source/unavailable/occupied filters),
+`LegacyUpgradeNbtTest` (turtle TE/item, pocket item/container list, unknown preservation),
+`LegacyRuntimeContextTest` (resolvers, collision ambiguity, rack module map, ComputerCraft ids),
+`PosteaMigrationConfigTest` (category keys/no `keepUnmapped` toggle round-trip),
+`PosteaCompatModuleTest` (module gating/status and Postea class-reference isolation).
+- Dedicated-server `gameTestServer`: `PosteaMigrationChecks` checks module state with/without
+Postea, every mapping/registration count through Postea's registries, the registered
+`openperipheral_selector` tile transformer's returned `BlockInfo` and converted TE NBT, the real
+`VersionedReplacementManager`/`CustomDataReplacementManager` execution of turtle/pocket string and
+numeric id rewrites, stamps, idempotence and newer-version atomic failure, and placement of
+migrated T2 teleporter/rack item snapshots. With Postea absent it asserts the module and mappings
+stay inactive.
+- Commands:
+```bash
+./gradlew check
+./gradlew gameTestServer
+./gradlew runServer25 -PsmokeTest
+# Postea-absent runtime checks:
+./gradlew check -PwithoutPostea
+./gradlew gameTestServer -PwithoutPostea
+./gradlew runServer25 -PsmokeTest -PwithoutPostea
+```
+
+Still requires a real copied old-mod world (not shipped; see section 4.1 in
+[MIGRATION.md](MIGRATION.md#4-manual-validation-on-a-copied-world) and the Postea queue in
+[MANUAL-TESTING.md](MANUAL-TESTING.md)):
 
 1. Prepare a fixture world with the old mods and one of every mappable block/item, including
-   NBT-bearing racks/teleporters/permissions.
-2. Run with the old mods replaced by FuzziPeripherals + Postea.
-3. Assert:
-   - every mapped block/item is the new one,
-   - metadata and NBT survived where expected,
-   - unmapped content was not deleted,
-   - no missing-mapping errors,
-   - the world reloads cleanly and `/fuzziperipherals selftest` passes.
+   NBT-bearing racks/teleporters/permissions/selector/container/ticket machine, plus deliberately
+   unmapped content.
+2. Run with the old mods replaced by FuzziPeripherals + Postea 1.4.0.
+3. Assert mapped blocks/items are the targets, metadata/NBT survived, unmapped content was not
+   converted/deleted, expected unsupported-container warnings appear, and the world reloads and
+   `/fuzziperipherals selftest` passes.
 4. Keep a copy of the fixture world outside the repo; do not ship old mods or worlds.
 
 ## 5. CI

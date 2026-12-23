@@ -55,7 +55,7 @@ FuzziPeripherals is the replacement track for the overlapping parts of
 | Minecraft Forge | 10.13.4.1614 |
 | ComputerCraft-Legacy | `[3.5.0, )` |
 | lwjgl3ify | Required by ComputerCraft 3.x at runtime (Java 17+) |
-| Postea | Optional target for migrating old worlds; mapping module still pending |
+| Postea | Optional migration target; compatibility module implemented for Postea 1.4.0 |
 
 ## Building
 

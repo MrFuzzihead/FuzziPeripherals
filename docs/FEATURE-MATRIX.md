@@ -38,7 +38,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | In-game self-test | CCTweaks | ♻️ Rework | `/fuzziperipherals selftest` | P1 | In-world checks, restore area, PASS/FAIL lines. |
 | NEI documentation | CCTweaks | ✅ Port | `client/nei/doc` | P3 | Resource and language-key description pages registered as NEI usage/recipe handlers. |
 | Separate API jar | OpenPeripheral | Defer | `fuzziperipherals-api` | P3 | Same jar first; split only when a third-party mod needs it. |
-| Postea migration module | Postea (external) | Port | `compat/postea` | P2 | Optional; maps old registry names to new blocks/items; NBT transformers where needed. See [MIGRATION.md](MIGRATION.md). |
+| Postea migration module | Postea (external) | ✅ Port | `compat/postea` | P2 | Optional Postea 1.4.0 module gates block/TE/item mappings, tile/item NBT transformers, and stamped turtle/pocket upgrade-id rewrites; source-loaded and target-missing groups are skipped, unmappable content is preserved and logged. See [MIGRATION.md](MIGRATION.md). |
 | Generic peripheral split | CC / addon | ♻️ Rework | see [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md) | P0 | Keep CC-native `inventory`/`fluid_storage`/`energy_storage`; addon owns `machine`, `sensor`, vanilla adapters, proxy. |
 | CC upstream API proposals | CC / addon | ♻️ Rework | see [CC-UPSTREAM.md](CC-UPSTREAM.md) | P0 | ✅ **Landed in CC** (`feature/addon-peripheral-api`): merge primitive, decorator chain, provider ordering, energy adapter registration, `AttachedComputerSet`/`NotAttachedException`/`getAdditionalTypes`/`getPeripheralAt`. Helper methods stay add-on only. Status table in §10. |
 | OpenComputers path | OpenPeripheral | Drop | — | — | Out of scope. |
@@ -83,7 +83,7 @@ Priority: **P0** foundation / first playable · **P1** core content · **P2** po
 | Time Sensor | PPP | ❌ Drop (redundant) | — | — | Base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers. No separate block. |
 | Environment Scanner | PPP | ♻️ Rework | `environment_sensor` | P1 | Separate block, not merged into `sensor`; biome/weather/light/dimension/moon/sleep. |
 | Environment turtle | PPP | Port | `environment_sensor` (turtle, id 410) | P2 | Same adapter as the block. |
-| Item Selector | OpenPeripheral-Addons | ✅ Port | `item_selector` | P1 | Nine ghost display slots with custom renderer/TESR, GUI, 12-direction orientation, full item-table metadata, boolean-returning Lua methods and two-argument `slot_click`. Enabled by default (`item_selector.enabled=true`, `crafting=true`) with the iron/glass-pane/redstone `IGI / GSG / IGI` recipe. Legacy alias `openperipheral_selector`; NBT reads `StackN`/`slotN` and writes canonical `StackN`. Old world/block/TE item-stack payload Postea transformer remains a separate compatibility branch. |
+| Item Selector | OpenPeripheral-Addons | ✅ Port | `item_selector` | P1 | Nine ghost display slots with custom renderer/TESR, GUI, 12-direction orientation, full item-table metadata, boolean-returning Lua methods and two-argument `slot_click`. Enabled by default (`item_selector.enabled=true`, `crafting=true`) with the iron/glass-pane/redstone `IGI / GSG / IGI` recipe. Legacy alias `openperipheral_selector`; NBT reads `StackN`/`slotN` and writes canonical `StackN`. Old world/block/TE/item-stack payloads are migrated by the optional Postea module (`compat/postea`). |
 | Interactive Sorter | PPP | ❌ Drop | — | — | Duplicates native CC inventory transfer and our generic `transfer` adapter; not worth a legacy block. |
 | Player Interface / PIM | PPP + Addons | Merge | `player_interface` | P1 | Combined remote/local block: permission-card slots, main/equipment/ender/Baubles scopes, side transfer and `player_on`/`player_off`. |
 | Resupply Station | PPP | ❌ Drop | — | — | Redundant with a chest/native inventory; unlimited remote pulling is balance-sensitive. |
@@ -222,7 +222,7 @@ Current gaps that still prevent a clean removal of a source mod:
 | OpenPeripheral-Addons | OPA terminal API | ⏸ deferred indefinitely | Third-party OPA API shims are not provided |
 | Peripherals++ | Smart Helmet / Nano Bots | ❌ dropped/merged | Terminal glasses and the Neural Control module cover the tracks |
 | OpenPeripheral-Addons | Ticket machine | ✅ implemented | No gap |
-| OpenPeripheral-Addons | Item selector | ✅ implemented | Supported block, GUI, rendering, orientation, adapter and automated coverage; old world/item-stack Postea payload transformer remains a separate compatibility branch |
+| OpenPeripheral-Addons | Item selector | ✅ implemented | Supported block, GUI, rendering, orientation, adapter and automated coverage; Postea world/block/TE/item-stack migration implemented under `compat/postea` |
 | OpenPeripheral-Addons | Narcissistic turtle | ❌ deliberately dropped | Superseded by native CC turtle inventory access |
 | Peripherals++ | Barrel/tank turtles | ⏸ deferred | Packs using these still need P++ |
 | Peripherals++ | Ore-dictionary turtle | ❌ dropped | UniDict-Legacy + Forge Lexicon cover the conversion surface |

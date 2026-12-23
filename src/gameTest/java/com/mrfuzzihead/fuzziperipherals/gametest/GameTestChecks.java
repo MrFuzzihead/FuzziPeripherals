@@ -31,6 +31,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 
 import com.mrfuzzihead.fuzziperipherals.Config;
+import com.mrfuzzihead.fuzziperipherals.compat.postea.PosteaMigrationChecks;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 import com.mrfuzzihead.fuzziperipherals.content.environment.EnvironmentAdapter;
 import com.mrfuzzihead.fuzziperipherals.content.environment.TileEnvironmentSensor;
@@ -70,7 +71,7 @@ import dan200.computercraft.shared.util.Colour;
 /**
  * Server-thread assertions for the three Phase 1 resolution paths.
  */
-final class GameTestChecks {
+public final class GameTestChecks {
 
     private static final String FAIL = GameTestMod.PREFIX + " FAIL ";
     private static final String PASS = GameTestMod.PREFIX + " ok   ";
@@ -161,6 +162,7 @@ final class GameTestChecks {
         checkToolHost(world);
         checkSelftest(world);
         checkToolHostRecipes(world);
+        PosteaMigrationChecks.run(world);
         RecipeChecks.run(world);
         return failures;
     }
@@ -541,7 +543,7 @@ final class GameTestChecks {
         }
     }
 
-    static void check(String name, boolean ok) {
+    public static void check(String name, boolean ok) {
         checks++;
         if (ok) {
             System.out.println(PASS + name);

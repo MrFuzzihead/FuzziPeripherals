@@ -3,9 +3,35 @@
 > **Living file.** This contains only checks that the automated suite cannot prove on its own.
 > Record completed evidence in the relevant status/commit, then clear this file for the next queue.
 
-Current validation queue: **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
+Current validation queue: **Postea migration on a copied old-mod world** (automated validation done; see checklist below); **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (last recorded K2 run): `./gradlew check` - **1585 unit tests**; `./gradlew gameTestServer` - **2344/2344 checks**; `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 automated validation is covered by the lead's updated unit/game checks and example packaging; record final counts when those K3 checks run.
+Automated baseline (release prep + Postea migration): `./gradlew check` - **1,841 unit tests**; `./gradlew gameTestServer` - **2,559/2,559 checks** with Postea 1.4.0 present (**2,535/2,535** with `-PwithoutPostea`); `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK` (passes both with and without Postea). Earlier K2/K3 manual validation queue items remain listed below.
+
+## Postea world migration (release prep)
+
+Postea 1.4.0 migration is implemented and automated-tested; it needs a real copied old-mod world
+because the old mods are not shipped with the repo. Follow the complete step-by-step procedure and
+fixture list in [MIGRATION.md §4](MIGRATION.md#4-manual-validation-on-a-copied-world).
+
+- [ ] Prepare a creative test world with CCTweaks + OpenPeripheral Addons + Peripherals++ and one
+  fixture of every mapped block/item in MIGRATION.md §2, plus populated selector/ticket/player
+  interface/rack/teleporter/T2/ME Bridge NBT, mapped turtle/pocket upgrades, and deliberately
+  unmapped blocks/items. Save and copy the world.
+- [ ] Boot the copy with FuzziPeripherals + ComputerCraft-Legacy + lwjgl3ify/GTNHLib + Postea 1.4.0,
+  old mods removed, `[migration] postea=true` (optional `verbose=true`).
+- [ ] Confirm log summary `Postea migration module: 12 block mappings, 21 item mappings, 14 turtle
+  upgrade ids, 2 pocket upgrade ids` and no unexpected `left old ... unchanged` warnings.
+- [ ] Verify blocks/meta: selector orientation/display slots, teleporter facing and links (T2 8
+  links), ticket machine content/owner/state, player interface cards, rack module list/order and
+  working modules, ME Bridge node, sensors/environment/PIM/debug block.
+- [ ] Verify items/upgrades: T2 and rack item placement snapshots, permission card/glasses/motion/
+  crafting items, old repeater pending link becomes Warp Linker, turtle/pocket upgrade ids and
+  `fuzziperipherals:pocket_upgrades` list, old pocket upgrades still work.
+- [ ] Confirm unmapped dropped/deferred content was not converted/deleted; unsupported container
+  fixtures stayed untouched with warnings; save, reload, rerun `/fuzziperipherals selftest`.
+- [ ] Smoke the migration-disabled (`postea=false`), Postea-absent, and one-old-source-still-loaded
+  cases to confirm the module reports inactive/skipped and makes no changes.
+- [ ] Record the world copy details and results in the branch/PR; clear this queue item.
 
 ## W4b world-space objects, interpolation and rendering
 

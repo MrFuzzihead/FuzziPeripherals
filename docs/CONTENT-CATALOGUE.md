@@ -395,8 +395,9 @@ Rules:
 - NBT reads both legacy/current `Stack0`..`Stack8` and `slot0`..`slot8` (canonical `StackN`
   preferred, falling back to `slotN` for missing or malformed canonical keys), writes canonical
   `Stack0`..`Stack8` only, clears stale keys and normalizes loaded stacks to count 1. The old
-  OpenPeripheral world/block/TE item-stack payload transformer remains a separate Postea
-  compatibility feature branch; the current NBT/type/block migration is ready for it.
+  OpenPeripheral selector block, tile entity, string-id `StackN` payloads, and item are migrated
+  by the optional Postea compatibility module under `compat/postea/`; see
+  [MIGRATION.md](MIGRATION.md).
 
 ### 2.8 Peripheral Proxy (closed by design)
 

@@ -1079,18 +1079,19 @@ migrated by `ConfigMigrations` when renamed.
 
 ```ini
 [migration]
-    # Register old->new block/item mappings when Postea is present
+    # Register legacy mappings and NBT transformers when Postea is installed
     postea = true
 
-    # Log every mapping applied/loaded
+    # Log every mapping decision and skipped legacy mapping at INFO
     verbose = false
-
-    # Leave unmapped old blocks alone (never delete them)
-    keepUnmapped = true
 ```
 
-Postea is optional; disabling this section does not affect normal play. See
-[MIGRATION.md](MIGRATION.md).
+Postea 1.4.0 is optional; disabling this section does not affect normal play. There is deliberately
+no `keepUnmapped` switch: unconvertible blocks, tile entities, items, and container payloads are
+always preserved and logged; nothing is silently deleted. Changing `postea` requires a restart
+because mappings are registered during `FMLPostInitializationEvent`. Source mods that are still
+loaded are detected per source group and their mappings are skipped. See
+[MIGRATION.md](MIGRATION.md) for the verified matrix, limitations, and validation procedure.
 
 ## 17. Config GUI rules
 

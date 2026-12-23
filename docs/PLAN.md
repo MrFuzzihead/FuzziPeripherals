@@ -433,8 +433,11 @@ reported at startup.
   it is an *optional* compatibility module here: FuzziPeripherals does not depend on it, and it
   only registers migrations when Postea is present. Postea's `BlockReplacementManager` /
   `ItemStackReplacementManager` simple replacements map old registry names to new ones while
-  preserving metadata; `TileEntityReplacementManager` handles NBT-bearing blocks (rack/container
-  links, teleporter links, etc.) when a simple replacement is not enough.
+  preserving metadata; `TileEntityReplacementManager` handles NBT-bearing blocks (selector stacks,
+  rack/container modules, teleporter links, ticket/player-interface/ME state, etc.) when a simple
+  replacement is not enough; a stamped `VersionedStackTransformer` rewrites legacy ComputerCraft
+  turtle/pocket upgrade ids across chunks, players and invoked custom storage. See
+  [MIGRATION.md](MIGRATION.md) for the verified matrix and safety rules.
 - Postea is not required to play. A world that never had the old mods needs no migration at all.
 - A future in-mod converter is out of scope unless Postea proves insufficient.
 
