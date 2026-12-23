@@ -4,7 +4,7 @@ The target content of FuzziPeripherals: blocks, items, peripheral types, turtle 
 upgrades, methods and conventions. This is the implementable specification; it intentionally
 leaves recipes and textures for the implementation phase.
 
-Status: target specification. Implementation state lives in [FEATURE-MATRIX.md](FEATURE-MATRIX.md) and [ROADMAP.md](ROADMAP.md); entries may be ahead of the current branch.
+Status: shipped-content catalog. Current decisions live in [FEATURE-MATRIX.md](FEATURE-MATRIX.md), implementation status in [ROADMAP.md](ROADMAP.md), and exact config keys in [CONFIG.md](CONFIG.md).
 Generic capability types (`inventory`, `fluid_storage`, `energy_storage`, `machine`, vanilla
 adapters) and the CC-vs-addon split are specified in
 [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md); this file covers concrete blocks, items and
@@ -29,22 +29,17 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 
 | Primary | Aliases | Source |
 |---|---|---|
-| `chat_box` | `chatBox` | PPP |
 | `sensor` | `playerSensor` (player-only methods still available) | PPP |
 | `environment_sensor` | `environmentScanner` | PPP |
 | `note_block` | `noteBlock` | PPP |
 | `item_selector` | `openperipheral_selector` | OpenPeripheral Addons |
-| `interactive_sorter` | `interactiveSorter` | PPP |
 | `player_interface` | `playerInterfacePPP` | PPP |
 | `teleporter` | `turtle_teleporter` | PPP |
 | `peripheral_rack` | `peripheralContainer` | PPP |
-| `tts_speaker` | — (CC's native `speaker` is separate) | PPP |
 | `me_bridge` | `meBridge` | PPP |
 | `bee_analyzer` / `tree_analyzer` / `butterfly_analyzer` | `analyzer` | PPP |
 | `compass` | `compass` | PPP |
 | `xp` | `xp` | PPP |
-| `barrel` | `barrel` | PPP |
-| `ore_dictionary` | `oreDictionary` | PPP |
 | `sign_reader` | `signReader` | PPP |
 | `dispenser` | `dispenser` | PPP |
 | `chunk_loader` | `chunkLoader` | PPP |
@@ -52,7 +47,7 @@ Every composite peripheral implements `IMultiTypePeripheral`. `getType()` return
 
 The decorator adds adapter types alongside the target's own type. This is what lets
 `peripheral.find("inventory")` keep finding a decorated chest while `peripheral.find("machine")`
-also matches it. The proxy's separate `peripheral_proxy` type is not built: the block is closed by design.
+also matches it. No `peripheral_proxy` type is registered: the proxy block is closed by design.
 
 ### 1.2 Methods
 
@@ -178,64 +173,12 @@ Rules:
 
 ### 2.2 Chat Box (not a separate add-on block)
 
-**Status: not planned as a separate block.** CC-Legacy 3.4 already ships the `chatbox` block,
-turtle and pocket with `say`/`tell`, range, label and chat/command/death events. The missing policy
-is recorded in [CC-UPSTREAM.md §3.6](CC-UPSTREAM.md#36-chat-box-upstream-the-missing-policy-do-not-add-a-block).
-
-| Property | Value |
-|---|---|
-| Block | `chat_box` |
-| Type | `chat_box` |
-| Priority | P1 |
-| Depends | none |
-| GUI | none |
-| Turtle | yes |
-| Textures | cube with a speech-bubble icon |
-
-Methods:
-
-```
-say(text, range?, unlimitedY?, label?)          -> boolean
-tell(player, text, range?, unlimitedY?, label?) -> boolean
-getLabel() / setLabel(label)
-getRange() / setRange(range)
-```
-
-Events: `chat`, `command`, `death`.
-
-Rules:
-
-- Range is clamped to `config.chat.sayRange` (default 64; negative = unlimited).
-- `unlimitedY` only works when `config.chat.allowUnlimitedVertical` is true.
-- Rate limit: `config.chat.sayRate` messages/second (default 1).
-- `config.chat.logCoords` prefixes messages with coordinates; when true, `label` is rejected.
-- Do **not** replace CC's `chatbox` block or type.
-
-### 2.3 TTS Speaker
-
-| Property | Value |
-|---|---|
-| Block | `tts_speaker` |
-| Type | `tts_speaker` |
-| Priority | P3 (deferred) |
-| Depends | offline TTS engine (optional) |
-| Turtle | yes (P3) |
-
-Methods:
-
-```
-speak(text, range?, voice?, wait?)     -> boolean
-synthesize(text, voice?)               -> boolean
-stop()                                 -> boolean
-getVoices()                            -> { voice, ... }
-```
-
-Rules:
-
-- Offline only. No Google Translate/network calls.
-- Disabled by default (`config.speaker.enableTts = false`); CC's native `speaker` block/type remains the
-  audio surface; this block only adds TTS.
-- Rate-limited and range-clamped.
+ComputerCraft 3.5 ships the `chatbox` block and turtle upgrade with `say`/`tell`, range, label and
+chat/command/death events. FuzziPeripherals does not add a duplicate chat-box block, speaker block,
+TTS helper or TTS turtle upgrade. Optional fully offline speech uses ComputerCraft's native
+`cc.audio.tts` with FuzziTTS; optional local AI chat is the bundled `/fuzzip/localai` Lua helper
+talking to a self-hosted OpenAI-compatible/Ollama endpoint. See [CC-UPSTREAM.md](CC-UPSTREAM.md)
+and [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md).
 
 ### 2.4 Vanilla Note Block adapter (no new block)
 
@@ -395,77 +338,52 @@ Rules:
 - NBT reads both legacy/current `Stack0`..`Stack8` and `slot0`..`slot8` (canonical `StackN`
   preferred, falling back to `slotN` for missing or malformed canonical keys), writes canonical
   `Stack0`..`Stack8` only, clears stale keys and normalizes loaded stacks to count 1. The old
-  OpenPeripheral world/block/TE item-stack payload transformer remains a separate Postea
-  compatibility feature branch; the current NBT/type/block migration is ready for it.
+  OpenPeripheral selector block, tile entity, string-id `StackN` payloads, and item are migrated
+  by the optional Postea compatibility module under `compat/postea/`; see
+  [MIGRATION.md](MIGRATION.md).
 
 ### 2.8 Peripheral Proxy (closed by design)
 
-**Status: closed.** Not planned. The provider/decorator handles local method composition and CC's full-block
-wired modem handles remote access. Keep this specification only as historical reference for a future per-block
-opt-in case.
-
-| Property | Value |
-|---|---|
-| Block | `peripheral_proxy` |
-| Type | target type (or `peripheral_proxy` if no target) |
-| Priority | Deferred; no first-release priority |
-| Depends | none |
-| GUI | none; right-click opens a small info GUI? optional |
-| Textures | directional face with a cable/plug |
-
-Methods added to the merged peripheral:
-
-```
-getProxyInfo()              -> { targetType, targetX, targetY, targetZ, side, methodCount }
-getTargetType()             -> string
-getTargetMethods()          -> { method, ... }
-refresh()                   -> boolean
-```
-
-Rules:
-
-- Faces the block it was placed against; re-resolves on neighbour/te changes.
-- Resolves the target tile through `IPeripheralTargeted.getTarget()` when the target peripheral
-  provides it, otherwise through `world.getTileEntity` at the target position. The tile class is
-  what the adapter registry is keyed by.
-- Merges target methods + adapter methods; collisions resolved by `compat.proxyCollision`
-  (`target` default, `adapter`, `error`).
-- `getType()` returns the target type when a target exists, so `peripheral.find("inventory")`
-  still works. `getTypes()` copies every type the target reports, then adds `peripheral_proxy` and
-  any adapter-specific type (e.g. `ic2_machine`); set
-  `compat.proxyAdvertiseTargetType = false` if that shadows a real peripheral in
-  `peripheral.find`.
-- `attach`/`detach` are forwarded to the wrapped target exactly once per computer.
-- `equals` compares target position + method set, not object identity.
-- Does **not** implement `IInventory`/`IFluidHandler` itself, or CC would shadow it.
+**Status: not planned and no block is registered.** The pre-init `preInit` provider and decorator
+compose adapter methods onto natively resolved peripherals, and CC's full-block wired modem covers
+remote access. No proxy block, `compat.proxyCollision` setting or `getProxyInfo` API exists.
+Legacy `OpenPeripheral:peripheralproxy` blocks are deliberately left unmapped by Postea.
 
 ### 2.9 Peripheral Rack
 
 | Property | Value |
 |---|---|
 | Block | `peripheral_rack` |
-| Type | `peripheral_rack` |
+| Type | `peripheral_rack` (legacy alias `peripheralContainer`) |
 | Priority | P2 |
 | Depends | none |
-| GUI | module slots (up to `config.rack.capacity`, default 6) |
+| GUI | bounded module slots (`[peripheral_rack] slots`, default 6, range 1-6) |
 | Textures | rack front with module slots |
 
 Methods:
 
 ```
-list()                      -> { { name, type }, ... }
-getTypes()                  -> { type, ... }
-wrap(name)                  -> Lua object (proxied peripheral)
-getCapacity()               -> number
-getModuleInfo(name)         -> { type, methods }
+list()                          -> { { name, type, displayName }, ... }
+getTypes()                      -> { type, ... }
+wrap(indexOrType)               -> Lua object (typed module wrapper)
+getCapacity()                   -> number
+getContainedPeripherals()       -> legacy alias for list()
+wrapPeripheral(indexOrType)     -> legacy alias for wrap()
 ```
 
 Rules:
 
-- Modules are our own peripheral items (or supported blocks), not arbitrary tile snapshots.
-- Each module gets a stable name (`1`, `2`, … or a user label).
-- NBT round-trips each module; an unknown module id is skipped with a log line.
-- No static maps keyed by computer id; no reusing a tile's coordinates for another tile.
+- Each slot accepts only an explicit `RackModules` registered block item (debug peripheral,
+  sensor, environment sensor, player interface and optional wireless/ender modems). Generic
+  inventory/fluid/energy adapters and live blocks (computers, turtles, monitors, printers, disk
+  drives, wired modems, etc.) are rejected.
+- On insertion the provider creates a detached module handle and stores the item plus optional
+  tile NBT; tiles are ticked only while loaded and `tick_modules` is enabled.
+- `list`/`wrap` are 1-based/type selectors; wrappers are per-computer attach-deduplicated and go
+  stale after removal, breakage, ejection or unwrap invalidation.
+- NBT round-trips each module; unknown/unregistered entries are rejected or skipped with a warning.
+- No static maps keyed by coordinates or computer id. Full lifecycle/API details are in
+  [PERIPHERAL-RACK.md](PERIPHERAL-RACK.md).
 
 ### 2.10 Player Interface
 
@@ -730,15 +648,15 @@ The legacy type alias `openperipheral_ticketmachine` is accepted.
 | `tool_host` (meta 1) | P0 | Implemented. Crafting item for the Manipulative Tool Manipulator. |
 | `permission_card` | P1 | Binds a player UUID to a player interface. |
 | `teleporter_linker` | P1 | Stores a teleporter link; right-click to link/unlink. |
-| `peripheral_module` | P2 | Rack module item (one per supported peripheral). |
+| rack hardware | P2 | Accepted hardware is the explicit `RackModules` block-item set; no separate `peripheral_module` item exists. |
 | `motion_detector` | P3 | Pocket-upgrade crafting item; event-only motion detector. |
-| `glasses` / `keyboard` | P3 | Wearables (deferred). |
-| `neural_interface` | P3 | N1-N4 merged and N5 implemented/validated on `feature/neural-interface-n5` (release/manual validation pending); K0 neural module seam and storage implemented and manually validated (computer 34); K1 player-host neural control module implemented/automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34); K2 physical `neural_control_chip`/`peripheral_bay` items, owner-only Neural Module Bay GUI and Peripheral Bay module implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34); K3 mob hosts and advanced neural control expansion implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34): Brain bauble item-hosted neural interface computer with live `NeuralComputer`, owner-only host lifecycle, 39x13 terminal opened by the config-gated debug hotkey (default N), and owner-only glasses linking/HUD; Baubles `brain`/`head` slot only (no helmet fallback), owner-only player v1; no new block or protocol. Binding paths: held glasses + held neural (main/offhand, Backhand optional), worn neural + held glasses, worn glasses + held neural, and worn-to-worn while sneaking with empty hands; preserves `openp.guid` and `fuzziperipherals_bound_computer`. The existing `glasses` global API/HUD is available on linked neural computers; `neural_link_changed` event args are `bound:boolean`, `terminalId:string|nil`, `computerId:number` (unbound sends nil; no startup event). Global `neural` API methods: `getComputerId`, `getHostId`, `getOwner`, `getOwnerId`, `getLabel`, `setLabel`, `isWorn`, `isBoundToGlasses`, `getBoundGlassesTerminal`, `getCapabilities`, plus K0 `listModules` (deterministic slot-order ID array/table), `hasModule(id)` (exact-ID boolean) and `getModule(id)` (typed fixed-method module object or `nil`); `capabilities` report `host=player`, `computer=true`, `glasses=true`, `modules=true`. K0 stores bounded module entries in the item NBT `fuzziperipherals_neural.modules` schema-1 container (ordered `slots` with exact `id`, optional `stack`/`data`; unknown newer schema inert/preserved) with config `maxModules=5`, `maxModuleDataBytes=4096`, exact `moduleAllowlist`/`moduleDenylist`; unknown/disabled/unsupported modules return false/nil and stale handles raise `LuaException` after removal/unwear/disable/duplicate/owner/dimension/logout/death/server stop. K1 registers the player-host neural control module `fuzziperipherals:neural_control` through the K0 seam with automatic owner/wearer self-permission; fixed safe methods `look(yaw,pitch)`, `launch(yaw,pitch,power)`, `swing()`, `use(duration)` and `walk(x,y,z,speed)` with strict validation, bounded 20-tick action budget/cooldown (`controlMaxActionsPerSecond=4`, `controlActionCooldownTicks=2`), and deterministic cleanup/stale-handle rejection; rejected calls mutate/consume nothing. K2 replaces K1's built-in auto-activation with the physical `neural_control_chip` item (module ID `fuzziperipherals:neural_control`) in a stored module slot while `[neural] controlEnabled` defaults to `true` (opt-out master gate; originally opt-in false); existing K1 actions/budget/cleanup are preserved. K2 adds the physical `peripheral_bay` item (module ID `fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI (GUI id 51, right-click while holding a claimed owned Neural Interface; bounded `maxModules=5` module slots plus `rackSlots=3` bay hardware slots and player inventory; atomic exact-stack install/remove with NBT preservation, duplicate/mismatch/overflow/foreign rejection, persistence across close/reopen/restart), and the Peripheral Bay module: hardware stored in the bay item's own NBT `fuzziperipherals_bay` schema 1 (`rackSlots` default 3, range 1-6) so removing/reinserting the bay module returns/restores all hardware and detached tile NBT; accepted hardware is the explicit `RackModules` block-item set (debug peripheral, sensor, environment sensor, player interface, wireless/ender modems when available); monitors, printers, computers, turtles, wired modems, disk drives and other unregistered/live/GUI items are rejected. Peripheral Bay exposed via fixed adapter type `neural_peripheral_bay` on `neural.getModule("fuzziperipherals:peripheral_bay")` with only `list()` (1-based index/type/name entries) and `wrap(selector)` (1-based index or type -> typed wrapper), per-computer attach dedup, active-only ticking, tile NBT persistence, stale wrappers/module handles after hardware/bay removal/unwear/config disable/lifecycle invalidation, and deterministic cleanup; no new global API and no CC side-peripheral exposure. K2 excludes chip variants, mob hosts, advanced actions (`teleport`/`explode`/`shoot`/`setTarget`/remote input/chat), `disableAI`/`enableAI` and hybrid CC side exposure. K3 adds persistent custom per-entity mob neural slots stored in Forge entity data (`fuzziperipherals_neural_host.stack`, not head armor) for any non-player entity including children, with right-click attach using a claimed/owned Neural Interface, sneak-right-click empty-hand eject, death drop of the exact interface stack/modules, owner restriction on tamed/owned mobs, and head rendering where supported via client attachment sync. K3 ownership claim triggers on wear/attach or first non-sneak right-click/open: the first right-click on an unowned interface claims it and opens the Neural Module Bay with chat confirmation, sneak-right-click glasses pairing still requires a claimed interface, and the item tooltip reads `Unclaimed - wear or right-click to claim`. The opt-in debug-only `neural_debug_connector` item (requires `[neural] debugConnectorEnabled=true`, default false; clearly debugging-only) opens a mob host's terminal for its owner (GUI id 53; owner/range 8 blocks/dimension/lifetime/held-connector checks); mob capabilities report `host=mob`, `computer=true`, `glasses=false`, `modules=true`. Mobile host runtime uses single-host owner-bound implicit permission, one interface = one host/computer, no permission cards/leases/Lua attach API, and existing neural module runtime including neural control and Peripheral Bay; player K0-K2 behavior is unchanged. Neural Control has 17 fixed methods: existing `look`, `launch`, `swing`, `use`, `walk`; new safe `disableAI`, `enableAI`, `isWalking`; and config-gated `teleport(x,y,z)`, `explode()` (creeper), `shoot(potency)` (skeleton/witch) or `shoot(yaw,pitch)` (blaze), `propel(velocity)` (minecart), `setTarget`/`setAttackTarget` (`playerName` or relative `x,y,z`), `setMovementTarget(x,y,z)`, `setTurnAngle(yaw)` and `toggleJumping()`. Advanced actions are config-gated, audited via the neural audit log, share action budget/cooldown, and validate host capability/protection/range/LOS where applicable. AI/navigation/target/look/jump overrides are runtime-only transient state: `disableAI` survives new program runs while active, `enableAI` clears it, and source removal/off/module removal/config disable/unwear/detach/death/logout/dimension change/world unload/server stop restore overrides; no entity/module NBT persists AI disable and committed effects are not rolled back. Disabled/missing module entries remain inertly preserved with no auto-prune. K0/K1/K2/K3 `[neural]` config keys: `maxModules=5 (1-32)`, `maxModuleDataBytes=4096 (256-65536)`, `rackSlots=3 (1-6)`, `moduleAllowlist`/`moduleDenylist`, `controlEnabled=true`, `controlMaxActionsPerSecond=4 (1-20)`, `controlActionCooldownTicks=2 (0-40)`, `controlLookMaxPitch=90 (10-90)`, `controlLaunchMaxPower=1.0 (0.1-4.0)`, `controlWalkRange=8.0 (1.0-32.0)`, `controlWalkMaxSpeed=1.0 (0.1-4.0)`, `controlUseMaxDuration=200 (1-1200)`, `controlSwingAttackEnabled=true`, `controlUseWorldInteractionEnabled=true`, `controlTeleportEnabled=true`, `controlTeleportRange=8.0 (1-32)`, `controlExplodeEnabled=true`, `controlShootEnabled=true`, `controlShootMaxPotency=1.0 (0.1-4)`, `controlPropelEnabled=true`, `controlPropelMax=2.0 (0.1-10)`, `controlTargetingEnabled=true`, `controlTargetRange=32.0 (1-64)`. N5 adds bundled `/fuzzip/examples/neural.lua` and `neural_glasses.lua`; K0 adds `neural_modules.lua`; K1 adds `neural_control.lua` (`status`, `selftest`, `look`, `launch`, `swing`, `use`, `walk`; K2 updated missing hint for the physical Neural Control Chip item; K3 updated to all 17 methods plus K3 action commands and default-off gate selftest cases); K2 adds `neural_bay.lua` (`status`, `selftest`, `list`, `methods <selector>`, `call <selector> <method> [args...]` with `K2_PERIPHERAL_BAY_*` markers); K3 adds `neural_mob.lua` (`status` verifying `host=="mob"`, `selftest`, `capabilities`, `methods`, and all safe/config-gated action commands with `K3_MOB_*` markers); extended selftest/recipe checks, server-stopping cleanup, and no-Baubles/no-Backhand coverage remain. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to opt-out defaults (`true`) and adds real player/mob `swing` entity attacks plus player-host `use` item/world interaction with explicit default-on and opt-out test runs; hybrid CC side-peripheral exposure is deferred to a later milestone. K5a (implemented on `feature/neural-modules-k5a`) adds dedicated `dig`/`stopDigging` block digging and capability-based mob `use` (food/bow) behind opt-out `controlDiggingEnabled=true` / `controlMobUseEnabled=true`, extending the fixed surface to 19 methods. K5b (implemented on `feature/neural-modules-k5b`) adds 35 AI/host-control methods (54 fixed methods total): ungated read-only queries, movement/steering, combat, opt-out self-only vitals, capability actions, and ghast/snow golem shoot + boat propel extensions, with all K5b boolean gates opt-out true. K7 (implemented on `feature/neural-remote-links`) adds the physical `neural_link` module, owner-only local controller-to-endpoint pairing in Neural Links GUI id `54` (default key `L`) bounded by `linkEnabled=true`, `linkMaxEndpoints=8 (1-32)` and `linkPairRange=8.0 (1.0-32.0)`, and no-range remote mobile terminal opening through the existing mob terminal session service; sharing grants, cross-player access, player-to-player remote access, multi-host leases and K6 remain deferred. `docs/reference/neural.md`, `neural_control.md`, `neural_peripheral_bay.md` and `neural_link.md` are generated. |
-| `neural_control_chip` | P3 | K2 physical Neural Control Chip module item (module ID `fuzziperipherals:neural_control`): size-1 creative-tab item with bundled texture, name/tooltip and shaped recipe `IRI / RER / IRI` (iron ingots, redstone, ender pearl) gated by `[neural] crafting` / `neuralCrafting` with a fresh NBT-free output. Install in a Neural Module Bay module slot; neural control also requires `[neural] controlEnabled=true` (opt-out default true; set false to disable). |
-| `peripheral_bay` | P3 | K2 physical Peripheral Bay module item (module ID `fuzziperipherals:peripheral_bay`): size-1 creative-tab item with bundled texture, name/tooltip and shaped recipe `IRI / GCG / IRI` (iron ingots, redstone, gold ingots, chest) gated by `[neural] crafting` / `neuralCrafting` with a fresh NBT-free output. Stores bounded hardware in its own NBT (`fuzziperipherals_bay` schema 1, `[neural] rackSlots` default 3 range 1-6) and exposes fixed `list`/`wrap` via `neural.getModule("fuzziperipherals:peripheral_bay")`. |
-| `neural_link` | P3 | K7 physical Neural Link Module item (module ID `fuzziperipherals:neural_link`, `neural.getModule("fuzziperipherals:neural_link")` with fixed `getRole`/`getLinkCount`): size-1 item with bundled texture/name/tooltip and shaped recipe `IRI / RDR / IRI` (iron ingots, redstone dust, diamond) gated by `[neural] crafting` / `neuralCrafting` with a fresh NBT-free output. Install in a stored module slot on both a worn player Neural Interface (controller) and an attached mob Neural Interface (endpoint); reciprocal schema-1 link records persist in each interface's module data. Worn owner-only pairing uses the Neural Links GUI (id `54`, default key `L`) with Paired/Nearby Hosts, multi-host list/unpair and pagination, bounded by `[neural] linkEnabled=true` (opt-out master gate), `linkMaxEndpoints=8` (1-32) and `linkPairRange=8.0` (1.0-32.0). Paired Ready hosts open their existing mob terminal session with no debug connector and no post-pair range limit while same-dimension, loaded, owner-controlled and active; sessions close on module removal/unwear/unpair/death/unload/logout/dimension change/config disable. Debug connector remains opt-in debugging-only local (8 blocks; default false); sharing grants/cross-player access/player-to-player remote access/multi-host leases and K6 remain deferred. |
-| `neural_debug_connector` | P3 | K3 temporary opt-in debugging-only item ("Neural Debug Connector", no recipe): disabled/absent by default behind `[neural] debugConnectorEnabled=false` (clearly labeled DEBUGGING ONLY; set `true` and restart only for debugging to register the creative-tab size-1 item with bundled texture/name/tooltip). When enabled, right-click an owned mob Neural Interface host while holding it (within 8 blocks, same dimension) to open that mob host's neural terminal for the owner via GUI id 53; `NeuralMobTerminalService` continuously validates owner control, range, dimension, session lifetime, held connector, active host and live computer, and denies/closes connector sessions when disabled. Not a stable long-term public API. |
-| `smart_helmet` / `nano_swarm` | P3 | Wearables (deferred). |
+| `glasses` / `wireless_keyboard` | P3 | Implemented terminal display item and OPA-style mouse/keyboard capture device; computer-bound hosts are fixed Computer, Pocket Computer and Turtle (no production bridge). |
+| `neural_interface` | P3 | Implemented Option 3 item-hosted neural computer and Brain bauble (Baubles `brain`/`head` slot, no helmet fallback), owner-only 39x13 terminal, glasses binding/HUD, event and generated `neural` API reference. `neural.listModules`/`hasModule`/`getModule` expose bounded stored modules; the fixed 54-method Neural Control module supports player and mob hosts, budgets, cleanup and opt-out gates, with bundled `neural.lua`, `neural_glasses.lua`, `neural_modules.lua`, `neural_control.lua`, `neural_bay.lua` and `neural_mob.lua` examples. See `docs/reference/neural.md` and implementation plans. |
+| `neural_control_chip` | P3 | Physical Neural Control Chip module item (`fuzziperipherals:neural_control`): size-1 creative item, bundled texture/tooltip and `IRI / RER / IRI` recipe gated by `[neural] crafting`. Install in a Neural Module Bay slot; enables Neural Control under `[neural.control] controlEnabled=true` (opt-out default). |
+| `peripheral_bay` | P3 | Physical Peripheral Bay module item (`fuzziperipherals:peripheral_bay`): size-1 creative item, bundled texture/tooltip and `IRI / GCG / IRI` recipe gated by `[neural] crafting`. Stores bounded rack hardware in module/item NBT and exposes fixed `list`/`wrap` via `neural.getModule("fuzziperipherals:peripheral_bay")`. |
+| `neural_link` | P3 | Physical Neural Link Module item (`fuzziperipherals:neural_link`): size-1 creative item, bundled texture/tooltip and `IRI / RDR / IRI` recipe gated by `[neural] crafting`. Install on both a worn controller interface and an attached mob endpoint; owner-only pairing uses Neural Links GUI id 54 (default key `L`), with remote mobile terminal access bounded by `linkEnabled`, `linkMaxEndpoints` and `linkPairRange`. |
+| `neural_debug_connector` | P3 | Temporary opt-in debugging-only item (no recipe): disabled/absent unless `[neural] debugConnectorEnabled=true`; when enabled, right-click an owned mob host within 8 blocks/dimension to open its local terminal (GUI id 53) with continuous auth checks. |
+| `smart_helmet` / `nano_swarm` | P3 | Not separate items: smart-helmet HUD ideas are merged into glasses; nano-bot swarm/post-release exploration is deferred (`STRETCH-GOALS.md`). |
 
 ---
 
@@ -751,27 +669,26 @@ Proposed stable ids (config-overridable, validated at startup):
 | 400 | Tool Host (Gripping) | Tool | — | ✅ none (tool action only) |
 | 401 | Tool Manipulator (Manipulative) | Peripheral | `tool_manipulator` | ✅ `use[Up/Down]`, `canUse[Up/Down]`, `swing[Up/Down]`, `canSwing[Up/Down]`, `getTarget[Up/Down]` |
 | 402 | Sensor | Peripheral | `sensor` | sensor methods (turtle range) |
-| 403 | Compass | Peripheral | `compass` | `getFacing()` |
 | 404 | XP | Peripheral | `xp` | ✅ `add`, `getXP`, `getLevels`, `collect`, `setAutoCollect`, `enchant` |
-| 405 | Tank | Peripheral | `tank` | `getFluid`, `fill`, `drain`, `empty[Up/Down]`, `suck[Up/Down]` |
-| 406 | Barrel | Peripheral | `barrel` | `get`, `put`, `getUnlocalizedName`, `getLocalizedName`, `getItemID`, `getAmount`, `getOreDictEntries` |
-| 407 | Ore Dictionary | Peripheral | `ore_dictionary` | ⏸ deferred |
+| 405 | Tank | — | — | ⏸ deferred (not shipped) |
+| 406 | Barrel | — | — | ⏸ deferred (not shipped) |
+| 407 | Ore Dictionary | — | — | ❌ dropped |
 | 408 | Shears | Tool | — | ✅ shears action |
 | 409 | Feeder | Peripheral | `feeder` | ✅ `feed()` |
 | 410 | Environment Sensor | Peripheral | `environment_sensor` | environment methods |
-| 411 | Sign Reader | Peripheral | `sign_reader` | `read[Up/Down]` |
+| 411 | (unassigned) | — | — | free |
 | 412 | Dispenser | Peripheral | `dispenser` | ✅ `dispense[Up/Down]`, `canDispense` |
 | 413 | Chunk Loader | Peripheral | `chunk_loader` | ✅ no methods; radius config |
 | 414 | Resupply | Peripheral | `resupply` | ❌ not planned |
-| 415 | Note Block | Peripheral | `note_block` | `playNote`, `playSound` |
-| 416 | Chat Box | Peripheral | `chat_box` | ❌ not planned; CC has native chatbox block/turtle/pocket |
-| 417 | TTS Speaker | Peripheral | `tts_speaker` | `speak`, `synthesize` (P3) |
+| 415 | (unassigned; note block is a vanilla adapter) | — | `note_block` | no turtle upgrade |
+| 416 | (unassigned) | — | — | CC native chatbox covers it |
+| 417 | (unassigned) | — | — | no custom TTS turtle; use native speaker/cc.audio.tts |
 | 418 | Gardening | Peripheral | `gardener` | ✅ `getGrowth[Up/Down]`, `fertilize[Up/Down]` |
-| 419 | Compass | Peripheral | `compass` | `getFacing` |
-| 420 | Inventory (Narcissistic) | — | — | Dropped; native CC turtle inventory covers this. |
+| 419 | Compass | Peripheral | `compass` | ✅ `getFacing` |
+| 420 | Sign Reader | Peripheral | `sign_reader` | ✅ `read[Up/Down]` |
 | 421 | Ridable | Peripheral | `ridable` | `getEntity`, `mountNearbyEntity`, `unmount`, `up` |
 
-Ids 422–499 stay free. Never renumber.
+Ids 422–499 stay free; old unmapped/dropped ids are not reused. Never renumber a shipped id.
 
 Every upgrade:
 
@@ -788,17 +705,15 @@ Every upgrade:
 |---|---|---|---|
 | 20 | Peripheral Container | `peripheral_container` | `list`, `getTypes`, `getCapacity`, `wrap`, `getContainedPeripherals`, `wrapPeripheral` |
 | 21 | Motion Detector | `motion_detector` | ✅ no methods; events `locationChanged`, `rotationChanged`, `worldChanged`, `blockHit`, `rightClick` |
-| 22 | Sensor | `sensor` | sensor methods (P3) |
-| 23 | Chat Box | `chat_box` | ❌ not planned; CC has a native chatty pocket upgrade |
+| 22–23 | — | — | free (not planned) |
 
 Ids 24–29 stay free. CC reserves < 7.
 
 ---
 
-## 6. Generic adapter methods (via proxy)
+## 6. Generic adapter methods (provider/decorator composite)
 
-These are added to a target when the corresponding interface/class is present. They never replace
-the target's own methods.
+These are added to a resolved peripheral when the corresponding interface/class is present; provider/decorator composition preserves the native `inventory` / `fluid_storage` / `energy_storage` methods. No proxy block exists.
 
 ### 6.1 Inventory
 
@@ -872,22 +787,18 @@ getDurability()             -> { damage, maxDamage }
 /fuzzip/docs                  -- docs <side> [method]
 /fuzzip/multiperipheral       -- wrap several peripherals
 /fuzzip/examples/
-    computer_upgrade.lua
-    environment_sensor.lua
-    glasses.lua             -- basic surface example
-    glasses_widgets.lua     -- W3b button/text-field/event example
-    glasses_world.lua       -- W4b world-space example
-    item_selector.lua       -- enabled selector block: set slots, print grid/slot info, clear
-    neural.lua
-    neural_bay.lua          -- K2 Peripheral Bay hardware list/wrap example
-    neural_glasses.lua
-    neural_control.lua      -- K1/K2/K3 neural control module example (17 fixed methods)
-    neural_mob.lua          -- K3 mob host status/selftest/action example
-    neural_modules.lua      -- K0 module discovery example
-    player_interface.lua
-    sensor.lua
-    teleporter.lua
-    tool_manipulator.lua
+    chunk_loader.lua        compass.lua            computer_upgrade.lua
+    dispenser.lua           environment_sensor.lua feeder.lua
+    gardener.lua            glasses.lua            glasses_widgets.lua
+    glasses_world.lua       ic2_crop.lua           ic2_heat_kinetic.lua
+    ic2_machine.lua         ic2_reactor.lua        item_selector.lua
+    localai.lua             me_bridge.lua          neural.lua
+    neural_bay.lua          neural_control.lua     neural_glasses.lua
+    neural_mob.lua          neural_modules.lua     peripheral_rack.lua
+    player_interface.lua    pocket_container.lua   sensor.lua
+    sign_reader.lua         teleporter.lua         tool_manipulator.lua
+    tts.lua
+```
 ```
 
 Every example must be runnable with no arguments and must clean up after itself (close files,
@@ -914,6 +825,6 @@ stop loops on `Ctrl+T`).
 - Simple cube icons for most blocks; TESR only for:
   - sensor (rotating dish),
   - turtle teleporter (portal rings),
-  - glasses/smart helmet (worn model, deferred),
-  - peripheral proxy (connection indicator).
+  - glasses / wearable overlay rendering,
+  - neural interface / neural host attachment rendering.
 - All client classes are `@SideOnly(Side.CLIENT)` and loaded through the client proxy.

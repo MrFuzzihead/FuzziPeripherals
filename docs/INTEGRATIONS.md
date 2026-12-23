@@ -4,9 +4,7 @@ Adapters that attach to blocks from other mods. The rule is the same as for vani
 **extend, don't replace.** A machine that is already `inventory` keeps that type; the decorator adds
 the machine-specific methods on top.
 
-> **Revision note (Phase 2):** the `peripheral_proxy` block is closed by design. Use the decorator for
-> integration adapters; CC's full-block wired modem transports the decorated peripheral remotely. Proxy
-> instructions below describe the earlier fallback design.
+> **Status:** all in-scope integration modules are implemented and validated. The `peripheral_proxy` block is closed by design; adapters compose through the provider/decorator and CC's full-block wired modem handles remote access.
 
 This is an independent implementation. It does not depend on OpenPeripheral,
 OpenPeripheral-Integration or OpenModsLib; the module list is the behavioural specification.
@@ -41,46 +39,30 @@ Rules:
 - A module that fails to load is logged and skipped; it must not take the mod down.
 - Integration adapters use the same `@ScriptCallable` vocabulary as core adapters.
 
-### 1.1 The shadowing caveat
+### 1.1 Composition with native ComputerCraft peripherals
 
-ComputerCraft's `DefaultPeripheralProvider` returns a generic `inventory` / `fluid_storage` /
-`energy_storage` for any `IInventory` / `IFluidHandler` / energy tile **before** any mod provider
-runs. Most modded machines implement `IInventory`, so a plain adapter will never attach to them on
-CC.
+ComputerCraft-Legacy 3.5+ resolves native `inventory` / `fluid_storage` / `energy_storage` and
+generic adapters through its provider/decorator chain. FuzziPeripherals composes through that chain:
 
-Two supported ways to expose an integration adapter:
-
-1. **Decorator** (usual case): extend the peripheral CC already resolved. This is what keeps an
-   `IInventory` machine's native `inventory` type while adding the integration methods.
-2. **Pre-init provider** (non-native target, e.g. AE2 grid host, IC2 reactor, Thaumcraft node):
-   the tile is not claimed by CC, so the normal provider can attach the adapter directly.
+1. **Pre-init provider (non-native targets, e.g. AE2 grid host, IC2 reactor, Thaumcraft node):**
+   the factory's provider claims the tile and builds the adapter peripheral.
+2. **Decorator (native or already-resolved targets):** wrap the resolved peripheral through
+   `GenericCombinedPeripheral` so native methods remain primary and integration methods are added
+   beside them.
+3. **Pre-init override:** where a mod tile is `IInventory` but needs an add-on-only type, the
+   scoped pre-init provider can claim it while preserving CC's native inventory module.
 
 The full-block wired modem handles remote access. No proxy block is built.
 
-### 1.2 Module keys
+### 1.2 Config gates
 
-Config keys are stable and namespaced:
-
-```ini
-[modules]
-    vanilla = true
-    vanilla-inventory = true
-    ae2 = true
-    ic2 = true
-    railcraft = true
-    thaumcraft = true
-    forestry = true
-    binnie = true
-    cofh = true
-    buildcraft = true
-    mfr = true
-    enderstorage = true
-    mystcraft = true
-    tmechworks = true
-    computercraft = true
-```
-
-Changing a key is a config migration; add the rename to `ConfigMigrations`.
+Integration categories are namespaced Forge config categories documented in
+[CONFIG.md](CONFIG.md), with `enabled` plus feature-area subkeys where registered. The main
+registered integration/infrastructure gates include `vanilla`, `ae2`, `railcraft`,
+`ticket_machine`, `thaumcraft`, `forestry`, `binnie`, `turtle_upgrades`, `tool_host`, `glasses`,
+`neural`, `item_selector`, `player_interface`, `peripheral_rack`, `pocket_container`,
+`pocket_motion`, `teleporter`, `sensor`, `environment_sensor` and `migration`. Module load is also
+gated by `Loader.isModLoaded` for optional mod APIs.
 
 ---
 
@@ -88,7 +70,7 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 
 | Tier | Modules | Why |
 |---|---|---|
-| **P0** | vanilla, vanilla-inventory | Every world has them; needed by the sensor/proxy tests |
+| **P0** | vanilla + generic inventory/fluid/machine | Every world has them; foundational for content and test fixtures |
 | **P1** | AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, CoFH/TE | The common 1.7.10 tech-pack machines and the most-requested adapters |
 | **P2** | BuildCraft, MFR, EnderStorage, Mystcraft, ComputerCraft | Common but narrower |
 | **P3** | TMechanics, GregTech, Galacticraft, Botania, Blood Magic | Later / speculative |
@@ -97,17 +79,17 @@ Changing a key is a config migration; add the rename to `ConfigMigrations`.
 
 ## 3. Per-mod catalogue
 
-### 3.1 Vanilla (`vanilla`, `vanilla-inventory`) — ✅ inventory/world inventory landed
+### 3.1 Vanilla (`vanilla` + generic module) — ✅ implemented
 
 | Target | Interface/class | Methods |
 |---|---|---|
-| Note block | `TileEntityNote` | `getNote`, `setNote(note)`, `incrementNote`, `triggerNote`, `playSound(sound, volume?, pitch?)` |
-| Comparator | `TileEntityComparator` | `getOutputSignal()` |
+| Note block | `TileEntityNote` | `getNote`, `setNote(note)`, `changeNote`, `getInstrument`, `getInstrumentId`, `playNote`; aliases `setPitch`, `incrementPitch`, `triggerNote` |
+| Comparator | `TileEntityComparator` | `getOutputSignal`, `setOutputSignal` |
 | Beacon | `TileEntityBeacon` | `getPrimaryEffect`, `getSecondaryEffect`, `getLevels` |
 | Brewing stand | `TileEntityBrewingStand` | `getBrewTime` |
 | Furnace | `TileEntityFurnace` | `isBurning`, `getBurnTime`, `getCookTime`, `getCurrentItemBurnTime` |
 | Mob spawner | `TileEntityMobSpawner` | `getSpawningMobName` |
-| Jukebox | `TileEntityJukebox` | `getRecord` |
+| Jukebox | `TileEntityJukebox` | `getRecord`, `hasRecord` |
 | Sign | `TileEntitySign` | `getLine(line)`, `setLine(line, text)`, `getLines`, `setLines`, `getText`, `setText` |
 | Daylight sensor | `TileEntityDaylightDetector` | `hasSky`, `getBlockLight` |
 | Skull | `TileEntitySkull` | `getType`, `getPlayer` |
@@ -155,7 +137,7 @@ non-inventory EU tiles are claimed by the pre-init provider. The `IEnergyStorage
 machine progress, reactor/chamber, crop statistics/actions, heat/kinetic and electric-item metadata.
 Reactor-component item metadata is not a block-peripheral surface and remains out of scope.
 
-### 3.4 Railcraft (`railcraft`, `railcraft-carts`, `railcraft-fuel`) — ✅
+### 3.4 Railcraft (`railcraft` config category: `carts`, `fuel`, …) — ✅
 
 | Target | Interface/class | Methods / metadata |
 |---|---|---|
@@ -180,10 +162,9 @@ Railcraft integration uses the GTNH Railcraft API/common classes. The oven, stea
 and rock-crusher adapters require the BuildCraft API classes that Railcraft's machine hierarchy references;
 the engine and anchor adapters do not. Cart metadata keeps the original OpenPeripheral field names alongside
 the newer names (`maxPower`/`currentPower`/`powerTier`/`transferRate`, `isFilling`), boiler fuel keeps
-`per_bucket`, and tickets keep `dest`. The custom OpenPeripheral-Addons `ticket_machine` block is not part
-of Railcraft and remains P3 content, separate from routing-ticket metadata.
+`per_bucket`, and tickets keep `dest`. The OpenPeripheral-Addons `ticket_machine` block is implemented as a separate FuzziPeripherals content module (with Railcraft integration), alongside routing-ticket metadata.
 
-### 3.5 Thaumcraft (`thaumcraft`, `thaumcraft-api`) — ✅
+### 3.5 Thaumcraft (`thaumcraft`) — ✅
 
 Thaumcraft integration is deliberately read-only for aspect, essentia and node state. Mutating API
 methods (`setAspects`, `addToContainer`, `takeEssentia`, node setters, vis drain, research writes,
@@ -399,9 +380,9 @@ already does that).
 5. Register metadata providers/converters in `load()`.
 6. Add a game test that:
    - boots only when the mod is present (`-Pwith<Mod>`),
-   - creates the target block,
-   - attaches a proxy,
-   - calls every method through a real CC computer.
+   - creates the target block or fixture,
+   - wraps it through a real CC computer/provider or decorator,
+   - calls every method through Lua.
 7. Add a row to this file and to [FEATURE-MATRIX.md](FEATURE-MATRIX.md).
 8. Log the module as loaded/skipped in `/fuzziperipherals modules`.
 

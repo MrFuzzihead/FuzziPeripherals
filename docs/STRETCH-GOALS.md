@@ -3,7 +3,7 @@
 Status: **post-initial-release backlog; not planned for the current release.** Nothing in this
 document is part of the K0-K5b Neural Control or K7 Remote Neural Links implementation. These are
 design explorations to revisit only after the initial release is stable and only with explicit
-re-approval. K7 has shipped exclusive owner-only remote links (physical modules, local pairing and
+re-approval. K7 implements exclusive owner-only remote links for the first release (physical modules, local pairing and
 remote mobile terminal access to the owner's own mob hosts); host sharing grants, cross-player
 access and player-to-player remote access remain post-release.
 

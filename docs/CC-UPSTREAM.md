@@ -336,7 +336,7 @@ is not planned.
 | Vanilla adapters (sign, furnace, beacon, …) | Content adapters, not capability types. CC can take them later if it wants them. |
 | `peripheral_proxy` | Closed by design: the provider/decorator covers local composition and CC's full-block wired modem covers remote access. |
 | `peripheral_rack` | Gameplay/UX feature. |
-| A separate `chat_box` block | CC already ships the chat box; the missing policy is upstream work (§3.6). `tts_speaker` remains gameplay/content and is still deferred. |
+| A separate `chat_box` or `tts_speaker` block | CC already ships the chat box and `cc.audio.tts`; no add-on chat/TTS block is built. Missing chat-box policy remains upstream work (§3.6). |
 | Inventory/fluid/energy **helper methods** (§3.4) | Not upstream surface; would become a CC compatibility burden. |
 | Provider **priority parameter** | Does not solve "extend the resolved peripheral"; ordering already reachable (§2.2). |
 | `getAdvancedMethodsData` / `IPeripheralDocProvider` | Per-peripheral documentation is add-on territory; we ship our own and drive `/fuzzip/docs` + NEI from it. |
@@ -461,8 +461,9 @@ own" as platform API. The fork simply has not exposed its equivalent.
 
 ## 10. Status — what ComputerCraft now provides
 
-Branch `feature/addon-peripheral-api` in `Computercraft-Legacy` (PR pending) lands most of §3. FuzziPeripherals can
-now be written against a supported surface instead of `shared.*` internals or the proxy-for-everything plan.
+The `feature/addon-peripheral-api` work landed in ComputerCraft-Legacy 3.5.0 (FuzziPeripherals now builds
+against 3.7.0 and declares a minimum of 3.5.0). FuzziPeripherals is written against that supported API
+surface instead of `shared.*` internals or the proxy-for-everything plan.
 
 | Ask | Landed | What changed on the CC side |
 |---|---|---|
@@ -491,12 +492,13 @@ now be written against a supported surface instead of `shared.*` internals or th
   bookkeeping.
 ---
 
-## 11. Gaps found while implementing Phase 1
+## 11. Historical gaps found while implementing Phase 1
 
-These were observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation. The
-3.5.0 status is recorded with each item; the remaining open items still need upstream work.
+These were observed against ComputerCraft-Legacy 3.4.0 while building the FuzziPeripherals foundation.
+Where 3.5.0 resolved an item it is marked resolved below; the remaining notes are historical context for
+upstream follow-up, not blockers for FuzziPeripherals.
 
-### 11.1 `GenericCombinedPeripheral` drops additional types
+### 11.1 `GenericCombinedPeripheral` drops additional types (historical; resolved by CC 3.5.0 type handling/re-verified before release)
 
 `GenericCombinedPeripheral.getTypes()` is built from each module's `getType()` only. A module that answers to more
 than one type (`IMultiTypePeripheral.getTypes()` or `IPeripheral.getAdditionalTypes()`) loses every alias when it is
@@ -506,7 +508,7 @@ when the add-on introduces legacy aliases on an adapter module.
 Requested change: build `m_types` from `PeripheralTypes.typesOf(module)` and de-duplicate, primary first. Until then,
 keep aliases on the base peripheral or on a module that is not merged away.
 
-### 11.2 The normal peripheral call path still uses `callMethod`
+### 11.2 The normal peripheral call path still uses `callMethod` (historical; verify against current CC 3.5+ before upstream follow-up)
 
 The API documentation for `ILuaContext`/`MethodResult` says the Lua bridge calls `IPeripheral.callMethodResult`. The
 runtime path used by the `peripheral` Lua API is still `PeripheralAPI.PeripheralWrapper.call` →

@@ -1,6 +1,6 @@
 # Glasses Implementation Plan
 
-Status: W0-W5c implemented and manually validated; W3b implemented and manually validated. W4b is implemented and manually validated; all glasses phases W0-W5c, W3b and W4b are complete.
+Status: all glasses phases W0–W5c, W3b and W4a/W4b are implemented, manually validated and merged into `main` (PR #12). No production bridge block is shipped; optional stretch items remain deferred in §9.
 
 This is the canonical implementation tracker for the terminal-glasses / wearable-display work. It
 records the agreed direction and the decisions still open. The detailed source evidence is in
@@ -33,7 +33,7 @@ the other implementations:
   the computer-bound host can replace it.
 - **Neural interface, kinetic augment and nano bots were deferred from the glasses release.**
   They are a separate entity-control track. Later work selected Option 3 for the neural interface
-  (item-hosted computer + Brain bauble), implemented as N1-N4 on `feature/neural-interface-n4`;
+  (item-hosted computer + Brain bauble), implemented as N1–N5 and merged into `main`;
   kinetic augment and nano bots remain deferred.
 - **Avoid OpenModsLib.** Even though it will be installed, do not depend on its structures,
   network events or class transformation.
@@ -191,11 +191,11 @@ The glasses host abstraction should allow it as a future `DisplayHost`, but we s
 item-hosted computer now.
 
 > **Later resolution:** Option 3 was chosen and recorded in
-> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1-N4 are
-> implemented/validated on `feature/neural-interface-n4`: the Brain bauble hosts a real
-> `ServerComputer`, and linked Glasses reuse the existing `glasses` API/HUD through
-> `NeuralComputerGlassesHost`, selected by `ComputerHostResolver` only for expected neural computer
-> IDs. The original deferral above is retained as history.
+> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1–N5 and the
+> neural module/control/remote-link tracks are implemented, validated and merged into `main`: the
+> Brain bauble hosts a real `ServerComputer`, and linked Glasses reuse the existing `glasses`
+> API/HUD through `NeuralComputerGlassesHost`, selected by `ComputerHostResolver` only for expected
+> neural computer IDs. The original deferral paragraph above is retained as history.
 
 ## 3. Keyboard decision
 
@@ -237,7 +237,7 @@ These are **not the same thing as the glasses**, and they are not the same as ea
 
 | Feature | What it is | Relationship |
 |---|---|---|
-| Neural interface | Item-hosted neural computer + Brain bauble (Option 3, N1-N4 on `feature/neural-interface-n4`); linked Glasses reuse the existing `glasses` API/HUD | Host/control platform |
+| Neural interface | Item-hosted neural computer + Brain bauble (Option 3, N1–N5 merged); linked Glasses reuse the existing `glasses` API/HUD | Host/control platform |
 | Kinetic augment | A module/action set that controls the host entity (walk, look, use, swing, launch, host-specific actions) | A control feature on a neural host |
 | Nano bots | A swarm projectile/remote-control system that infects or leases an entity, with a per-entity budget, player input and mob targeting | A different delivery/control model for entities |
 
@@ -252,7 +252,7 @@ Recommendation:
 
 - **Neural interface resolved as Option 3:** an item-hosted neural computer + Brain bauble, with
   glasses linked through the shared binding model and existing `glasses` API/HUD. N1-N4 are
-  implemented/validated on `feature/neural-interface-n4`; see
+  implemented/validated and merged into `main`; see
   [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). This
   supersedes the earlier external-computer `neural_link` block recommendation; no `neural_link`
   block is planned.
@@ -296,7 +296,7 @@ The `glasses.crafting` boolean (default `true`) registers:
 | W5a | Computer-bound host foundation: per-computer `glasses` API, reusable DisplayHost state, fixed-Computer binding, host startup/shutdown and debug-host separation | ✅ implemented and manually validated |
 | W5b | Pocket Computer binding via `glasses.bind()`/`unbind()`/`isBound()`, normal Pocket terminal programming path, ownership/copy/drop/stored/destroyed/off lifecycle; optional Backhand held pairing added | ✅ implemented and manually validated |
 | W5c | Optional Turtle binding: bind glasses to a Turtle computer ID, reuse the fixed-Computer host, and exercise movement/chunk/break/copy lifecycle; optional Backhand offhand block binding added | ✅ implemented and manually validated |
-| W6 | Deferred entity-control track: kinetic action set, partial nano lease/swarm; permissions and cleanup. The neural interface + glasses link/HUD portion was split out as Option 3 and implemented as N1-N4 on `feature/neural-interface-n4`; the earlier external `neural_link` block recommendation is superseded | ⏸ kinetic/nano phase deferred |
+| W6 | Deferred entity-control track: kinetic action set, partial nano lease/swarm; permissions and cleanup. The neural interface + glasses link/HUD portion was split out as Option 3 and implemented as N1–N5 and merged; the earlier external `neural_link` block recommendation is superseded | ⏸ kinetic/nano phase deferred |
 
 W0 is complete and manually validated. W1 is implemented: global/private surfaces, typed
 text/box/line/item-icon objects, stable IDs, z/visibility/color/opacity/anchors, attach/detach events,
@@ -395,7 +395,7 @@ added.
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.widgetsEnabled` | `true` | Master flag for widget creation, focus control and input dispatch |
+| `glasses.widgets.widgetsEnabled` | `true` | Master flag for widget creation, focus control and input dispatch |
 | `glassesMaxWidgets` | 32 | Maximum buttons + text fields per surface |
 | `glassesMaxWidgetLabelLength` | 128 | Maximum button label code points |
 | `glassesMaxWidgetTextLength` | 128 | Maximum text-field code points and input/state text payload |
@@ -611,13 +611,13 @@ dispatch, component events or the 2D object/method model.
 
 **Config and caps**
 
-`glasses.worldEnabled` (config key `B:worldEnabled`) defaults to **true** in production; world
+`glasses.world.worldEnabled` (config key `B:worldEnabled`) defaults to **true** in production; world
 creation is rejected with a Lua error and no surface mutation while it is disabled.
 `-Dfuzziperipherals.debug=true` forces it on for the game-test harness only.
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.worldEnabled` (`B:worldEnabled`) | `true` | Master flag for world-space object creation and client world rendering |
+| `glasses.world.worldEnabled` (`B:worldEnabled`) | `true` | Master flag for world-space object creation and client world rendering |
 | `glassesMaxWorldObjects` | 64 | Maximum world objects (roots, anchors, groups, drawables) per surface |
 | `glassesMaxWorldDepth` | 4 | Maximum world hierarchy depth, counting a root or anchor as level 1 |
 | `glassesMaxWorldExtent` | 256 | Maximum local coordinate, endpoint, drawable size or scale in blocks |
@@ -709,7 +709,7 @@ The client presentation now uses one bundled 128x128 RGBA atlas,
   geometry and colour helpers are pure/headless-testable. Unit coverage validates atlas pixels and
   gutters, 9-slice geometry/UVs, widget state precedence, capture layout and W4b part ordering/mapping;
   the dedicated-server suite checks the atlas is bundled. Manual client validation is complete in
-  [`MANUAL-TESTING.md`](MANUAL-TESTING.md) (optional missing-atlas resource-pack fallback was not run).
+  [`MANUAL-TESTING.md`](MANUAL-TESTING.md) (resource-pack removal of the bundled atlas is an optional deployment variant; the bundled atlas and flat fallback paths are covered).
 
 ### W5 — Computer-bound host
 
@@ -754,7 +754,7 @@ Hosts resolve by the online wearer plus bound computer id, register under the te
 while a session is live, and unregister/clear on API shutdown, computer off, chunk unload, wearer
 detach, dimension change, binding replacement and duplicate/stale ids. The game suite runs a real
 Computer using surface, message, HUD and capture/input calls and verifies shutdown cleanup with no
-debug host block placed. Manual client rendering checks remain queued below.
+debug host block placed. Manual client rendering checks are recorded in [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 **W5b — Pocket Computer and ownership**
 
@@ -838,7 +838,7 @@ device and does not replace the pocket terminal.
 - `content.binding.BindableItem` is the generic item contract for block and held-item binding. `HeldHands` resolves main and offhand stacks through the direct Backhand API in `BackhandAccess`/`BackhandHands`, which are isolated and loaded only when Backhand is present; there is no reflection. `HeldBindings` dispatches block and held pairing interactions, and `HeldBindingEvents` handles server right-click events. Future keyboard or neural-interface items can implement `BindableItem` and call `HeldBindings.registerBindable`.
 - Sneak-right-click with glasses in either hand pairs them with a Pocket Computer in the other hand; wearing glasses and sneaking right-clicking a held Pocket Computer binds the worn glasses. Pairing goes through `GlassesBindingService.bindStack`, preserves the terminal id, validates Pocket holder ownership/copies and uses the same chat feedback path as block binding.
 - Block binding with glasses in either hand is routed through the same abstraction (active hand first, then the offhand). Backhand is a `devOnlyNonPublishable` compile/runtime development dependency using its API directly (current 1.9.0 dev artifact), not a published dependency and not reflection; without Backhand at runtime only the vanilla main hand is available.
-- The wireless keyboard remains dynamically linked to the worn glasses (`glasses.widgetsEnabled`); a keyboard-specific binding model remains deferred until direct-computer mode is designed.
+- The wireless keyboard remains dynamically linked to the worn glasses (`glasses.widgets.widgetsEnabled`); a keyboard-specific binding model remains deferred until direct-computer mode is designed.
 - No debug command is planned as the Pocket binding path.
 
 **Testing**
@@ -1051,5 +1051,5 @@ full-Plethora parity or separate subsystems, not release blockers.
 | **World fade-out on object removal; fade-in for new objects** | **Small-Medium** | **Recommended optional polish.** Add client removal tombstones, short-lived last-known entries, fade timers and planner opacity scaling without changing the Lua or codec contract. Low architectural risk. |
 | **Geometry size/text/texture changes snapping** | **Medium** | **Skip.** Position, rotation, scale, opacity and color interpolation cover useful motion. Continuous size interpolation is possible, but text/texture morphing needs crossfades or delayed swaps for little gain. |
 | **Frustum/AABB occlusion culling and per-vertex fade** | **Small-Medium** | **Skip.** Caps of 64 world objects per surface and 128-block render range make culling value low; AABB occlusion is error-prone with translucency, and per-vertex fade is marginal visual polish. |
-| **OptiFine/ShadersMod compatibility validation** | **External matrix** | **Do not block release.** Document as untested until a concrete rendering issue is reported; validation requires testing against external versions and GL-state/depth behavior. |
+| **OptiFine/ShadersMod compatibility validation** | **External matrix** | **Do not block release.** Treat compatibility as best-effort until a concrete rendering issue is reported; validation requires testing against specific external versions and GL-state/depth behavior. |
 | **Dedicated 10 Hz world dirty-flush instead of `sync()`/heartbeat** | **Medium** | **Optional follow-up.** Useful for real-time world animation, but it changes the explicit `sync()` contract and adds scheduled network/CPU load. Prefer an opt-in, rate-limited dirty flush if pack demand appears. |

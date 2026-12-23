@@ -54,7 +54,7 @@ public final class TurtleUpgradeFeeder implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.wheat.getIconIndex(new ItemStack(Items.wheat));
+        return TurtleUpgradeIcons.feeder();
     }
 
     @Override

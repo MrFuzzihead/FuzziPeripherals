@@ -68,6 +68,7 @@ public final class CommandFuzziPeripherals extends CommandBase {
         for (IModule module : ModuleRegistry.getModules()) {
             boolean loaded = ModuleRegistry.isLoaded(module.getId());
             String state = loaded ? EnumChatFormatting.GREEN + "loaded" : EnumChatFormatting.RED + "disabled";
+            String detail = module.getStatusDetail();
             sender.addChatMessage(
                 new net.minecraft.util.ChatComponentText(
                     "  " + module.getId()
@@ -75,7 +76,9 @@ public final class CommandFuzziPeripherals extends CommandBase {
                         + module.getClass()
                             .getSimpleName()
                         + "): "
-                        + state));
+                        + state
+                        + (detail == null || detail.trim()
+                            .isEmpty() ? "" : " - " + detail.trim())));
         }
     }
 
@@ -87,6 +90,8 @@ public final class CommandFuzziPeripherals extends CommandBase {
         line(sender, "core.verboseAdapterLog", Config.verboseAdapterLog);
         line(sender, "debug.enabled", Config.debugEnabled);
         line(sender, "debug.commandsRequireOp", Config.commandsRequireOp);
+        line(sender, "migration.postea", Config.posteaMigrationEnabled);
+        line(sender, "migration.verbose", Config.posteaMigrationVerboseLog);
     }
 
     private void line(ICommandSender sender, String key, boolean value) {

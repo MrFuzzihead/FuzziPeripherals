@@ -1,23 +1,15 @@
 # Wearables and AR Spike — Plethora, OpenPeripheral Addons, Peripherals++, Advanced Peripherals
 
-Status: research only. No production code has been implemented. Current direction (2026-12-12):
-one glasses item only; no separate smart-helmet or AR items; P++ HUD features are glasses-surface
-features; AP relative/id/clearElement conveniences are planned as native glasses methods; kinetic
-augment and nano bots are deferred. Keyboard/capture is deferred past W0/W1. Release host is
-computer-bound with Pocket Computer first, and W0 uses a hidden debug bridge only; avoid
-OpenModsLib. The historical options below are retained for rationale; the implementation
-tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
+Status: **historical research spike — implementation superseded it.** Terminal glasses W0–W5c,
+W3b widgets, W4a hierarchy/relative coordinates, W4b world-space rendering and the computer-bound
+host are implemented, validated and merged into `main`; the legacy OPA bridge block is
+dropped/superseded by per-computer hosts. Option 3 neural interface/glasses link (N1–N5) and
+neural modules/control/Remote Links (K0–K5b, K7) are implemented and merged; nano bots,
+cross-player sharing/swarm leases and optional W4b stretch items remain deferred. This file retains
+the original options and supporting research as historical rationale; the source tree is
+[`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
-> Pointer note: the Option 3 neural host was later implemented in N1–N5 on
-> `feature/neural-interface-n5` (N1–N4 merged; release/manual validation pending), see
-> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). It
-> supersedes the earlier no-neural-port and `neural_link` block recommendation wording where
-> they conflict; the historical analysis below is retained.
-
-Branch: `spike/wearables-parity` (cut from current `main`, which already contains the OPCore
-`@ScriptObject` runtime from PR #11).
-
-Detailed source reports:
+Reference source reports (historical):
 
 - [`spikes/wearables/plethora.md`](spikes/wearables/plethora.md)
 - [`spikes/wearables/openperipheral-addons.md`](spikes/wearables/openperipheral-addons.md)
@@ -1098,4 +1090,4 @@ Concretely:
 9. Reassess after W1: if the renderer, snapshot chunking and auth lifecycle are stable, continue;
    otherwise stop and rescope before drawable breadth.
 
-The next step after this discussion should be a **W0 implementation PR**, not a full glasses port.
+Historical next step from this spike: a **W0 implementation PR**, not a full glasses port. W0–W5c, W3b and W4a/W4b were subsequently implemented and validated in `main`; see [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).

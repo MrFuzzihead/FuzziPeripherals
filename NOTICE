@@ -19,6 +19,9 @@ verbatim, its copyright notice is retained in that file. Design and behaviour ar
   OpenPeripheral-Addons
   Copyright (c) 2013 Open Mods
   https://github.com/OpenMods/OpenPeripheral-Addons
+  The worn glasses model texture is adapted from OpenPeripheral Addons' glasses armor texture, and the worn glasses
+  model uses Minecraft's standard biped head armor UV layout (64x32) over that 128x64 2x-resolution texture, under
+  OpenPeripheral Addons' MIT license. Their copyright and permission notice applies to that adapted asset.
 
   OpenPeripheral-Integration
   Copyright (c) 2013 Open Mods
@@ -38,17 +41,21 @@ runtime compatibility API for world migration. It is not bundled.
 Other mods referenced by the integration modules are the property of their respective authors;
 their APIs are used at runtime and are not bundled.
 
+Turtle-upgrade icon sprites under `textures/blocks/turtle/` use vanilla Minecraft item artwork
+(wheat, wheat seeds, ender pearl, compass, sign and saddle) as interim block-atlas icons for
+ComputerCraft's peripheral-upgrade renderer. Minecraft assets remain subject to Minecraft's own
+license and are not relicensed by this project's MIT license.
+
 Additional references:
 
   Plethora
   Copyright (c) 2016-2018 SquidDev
   https://github.com/squiddev-cc/plethora
   MIT licensed. Consulted for sensor/scanner contracts and metadata-provider ideas.
-  The glasses item texture is adapted from Plethora's module_glasses texture, and the worn glasses
-  model geometry/texture are adapted from Plethora's neural interface model, both under Plethora's MIT
-  license. The neural interface item texture and worn neural model texture are reused from Plethora's
-  neural_interface textures, and the neural model geometry follows Plethora's neural interface model,
-  under Plethora's MIT license. Their copyright and permission notice applies to those adapted assets.
+  The glasses item texture is adapted from Plethora's module_glasses texture. The neural interface
+  item texture and worn neural model texture are reused from Plethora's neural_interface textures, and
+  the neural model geometry follows Plethora's neural interface model. Both are under Plethora's MIT
+  license. Their copyright and permission notice applies to those adapted assets.
 
   AdvancedPeripherals
   Copyright (c) IntelligenceModding contributors

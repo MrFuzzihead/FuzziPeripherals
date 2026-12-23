@@ -54,7 +54,7 @@ public final class TurtleUpgradeChunkLoader implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.ender_pearl.getIconIndex(new ItemStack(Items.ender_pearl));
+        return TurtleUpgradeIcons.chunkLoader();
     }
 
     @Override

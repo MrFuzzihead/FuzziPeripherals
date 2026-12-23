@@ -112,90 +112,117 @@ class NeuralConfigTest {
             assertTrue(
                 configuration.getCategoryNames()
                     .contains(Config.CATEGORY_NEURAL));
-            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
+            ConfigCategory rootCategory = configuration.getCategory(Config.CATEGORY_NEURAL);
+            ConfigCategory moduleCategory = configuration.getCategory(Config.CATEGORY_NEURAL_MODULES);
+            ConfigCategory linkCategory = configuration.getCategory(Config.CATEGORY_NEURAL_LINK);
+            ConfigCategory controlCategory = configuration.getCategory(Config.CATEGORY_NEURAL_CONTROL);
+            assertTrue(moduleCategory.isChild());
+            assertTrue(linkCategory.isChild());
+            assertTrue(controlCategory.isChild());
             for (String key : new String[] { "enabled", "crafting", "debugHotkeyEnabled", "debugConnectorEnabled",
-                "openRequestsPerSecond", "auditLog", "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist",
-                "moduleDenylist", "linkEnabled", "linkMaxEndpoints", "linkPairRange", "controlEnabled",
-                "controlMaxActionsPerSecond", "controlActionCooldownTicks", "controlLookMaxPitch",
-                "controlLaunchMaxPower", "controlWalkRange", "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
-                assertNotNull(category.get(key), "missing neural config key " + key);
-                assertNotNull(category.get(key).comment);
+                "openRequestsPerSecond", "auditLog" }) {
+                assertNotNull(rootCategory.get(key), "missing neural config key " + key);
+                assertNotNull(rootCategory.get(key).comment);
                 assertFalse(
-                    category.get(key).comment.trim()
+                    rootCategory.get(key).comment.trim()
+                        .isEmpty());
+            }
+            for (String key : new String[] { "maxModules", "maxModuleDataBytes", "rackSlots", "moduleAllowlist",
+                "moduleDenylist" }) {
+                assertNotNull(moduleCategory.get(key), "missing neural.modules config key " + key);
+                assertNotNull(moduleCategory.get(key).comment);
+                assertFalse(
+                    moduleCategory.get(key).comment.trim()
+                        .isEmpty());
+            }
+            for (String key : new String[] { "linkEnabled", "linkMaxEndpoints", "linkPairRange" }) {
+                assertNotNull(linkCategory.get(key), "missing neural.link config key " + key);
+                assertNotNull(linkCategory.get(key).comment);
+                assertFalse(
+                    linkCategory.get(key).comment.trim()
+                        .isEmpty());
+            }
+            for (String key : new String[] { "controlEnabled", "controlMaxActionsPerSecond",
+                "controlActionCooldownTicks", "controlLookMaxPitch", "controlLaunchMaxPower", "controlWalkRange",
+                "controlWalkMaxSpeed", "controlUseMaxDuration" }) {
+                assertNotNull(controlCategory.get(key), "missing neural.control config key " + key);
+                assertNotNull(controlCategory.get(key).comment);
+                assertFalse(
+                    controlCategory.get(key).comment.trim()
                         .isEmpty());
             }
             assertTrue(
-                category.get("debugConnectorEnabled").comment.toUpperCase()
+                rootCategory.get("debugConnectorEnabled").comment.toUpperCase()
                     .contains("DEBUGGING"),
                 "debug connector key must be clearly labeled for debugging");
             assertEquals(
                 "1",
-                category.get("openRequestsPerSecond")
+                rootCategory.get("openRequestsPerSecond")
                     .getMinValue());
             assertEquals(
                 "10",
-                category.get("openRequestsPerSecond")
+                rootCategory.get("openRequestsPerSecond")
                     .getMaxValue());
             assertEquals(
                 "1",
-                category.get("maxModules")
+                moduleCategory.get("maxModules")
                     .getMinValue());
             assertEquals(
                 "32",
-                category.get("maxModules")
+                moduleCategory.get("maxModules")
                     .getMaxValue());
             assertEquals(
                 "256",
-                category.get("maxModuleDataBytes")
+                moduleCategory.get("maxModuleDataBytes")
                     .getMinValue());
             assertEquals(
                 "65536",
-                category.get("maxModuleDataBytes")
+                moduleCategory.get("maxModuleDataBytes")
                     .getMaxValue());
-            assertRange(category, "rackSlots", "1", "6");
-            assertRange(category, "linkMaxEndpoints", "1", "32");
-            assertRange(category, "linkPairRange", "1.0", "32.0");
-            assertRange(category, "controlMaxActionsPerSecond", "1", "20");
-            assertRange(category, "controlActionCooldownTicks", "0", "40");
-            assertRange(category, "controlLookMaxPitch", "10", "90");
-            assertRange(category, "controlLaunchMaxPower", "0.1", "4.0");
-            assertRange(category, "controlWalkRange", "1.0", "32.0");
-            assertRange(category, "controlWalkMaxSpeed", "0.1", "4.0");
-            assertRange(category, "controlUseMaxDuration", "1", "1200");
+            assertRange(moduleCategory, "rackSlots", "1", "6");
+            assertRange(linkCategory, "linkMaxEndpoints", "1", "32");
+            assertRange(linkCategory, "linkPairRange", "1.0", "32.0");
+            assertRange(controlCategory, "controlMaxActionsPerSecond", "1", "20");
+            assertRange(controlCategory, "controlActionCooldownTicks", "0", "40");
+            assertRange(controlCategory, "controlLookMaxPitch", "10", "90");
+            assertRange(controlCategory, "controlLaunchMaxPower", "0.1", "4.0");
+            assertRange(controlCategory, "controlWalkRange", "1.0", "32.0");
+            assertRange(controlCategory, "controlWalkMaxSpeed", "0.1", "4.0");
+            assertRange(controlCategory, "controlUseMaxDuration", "1", "1200");
 
-            category.get("maxModules")
+            rootCategory.get("debugConnectorEnabled")
+                .setValue("true");
+            moduleCategory.get("maxModules")
                 .setValue("7");
-            category.get("maxModuleDataBytes")
+            moduleCategory.get("maxModuleDataBytes")
                 .setValue("1024");
-            category.get("rackSlots")
+            moduleCategory.get("rackSlots")
                 .setValue("5");
-            category.get("moduleAllowlist")
+            moduleCategory.get("moduleAllowlist")
                 .setValues(new String[] { "fuzziperipherals:neural_control", " test:module ", "" });
-            category.get("moduleDenylist")
+            moduleCategory.get("moduleDenylist")
                 .setValues(new String[] { "fuzziperipherals:denied" });
-            category.get("linkEnabled")
+            linkCategory.get("linkEnabled")
                 .setValue("false");
-            category.get("linkMaxEndpoints")
-                .setValue("12");
-            category.get("linkPairRange")
+            linkCategory.get("linkMaxEndpoints")
+                .setValue("24");
+            linkCategory.get("linkPairRange")
                 .setValue("16.5");
-            category.get("debugConnectorEnabled")
+            controlCategory.get("controlEnabled")
                 .setValue("true");
-            category.get("controlEnabled")
-                .setValue("true");
-            category.get("controlMaxActionsPerSecond")
+            controlCategory.get("controlMaxActionsPerSecond")
                 .setValue("9");
-            category.get("controlActionCooldownTicks")
+            controlCategory.get("controlActionCooldownTicks")
                 .setValue("7");
-            category.get("controlLookMaxPitch")
+            controlCategory.get("controlLookMaxPitch")
                 .setValue("45");
-            category.get("controlLaunchMaxPower")
+            controlCategory.get("controlLaunchMaxPower")
                 .setValue("2.5");
-            category.get("controlWalkRange")
+            controlCategory.get("controlWalkRange")
                 .setValue("12.5");
-            category.get("controlWalkMaxSpeed")
+            controlCategory.get("controlWalkMaxSpeed")
                 .setValue("2.5");
-            category.get("controlUseMaxDuration")
+            controlCategory.get("controlUseMaxDuration")
                 .setValue("600");
             configuration.save();
 
@@ -226,7 +253,7 @@ class NeuralConfigTest {
                 Config.neuralModuleAllowlist);
             assertArrayEquals(new String[] { "fuzziperipherals:denied" }, Config.neuralModuleDenylist);
             assertFalse(Config.neuralLinkEnabled);
-            assertEquals(12, Config.neuralLinkMaxEndpoints);
+            assertEquals(24, Config.neuralLinkMaxEndpoints);
             assertEquals(16.5F, Config.neuralLinkPairRange, 0.0F);
             assertTrue(Config.neuralDebugConnectorEnabled);
             assertTrue(Config.neuralControlEnabled);

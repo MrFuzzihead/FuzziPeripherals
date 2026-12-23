@@ -37,6 +37,21 @@ This reference is generated from the same adapter metadata that drives `getAdvan
 | `neural_peripheral_bay` | [neural_peripheral_bay](neural_peripheral_bay.md) | Physical Peripheral Bay module hardware `list`/`wrap` surface. |
 | `neural_link` | [neural_link](neural_link.md) | Physical Neural Link module controller/endpoint role and link-count surface for owner-only remote mob hosts. |
 | `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |
+| `glasses_debug` | [glasses_debug](glasses_debug.md) | Development-only glasses host used for surface, widget and world-space tests. |
+| `motion_detector` | [motion_detector](motion_detector.md) | Event-only pocket motion detector; no fixed methods. |
+| `pocket_container` | [pocket_container](pocket_container.md) | Pocket peripheral container `list`/`wrap` surface. |
+| `ridable_turtle` | [ridable_turtle](ridable_turtle.md) | Ridable turtle mount and movement surface. |
+| `railcraft` | [railcraft](railcraft.md) | Railcraft boiler, turbine, machine, anchor, trigger and metadata adapters. |
+| `forestry` | [forestry](forestry.md) | Forestry bee housing, machines, analyzer, farm, engine and entity metadata. |
+| `binnie` | [binnie](binnie.md) | Binnie genetics, machines, alveary, botany and Extra Trees adapters. |
+| `thaumcraft` | [thaumcraft](thaumcraft.md) | Thaumcraft aspect, essentia, node, device, item and golem adapters. |
+| `buildcraft` | [buildcraft](buildcraft.md) | BuildCraft pipe, gate, machine, facade and robot adapters. |
+| `cofh` | [cofh](cofh.md) | CoFH inventory, tile, security, augment and transport adapters. |
+| `thermal_expansion` | [thermal_expansion](thermal_expansion.md) | Thermal Expansion machine, dynamo, tesseract, cache, tank and light adapters. |
+| `thermal_dynamics` | [thermal_dynamics](thermal_dynamics.md) | Thermal Dynamics ducts and attachments. |
+| `mfr` | [mfr](mfr.md) | MineFactory Reloaded machine, chunk loader, deep storage and Safari Net adapters. |
+| `mystcraft` | [mystcraft](mystcraft.md) | Mystcraft v2 writing desk, notebook and book/page metadata adapters. |
+| `tmechworks` | [tmechworks](tmechworks.md) | Tinkers' Mechworks drawbridge extension/state adapter. |
 
 ## Wrapping and discovery
 

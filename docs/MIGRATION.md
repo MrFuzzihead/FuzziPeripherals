@@ -2,273 +2,232 @@
 
 FuzziPeripherals does not ship its own world converter. Like-block/like-item migration is handled
 by **Postea**, an MIT-licensed GTNH utility mod (`modid: postea`). Postea is an **optional**
-compatibility module: FuzziPeripherals never depends on it, and a world that never had the old
-mods needs no migration at all.
+compatibility module: FuzziPeripherals never depends on it at runtime, and a world that never had
+the old mods needs no migration at all.
 
-This document records the mapping plan and the constraints that make Postea the right tool.
+The shipped compatibility layer targets **Postea 1.4.0** (exact pin) and lives under
+`compat/postea/`. This document records the verified mapping matrix, the safety contract and the
+automated validation coverage.
 
 ---
 
-## 1. Why Postea
+## 1. Runtime contract and safety rules
 
-| Problem | Postea solution |
+| Topic | Behavior |
 |---|---|
-| Old blocks/items are gone from the registry, so FML reports missing mappings | `BlockReplacementManager` / `ItemStackReplacementManager` simple replacements identify the old numeric ID even if the mod was already removed |
-| Metadata must survive | Simple replacements preserve meta/damage by default |
-| NBT must survive (rack links, teleporter links, …) | `TileEntityReplacementManager` with an NBT transformer |
-| Several mods want to transform the same old ID | Postea composes simple transformations without ID aliasing |
-| A world may have been saved without Postea installed | Postea can resolve removed content IDs from the world ID map |
+| Dependency | Exact-pinned `com.github.GTNewHorizons:Postea:1.4.0:dev` as `compileOnly`; `devOnlyNonPublishable` for development runs; **never bundled or published as a required dependency**. |
+| Loading | All Postea imports and types live under `compat/postea/`. `bootstrap.modules.PosteaCompatModule` checks `Loader.isModLoaded("postea")` and calls the Postea-facing entry from a method annotated `@Optional.Method(modid = "postea")`, so FML strips that method and its class reference when Postea is absent. The call is a normal typed call (no reflection). Without Postea, no Postea class is resolved; with an older incompatible Postea, installation fails into the module's error status and migration does not start. |
+| Config gate | `[migration] postea = true` (master switch) and `verbose = false` (disabled by default; set `true` to log every mapping and skipped mapping at INFO). Skipped-source warnings are always logged. Unmappable content is **always** preserved; there is no delete/override toggle. Changing the gate requires a server restart because mappings register in `FMLPostInitializationEvent`. |
+| Diagnostics | `/fuzziperipherals modules` shows `postea_migration` as loaded/disabled with a reason, or a summary such as `12 block mappings, 21 item mappings, 14 turtle upgrade ids, 2 pocket upgrade ids`; `/fuzziperipherals config` prints the migration keys. |
+| Source mods present | Mapping groups for a legacy source are **skipped** when that source mod is still loaded: CCTweaks (`cctweaks`), OpenPeripheral Addons/Core/Integration (`OpenPeripheral`, `OpenPeripheralCore`, `OpenPeripheralIntegration`), or Peripherals++ (`PeripheralsPlusPlus`). Remove the old mods before migrating; coexistence never rewrites live old content. |
+| Missing target content | A mapping group is skipped when its target block/item is not registered (target module disabled, Railcraft/AE2 absent, debug block disabled, etc.). The old block/item is left alone. |
+| Block/TE conversions | The full converted NBT is computed **before** returning a Postea `BlockInfo`. If parsing or resolution fails, the transformer returns `null`, so the old block and tile entity are left untouched and a warning is logged. Tile transformers never call `world.getBlock`/`getTileEntity`; they use chunk storage/`BlockAccessCompat` only. |
+| Container conversions | A peripheral container is converted only when every contained block id maps to a supported rack module, every child payload converts, and the count fits the target rack slot cap. Otherwise the old block/TE (or item) is left unchanged with a warning. |
+| Item conversions | Simple mappings use `ItemStackReplacementManager` (preserving meta/NBT as appropriate) with block remap disabled; block replacement is handled only by the tile-entity/block conversion path. Special item payloads use custom item handlers that return `false` without mutation when they cannot convert. |
+| Upgrade IDs | A stamped Postea `VersionedStackTransformer` (`fuzziperipherals:legacy_upgrades`, version `1`) rewrites ComputerCraft turtle/pocket upgrade data in chunks, players, and custom storage offered through `CustomDataReplacementManager.transform`. It is idempotent, stamps every handled data root, and throws a clear error on a newer unknown stamp without mutating the data. |
+| Missing-mapping warnings | Suppressed only for registry names that have a registered mapping group and an available target. Explicitly unmapped/dropped names keep their normal missing-mapping warnings. |
+| No deletion | Postea transformers never remove an old block, tile entity, or item payload on failure. Unmapped legacy content is left in place; backup the world before installing the migration mod set. |
 
-Postea's simple replacements are safer than FML remapping: FML remapping fails if the target has
-ever existed in the world, while Postea's simple transformers do not care.
+Postea resolves historical numeric IDs from the world's saved id map and its `postea/known-ids.json`
+retired id table. Missing-mapping suppression uses Postea's `replaceMissingMapping`/`ignoreMissingMapping` flow, not an FML block-replacement list.
 
-Postea is MIT (Copyright (c) 2021 Johann Bernhardt). Add it as `compileOnly` +
-`devOnlyNonPublishable`; do not bundle it.
+---
 
-```groovy
-compileOnly("com.github.GTNewHorizons:Postea:<pin-from-GTNH-maven>:dev")
-devOnlyNonPublishable("com.github.GTNewHorizons:Postea:<pin-from-GTNH-maven>:dev")
+## 2. Verified registry mapping
+
+The matrix below was checked against the actual source in the workspace (`CCTweaks-Legacy`,
+`OpenPeripheral-Addons`, `Peripherals++`) and against the released target registry
+(`ContentRegistry`, `TicketMachineContent`, `PocketMotionContent`). Old registry names are
+case-sensitive.
+
+### 2.1 Blocks and tile entities
+
+All mapped old blocks have tile entities. Postea's `TileEntityReplacementManager` handles both the
+block swap and the tile NBT conversion; item forms are registered separately.
+
+| Old block (`old modid:name`) | Old meta | Old TE id | Target block / TE id | Conversion | Gate |
+|---|---|---|---|---|---|
+| `cctweaks:debugBlock` | 0 only | `debugPeripheral` | `fuzziperipherals:debug_peripheral` / `fuzziperipherals:debug_peripheral` | Bare target TE at same position; no old NBT | Target debug block must exist (`debug.enabled=true`) |
+| `OpenPeripheral:sensor` | 0 | `openperipheral_sensor` | `fuzziperipherals:sensor` / `fuzziperipherals:sensor` | Bare target TE; no old NBT | Sensor module enabled |
+| `OpenPeripheral:pim` | 0 (empty), 1 (player present) | `openperipheral_pim` | `fuzziperipherals:player_interface` / `fuzziperipherals:player_interface` | Target meta `0`; bare target TE (old PIM occupancy was transient block metadata, no NBT) | Player interface module enabled |
+| `OpenPeripheral:selector` | 0–11 (12-direction index) | `openperipheral_selector` | `fuzziperipherals:item_selector` / `fuzziperipherals:item_selector` | Meta preserved 0–11; `Stack0..Stack8` string/numeric stack compounds converted to clean numeric `ItemStack` NBT, count normalized to 1, empty slots omitted; any unresolved non-empty slot leaves the whole selector untouched | Item selector module enabled |
+| `OpenPeripheral:ticketmachine` | 0–3 (four-direction orientation) | `openperipheral_ticketmachine` | `fuzziperipherals:ticket_machine` / `fuzziperipherals:ticket_machine` | Target meta set to full/empty (`0`/`1`) from `hasTicket`/output slot; `owner` preserved; `Items` entries (string ids + `Slot`) converted to standard numeric stacks with `Slot`; `size`/`hasTicket` dropped; `ownerId` cannot be recovered from old data and remains absent | Railcraft loaded and ticket-machine module enabled |
+| `PeripheralsPlusPlus:playerSensor` | 0 | `playerSensor` | `fuzziperipherals:sensor` / `fuzziperipherals:sensor` | Bare target TE; no old NBT | Sensor module enabled |
+| `PeripheralsPlusPlus:environmentScanner` | 0 | `environmentScanner` | `fuzziperipherals:environment_sensor` / `fuzziperipherals:environment_sensor` | Bare target TE; no stored NBT | Environment sensor module enabled |
+| `PeripheralsPlusPlus:teleporter` | 0–5 (facing) | `teleporter` | `fuzziperipherals:teleporter` / `fuzziperipherals:teleporter` | Facing meta preserved; `links` `{linkX,linkY,linkZ,linkDim}` → `{x,y,z,dim,name}`; optional old `tTag` copied as each link's `name`; `maxLinks` = 1 unless old data has more valid links (up to 8); more than 8 or broken link entries leave the tile untouched | Teleporter module enabled |
+| `PeripheralsPlusPlus:teleporterT2` | 0–5 (facing) | `teleporterT2` | `fuzziperipherals:teleporter` / `fuzziperipherals:teleporter` | Same link conversion as T1, with `maxLinks = 8` | Teleporter module enabled |
+| `PeripheralsPlusPlus:playerInterface` | 0 | `playerInterfacePPP` | `fuzziperipherals:player_interface` / `fuzziperipherals:player_interface` | Old `items` list (8 card slots) → `card0..card7`; cards converted to standard numeric `ItemStack` NBT; old `inputSide`/`outputSide` strings are copied when present; any unresolved non-empty card leaves the tile untouched | Player interface module enabled |
+| `PeripheralsPlusPlus:peripheralContainer` | 0 | `peripheralContainer` | `fuzziperipherals:peripheral_rack` / `fuzziperipherals:peripheral_rack` | Old `ids` + child compounds → target `modules` list of `{item, tile}` entries (a `tile` compound is emitted for player-interface children carrying converted card NBT). Supported child blocks: `PeripheralsPlusPlus:playerSensor` (`playerSensor`), `PeripheralsPlusPlus:environmentScanner` (`environmentScanner`), `PeripheralsPlusPlus:playerInterface` (`playerInterfacePPP`, cards converted). Empty container converts to an empty rack. Unsupported child ids, too many modules for `peripheral_rack.slots`, or an unresolved card leave the old container untouched | Peripheral rack module enabled; each child needs its target content/module provider |
+| `PeripheralsPlusPlus:meBridge` | 0 | `meBridge` | `fuzziperipherals:me_bridge` / `fuzziperipherals:me_bridge` | AE2 `node` compound copied into a clean target TE tag | AE2 present and ME Bridge module enabled |
+
+### 2.2 Items (including block items)
+
+Old block items are mapped with `skipBlockRemap = true`; their blocks are converted only by the
+tile-entity/block transformer above. "Forced 0" means the target damage is set to 0; "preserve"
+means the old damage/NBT is retained by Postea's simple item replacement.
+
+| Old item (`old modid:name`) | Target item | Meta behavior | Conversion / notes |
+|---|---|---|---|
+| `cctweaks:debugBlock` | `fuzziperipherals:debug_peripheral` item | Forced 0 | Only registered when target debug block exists |
+| `cctweaks:computerUpgrade` | `fuzziperipherals:computer_upgrade` | Preserve | NBT preserved |
+| `cctweaks:toolHost` | `fuzziperipherals:tool_host` | Preserve | Old meta 0 (Gripping) / 1 (Manipulative) matches target subtypes |
+| `OpenPeripheral:sensor` | `fuzziperipherals:sensor` item | Forced 0 | |
+| `OpenPeripheral:pim` | `fuzziperipherals:player_interface` item | Forced 0 | |
+| `OpenPeripheral:selector` | `fuzziperipherals:item_selector` item | Preserve | Target block placement determines orientation |
+| `OpenPeripheral:ticketmachine` | `fuzziperipherals:ticket_machine` item | Forced 0 | Only when target ticket machine exists |
+| `OpenPeripheral:glasses` | `fuzziperipherals:glasses` | Preserve | Old `openp.guid` long is the same terminal-id shape read by target `TerminalId` |
+| `OpenPeripheral:keyboard` | `fuzziperipherals:wireless_keyboard` | Preserve | No old NBT |
+| `PeripheralsPlusPlus:playerSensor` | `fuzziperipherals:sensor` item | Forced 0 | |
+| `PeripheralsPlusPlus:environmentScanner` | `fuzziperipherals:environment_sensor` item | Forced 0 | |
+| `PeripheralsPlusPlus:teleporter` | `fuzziperipherals:teleporter` item | Forced 0 | Block placement derives facing |
+| `PeripheralsPlusPlus:teleporterT2` | `fuzziperipherals:teleporter` item | Forced 0 | Custom payload writes a `tile` snapshot with `maxLinks=8`; `BlockTeleporter.onBlockPlacedBy` applies `TileItemNbt` |
+| `PeripheralsPlusPlus:playerInterface` | `fuzziperipherals:player_interface` item | Forced 0 | Old block drops cards individually (no tile NBT on item) |
+| `PeripheralsPlusPlus:peripheralContainer` | `fuzziperipherals:peripheral_rack` item | Forced 0 | Custom payload converts the old item tag (`ids` + child compounds) into a target `tile` NBT snapshot. If unsupported/unresolved/over capacity, returns `false` and leaves the old item unchanged with a warning; `BlockPeripheralRack.onBlockPlacedBy` applies `TileItemNbt` |
+| `PeripheralsPlusPlus:meBridge` | `fuzziperipherals:me_bridge` item | Forced 0 | Only when target ME Bridge exists |
+| `PeripheralsPlusPlus:permCard` | `fuzziperipherals:permission_card` | Preserve | NBT schema (`profile`, `getStacks`, `withdraw`, `deposit`) is identical |
+| `PeripheralsPlusPlus:motionDetector` | `fuzziperipherals:motion_detector` | Preserve | Pocket-upgrade item |
+| `PeripheralsPlusPlus:feederUpgrade` | `minecraft:wheat` | Preserve | Equivalent target Feeder crafting item; requires the Feeder turtle upgrade enabled/registered |
+| `PeripheralsPlusPlus:chunkLoaderUpgrade` | `minecraft:ender_pearl` | Preserve | Equivalent target Chunk Loader crafting item; requires the Chunk Loader turtle upgrade enabled/registered |
+| `minecraft:repeater` with `p++LinkX/Y/Z/Dim` | `fuzziperipherals:teleporter_linker` | Forced 0 | Custom payload moves pending source to `sourceDim/sourceX/sourceY/sourceZ` and strips stale `display.Lore`; a plain repeater without all four old keys is untouched |
+
+### 2.3 Explicitly unmapped old content
+
+These names have no shipped equivalent (dropped, deferred, or superseded). They are deliberately
+not mapped, not ignored, and never converted to a misleading target. Their NBT/blocks remain for
+Postea to leave in place; FML will report them as missing until the pack removes/accepts them.
+
+| Source | Old content | Reason |
+|---|---|---|
+| OpenPeripheral Addons | `OpenPeripheral:glassesbridge` block + `openperipheral_glassesbridge` TE | No target block; per-computer glasses hosts supersede the bridge. Old `guid` TE data would be lost by a block swap, so it is left intact. Old glasses items still map and keep their terminal id. |
+| OpenPeripheral Addons | `OpenPeripheral:peripheralproxy` block + `openperipheral_peripheralproxy` TE | No proxy block by design; CC wired modems cover remote access. |
+| OpenPeripheral Addons | `OpenPeripheral:generic` (`duckAntenna`) | No target equivalent. |
+| Peripherals++ | `chatBox`, `aiChatBox`, `rfCharger`, `oreDictionary`, `beeAnalyzer`, `treeAnalyzer`, `butterflyAnalyzer`, `speaker`, `antenna`, `dummyBlock`, `noteBlock`, `turtle` (`turtlePPP`), `timeSensor`, `interactiveSorter`, `resupplyStation` blocks | No shipped target block; features are dropped, deferred, provided natively by CC (chat box/speaker/note block adapter), or covered by other adapters. |
+| Peripherals++ | `tank`, `smartHelmet`, `nanoSwarm`, `resupplyUpgrade` items | Deferred/dropped with no target item. |
+| All sources | Any old block/item not listed in §2.1/§2.2 | No verified mapping; preserve/unmapped. |
+
+### 2.4 Target gates
+
+Mappings are registered only if the target content exists at `postInit`: `debug.enabled` for the
+debug peripheral, `sensor`, `environment_sensor`, `item_selector`, `player_interface`,
+`peripheral_rack`, `teleporter`, `ae2` + AE2 for the ME Bridge, `ticket_machine` + Railcraft
+for the ticket machine, and the Feeder/Chunk Loader targets for their upgrade crafting items.
+Disable a module and reload/restart to leave its old content unmapped.
+
+---
+
+## 3. Upgrade ID migration
+
+A single stamped Postea transformer handles ComputerCraft upgrade ids stored inside tile and
+item NBT (not registry ids):
+
+- Key: `fuzziperipherals:legacy_upgrades`, current version: `1`.
+- Covers chunk tile entities (`turtle`, `turtleex`, `turtleadv`) root `leftUpgrade`/`rightUpgrade`,
+  turtle item stacks (`tag.leftUpgrade`/`tag.rightUpgrade`), pocket item stacks (`tag.upgrade` plus
+  old Peripherals++ `tag.upgrades` list), and item stacks in tile entities, entities, player data,
+  and Postea custom storage when the owning mod calls `CustomDataReplacementManager.transform`.
+- Item identity is recognized both by world-resolved numeric ids (via Postea item id resolvers for
+  `ComputerCraft:CC-Turtle`, `ComputerCraft:CC-TurtleExpanded`, `ComputerCraft:CC-TurtleAdvanced`,
+  `ComputerCraft:pocketComputer`) and by legacy string ids in custom storage.
+- Only exact audited old ids are rewritten. Unknown ids, CC built-in ids 1–12, and already-migrated
+  target ids are preserved. Target upgrade data NBT is preserved.
+- Pocket container list: when `8 → 20` is active, old `tag.upgrades` float list becomes
+  `tag.fuzziperipherals:pocket_upgrades`; contained ids are mapped (e.g. `7 → 21`), unknown ids
+  stay, order is kept and duplicates are dropped. If the container mapping is inactive, the
+  legacy list is left untouched.
+
+### 3.1 Turtle upgrades (old → target)
+
+| Old id | Source | Old upgrade | Target id | Target upgrade |
+|---:|---|---|---:|---|
+| 332 | CCTweaks | Tool Host | 400 | Tool Host |
+| 333 | CCTweaks | Tool Manipulator | 401 | Tool Manipulator |
+| 180 | OpenPeripheral Addons | Sensor | 402 | Sensor |
+| 102 | Peripherals++ | Player Sensor | 402 | Sensor |
+| 103 | Peripherals++ | Compass | 419 | Compass |
+| 104 | Peripherals++ | XP | 404 | XP |
+| 107 | Peripherals++ | Shears | 408 | Shears |
+| 108 | Peripherals++ | Environment Scanner | 410 | Environment Sensor |
+| 109 | Peripherals++ | Feeder | 409 | Feeder |
+| 128 | Peripherals++ | Sign Reader | 420 | Sign Reader |
+| 129 | Peripherals++ | Gardening | 418 | Gardener |
+| 130 | Peripherals++ | Ridable | 421 | Ridable |
+| 131 | Peripherals++ | Dispenser | 412 | Dispenser |
+| 147 | Peripherals++ | Chunk Loader | 413 | Chunk Loader |
+
+Peripherals++ IDs 101, 105, 106, 110–127, 132–146, 148 and OpenPeripheral 181 have no target and
+are left unchanged. CCTweaks ids are configurable in the old mod; only the default 332/333 values
+are mapped (customized old configs are not detected and stay unchanged).
+
+### 3.2 Pocket upgrades (old → target)
+
+| Old id | Source | Old upgrade | Target id | Target upgrade |
+|---:|---|---|---:|---|
+| 7 | Peripherals++ | Motion Detector | 21 | Motion Detector |
+| 8 | Peripherals++ | Pocket Peripheral Container | 20 | Peripheral Container |
+
+CC built-in pocket ids 1–6 and unknown ids are untouched.
+
+### 3.3 Collision and version rules
+
+- A source whose mod is still loaded is skipped for both block/item mappings and its upgrade IDs.
+- If an old id is currently registered to a live upgrade (another mod owns that number), the
+  rewrite is skipped for that id. If a target id is not registered (target module disabled), the
+  rewrite is skipped.
+- Newer unknown stamps (stored version > `1`) throw a clear `IllegalStateException` wrapped by
+  Postea's crash report; Postea's atomic pass leaves the data root unchanged.
+- Already-stamped data (version `1`) is skipped; re-running after unstamping is still idempotent
+  because old keys are removed/rewritten to target values.
+
+---
+
+## 4. Automated validation
+
+Run these from the repository root (Linux CI or Windows with the Gradle wrapper):
+
+```bash
+./gradlew check
+./gradlew gameTestServer
+./gradlew runServer25 -PsmokeTest
+# Postea absent from the development runtime:
+./gradlew check -PwithoutPostea
+./gradlew gameTestServer -PwithoutPostea
+./gradlew runServer25 -PsmokeTest -PwithoutPostea
 ```
 
-Pin an exact version; Postea's API is stable but the mod is a GTNH project and its coordinates move.
+The unit suite covers every matrix row, metadata/meta conversion, string/numeric stack conversion,
+malformed/unresolved payload preservation, source/config gating, UpgradeNbt shapes, collision and
+version stamp/idempotence helpers, config round-trip, target helpers, real versioned-transformer
+execution and source isolation. `PosteaMigrationChecks` and `PosteaHandlerChecks` run in a real
+dedicated server with Postea 1.4.0: they verify every registration through Postea's registries,
+execute every registered block-row tile transformer and item handler with converted NBT checks,
+run the versioned custom-data transformer, check newer-version failure and verify placement
+snapshots. With `-PwithoutPostea`, the same suite confirms the module and mappings stay inactive.
+The optional migration module ships with exhaustive automated validation across unit, game-test
+and smoke layers.
 
 ---
 
-## 2. Scope
+## 5. Known limitations
 
-### In scope
-
-- Old **blocks** that have a direct FuzziPeripherals equivalent (sensor, environment sensor,
-  selector, chat box, sorter, player interface, teleporter, rack, ME bridge,
-  analyzers, RF charger, note block, debug block). The old PPP time sensor is deliberately not
-  mapped: base ComputerCraft already provides `os.time`, `os.day`, `os.date`, `os.epoch` and timers.
-- Old **items** that have a direct equivalent (computer upgrade, tool host, permission card,
-  teleporter linker, upgrade items).
-- NBT-bearing blocks where a plain block swap would lose data (peripheral container/rack,
-  teleporter links, player interface permission state).
-
-### Out of scope
-
-- Blocks/items with **no** equivalent (wearables, AI chat box, antenna, smart helmet, nano bots,
-  ridable turtle). Postea should leave them alone or map them to a clearly documented fallback;
-  never silently delete them.
-- Worlds that never had the old mods.
-- Cross-mod ID remapping unrelated to FuzziPeripherals.
-
----
-
-## 3. Registry mapping
-
-Names are the old `modid:name` registry names. Confirm each against the old mod source before
-shipping the mapping table; registry names are case-sensitive.
-
-### 3.1 CCTweaks (`cctweaks`)
-
-| Old | New | Kind |
-|---|---|---|
-| `cctweaks:debugBlock` (meta 0) | `fuzziperipherals:debug_peripheral` | block |
-| `cctweaks:computerUpgrade` | `fuzziperipherals:computer_upgrade` | item |
-| `cctweaks:toolHost` (meta 0/1) | `fuzziperipherals:tool_host` (meta 0/1) | item |
-
-CCTweaks has no other blocks/items that need migration (its network/cable blocks were removed
-upstream long ago).
-
-### 3.2 OpenPeripheral Addons (`OpenPeripheral`)
-
-| Old | New | Kind |
-|---|---|---|
-| `OpenPeripheral:sensor` | `fuzziperipherals:sensor` | block |
-| `OpenPeripheral:selector` | `fuzziperipherals:item_selector` (legacy type alias `openperipheral_selector`) | block + NBT |
-| `OpenPeripheral:pim` | `fuzziperipherals:player_interface` (PIM mode) | block + NBT |
-| `OpenPeripheral:glassesbridge` | deferred (wearables) | block |
-| `OpenPeripheral:ticketmachine` | `fuzziperipherals:ticket_machine` | block + NBT |
-| `OpenPeripheral:glasses` | deferred | item |
-| `OpenPeripheral:keyboard` | deferred | item |
-| `OpenPeripheral:generic` | no equivalent; leave alone | item |
-
-Selector migration notes: the current block is `fuzziperipherals:item_selector`, and its primary
-peripheral type is `item_selector` with legacy alias `openperipheral_selector`. The tile reads both
-canonical `Stack0`..`Stack8` and legacy `slot0`..`slot8` tags (canonical preferred, with `slotN`
-fallback for missing or malformed canonical keys), writes canonical `Stack0`..`Stack8` only, clears
-stale keys and normalizes loaded stacks to count 1. The full old OpenPeripheral world/block/TE-ID
-and item-stack payload transformer remains a separate Postea compatibility feature branch; the
-current NBT, type and block migration surface is ready for it.
-
-### 3.3 Peripherals++ (`PeripheralsPlusPlus`)
-
-| Old | New | Kind |
-|---|---|---|
-| `PeripheralsPlusPlus:chatBox` | `fuzziperipherals:chat_box` | block |
-| `PeripheralsPlusPlus:aiChatBox` | no equivalent (deferred) | block |
-| `PeripheralsPlusPlus:playerSensor` | `fuzziperipherals:sensor` (player mode) | block |
-| `PeripheralsPlusPlus:environmentScanner` | `fuzziperipherals:environment_sensor` | block |
-| `PeripheralsPlusPlus:speaker` | `fuzziperipherals:tts_speaker` when it exists; otherwise leave alone | block |
-| `PeripheralsPlusPlus:noteBlock` | `fuzziperipherals:note_block` | block |
-| `PeripheralsPlusPlus:interactiveSorter` | `fuzziperipherals:interactive_sorter` | block + NBT |
-| `PeripheralsPlusPlus:playerInterface` | `fuzziperipherals:player_interface` | block + NBT |
-| `PeripheralsPlusPlus:resupplyStation` | not mapped — resupply station is not planned | — |
-| `PeripheralsPlusPlus:teleporter` | `fuzziperipherals:turtle_teleporter` (mk I) | block + NBT |
-| `PeripheralsPlusPlus:teleporterT2` | `fuzziperipherals:turtle_teleporter` (mk II meta) | block + NBT |
-| `PeripheralsPlusPlus:peripheralContainer` | `fuzziperipherals:peripheral_rack` | block + NBT |
-| `PeripheralsPlusPlus:meBridge` | `fuzziperipherals:me_bridge` | block |
-| `PeripheralsPlusPlus:beeAnalyzer` | `fuzziperipherals:bee_analyzer` | block + NBT |
-| `PeripheralsPlusPlus:treeAnalyzer` | `fuzziperipherals:tree_analyzer` | block + NBT |
-| `PeripheralsPlusPlus:butterflyAnalyzer` | `fuzziperipherals:butterfly_analyzer` | block + NBT |
-| `PeripheralsPlusPlus:rfCharger` | `fuzziperipherals:rf_charger` | block |
-| `PeripheralsPlusPlus:oreDictionary` | `fuzziperipherals:ore_dictionary` if a block exists; otherwise item/turtle only | block |
-| `PeripheralsPlusPlus:antenna` | deferred (wearables) | block |
-| `PeripheralsPlusPlus:dummyBlock` | no equivalent; leave alone or remove | block |
-| `PeripheralsPlusPlus:turtle` | no equivalent (PPP's turtle block); leave alone | block |
-
-PPP turtle upgrades and pocket upgrades are stored in turtle/pocket NBT, not as blocks. If a
-turtle or pocket computer carries an old upgrade id, Postea cannot fix it by block replacement.
-Provide an **item NBT transformer** that maps old upgrade ids to new ids, or document that the
-upgrade must be removed and re-crafted. This is a separate migration task from block replacement.
-
-The sensor upgrades need exactly that treatment:
-
-| Old upgrade | Old id | New |
-|---|---|---|
-| OpenPeripheral Addons sensor turtle | `180` | `fuzziperipherals` sensor, id `402` |
-| Peripherals++ player sensor turtle | `102` | `fuzziperipherals` sensor, id `402` |
-| CCTweaks Tool Host | `332` | `fuzziperipherals` Tool Host, id `400` |
-| CCTweaks Tool Manipulator | `333` | `fuzziperipherals` Tool Manipulator, id `401` |
-| Peripherals++ environment scanner turtle | `108` | `fuzziperipherals` environment sensor, id `410` |
-
-These are NBT id rewrites (`leftUpgrade`/`rightUpgrade`/pocket upgrade fields), not block
-replacements. Until the transformer exists, document that the old upgrade must be removed and
-re-crafted.
-
-### 3.4 OpenPeripheral Integration (`OpenPeripheralIntegration`)
-
-No blocks/items that need migration. Its adapters simply stop loading; no world data changes.
-
-### 3.5 OpenPeripheral Core (`OpenPeripheralCore`)
-
-No player-placeable blocks/items that need migration in the current tree. If that changes, add
-rows here.
-
----
-
-## 4. Postea API usage
-
-### 4.1 Simple replacements (preferred)
-
-```java
-// block -> block, preserve meta
-BlockReplacementManager.addSimpleReplacement("PeripheralsPlusPlus:chatBox",
-    FuzziBlocks.chatBox);
-
-// block with meta -> block with specific meta
-BlockReplacementManager.addSimpleReplacement("PeripheralsPlusPlus:teleporterT2",
-    FuzziBlocks.turtleTeleporter, 1, true);
-
-// item -> item, preserve damage
-ItemStackReplacementManager.addSimpleReplacement("cctweaks:computerUpgrade",
-    FuzziItems.computerUpgrade);
-
-// item with damage -> item with specific damage
-ItemStackReplacementManager.addSimpleReplacement("cctweaks:toolHost", 1,
-    new ItemStack(FuzziItems.toolHost, 1, 1));
-```
-
-Rules:
-
-- `OreDictionary.WILDCARD_VALUE` as the **source** meta means “fallback”; as the **target** meta
-  means “preserve”.
-- Simple replacements run after complex transformers.
-- Prefer them over FML `replaceMissingMapping`; FML remapping can corrupt a world if the target
-  block/item has ever existed there.
-
-### 4.2 Tile entity transforms (NBT)
-
-Use `TileEntityReplacementManager.tileEntityTransformer(oldTeId, (tag, world, chunk) -> ...)` when
-the block carries data that must move:
-
-- peripheral rack/container: module ids and module NBT
-- teleporter: link list, name, owner
-- player interface: permission card / owner
-- analyzers: specimen slot
-- computer upgrade: not a tile, no need
-
-Important Postea constraints:
-
-- Tile entity transformers run **before** block transformers.
-- The world is not fully loaded; do not call `world.getBlock`/`getTileEntity`. Use
-  `BlockAccessCompat.getBlockIDAndMetaAtTE(tag, chunk)`.
-- Return `null` for a pure NBT transform (let other transformers run), or a `BlockInfo` with an
-  NBT transformer for a full replacement.
-- Return `null` from the NBT transformer to erase the old tile entity.
-- `TileEntityReplacementManager.createTETagAtSamePosition(newId, oldTag)` builds a valid new tag.
-
-### 4.3 Missing mapping handling
-
-- If every old id is covered, `BlockReplacementManager.ignoreMissingMapping(oldName)` and
-  `ItemStackReplacementManager.ignoreMissingMapping(oldName)` suppress FML warnings.
-- Only ignore an id when the transformer is proven to cover all metas/damages.
-- Do **not** use `replaceMissingMapping` for targets that already exist in the world.
-
-### 4.4 Registration point
-
-Register the mappings in `FMLPostInitializationEvent` (Postea's examples call this `postLoad`)
-only when `Loader.isModLoaded("postea")`. Keep the class in `compat/postea/` so the classloader
-never touches Postea classes when it is absent.
-
----
-
-## 5. Upgrade-id migration (turtles/pockets)
-
-Block/item replacement cannot fix an upgrade id stored inside a turtle or pocket computer. Two
-options:
-
-1. **Preferred:** keep the old ids stable where possible. If FuzziPeripherals reuses the old
-   numeric ids, no migration is needed. This conflicts with reserving our own id range; the sensor
-   upgrades use our 400/410 ids, so those specifically need a transformer.
-2. **Postea NBT transformer** for the item/tile NBT: map old `leftUpgrade`/`rightUpgrade`/`upgrade`
-   shorts to the new ids. Test carefully; a wrong id silently changes a turtle's upgrade.
-
-Document the chosen ids in [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md) and keep them stable.
-
----
-
-## 6. Testing the migration
-
-1. Create a test world with the five old mods installed; place one of every old block, fill the
-   NBT-bearing ones, and install one of every old turtle/pocket upgrade.
-2. Copy the world.
-3. Replace the old mods with FuzziPeripherals in the `mods/` folder; keep Postea installed.
-4. Load the copy; check the log for missing mappings and transformer errors.
-5. Verify:
-   - every mapped block is the new block;
-   - metadata preserved where expected;
-   - NBT data (rack modules, teleporter links, permissions) survived;
-   - unmapped blocks (wearables, AI chat) still exist or were left alone;
-   - no duplicate/ghost blocks;
-   - the world can be saved and reloaded.
-6. Run `/fuzziperipherals selftest` and the normal game tests.
-
-Postea runs transformers once per chunk until the player's mod list changes; in a dev environment
-it runs every load, which makes iteration easier.
-
----
-
-## 7. When not to use Postea
-
-- The world never had the old mods.
-- The old block has no equivalent and deleting it would lose player data; leave it alone and
-  document the missing feature.
-- The block is a wearables/terminal block that is explicitly deferred; do not map it to a
-  placeholder.
-- A mapping would change gameplay semantics (e.g., a 9-slot selector to a 1-slot block); do not
-  silently approximate. Leave it and document.
-
----
-
-## 8. Open questions
-
-1. Which old upgrade ids can we safely reuse so turtle/pocket NBT “just works”? This needs a
-   collision audit against CC's own ids and any pack-specific upgrades.
-2. Do we ship the Postea mapping module in the first release, or only after the content exists?
-   Recommendation: ship the module skeleton early, enable mappings as each target block lands.
-3. How do we handle unmapped old blocks? Recommendation: leave them in place and log a warning;
-   never delete.
+- **World copy first.** Postea transforms retired content in place; keep a backup and test with a
+  copy before applying to a played world.
+- **Old source mods must be removed** for their mappings to run. A still-loaded source group is
+  skipped by design; restart after removing it.
+- **Explicitly unmapped content** (see §2.3) is not converted and has no guarantee of visual
+  availability without its old mod; raw chunk/NBT data is left for Postea rather than deleted.
+- **Old glass bridge / peripheral proxy** blocks and their TE data are not converted (no target
+  block). Old glasses items map and keep `openp.guid`, but the old bridge host is gone.
+- **Selector/ticket/player-interface/container item resolution is all-or-nothing.** Legacy string
+  item ids without a registry name (or old numeric item ids with no mapping/id resolver) leave the
+  containing tile/item unchanged with a warning instead of clearing or corrupting slots. Old
+  selector `StackN` counts are normalized to 1.
+- **Ticket owner UUID** was never stored by the old tile; only the owner name is preserved.
+- **CCTweaks customized upgrade IDs** are not discoverable from the old config file automatically;
+  only the defaults (332/333) are mapped.
+- **Postea custom saved data** (`CustomDataReplacementManager`) is only transformed when the owning
+  mod calls Postea's transform API; the transformer handles it when invoked, and player/chunk data
+  is handled automatically.
+- **Unsupported peripheral container contents** (dropped/deferred children, nested containers,
+  unknown block ids, over-capacity racks) are left unconverted rather than silently dropping
+  modules. Old container items with unsupported contents return `false` and remain as-is (normal
+  missing-item behavior applies without the old mod).

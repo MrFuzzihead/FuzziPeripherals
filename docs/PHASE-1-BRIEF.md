@@ -1,3 +1,7 @@
+> **Historical Phase 1 handover — superseded.** This brief records the original Phase 1 scope and
+> assumptions (including the early ComputerCraft 3.4 target and proxy fallback). Current architecture,
+> versions and shipped status are in [`PLAN.md`](PLAN.md), [`ROADMAP.md`](ROADMAP.md) and [`CONFIG.md`](CONFIG.md).
+
 # Phase 1 Brief — start here
 
 You are picking up **FuzziPeripherals**, a standalone Minecraft 1.7.10 Forge add-on for

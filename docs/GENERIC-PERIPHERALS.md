@@ -6,10 +6,7 @@ This document is the decision record. It assumes the locked direction: FuzziPeri
 **standalone** ComputerCraft add-on, MIT-only, with no dependency on OpenPeripheral, OpenModsLib,
 Peripherals++ or CCTweaks.
 
-> **Revision note (Phase 2):** the `peripheral_proxy` block is closed by design. ComputerCraft 3.4's provider
-> and decorator cover local method composition, and CC's full-block wired modem supersedes it for remote
-> access. References to a proxy below describe the earlier fallback design; the implemented path is provider
-> + decorator + wired modem.
+> **Implementation status:** the provider/decorator composition path is implemented against ComputerCraft-Legacy 3.5+ and the `peripheral_proxy` block is closed by design. CC's full-block wired modem covers remote access. No proxy block is registered.
 
 **Short version:**
 
@@ -32,7 +29,7 @@ tile class, rather than to a block FuzziPeripherals adds. Three sub-kinds:
 |---|---|---|
 | **Capability** | any `IInventory`, any `IFluidHandler`, any RF energy tile | ComputerCraft (native) |
 | **Vanilla adapter** | any furnace, sign, noteblock, beacon, mob spawner | FuzziPeripherals (or CC upstream) |
-| **Composite** | a machine that is inventory + energy + fluid + config | FuzziPeripherals proxy |
+| **Composite** | a machine that is inventory + energy + fluid + config | CC provider/decorator + add-on adapters |
 
 The rule that follows from the locked decisions:
 
@@ -51,11 +48,11 @@ The rule that follows from the locked decisions:
 | Simple adapter to a Forge interface, no optional mods | ✅ upstream candidate | fallback |
 | Changing it could break existing packs or other mods | | ✅ opt-in |
 | Needs optional mod APIs (AE2, IC2, CoFH, …) | | ✅ |
-| Needs to merge methods from several interfaces | | ✅ proxy |
+| Needs to merge methods from several interfaces | | ✅ decorator/composite |
 | Gameplay feature with a block/item/GUI | | ✅ |
 | Security, permissions or performance risk | | ✅ |
 | Needs world migration | | ✅ Postea module |
-| Needs composite/override behaviour that CC does not expose | | ✅ proxy |
+| Needs composite/override behaviour that CC does not expose | | ✅ provider/decorator |
 
 ### 2.1 Registration order decides the implementation, and we control it
 
@@ -63,16 +60,15 @@ CC's `DefaultPeripheralProvider` claims any `IInventory` / `IFluidHandler` / RF 
 registered in CC's `init`, and FML runs every mod's `preInit` first, so our provider registered from
 `preInit` is consulted **before** it (see [CC-UPSTREAM.md §2.2](CC-UPSTREAM.md)). Therefore:
 
-- **A tile we have an adapter for** can be claimed directly from our `preInit` provider. Being an
-  `IInventory` is no longer an obstacle. Claiming it also means CC's `inventory` module is skipped,
-  so the composite must include it — natively once CC publishes the modules, through the proxy or
-  a direct call to `shared.peripheral.inventory` until then.
+- **A tile we have an adapter for** can be claimed directly from our `preInit` provider and keeps
+  its native CC module through `GenericCombinedPeripheral.create`.
 - **A tile we do not claim** is resolved by CC exactly as on stock, so unsupported blocks and packs
   that never use the mod are unaffected.
 - **A non-inventory vanilla tile** (sign, noteblock, jukebox, daylight sensor, comparator, skull,
-  flower pot, mob spawner) is adapted directly by our provider.
+  flower pot, mob spawner) is adapted directly by our provider or the decorator.
 - **A tile another mod's provider claims**, or a peripheral we did not build (a monitor, a foreign
-  provider's machine), still needs the **proxy**.
+  provider's machine), is extended by the decorator; CC's full-block wired modem covers remote
+  access. No proxy block is built.
 
 The rule of thumb: claim what you adapt, never what you do not.
 
@@ -80,7 +76,7 @@ The rule of thumb: claim what you adapt, never what you do not.
 
 ## 3. Current ComputerCraft natives
 
-These exist in CC 3.3.1 and must not be replaced:
+These exist in ComputerCraft-Legacy 3.5+ and must not be replaced:
 
 | Type | Target | Methods |
 |---|---|---|
@@ -90,7 +86,7 @@ These exist in CC 3.3.1 and must not be replaced:
 | `redstone_relay` | CC redstone relay block | CC's redstone API methods |
 | `monitor`, `printer`, `drive`, `modem`, `command`, `chatbox`, `speaker` | CC blocks | CC-specific |
 
-FuzziPeripherals may **extend** these through a proxy (`find`, `count`, `getTank`, `fill`, …) but
+FuzziPeripherals may **extend** these through the provider/decorator (`find`, `count`, `getTank`, `fill`, …) but
 must keep the native type name and the native method semantics.
 
 ---
@@ -109,7 +105,7 @@ must keep the native type name and the native method semantics.
 ### 4.2 Upstream candidates (propose to CC, addon fallback)
 
 These are generic, dependency-free and broadly useful. Propose them as CC PRs; implement them in
-the proxy meanwhile.
+the provider/decorator path meanwhile.
 
 | Candidate | CC method surface | Addon fallback |
 |---|---|---|
@@ -146,10 +142,9 @@ mod-integration choices, not platform capabilities.
 | `redstone_io` | adjacent redstone read/write, bundled | CC's `redstone_relay` covers the computer's own sides, not arbitrary blocks. |
 | `peripheral_proxy` | any adjacent peripheral + adapters | **Closed by design.** The provider/decorator covers local composition; CC's full-block wired modem covers remote access. No block is built. |
 | `peripheral_rack` | several peripheral modules behind one block | Gameplay/UX feature. |
-| `chat_box` | enhanced CC `chatbox` with range/labels/events | CC's chatbox is global; range/labels are a gameplay choice. |
-| `tts_speaker` | offline TTS | Deferred; not platform material. |
+| TTS/chat blocks | offline TTS or enhanced chat block | Not shipped; use ComputerCraft's native `cc.audio.tts` + `chatbox` (and optional FuzziTTS). |
 | Vanilla adapters: `sign`, `note_block`, `jukebox`, `beacon`, `furnace`, `brewing_stand`, `mob_spawner`, `daylight_sensor`, `comparator`, `skull`, `flower_pot` | vanilla tiles | Scope creep for CC; useful add-on content. |
-| Feature blocks: `item_selector`, `player_interface`, `interactive_sorter`, `turtle_teleporter`, `rf_charger`, `me_bridge`, analyzers | specific blocks | Gameplay features with GUI/items/migration. |
+| Feature blocks: `item_selector`, `player_interface`, `teleporter`, `me_bridge`, `ticket_machine`, `peripheral_rack` | specific blocks | Gameplay features with GUI/items/migration. |
 | `debug_peripheral` | test block | Development tool. |
 
 ---
@@ -183,7 +178,7 @@ Adapter sources (only load when the mod is present):
 - Railcraft: `IHasCart`, `IHasWork`, `INeedsFuel`, `INeedsMaintenance`, `ITemperature`.
 - BuildCraft: `IHasWork`.
 - MFR: the machine toggles.
-- Vanilla: furnace/brewing state (via the proxy).
+- Vanilla: furnace/brewing state (via provider/decorator composition).
 
 The type is added to `getTypes()` when at least one machine method exists, so
 `peripheral.find("machine")` works without hiding `inventory`.
@@ -224,13 +219,13 @@ Only if it is clearly distinct from CC's `redstone_relay`; otherwise drop it.
 |---|---|---|
 | `sign` | `TileEntitySign` | `getLine`, `setLine`, `getLines`, `setLines`, `getText`, `setText` |
 | `note_block` | `TileEntityNote` | `getNote`, `setNote`, `changeNote`, `getInstrument`, `getInstrumentId`, `playNote`; `setPitch`/`incrementPitch`/`triggerNote` aliases |
-| `jukebox` | `TileEntityJukebox` | `getRecord`, `play`, `stop` |
+| `jukebox` | `TileEntityJukebox` | `getRecord`, `hasRecord` |
 | `beacon` | `TileEntityBeacon` | `getPrimaryEffect`, `getSecondaryEffect`, `getLevels` |
 | `furnace` | `TileEntityFurnace` | `isBurning`, `getBurnTime`, `getCookTime`, `getCurrentItemBurnTime` |
 | `brewing_stand` | `TileEntityBrewingStand` | `getBrewTime` |
 | `mob_spawner` | `TileEntityMobSpawner` | `getSpawningMobName` |
-| `daylight_sensor` | `TileEntityDaylightDetector` | `hasSky`, `getBlockLight`, `getSkyLight`, `getOutput` |
-| `comparator` | `TileEntityComparator` | `getOutputSignal` |
+| `daylight_sensor` | `TileEntityDaylightDetector` | `hasSky`, `getBlockLight` |
+| `comparator` | `TileEntityComparator` | `getOutputSignal`, `setOutputSignal` |
 | `skull` | `TileEntitySkull` | `getType`, `getPlayer` |
 | `flower_pot` | `TileEntityFlowerPot` | `getContents` |
 
@@ -292,7 +287,7 @@ implements several IC2 energy interfaces gets the union of the methods above.
 ### 5.7 Inventory/fluid/energy extensions (add-on composite only)
 
 These are **not** proposed to CC (see §4.2) and are not a reason to register a second `inventory`
-type: they ride on the composite/proxy that already carries the native methods.
+type: they ride on the composite/decorated peripheral that already carries the native methods.
 
 ```
 -- inventory
@@ -311,7 +306,7 @@ drain(index, amount?)        -> number
 --- only when the underlying adapter exposes it
 ```
 
-When CC publishes the generic modules, the composite is built from CC's own modules plus ours, so
+The composite is built through CC's `GenericCombinedPeripheral` merge primitive plus add-on methods, so
 the native method names and semantics stay byte-for-byte CC's and these helpers are additions to a
 merged object rather than a parallel implementation.
 
@@ -342,14 +337,15 @@ merged object rather than a parallel implementation.
   breaks transfer between peripherals with no error message.
 - **Identity**: `equals` must be stable and must change when the method set changes. `Computer`
   keeps the existing object while `equals` holds, and the method list is cached at attach.
-- **Method collisions**: target methods win by default (`compat.proxyCollision = target`); log
-  collisions once.
+- **Method collisions**: native target methods win; duplicate adapter names are rejected/logged once
+  during composition.
 - **Attach/detach**: forward exactly once per computer; cache the target peripheral.
 - **Blacklist**: class-name blacklist from config + IMC; a blacklisted tile is never adapted.
 - **Threading**: every world read/write goes through a main-thread task.
 - **Docs**: every adapter method has `@ScriptCallable` metadata; `getAdvancedMethodsData` and
   `/fuzzip/docs` are generated from it.
-- **Tests**: one game test per generic type, always through a proxy for inventory targets.
+- **Tests**: real dedicated-server game checks per generic type, including decorated inventory targets
+  and wired-modem remote access; no proxy block is involved.
 
 ---
 

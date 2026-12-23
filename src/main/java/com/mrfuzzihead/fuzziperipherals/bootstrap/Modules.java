@@ -22,6 +22,7 @@ import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PeripheralRackModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PlayerInterfaceModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PocketContainerModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PocketMotionModule;
+import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.PosteaCompatModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.RailcraftModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.SensorModule;
 import com.mrfuzzihead.fuzziperipherals.bootstrap.modules.TeleporterModule;
@@ -75,5 +76,6 @@ public final class Modules {
         ModuleRegistry.register(new TurtleUtilityModule());
         ModuleRegistry.register(new VanillaModule());
         ModuleRegistry.register(new AE2Module());
+        ModuleRegistry.register(new PosteaCompatModule());
     }
 }

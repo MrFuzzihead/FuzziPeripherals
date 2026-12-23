@@ -54,7 +54,7 @@ public final class TurtleUpgradeCompass implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.compass.getIconIndex(new ItemStack(Items.compass));
+        return TurtleUpgradeIcons.compass();
     }
 
     @Override

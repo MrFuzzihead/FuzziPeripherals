@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "A standalone all-in-one peripherals add-on for ComputerCraft: generic machine adapters, sensors, turtle and pocket upgrades, and mod integrations. Postea is optional for world migration.",
+		"description": "A standalone all-in-one peripherals add-on for ComputerCraft: generic adapters, sensors, item selector, player interface, teleporter, peripheral rack, terminal glasses, neural interface/control, turtle and pocket upgrades, mod integrations, and optional Postea world migration.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/MrFuzzihead/FuzziPeripherals",

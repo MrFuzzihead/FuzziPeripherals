@@ -7,6 +7,10 @@ on:
   push:
     branches: [ master, main ]
 
+# The reusable build workflow declares job-level actions:read and contents:read for its Linkage Check.
+# This repository defaults to restricted workflow permissions, so grant read scopes explicitly at the caller.
+permissions: read-all
+
 jobs:
   build-and-test:
     uses: GTNewHorizons/GTNH-Actions-Workflows/.github/workflows/build-and-test.yml@master

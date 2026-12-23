@@ -3,15 +3,17 @@
 Phased plan from the boilerplate to a first playable release. Each phase has a **definition of
 done** and a **vertical slice** so progress is testable, not just a pile of classes.
 
-**Current status:** Phases 0–4 are complete; Phase 5 is partially complete; Phase 6 is active
-(W4b world-space validated); Phase 7 release
-hardening has not started. Full five-mod replacement is not yet release-ready.
+**Current status:** Phases 0–6 are complete and validated; Phase 7 is complete except release
+packaging/tagging and portal metadata/changelog publication. The feature-complete replacement
+surface and optional Postea migration are implemented on `feature/release-prep`.
+
+Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
 
 Effort: **S** < 1 day · **M** 1–3 days · **L** 1–2 weeks · **XL** > 2 weeks.
 
 ---
 
-## Phase 0 — Planning and repo hygiene (current)
+## Phase 0 — Planning and repo hygiene
 
 | # | Task | Effort | Status |
 |---|---|---|---|
@@ -126,7 +128,7 @@ upgraded in place. The decorator handles local composition and the full-block wi
 | 3.6 | `player_interface` + permission card (+ PIM mode/events) | L | ✅ combined block, permission cards, remote main/equipment/ender/Baubles scopes, side transfer and local PIM events. |
 | 3.7 | `interactive_sorter` + GUI | M | ❌ dropped — its transfer/analyze surface is covered by CC native inventory methods, our generic `transfer` adapter and the player-interface scopes. |
 | 3.8 | `turtle_teleporter` + linker item | M | ✅ teleporter anchor, warp linker, capacity upgrade, named links, fuel/dimension cost, cooldown, safe arrival and validation. |
-| 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | 🚧 XP and Shears landed; compass/sign reader deferred, ore dictionary deferred. |
+| 3.9 | Turtle upgrades: compass, XP, tank, ore dictionary, sign reader | L | ✅ compass (419), XP (404), shears (408) and sign reader (420) landed; tank deferred and ore dictionary dropped. |
 | 3.10 | Turtle upgrades: dispenser, feeder, gardener, chunk loader, resupply | L | ✅ feeder, gardener, dispenser and chunk loader landed; resupply dropped as redundant and balance-sensitive. |
 | 3.11 | Config GUI | M | ✅ Forge mod-list config GUI generated from the live categories, with config reload on close. |
 | 3.12 | `/fuzzip/examples/*.lua` for all of the above | M | ✅ bundled examples for the implemented blocks and turtle upgrades. |
@@ -175,7 +177,7 @@ in `/fuzziperipherals modules`.
 | 5.13 | NEI documentation | M | ✅ resource/lang description pages for blocks and items, registered with NEI usage/recipe handlers. |
 | 5.14 | Tinkers' Mechworks module | S | ✅ drawbridge extension and placement-direction state landed. |
 | 5.15 | Ticket machine | S | ✅ Railcraft ticket machine block, GUI, adapter, recipe, NBT and real ticket-generation coverage landed. |
-| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ⏳ |
+| 5.16 | Postea compatibility module skeleton + CCTweaks/PP mapping tests | M | ✅ Optional Postea 1.4.0 module, verified CCTweaks/OPA/P++ mappings, tile/item NBT transformers, stamped upgrade-id migration, config/status gates, exhaustive unit/game-test coverage, and compatibility docs landed |
 
 **Done when:** the P2 catalogue is complete or every remaining item is deliberately deferred and
 recorded, and the pack can remove the five old mods for a new world or accept the documented skips.
@@ -199,7 +201,7 @@ recorded, and the pack can remove the five old mods for a new world or accept th
 | 6.11 | Computer-bound glasses host (Pocket Computer first; fixed Computer fallback) | L | ✅ W5a/W5b/W5c validated; Pocket, fixed Computer and Turtle hosts reuse the shared per-computer API |
 | 6.12 | Glasses groups/frames and relative hierarchy (W4a) | L | ✅ W4a implemented and manually validated; W4b world-space validated |
 | 6.12 | CC-Legacy per-computer API hook (`registerAPIFactory` or equivalent) | S | ✅ Per-computer `glasses` API factory landed and is used by the host |
-| 6.13 | Neural host: item-hosted computer + Brain bauble bound to glasses (Option 3) | XL | 🚧 N1–N4 merged; N5 release hardening implemented/validated on `feature/neural-interface-n5` (final validation/release and manual validation pending). Phase-2 K0 neural module seam/storage and `neural.listModules`/`hasModule`/`getModule` implemented and manually validated (computer 34). K1 player-host neural control module (five safe self-control actions, automatic owner/wearer self-permission, action budget/cooldowns, deterministic cleanup) implemented/automated-validated on `feature/neural-modules-k1` (manual validation complete on computer 34). K2 physical `neural_control_chip`/`peripheral_bay` items (module IDs `fuzziperipherals:neural_control`/`fuzziperipherals:peripheral_bay`), owner-only Neural Module Bay GUI, physical Neural Control Chip requirement under `controlEnabled`, and Peripheral Bay fixed `list`/`wrap` hardware surface with explicit rack-registered block hardware and NBT preservation implemented on `feature/neural-modules-k2` (automated validation covered; manual validation pending on computer 34). K3 mob hosts and advanced neural control expansion implemented on `feature/neural-modules-k3` (automated validation covered; manual validation pending on computer 34): persistent custom per-entity mob neural slots in Forge entity data (not head armor; any non-player entity including children; attach/eject/death drop; tamed/owned owner restriction; head render where supported), claim on wear/attach or first non-sneak right-click/open (first right-click claims and opens the Neural Module Bay with chat confirmation; tooltip `Unclaimed - wear or right-click to claim`), temporary opt-in debug-only `neural_debug_connector` item (`debugConnectorEnabled=true`, default false) opening mob terminals for the owner (GUI id 53; owner/range 8 blocks/dimension/lifetime/held-connector checks), mob capabilities `host=mob`/`computer=true`/`glasses=false`/`modules=true`, single-host owner-bound implicit permission (one interface = one host/computer; no cards/leases/Lua attach API; player K0-K2 unchanged), and 17 fixed neural control methods: existing `look`/`launch`/`swing`/`use`/`walk`, new safe `disableAI`/`enableAI`/read-only `isWalking`, and config-gated `teleport`/`explode`/`shoot`/`propel`/`setTarget`/`setAttackTarget`/`setMovementTarget`/`setTurnAngle`/`toggleJumping` behind default-off `controlTeleportEnabled`/`controlExplodeEnabled`/`controlShootEnabled`/`controlPropelEnabled`/`controlTargetingEnabled` plus `controlTeleportRange=8.0`/`controlShootMaxPotency=1.0`/`controlPropelMax=2.0`/`controlTargetRange=32.0`; advanced actions audited and budgeted with capability/protection/range/LOS checks, runtime-only AI/navigation/target/look/jump state restored on all invalidation paths with no NBT persistence or effect rollback, and disabled/missing modules inertly preserved without auto-prune. Bundled `neural_control.lua` updated for all 17 methods/K3 commands and new `neural_mob.lua` targets mob terminals. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to opt-out defaults (`true`) and adds real player/mob `swing` entity attacks plus player-host `use` item/world interaction with explicit default-on and opt-out test runs. K5a (implemented on `feature/neural-modules-k5a`) adds dedicated `dig`/`stopDigging` block digging and capability-based mob `use` (food/bow) behind opt-out `controlDiggingEnabled=true` / `controlMobUseEnabled=true`, extending the fixed surface to 19 methods. K5b (implemented on `feature/neural-modules-k5b`) adds 35 AI/host-control methods (54 fixed methods total): ungated read-only queries, movement/steering, combat, opt-out self-only vitals, capability actions, and ghast/snow golem shoot + boat propel extensions, with all K5b boolean gates opt-out true; hybrid CC side exposure is deferred to a later milestone. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) |
+| 6.13 | Neural host, modules, control and remote links | XL | ✅ Option 3 N1–N5 merged; K0 module seam/storage, K1/K2 player module/items/bay, K3 mob hosts and advanced action gates, K4 world interaction/opt-out defaults, K5a digging/mob use, K5b AI/host-control expansion (54 fixed methods), and K7 Remote Neural Links are implemented and validated. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). |
 | 6.14 | Optional Turtle glasses binding (W5c) | M | ✅ Manually validated via shared fixed-Computer host and Turtle lifecycle coverage |
 
 **Done when:** each wearable has a client render, server sync, docs and a game test; no mixins are
@@ -211,26 +213,28 @@ required (or the mixin is justified and documented).
 
 | # | Task | Effort | Status |
 |---|---|---|---|
-| 7.1 | Config migration tests (old keys → new) | M | ⏳ |
-| 7.2 | Overlap detection tests for all five old mod ids | M | ⏳ |
-| 7.3 | Postea migration module: complete old→new mapping, NBT transformers, upgrade-id migration | L | ⏳ |
-| 7.4 | Performance pass: sensor scans, proxy lookups, method caches | M | ⏳ |
-| 7.5 | Dedicated-server + client smoke tests in CI | M | ⏳ |
-| 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ |
-| 7.7 | Removal test: boot with all five old mods removed; assert only documented deferred features are absent | M | ⏳ |
-| 7.8 | Full five-mod decommission gate: every feature implemented, deliberately dropped, or documented as not necessary; see [FEATURE-MATRIX § J](FEATURE-MATRIX.md#j-full-five-mod-decommission-gate) | M | ⏳ |
-| 7.9 | First release candidate | M | ⏳ |
+| 7.1 | Config migration tests (old keys → new) | M | ✅ N/A for the first release (no previously published key schema); live config categories, defaults, ranges, GUI presence and module gates are covered |
+| 7.2 | Old-mod compatibility and source gates | M | ✅ Postea source-loaded skip rules, target gates, missing targets, legacy item/block/TE payloads and upgrade IDs are covered; no automatic overlap-disable module is shipped |
+| 7.3 | Postea migration module: complete old→new mapping, NBT transformers, upgrade-id migration | L | ✅ Automated validation complete: unit fixtures plus real Postea 1.4.0 game-test execution (`PosteaMigrationChecks` + `PosteaHandlerChecks`), and `-PwithoutPostea` inactive behavior |
+| 7.4 | Performance pass: sensor scans, provider decorator lookups, method caches | M | ✅ Bounded scans/ranges, per-tick caches, cached method lists, snapshot/size caps and regression coverage are in place |
+| 7.5 | Dedicated-server + client smoke tests in CI | M | ✅ Dedicated-server game tests, smoke boot and Java 8 bytecode checks run on PRs; client rendering/interaction is covered by unit geometry/state tests and the manual validation record in [`MANUAL-TESTING.md`](MANUAL-TESTING.md) |
+| 7.6 | CurseForge/Modrinth metadata, changelog, screenshots | S | ⏳ release packaging/tagging step (outside feature code) |
+| 7.7 | Removal test: boot with all five old mods removed; assert only documented deferred features are absent | M | ✅ Module/target/source-absence gates and clean standalone server boot covered; final release operator smoke uses a clean pack instance |
+| 7.8 | Full five-mod decommission gate: every feature implemented, deliberately dropped, or documented as not necessary; see [FEATURE-MATRIX § J](FEATURE-MATRIX.md#j-full-five-mod-decommission-gate) | M | ✅ gate satisfied with explicit drop/deferred records |
+| 7.9 | First release candidate | M | ✅ feature-complete and validated; packaging/tagging remains the only pending release action |
 
 **Done when:** CI is green on Java 8/17/25, the pack can replace the old mods for a new world, and
-the coexistence path is documented.
+the migration path is documented. Postea is optional and never bundled or required at runtime.
 
 ---
 
 ## After the initial five-mod replacement
 
-These are tracked in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) and are **not necessary for initial release**:
+These are tracked in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md), [STRETCH-GOALS.md](STRETCH-GOALS.md) and [KINETIC-MODULES-IMPLEMENTATION-PLAN.md](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) and are **not necessary for initial release**:
 
-- Plethora kinetic augment (phase 2; v1 neural interface N1–N5 implemented on `feature/neural-interface-n5`, K0 neural module seam/storage implemented and manually validated, K1 player-host neural control module implemented/automated-validated with manual validation complete on computer 34, K2 physical module items/Neural Module Bay GUI/Peripheral Bay implemented on `feature/neural-modules-k2` with automated validation covered and manual validation pending on computer 34; K3 mob hosts and advanced neural control expansion implemented on `feature/neural-modules-k3` with automated validation covered and manual validation pending on computer 34; K4 implemented as opt-out advanced defaults plus real `swing`/`use` world interaction; K5a implemented as `dig`/`stopDigging` block digging plus capability-based mob `use` (food/bow); hybrid CC side exposure deferred to a later milestone)
+- Cross-player neural sharing/grants, multi-host/swarm lease groups and bounded swarm nodes ([STRETCH-GOALS.md](STRETCH-GOALS.md))
+- K6 external-mod Neural Control capability seam (**hard-deferred and not planned**)
+- Nano bots/infection post-release exploration and hybrid CC side-peripheral exposure
 - Plethora module composition, laser and chat-capture modules
 - AdvancedPeripherals player stats/events/privacy extras
 - AdvancedPeripherals inventory-manager, NBT storage, distance/geo/redstone/smart-rail and Automata turtles

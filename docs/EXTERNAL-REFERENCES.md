@@ -142,9 +142,9 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | Plethora introspection | Player interface, player/entity metadata | ✅ Covered |
 | Plethora clock/daylight/noteblock modules | Environment sensor, vanilla note-block adapter, CC time APIs | ✅ Covered or redundant |
 | Plethora chat capture/formatting | CC chat box and vanilla adapters | ⏸ Not necessary for initial release |
-| Plethora neural interface + kinetic augment | `neural_interface` v1 neural interface (item-hosted computer/Brain bauble + glasses link) | 🚧 N1–N4 merged; N5 release hardening implemented/validated on `feature/neural-interface-n5` (release/manual pending); kinetic phase 2 deferred. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) |
+| Plethora neural interface + kinetic augment | `neural_interface` (item-hosted computer/Brain bauble), glasses link/HUD, neural modules/control (K0–K5b) and Remote Neural Links (K7) | ✅ Implemented and validated for the first release; nano/cross-player sharing deferred. See [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) |
 | Plethora manipulator/module framework | Tool Manipulator covers the tool surface; module composition does not | ⏸ Not necessary for initial release |
-| Plethora laser/glasses modules | Glasses analysis in `TERMINAL-GLASSES-ANALYSIS.md` | ⏳ Next target (glasses only) |
+| Plethora laser/glasses modules | Glasses canvas/world-space host implemented; laser module stays deferred | ✅ Glasses covered; laser deferred |
 | AP player detector core | `sensor` player range/cubic/position queries | ✅ Covered |
 | AP player stats, owner, join/leave/dimension/death/click events | None | ⏸ Not necessary for initial release |
 | AP environment detector core | `environment_sensor` | ✅ Covered |
@@ -156,7 +156,7 @@ would pull a foreign architecture into a 1.7.10 add-on.
 | AP NBT storage, distance detector, geo scanner, redstone integrator, smart rail | None | ⏸ Not necessary for initial release |
 | AP energy/fluid detectors | Generic `energy_storage`/`fluid_storage` | ✅ Covered for the 1.7.10 equivalents |
 | AP automata turtles | Tool Manipulator covers only the tool-like surface | ⏸ Not necessary for initial release |
-| AP smart glasses/keyboard/overlay/night vision/hotkey modules | Object/input ideas adopted for OPI-compatible terminal glasses; smart-glasses computer not adopted | ⏳ Next target (terminal glasses only) |
+| AP smart glasses/keyboard/overlay/night vision/hotkey modules | OPI-compatible terminal glasses and keyboard capture implemented; smart-glasses computer/night vision/hotkeys not adopted | ✅ Glasses/keyboard covered; other AP items deferred |
 | AP compass/environment/chunk-loader turtles | Compass, environment and chunk-loader upgrades | ✅ Covered |
 | AP geo-scanner/player/saddle/chatty turtles | None or CC-covered | ⏸ Not necessary for initial release |
 | AP Botania/Create/Powah/Refined Storage integrations | Outside the five-mod target / modern-version-specific | ⏸ Not necessary for initial release |
@@ -169,31 +169,24 @@ not commitments; they are the backlog to revisit once the replacement surface is
 
 ### Plethora neural interface + kinetic augment
 
-Option 3 selected: an item-hosted neural interface computer plus a Brain bauble, locked in
-[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). N1–N4 are
-merged and N5 release hardening is implemented/validated on `feature/neural-interface-n5` (release/
-manual validation pending): the v1 player-only Brain item/slot/config/NBT/API/docs shell, live
-item-hosted `ServerComputer`, owner-only terminal, and owner-only glasses link/HUD are complete.
-N5 adds bundled `neural.lua`/`neural_glasses.lua` examples, selftest/server-stop hardening, and no
-new config/protocol. Kinetic phase 2 and nano remain deferred. The original reference list remains:
-
-- Neural-interface wearable/computer, neural connector, helmet-slot or mob-host installation.
-- Direct access to the host entity’s nervous system.
-- Kinetic methods: `disableAI`, `enableAI`, `walk`, `launch`, `look`, `swing`, `use`, `explode`,
-  `teleport`, `shoot`, `propel` and host-specific variants.
-- Module composition with other Plethora-style modules.
-- Owner/consent rules, bounded budgets, cleanup and explicit opt-in config remain required.
-
-This is **not** part of the initial five-mod replacement release. It remains a separate wearable/
-entity-control subsystem rather than a direct port; Plethora's MIT neural textures are reused for
-N1 with NOTICE attribution, and its capability/ASM/context/cost framework is not copied.
+Option 3 is implemented for the first release: an item-hosted neural interface computer plus a
+Brain bauble, owner-only terminal and glasses link/HUD (N1–N5), a bounded neural module seam and
+physical module items/bay (K0–K2), player and mob Neural Control with bounded/audited actions and
+cleanup (K1–K5b), and owner-only remote Neural Links (K7). See
+[`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and
+[`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). Post-release
+follow-ups (cross-player grants, multi-host/swarm leases, bounded swarm nodes, hybrid CC side
+exposure and K6 external capability seam) are recorded in
+[`STRETCH-GOALS.md`](STRETCH-GOALS.md) and [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md);
+no external Plethora module/ASM/context/cost framework is copied. Plethora's MIT neural textures
+are reused for N1 with NOTICE attribution.
 
 ### Plethora
 
 - Manipulator/module-container composition beyond the existing Tool Manipulator.
 - Laser module.
 - Chat capture and chat-formatting module.
-- Glasses canvas/module surface: see [`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md); the OPI-compatible terminal track is the next target.
+- Glasses canvas/module surface: implemented through the computer-bound `glasses` host and world-space rendering; see [`TERMINAL-GLASSES-ANALYSIS.md`](TERMINAL-GLASSES-ANALYSIS.md). Laser module remains deferred.
 - Clock/daylight/noteblock modules are redundant with CC time APIs, our environment sensor and the
   vanilla note-block adapter.
 - Introspection is already covered by player/entity metadata and the player interface.

@@ -1,6 +1,6 @@
 # Spike summary
 
-> Historical analysis: the decision is recorded in [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) (Option 3 selected; N1–N4 merged and N5 release hardening implemented/validated on `feature/neural-interface-n5`, with release/manual validation pending).
+> **Historical analysis — superseded by implementation.** Option 3 was selected and N1–N5 plus the phase-2 K0–K5b/K7 tracks were implemented, validated and merged into `main`; see [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). The branch advice, options and recommendation below are retained as historical rationale only.
 
 The four Plan subagents completed read-only audits of Peripherals++, Plethora, and FuzziPeripherals (`main` and `feature/glasses`). No source files were changed.
 
@@ -10,7 +10,7 @@ The short version:
 - Plethora's neural interface and kinetic augment are the better conceptual baseline, but its item-hosted computer and module framework are not portable to 1.7.10 as written and contain their own serious security gaps: unrestricted mob interface access, no consent/ownership, persistent AI disabling, mostly free kinetic actions, and no cleanup/restoration.
 - FuzziPeripherals already has most of the safe building blocks: permission cards, player access revalidation, entity metadata/sensor helpers, `ToolHostPlayer` for fake-player actions, protection-event hooks, server-tick task patterns, cleanup patterns, and the adapter engine. What is missing is a new host/lease/action subsystem.
 
-## Branch answer
+## Branch answer (historical; superseded — all work merged into `main`)
 
 **Strictly speaking, the core feature can be built off `main`. Practically, build it off `feature/glasses` now, or off `main` immediately after `feature/glasses` merges.**
 
@@ -193,7 +193,7 @@ Introduce a host-agnostic core in new packages such as `content/neural/`:
 | Rank | Option | Effort | Risk | Assessment |
 |---|---|---|---:|---|
 | **1 (recommended)** | **Shared neural-link core + tile `neural_link` host first** | Medium-high | Medium | Best fit for the existing tile-only adapter engine and `main`; central authority for ownership, leases, cleanup, range, and tests. No helmet-slot conflict. Add a per-computer API as a thin wrapper later. Reuses permission cards, sensor helpers, ToolHost pattern, and existing game-test harness. |
-| **2** | **Blockless per-computer API only** (`ILuaAPIFactory` `neural` API on Computer/Pocket/Turtle) | Medium | Medium-high | Best UX and no extra block; works on fixed, pocket, and turtle computers. Requires `feature/glasses` patterns or backporting `peripheralFor`/`MethodResult` handling to `main`; relies on CC internal `LuaEnvironment.registerAPI`; wider surface across every computer; binding/lifecycle must live in item NBT and be carefully scoped. Good as phase 2 over the same core. |
+| **2** (historical option; not selected) | **Blockless per-computer API only** (`ILuaAPIFactory` `neural` API on Computer/Pocket/Turtle) | Medium | Medium-high | Best UX and no extra block; works on fixed, pocket, and turtle computers. Requires `feature/glasses` patterns or backporting `peripheralFor`/`MethodResult` handling to `main`; relies on CC internal `LuaEnvironment.registerAPI`; wider surface across every computer; binding/lifecycle must live in item NBT and be carefully scoped. Good as phase 2 over the same core. |
 | **3** | **Plethora-style item-hosted neural interface computer + modules** | High | High | Closest parity with Plethora/P++, but a new item-hosted `ServerComputer` lifecycle, GUI/container/inventory, save-dir/session ID handling, per-entity tick, and mob access model. Conflicts with the one-glasses-item direction and cannot copy Plethora's framework/ASM/capabilities. Only worth doing if a true wearable computer is an explicit product requirement. |
 | **Not recommended** | **Direct port of Plethora module/cost framework or P++ nano-bot implementation** | - | - | Portability, licensing (P++ GPLv2), complexity, and security issues make direct ports unacceptable. Keep behavior-level reimplementation only. |
 
@@ -244,4 +244,4 @@ Introduce a host-agnostic core in new packages such as `content/neural/`:
 5. **Nano/swarm presentation:** Should the swarm projectile and dispenser behavior survive as a cosmetic/delivery mechanic, or should acquisition be direct binding only? Do we need any P++ Lua/type compatibility alias (`antenna`), or is clean breakage accepted?
 6. **Dangerous actions:** Which actions are allowed by default versus opt-in only: `disableAI`, `explode`, `teleport`, `shoot`, `propel`, `hurt`/`heal`, `use`/`swing`, PvP damage? Confirm `java.awt.Robot`, key/mouse injection, and chat spoofing are permanently excluded (or only revisited as a separate audited feature).
 7. **Module scope:** Do you want lightweight module items/slots in v1 (for example kinetic core vs advanced actions vs nano targeting), or a single fixed kinetic feature set gated only by config first?
-8. **Branch timing:** Should I base this on `feature/glasses` now, wait for `feature/glasses` to merge (and include `feature/glasses-w4b`?), or keep it strictly on `main`?
+8. **Branch timing (historical):** resolved by merging glasses and neural work into `main`.

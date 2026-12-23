@@ -1,6 +1,6 @@
 # TTS and AI — P++ Review and Direction
 
-Status: design analysis plus a local-AI Lua helper spike. No new TTS/AI blocks are being ported. ComputerCraft 3.5 already ships the TTS helper we would otherwise add.
+Status: design analysis plus bundled local-AI/TTS helper examples (`/fuzzip/localai`, `/fuzzip/examples/localai.lua`, `/fuzzip/examples/tts.lua`). No new TTS/AI blocks or TTS helper are ported; ComputerCraft 3.5 already ships `cc.audio.tts` and optional FuzziTTS supplies offline synthesis.
 
 ## What P++ did
 
@@ -82,7 +82,7 @@ Current FuzziTTS concerns to fix before making it an official companion:
 The CC Lua side is sound: DFPWM is the right wire format, the speaker-native path avoids
 custom audio playback, and it remains usable from ordinary Lua without a new block.
 
-## Initial Lua helper spike
+## Bundled Lua helper
 
 Two optional Lua helpers are now mounted under `/fuzzip`. They do not add a new
 block, peripheral, or runtime mod dependency.
@@ -119,7 +119,7 @@ fixing the FuzziTTS server process/voice/queue issues, not adding a mod helper.
 - Optional API key and extra headers, never a shipped key
 - No external provider is assumed or selected by default
 
-This is deliberately a helper spike, not an in-game AI block. It is enough to
+This is deliberately a bundled Lua helper, not an in-game AI block. It is enough to
 validate local Ollama/OpenAI-compatible servers before deciding whether a block
 adds value beyond configuration and session ergonomics.
 

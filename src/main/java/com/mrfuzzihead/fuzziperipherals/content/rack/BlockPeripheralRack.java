@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -12,6 +13,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.mrfuzzihead.fuzziperipherals.FuzziPeripherals;
+import com.mrfuzzihead.fuzziperipherals.api.rack.TileItemNbt;
 import com.mrfuzzihead.fuzziperipherals.content.ContentRegistry;
 
 /** Block that stores and exposes peripheral modules through a GUI and Lua wrapper. */
@@ -41,6 +43,15 @@ public final class BlockPeripheralRack extends BlockContainer {
             player.openGui(FuzziPeripherals.instance, GUI_ID, world, x, y, z);
         }
         return true;
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, x, y, z, placer, stack);
+        TileEntity tile = world.getTileEntity(x, y, z);
+        if (tile instanceof TilePeripheralRack) {
+            TileItemNbt.apply(stack, tile);
+        }
     }
 
     @Override

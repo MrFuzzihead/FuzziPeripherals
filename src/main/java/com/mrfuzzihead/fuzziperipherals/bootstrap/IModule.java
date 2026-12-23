@@ -28,4 +28,9 @@ public interface IModule {
 
     /** Called once when the integrated/dedicated server is stopping. */
     default void serverStopping(FMLServerStoppingEvent event) {}
+
+    /** Optional short diagnostic suffix shown by {@code /fuzziperipherals modules}. */
+    default String getStatusDetail() {
+        return null;
+    }
 }

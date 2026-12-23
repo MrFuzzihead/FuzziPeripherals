@@ -101,7 +101,8 @@ class NeuralConfigTest {
             assertTrue(
                 configuration.getCategoryNames()
                     .contains(Config.CATEGORY_NEURAL));
-            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
+            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL_CONTROL);
+            assertTrue(category.isChild());
             String[] keys = new String[] { "controlSwingAttackEnabled", "controlUseWorldInteractionEnabled",
                 "controlDiggingEnabled", "controlDigMaxDuration", "controlMobUseEnabled", "controlTeleportEnabled",
                 "controlTeleportRange", "controlExplodeEnabled", "controlShootEnabled", "controlShootMaxPotency",
@@ -270,29 +271,31 @@ class NeuralConfigTest {
             Config.synchronizeConfiguration(file.toFile());
             Configuration configuration = Config.getConfiguration();
             assertNotNull(configuration);
-            ConfigCategory category = configuration.getCategory(Config.CATEGORY_NEURAL);
-            for (String key : new String[] { "debugConnectorEnabled", "linkEnabled", "linkMaxEndpoints",
-                "linkPairRange" }) {
-                assertNotNull(category.get(key), "missing neural config key " + key);
-                assertNotNull(category.get(key).comment);
-                assertFalse(
-                    category.get(key).comment.trim()
-                        .isEmpty());
-            }
+            ConfigCategory rootCategory = configuration.getCategory(Config.CATEGORY_NEURAL);
+            ConfigCategory linkCategory = configuration.getCategory(Config.CATEGORY_NEURAL_LINK);
+            assertTrue(linkCategory.isChild());
+            assertNotNull(rootCategory.get("debugConnectorEnabled"));
             assertTrue(
-                category.get("debugConnectorEnabled").comment.toUpperCase()
+                rootCategory.get("debugConnectorEnabled").comment.toUpperCase()
                     .contains("DEBUGGING"),
                 "debug connector key must be clearly labeled for debugging");
-            assertRange(category, "linkMaxEndpoints", "1", "32");
-            assertRange(category, "linkPairRange", "1.0", "32.0");
+            for (String key : new String[] { "linkEnabled", "linkMaxEndpoints", "linkPairRange" }) {
+                assertNotNull(linkCategory.get(key), "missing neural.link config key " + key);
+                assertNotNull(linkCategory.get(key).comment);
+                assertFalse(
+                    linkCategory.get(key).comment.trim()
+                        .isEmpty());
+            }
+            assertRange(linkCategory, "linkMaxEndpoints", "1", "32");
+            assertRange(linkCategory, "linkPairRange", "1.0", "32.0");
 
-            category.get("debugConnectorEnabled")
+            rootCategory.get("debugConnectorEnabled")
                 .setValue("true");
-            category.get("linkEnabled")
+            linkCategory.get("linkEnabled")
                 .setValue("false");
-            category.get("linkMaxEndpoints")
+            linkCategory.get("linkMaxEndpoints")
                 .setValue("24");
-            category.get("linkPairRange")
+            linkCategory.get("linkPairRange")
                 .setValue("20.5");
             configuration.save();
 
