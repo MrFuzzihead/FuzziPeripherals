@@ -155,8 +155,20 @@ public final class PosteaCompat {
             final int targetMeta = row.preserveMeta ? OreDictionary.WILDCARD_VALUE : 0;
             final String oldName = row.oldName;
             if (row.kind == ItemKind.SIMPLE) {
-                ItemStackReplacementManager
-                    .addSimpleReplacement(oldName, OreDictionary.WILDCARD_VALUE, targetItem, targetMeta, true);
+                // Resolve the live target id per transform instead of using Postea's simple replacement cache.
+                // That cache is only populated by FMLModIdMappingEvent, which FML can skip on world loads
+                // without remapped ids (for example a freshly created test world), leaving mappings disabled.
+                ItemStackReplacementManager.addTransformationHandler(oldName, (originalId, stackRoot) -> {
+                    int currentId = Item.getIdFromItem(targetItem);
+                    if (currentId <= 0) {
+                        return false;
+                    }
+                    IDExtenderCompat.setItemStackID(stackRoot, currentId);
+                    if (targetMeta != OreDictionary.WILDCARD_VALUE) {
+                        stackRoot.setShort("Damage", (short) targetMeta);
+                    }
+                    return true;
+                });
                 runtime.registerTargetItem(oldName, targetItem, targetMeta, row.preserveMeta);
                 ItemStackReplacementManager
                     .registerIDResolver(oldName, id -> runtime.registerLegacyItemId(oldName, id));
