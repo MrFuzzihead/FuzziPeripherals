@@ -55,8 +55,9 @@ The first release replaces the overlapping feature surface of CCTweaks-Legacy, O
 ### Configuration
 - Complete registered config categories and keys for all integration modules, including IC2,
   BuildCraft, CoFH, Thermal Expansion, Thermal Dynamics, EnderStorage, Tinkers' Mechworks, MFR,
-  Mystcraft and ComputerCraft metadata.
+  Mystcraft and ComputerCraft metadata. Glasses and neural settings are grouped into nested
+  subcategories, and every declared config category/toggle is covered by round-trip tests.
 
 ### Validation
-- 1,869 unit tests plus real-server game tests and dedicated-server smoke coverage, verified both
+- 1,870 unit tests plus real-server game tests and dedicated-server smoke coverage, verified both
   with Postea present and with `-PwithoutPostea`.

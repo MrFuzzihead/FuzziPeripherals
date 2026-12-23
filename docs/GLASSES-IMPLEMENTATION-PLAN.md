@@ -395,7 +395,7 @@ added.
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.widgetsEnabled` | `true` | Master flag for widget creation, focus control and input dispatch |
+| `glasses.widgets.widgetsEnabled` | `true` | Master flag for widget creation, focus control and input dispatch |
 | `glassesMaxWidgets` | 32 | Maximum buttons + text fields per surface |
 | `glassesMaxWidgetLabelLength` | 128 | Maximum button label code points |
 | `glassesMaxWidgetTextLength` | 128 | Maximum text-field code points and input/state text payload |
@@ -611,13 +611,13 @@ dispatch, component events or the 2D object/method model.
 
 **Config and caps**
 
-`glasses.worldEnabled` (config key `B:worldEnabled`) defaults to **true** in production; world
+`glasses.world.worldEnabled` (config key `B:worldEnabled`) defaults to **true** in production; world
 creation is rejected with a Lua error and no surface mutation while it is disabled.
 `-Dfuzziperipherals.debug=true` forces it on for the game-test harness only.
 
 | Config | Default | Purpose |
 |---|---:|---|
-| `glasses.worldEnabled` (`B:worldEnabled`) | `true` | Master flag for world-space object creation and client world rendering |
+| `glasses.world.worldEnabled` (`B:worldEnabled`) | `true` | Master flag for world-space object creation and client world rendering |
 | `glassesMaxWorldObjects` | 64 | Maximum world objects (roots, anchors, groups, drawables) per surface |
 | `glassesMaxWorldDepth` | 4 | Maximum world hierarchy depth, counting a root or anchor as level 1 |
 | `glassesMaxWorldExtent` | 256 | Maximum local coordinate, endpoint, drawable size or scale in blocks |
@@ -838,7 +838,7 @@ device and does not replace the pocket terminal.
 - `content.binding.BindableItem` is the generic item contract for block and held-item binding. `HeldHands` resolves main and offhand stacks through the direct Backhand API in `BackhandAccess`/`BackhandHands`, which are isolated and loaded only when Backhand is present; there is no reflection. `HeldBindings` dispatches block and held pairing interactions, and `HeldBindingEvents` handles server right-click events. Future keyboard or neural-interface items can implement `BindableItem` and call `HeldBindings.registerBindable`.
 - Sneak-right-click with glasses in either hand pairs them with a Pocket Computer in the other hand; wearing glasses and sneaking right-clicking a held Pocket Computer binds the worn glasses. Pairing goes through `GlassesBindingService.bindStack`, preserves the terminal id, validates Pocket holder ownership/copies and uses the same chat feedback path as block binding.
 - Block binding with glasses in either hand is routed through the same abstraction (active hand first, then the offhand). Backhand is a `devOnlyNonPublishable` compile/runtime development dependency using its API directly (current 1.9.0 dev artifact), not a published dependency and not reflection; without Backhand at runtime only the vanilla main hand is available.
-- The wireless keyboard remains dynamically linked to the worn glasses (`glasses.widgetsEnabled`); a keyboard-specific binding model remains deferred until direct-computer mode is designed.
+- The wireless keyboard remains dynamically linked to the worn glasses (`glasses.widgets.widgetsEnabled`); a keyboard-specific binding model remains deferred until direct-computer mode is designed.
 - No debug command is planned as the Pocket binding path.
 
 **Testing**

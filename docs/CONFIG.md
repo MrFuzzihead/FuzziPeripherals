@@ -5,8 +5,9 @@ in `src/main/java/com/mrfuzzihead/fuzziperipherals/Config.java` is the implement
 truth; every key below is registered there and has a readable Forge config-GUI entry.
 
 Open **Mods -> FuzziPeripherals -> Config** in the client. The GUI is generated from the live
-`Configuration` categories and calls `Config.reloadFromDisk()` when it closes, so runtime values
-take effect without a restart. Module/content registration flags are read during startup and need
+`Configuration` categories; nested categories such as `glasses.world` and `neural.control` appear
+as clickable subcategory entries. Closing the GUI calls `Config.reloadFromDisk()`, so runtime
+values take effect without a restart. Module/content registration flags are read during startup and need
 a game/server restart to change which blocks, items, recipes and modules exist. Numeric keys are
 validated/clamped by Forge according to the documented ranges. `/fuzziperipherals config` prints
 the `core`, `debug` and `migration` flags.
@@ -251,7 +252,11 @@ integration gates below are registered in `Config.java`, exposed in the config G
 
 ## 8. Glasses
 
-All limits are safety/performance caps and are enforced at runtime and in the snapshot/codec layer.
+Glasses settings are split into nested config subcategories so the GUI and file stay readable:
+`glasses` (item, recipes, equipment and debug), `glasses.surfaces` (2D object, hierarchy, texture and
+snapshot limits), `glasses.widgets`, `glasses.world`, `glasses.hud` and `glasses.capture`. All
+limits are enforced at runtime and in the snapshot/codec layer. Forge writes nested categories as
+nested blocks in the `.cfg` file; `[parent.child]` headings below are shorthand for those paths.
 
 ```ini
 [glasses]
@@ -260,8 +265,8 @@ All limits are safety/performance caps and are enforced at runtime and in the sn
     baublesEnabled = true        # dedicated Baubles glasses slot when Baubles Expanded is installed
     baublesOnly = false          # require the Baubles glasses slot; stop using the helmet fallback
     debugHost = false            # hidden development/test host block; no recipe/creative entry
-    widgetsEnabled = true        # interactive widgets (buttons, text fields, focus/events)
-    worldEnabled = true          # world-space glasses objects and rendering
+
+[glasses.surfaces]
     maxObjects = 256             # drawable objects per surface (1-4096)
     maxGroupDepth = 8            # group nesting depth, root counts as one (1-32)
     maxGroups = 64               # group and frame objects per surface (0-4096)
@@ -280,14 +285,17 @@ All limits are safety/performance caps and are enforced at runtime and in the sn
     textureNamespaces = minecraft,fuzziperipherals  # comma-separated allowed texture namespaces
     snapshotChunkBytes = 24576   # payload bytes per snapshot chunk (1024-32768)
     maxSnapshotChunks = 64       # chunks per snapshot (1-1024)
-    maxMessages = 16             # queued passive HUD messages per host (1-256)
-    maxMessageLength = 128       # characters per passive HUD message (1-1024)
-    maxMessageBytes = 8192       # UTF-8 bytes per passive message snapshot (256-65536)
+
+[glasses.widgets]
+    widgetsEnabled = true        # interactive widgets (buttons, text fields, focus/events)
     maxWidgets = 32              # interactive widgets per surface (0-4096)
     maxWidgetLabelLength = 128   # Unicode code points in a button label (1-4096)
     maxWidgetTextLength = 128    # Unicode code points in field/input text (1-4096)
     maxWidgetInputsPerSecond = 32  # widget input actions per player per second (1-1024)
     maxWidgetInputBytes = 1024   # UTF-8 bytes in one widget input/state text payload (16-65536)
+
+[glasses.world]
+    worldEnabled = true          # world-space glasses objects and rendering
     maxWorldObjects = 64         # world-space objects per surface (0-4096)
     maxWorldDepth = 4            # world hierarchy depth, root/anchor counts as one (1-32)
     maxWorldExtent = 256         # local world coordinate/endpoint/drawable size in blocks (1-65536)
@@ -296,18 +304,28 @@ All limits are safety/performance caps and are enforced at runtime and in the sn
     worldFade = 16               # distance over which distant world objects fade (0-65536)
     worldDefaultInterpolationTicks = 2  # default interpolation window (0-200)
     maxWorldInterpolationTicks = 20     # max interpolation window (0-200)
-    inputEventsPerTick = 64      # reserved capture input cap (1-1024)
-    dragEventsPerSecond = 20     # reserved drag event cap (1-256)
+
+[glasses.hud]
+    maxMessages = 16             # queued passive HUD messages per host (1-256)
+    maxMessageLength = 128       # characters per passive HUD message (1-1024)
+    maxMessageBytes = 8192       # UTF-8 bytes per passive message snapshot (256-65536)
     maxResolutionRepliesPerSecond = 4  # client resolution replies per player per second (1-64)
     maxResolution = 8192         # accepted HUD width/height (1-32768)
     resolutionTimeoutMillis = 10000  # staleness timeout for resolution replies (100-60000)
+
+[glasses.capture]
+    inputEventsPerTick = 64      # reserved capture input cap (1-1024)
+    dragEventsPerSecond = 20     # reserved drag event cap (1-256)
 ```
 
 ## 9. Neural interface, modules and control
 
-The `[neural]` category is the full configuration surface for N1–N5 and K0–K7. Most control gates
-are opt-out (`true` by default); set them to `false` for a disabled/read-only policy. The item
-level `enabled`/`crafting` keys and module allow/deny lists require a restart.
+The `neural` category covers N1–N5 and K0–K7 and is split into nested subcategories:
+`neural` (item/terminal/debugging gates), `neural.modules` (installed-module storage and Peripheral
+Bay hardware), `neural.link` (Remote Neural Links) and `neural.control` (Neural Control actions and
+budgets). Most control gates are opt-out (`true` by default); set them to `false` for a
+disabled/read-only policy. The item-level `enabled`/`crafting` keys and module allow/deny lists
+require a restart.
 
 ```ini
 [neural]
@@ -317,14 +335,20 @@ level `enabled`/`crafting` keys and module allow/deny lists require a restart.
     debugConnectorEnabled = false  # DEBUGGING ONLY: temporary local mob terminal opener item
     openRequestsPerSecond = 2    # neural terminal-open requests per player per second (1-10)
     auditLog = false             # log owner claims/activation/removal/denial/link lifecycle events
+
+[neural.modules]
     maxModules = 5               # module slots stored on one interface item (1-32)
     maxModuleDataBytes = 4096    # serialized module data bytes per module (256-65536)
     moduleAllowlist =            # exact namespaced module IDs; empty allows all (string list)
     moduleDenylist =             # exact module IDs always denied; wins over allowlist (string list)
     rackSlots = 3                # Peripheral Bay hardware slots (1-6)
+
+[neural.link]
     linkEnabled = true           # opt-out gate for Neural Link modules/pairing/remote links
     linkMaxEndpoints = 8         # stored link endpoints per controller module (1-32)
     linkPairRange = 8.0          # controller-to-endpoint pairing range in blocks (1.0-32.0)
+
+[neural.control]
     controlEnabled = true        # opt-out Neural Control module gate; requires Neural Control Chip
     controlMaxActionsPerSecond = 4  # successful actions per 20-tick window (1-20)
     controlActionCooldownTicks = 2  # min ticks between successful actions (0-40)
@@ -370,7 +394,7 @@ disabled. See [MIGRATION.md](MIGRATION.md) for the full protocol and safety rule
 
 ## 11. Config GUI coverage
 
-Every key above is exposed under its category in the Forge config GUI. `enabled` module/content
+Every key above is exposed under its category or nested subcategory in the Forge config GUI. `enabled` module/content
 flags and recipe `crafting` flags are startup gates; runtime caps/rates reload on GUI close, as do
 sensor ranges, teleporter cost/cooldown, tool-host policy and neural control gates via
 `Config.reloadFromDisk()`. The `/fuzziperipherals config` command prints the `core`, `debug` and

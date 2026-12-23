@@ -42,7 +42,15 @@ public final class Config {
     public static final String CATEGORY_TOOL_HOST = "tool_host";
     public static final String CATEGORY_DEBUG = "debug";
     public static final String CATEGORY_GLASSES = "glasses";
+    public static final String CATEGORY_GLASSES_SURFACES = "glasses.surfaces";
+    public static final String CATEGORY_GLASSES_WIDGETS = "glasses.widgets";
+    public static final String CATEGORY_GLASSES_WORLD = "glasses.world";
+    public static final String CATEGORY_GLASSES_HUD = "glasses.hud";
+    public static final String CATEGORY_GLASSES_CAPTURE = "glasses.capture";
     public static final String CATEGORY_NEURAL = "neural";
+    public static final String CATEGORY_NEURAL_MODULES = "neural.modules";
+    public static final String CATEGORY_NEURAL_LINK = "neural.link";
+    public static final String CATEGORY_NEURAL_CONTROL = "neural.control";
     public static final String CATEGORY_MIGRATION = "migration";
 
     public static boolean coreEnabled = true;
@@ -1034,281 +1042,281 @@ public final class Config {
             "Enable the hidden glasses debug host block. Development only; it has no recipe or creative-tab entry.");
         glassesWidgetsEnabled = config.getBoolean(
             "widgetsEnabled",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesWidgetsEnabled,
             "Enable interactive glasses widgets (buttons, text fields, focus and widget events). Enabled by default.");
         glassesWorldEnabled = config.getBoolean(
             "worldEnabled",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesWorldEnabled,
             "Enable world-space glasses objects and rendering. Enabled by default.");
         glassesMaxObjects = config.getInt(
             "maxObjects",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxObjects,
             1,
             4096,
             "Maximum drawable objects per glasses surface.");
         glassesMaxGroupDepth = config.getInt(
             "maxGroupDepth",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxGroupDepth,
             1,
             32,
             "Maximum glasses group nesting depth, counting a root group as one level.");
         glassesMaxGroups = config.getInt(
             "maxGroups",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxGroups,
             0,
             4096,
             "Maximum group and frame objects per glasses surface.");
         glassesMaxChildrenPerGroup = config.getInt(
             "maxChildrenPerGroup",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxChildrenPerGroup,
             0,
             4096,
             "Maximum direct children per glasses group.");
         glassesMaxId = config.getInt(
             "maxId",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxId,
             1,
             Integer.MAX_VALUE,
             "Maximum automatic or explicit glasses object id.");
         glassesMaxRelativeDimension = config.getInt(
             "maxRelativeDimension",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxRelativeDimension,
             1,
             65536,
             "Maximum virtual canvas width or height used by relative coordinates.");
         glassesMaxComposedCoordinate = config.getInt(
             "maxComposedCoordinate",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxComposedCoordinate,
             1,
             65536,
             "Maximum absolute X, Y, width or height after composition.");
         glassesMaxTextLength = config.getInt(
             "maxTextLength",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxTextLength,
             1,
             4096,
             "Maximum text length for a glasses text object.");
         glassesMaxLines = config.getInt(
             "maxLines",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxLines,
             0,
             4096,
             "Maximum line objects per glasses surface.");
         glassesMaxItemIcons = config.getInt(
             "maxItemIcons",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxItemIcons,
             0,
             4096,
             "Maximum item-icon objects per glasses surface.");
         glassesMaxPolygonPoints = config.getInt(
             "maxPolygonPoints",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxPolygonPoints,
             3,
             4096,
             "Maximum points per polygon or line strip.");
         glassesMaxFluidIcons = config.getInt(
             "maxFluidIcons",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxFluidIcons,
             0,
             4096,
             "Maximum fluid icons per surface.");
         glassesMaxTextureObjects = config.getInt(
             "maxTextureObjects",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxTextureObjects,
             0,
             4096,
             "Maximum texture drawables per glasses surface.");
         glassesMaxTexturePathLength = config.getInt(
             "maxTexturePathLength",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxTexturePathLength,
             16,
             1024,
             "Maximum length of a texture ResourceLocation.");
         glassesMaxTextureSize = config.getInt(
             "maxTextureSize",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxTextureSize,
             1,
             4096,
             "Maximum width or height of a texture drawable.");
         glassesTextureNamespaces = config.getString(
             "textureNamespaces",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesTextureNamespaces,
             "Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables.");
         glassesSnapshotChunkBytes = config.getInt(
             "snapshotChunkBytes",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesSnapshotChunkBytes,
             1024,
             32768,
             "Maximum payload bytes per glasses snapshot chunk.");
         glassesMaxSnapshotChunks = config.getInt(
             "maxSnapshotChunks",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_SURFACES,
             glassesMaxSnapshotChunks,
             1,
             1024,
             "Maximum number of chunks accepted for one glasses snapshot.");
         glassesMaxMessages = config.getInt(
             "maxMessages",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesMaxMessages,
             1,
             256,
             "Maximum number of queued passive HUD messages per glasses host.");
         glassesMaxMessageLength = config.getInt(
             "maxMessageLength",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesMaxMessageLength,
             1,
             1024,
             "Maximum characters per passive HUD message.");
         glassesMaxMessageBytes = config.getInt(
             "maxMessageBytes",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesMaxMessageBytes,
             256,
             65536,
             "Maximum UTF-8 payload bytes in one passive HUD message snapshot.");
         glassesMaxWidgets = config.getInt(
             "maxWidgets",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesMaxWidgets,
             0,
             4096,
             "Maximum interactive widget objects (buttons and text fields) per glasses surface.");
         glassesMaxWidgetLabelLength = config.getInt(
             "maxWidgetLabelLength",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesMaxWidgetLabelLength,
             1,
             4096,
             "Maximum Unicode code points in a button label.");
         glassesMaxWidgetTextLength = config.getInt(
             "maxWidgetTextLength",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesMaxWidgetTextLength,
             1,
             4096,
             "Maximum Unicode code points in a text field or widget input payload.");
         glassesMaxWidgetInputsPerSecond = config.getInt(
             "maxWidgetInputsPerSecond",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesMaxWidgetInputsPerSecond,
             1,
             1024,
             "Maximum widget input actions accepted per player per second.");
         glassesMaxWidgetInputBytes = config.getInt(
             "maxWidgetInputBytes",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WIDGETS,
             glassesMaxWidgetInputBytes,
             16,
             65536,
             "Maximum UTF-8 bytes in one widget input or state text payload.");
         glassesMaxWorldObjects = config.getInt(
             "maxWorldObjects",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesMaxWorldObjects,
             0,
             4096,
             "Maximum world-space objects per glasses surface.");
         glassesMaxWorldDepth = config.getInt(
             "maxWorldDepth",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesMaxWorldDepth,
             1,
             32,
             "Maximum world-space object hierarchy depth, counting a root or anchor as one level.");
         glassesMaxWorldExtent = config.getInt(
             "maxWorldExtent",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesMaxWorldExtent,
             1,
             65536,
             "Maximum local world coordinate, endpoint or drawable size in blocks.");
         glassesMaxWorldFrameSize = config.getInt(
             "maxWorldFrameSize",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesMaxWorldFrameSize,
             1,
             4096,
             "Maximum world frame width or height in pixels.");
         glassesWorldMaxRange = config.getInt(
             "worldMaxRange",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesWorldMaxRange,
             1,
             65536,
             "Maximum render range in blocks for world-space glasses objects.");
         glassesWorldFade = config.getInt(
             "worldFade",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesWorldFade,
             0,
             65536,
             "Distance in blocks over which distant world-space glasses objects fade out.");
         glassesWorldDefaultInterpolationTicks = config.getInt(
             "worldDefaultInterpolationTicks",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesWorldDefaultInterpolationTicks,
             0,
             200,
             "Default interpolation window in ticks for world-space glasses objects.");
         glassesMaxWorldInterpolationTicks = config.getInt(
             "maxWorldInterpolationTicks",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_WORLD,
             glassesMaxWorldInterpolationTicks,
             0,
             200,
             "Maximum interpolation window in ticks accepted for a world-space glasses object.");
         glassesInputEventsPerTick = config.getInt(
             "inputEventsPerTick",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_CAPTURE,
             glassesInputEventsPerTick,
             1,
             1024,
             "Reserved for future glasses keyboard capture; maximum input events processed per tick.");
         glassesDragEventsPerSecond = config.getInt(
             "dragEventsPerSecond",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_CAPTURE,
             glassesDragEventsPerSecond,
             1,
             256,
             "Reserved for future glasses keyboard capture; maximum drag events per second.");
         glassesMaxResolutionRepliesPerSecond = config.getInt(
             "maxResolutionRepliesPerSecond",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesMaxResolutionRepliesPerSecond,
             1,
             64,
             "Maximum client resolution replies accepted per player per second.");
         glassesMaxResolution = config.getInt(
             "maxResolution",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesMaxResolution,
             1,
             32768,
             "Maximum accepted glasses HUD width or height.");
         glassesResolutionTimeoutMillis = config.getInt(
             "resolutionTimeoutMillis",
-            CATEGORY_GLASSES,
+            CATEGORY_GLASSES_HUD,
             glassesResolutionTimeoutMillis,
             100,
             60000,
@@ -1347,14 +1355,14 @@ public final class Config {
             "Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).");
         neuralMaxModules = config.getInt(
             "maxModules",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_MODULES,
             neuralMaxModules,
             1,
             32,
             "Maximum installed neural module slots stored on one neural interface item (1-32).");
         neuralMaxModuleDataBytes = config.getInt(
             "maxModuleDataBytes",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_MODULES,
             neuralMaxModuleDataBytes,
             256,
             65536,
@@ -1362,212 +1370,212 @@ public final class Config {
         neuralModuleAllowlist = normalizeConfigIds(
             config.getStringList(
                 "moduleAllowlist",
-                CATEGORY_NEURAL,
+                CATEGORY_NEURAL_MODULES,
                 neuralModuleAllowlist,
                 "Exact stable namespaced neural module IDs allowed when this list is nonempty. Empty allows every registered module."));
         neuralModuleDenylist = normalizeConfigIds(
             config.getStringList(
                 "moduleDenylist",
-                CATEGORY_NEURAL,
+                CATEGORY_NEURAL_MODULES,
                 neuralModuleDenylist,
                 "Exact stable namespaced neural module IDs always denied. The denylist wins over the allowlist."));
         neuralRackSlots = config.getInt(
             "rackSlots",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_MODULES,
             neuralRackSlots,
             1,
             6,
             "Maximum peripheral hardware slots stored in one Neural Peripheral Bay module (1-6).");
         neuralLinkEnabled = config.getBoolean(
             "linkEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_LINK,
             neuralLinkEnabled,
             "Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links. Set false to disable them with a clear denial.");
         neuralLinkMaxEndpoints = config.getInt(
             "linkMaxEndpoints",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_LINK,
             neuralLinkMaxEndpoints,
             1,
             32,
             "Maximum stored neural link endpoints per controller module (1-32).");
         neuralLinkPairRange = config.getFloat(
             "linkPairRange",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_LINK,
             neuralLinkPairRange,
             1.0F,
             32.0F,
             "Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).");
         neuralControlEnabled = config.getBoolean(
             "controlEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlEnabled,
             "Opt-out master gate for the player and mob-host Neural Control module. Requires an installed Neural Control Chip module item and is enabled by default; set false to disable the module.");
         neuralControlMaxActionsPerSecond = config.getInt(
             "controlMaxActionsPerSecond",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlMaxActionsPerSecond,
             1,
             20,
             "Maximum successful neural control actions per activation in one 20-tick window (1-20).");
         neuralControlActionCooldownTicks = config.getInt(
             "controlActionCooldownTicks",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlActionCooldownTicks,
             0,
             40,
             "Minimum ticks between successful neural control actions (0-40).");
         neuralControlLookMaxPitch = config.getInt(
             "controlLookMaxPitch",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlLookMaxPitch,
             10,
             90,
             "Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).");
         neuralControlLaunchMaxPower = config.getFloat(
             "controlLaunchMaxPower",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlLaunchMaxPower,
             0.1F,
             4.0F,
             "Maximum neural control launch power (0.1-4.0).");
         neuralControlWalkRange = config.getFloat(
             "controlWalkRange",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlWalkRange,
             1.0F,
             32.0F,
             "Maximum horizontal neural control walk vector magnitude (1.0-32.0).");
         neuralControlWalkMaxSpeed = config.getFloat(
             "controlWalkMaxSpeed",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlWalkMaxSpeed,
             0.1F,
             4.0F,
             "Maximum horizontal neural control walk speed (0.1-4.0).");
         neuralControlUseMaxDuration = config.getInt(
             "controlUseMaxDuration",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlUseMaxDuration,
             1,
             1200,
             "Maximum item use duration in ticks accepted by neural control use (1-1200).");
         neuralControlDiggingEnabled = config.getBoolean(
             "controlDiggingEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlDiggingEnabled,
             "Opt-out gate for real neural control block digging (enabled by default). Set false to disable dig with a clear error.");
         neuralControlDigMaxDuration = config.getInt(
             "controlDigMaxDuration",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlDigMaxDuration,
             1,
             1200,
             "Maximum dig duration in ticks accepted by neural control dig (1-1200).");
         neuralControlMobUseEnabled = config.getBoolean(
             "controlMobUseEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlMobUseEnabled,
             "Opt-out gate for real neural control mob use capability interactions (enabled by default). Set false to disable mob use.");
         neuralControlMovementControlEnabled = config.getBoolean(
             "controlMovementControlEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlMovementControlEnabled,
             "Opt-out gate for K5b neural control movement and steering actions (enabled by default). Set false to disable stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount.");
         neuralControlCombatControlEnabled = config.getBoolean(
             "controlCombatControlEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlCombatControlEnabled,
             "Opt-out gate for K5b neural control combat actions (enabled by default). Set false to disable attack/ignite/extinguish.");
         neuralControlCapabilitiesEnabled = config.getBoolean(
             "controlCapabilitiesEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlCapabilitiesEnabled,
             "Opt-out gate for K5b neural control mob capability actions (enabled by default). Set false to disable sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent.");
         neuralControlVitalsEnabled = config.getBoolean(
             "controlVitalsEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlVitalsEnabled,
             "Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default). Set false to disable damage/heal.");
         neuralControlVitalsMaxAmount = config.getFloat(
             "controlVitalsMaxAmount",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlVitalsMaxAmount,
             1.0F,
             100.0F,
             "Maximum neural control damage/heal amount per action (1.0-100.0).");
         neuralControlFollowMaxDistance = config.getFloat(
             "controlFollowMaxDistance",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlFollowMaxDistance,
             1.0F,
             64.0F,
             "Maximum neural control follow distance in blocks (1.0-64.0).");
         neuralControlGuardMaxRadius = config.getFloat(
             "controlGuardMaxRadius",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlGuardMaxRadius,
             1.0F,
             64.0F,
             "Maximum neural control guard radius in blocks (1.0-64.0).");
         neuralControlSwingAttackEnabled = config.getBoolean(
             "controlSwingAttackEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlSwingAttackEnabled,
             "Opt-out gate for real neural control swing entity attacks (enabled by default). Set false for animation-only swing.");
         neuralControlUseWorldInteractionEnabled = config.getBoolean(
             "controlUseWorldInteractionEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlUseWorldInteractionEnabled,
             "Opt-out gate for real player-host neural control use world interaction (enabled by default). Set false for animation-only use.");
         neuralControlTeleportEnabled = config.getBoolean(
             "controlTeleportEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlTeleportEnabled,
             "Opt-out gate for neural control teleport advanced action (enabled by default).");
         neuralControlTeleportRange = config.getFloat(
             "controlTeleportRange",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlTeleportRange,
             1.0F,
             32.0F,
             "Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).");
         neuralControlExplodeEnabled = config.getBoolean(
             "controlExplodeEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlExplodeEnabled,
             "Opt-out gate for neural control creeper explosion advanced action (enabled by default).");
         neuralControlShootEnabled = config.getBoolean(
             "controlShootEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlShootEnabled,
             "Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).");
         neuralControlShootMaxPotency = config.getFloat(
             "controlShootMaxPotency",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlShootMaxPotency,
             0.1F,
             4.0F,
             "Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).");
         neuralControlPropelEnabled = config.getBoolean(
             "controlPropelEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlPropelEnabled,
             "Opt-out gate for neural control minecart propel advanced action (enabled by default).");
         neuralControlPropelMax = config.getFloat(
             "controlPropelMax",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlPropelMax,
             0.1F,
             10.0F,
             "Maximum absolute neural control minecart propel value (0.1-10.0).");
         neuralControlTargetingEnabled = config.getBoolean(
             "controlTargetingEnabled",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlTargetingEnabled,
             "Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).");
         neuralControlTargetRange = config.getFloat(
             "controlTargetRange",
-            CATEGORY_NEURAL,
+            CATEGORY_NEURAL_CONTROL,
             neuralControlTargetRange,
             1.0F,
             64.0F,

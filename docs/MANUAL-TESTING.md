@@ -1,7 +1,7 @@
 # Manual Testing and In-Game Validation Guide
 
 > **Status:** final validation procedures and recorded in-game checks. The automated release
-> baseline is authoritative for all shipped paths: `./gradlew check` (**1,869 unit tests**),
+> baseline is authoritative for all shipped paths: `./gradlew check` (**1,870 unit tests**),
 > `./gradlew gameTestServer` (**2,746/2,746 checks** with Postea 1.4.0; **2,535/2,535** with
 > `-PwithoutPostea`) and `./gradlew runServer25 -PsmokeTest` (`FUZZIPERIPHERALS_SMOKE_TEST_OK` passes in both
 > configurations). Recorded client/device runs below document the visual, audio, interaction and UI
@@ -18,7 +18,7 @@ relies on that automated coverage.
 
 ## W4b world-space objects, interpolation and rendering
 
-W4b is implemented behind `glasses.worldEnabled`, which defaults to **true** in production. It can be
+W4b is implemented behind `glasses.world.worldEnabled`, which defaults to **true** in production. It can be
 disabled for config-off testing in `config/fuzziperipherals.cfg` under the `glasses` category with
 `B:worldEnabled=false` (the exact generated key is `worldEnabled`; in the cfg file it appears as
 `B:worldEnabled=false`). For a development run, `-Dfuzziperipherals.debug=true` forces the debug host,
@@ -222,7 +222,7 @@ Using the scene from step 1:
 
 ### 4. Config gate, cleanup and lifecycle
 
-Set `B:worldEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` (ordinary launch, **not**
+Set `B:worldEnabled=false` under `[glasses.world]` in `config/fuzziperipherals.cfg` (ordinary launch, **not**
 `-Dfuzziperipherals.debug=true`) and restart. Save as `/w4b_config_off.lua` and run it:
 
 ```lua
@@ -315,7 +315,7 @@ Baubles manual result: slot registration, slot priority, helmet fallback, `baubl
 
 ## W3b interactive widgets
 
-W3b rendering/input is implemented behind `glasses.widgetsEnabled`, which defaults to **true** in
+W3b rendering/input is implemented behind `glasses.widgets.widgetsEnabled`, which defaults to **true** in
 production. To verify the off state, set `B:widgetsEnabled=false` in `config/fuzziperipherals.cfg`
 under the `glasses` category. For a development run, `-Dfuzziperipherals.debug=true` forces the debug
 host, widgets and world rendering on; do not use the debug property while testing the config-off
@@ -726,7 +726,7 @@ The pointer-priority decision is also covered automatically by `GlassesCaptureLa
 
 ### 4. Config-off capture chrome and raw input
 
-Set `B:widgetsEnabled=false` under `[glasses]` in `config/fuzziperipherals.cfg` and restart the
+Set `B:widgetsEnabled=false` under `[glasses.widgets]` in `config/fuzziperipherals.cfg` and restart the
 client. Run `ui_cleanup`, then `ui_widgets_listen 60`, and open capture with the Wireless Keyboard.
 
 - [ ] Confirm the capture header still renders with the glasses glyph, `Glasses Capture` title, green
@@ -969,14 +969,14 @@ built-in config-gated module (`fuzziperipherals:neural_control`) with no NBT ins
 through `neural.listModules`/`hasModule`/`getModule` only when enabled, allowed and supported.
 Wearing an active neural interface with neural control enabled and allowed automatically authorizes the
 owner/wearer for safe self-control actions; no explicit attach/lease/release call is required.
-`[neural] controlEnabled` now defaults to `true` (opt-out master gate), and the other K1 defaults are
+`[neural.control] controlEnabled` now defaults to `true` (opt-out master gate), and the other K1 defaults are
 `controlMaxActionsPerSecond=4`, `controlActionCooldownTicks=2`, `controlLookMaxPitch=90`,
 `controlLaunchMaxPower=1.0`, `controlWalkRange=8.0`, `controlWalkMaxSpeed=1.0` and
 `controlUseMaxDuration=200`. K1 excluded physical module items/GUI, Neural Rack hardware,
 peripheral bridges, mob hosts, `disableAI`/`enableAI` and advanced neural control actions; K2 adds the
 physical module items/GUI and Peripheral Bay.
 
-- [ ] Back up `config/fuzziperipherals.cfg`, confirm `[neural] controlEnabled=true` (default), restart/reload the server, and wear the claimed Neural Interface in the Brain slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default `N`).
+- [ ] Back up `config/fuzziperipherals.cfg`, confirm `[neural.control] controlEnabled=true` (default), restart/reload the server, and wear the claimed Neural Interface in the Brain slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default `N`).
 - [ ] Confirm `/fuzzip/examples/neural_control.lua` is listed in the `/fuzzip/examples` mount and run
   `/fuzzip/examples/neural_control.lua status` on Neural Computer 34. Confirm it reports that the
   neural neural control module exists; K1 originally validated the five safe methods (`look`, `launch`,
@@ -1012,7 +1012,7 @@ physical module items/GUI and Peripheral Bay.
 - [ ] Cleanup: obtain the module handle (or run an action) then unwear the Neural Interface; confirm
   `neural.hasModule("fuzziperipherals:neural_control")` becomes `false`, any previously obtained handle
   throws a Lua error on use, and module-started matching item use stops. Rewear to confirm the module
-  and fresh handle return. Then set `[neural] controlEnabled=false`, restart/reload, and confirm
+  and fresh handle return. Then set `[neural.control] controlEnabled=false`, restart/reload, and confirm
   `neural_control.lua status` prints `K1_NEURAL_CONTROL_MISSING` (module absent from `listModules`, `false`
   from `hasModule`, `nil` from `getModule`), with clean handle cleanup and no lasting control state.
   Restore the config afterward.
@@ -1032,7 +1032,7 @@ items `neural_control_chip` (module ID `fuzziperipherals:neural_control`) and `p
 `fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI (GUI id 51, opened by
 right-clicking while holding a claimed owned Neural Interface), the physical Neural Control Chip
 requirement for neural control, and the Peripheral Bay fixed `list`/`wrap` hardware surface. Defaults:
-`[neural] maxModules=5`, `rackSlots=3` (range 1-6); `[neural] controlEnabled=true` is the opt-out master gate (default true). K2 excludes chip variants, mob hosts, advanced neural control actions and CC
+`[neural.modules] maxModules=5`, `rackSlots=3` (range 1-6); `[neural.control] controlEnabled=true` is the opt-out master gate (default true). K2 excludes chip variants, mob hosts, advanced neural control actions and CC
 side-peripheral exposure.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true` and
@@ -1272,7 +1272,7 @@ K3 advanced gates to opt-out defaults of `true` (`controlTeleportEnabled`,
 `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`,
 `controlTargetingEnabled`), adds opt-out `controlSwingAttackEnabled=true` and
 `controlUseWorldInteractionEnabled=true`, and makes `swing` attack living entities and `use`
-perform real player-host item/world interaction. `[neural] controlEnabled=true` and a physical
+perform real player-host item/world interaction. `[neural.control] controlEnabled=true` and a physical
 Neural Control Chip remain required. Block digging, mob `use`, new AI methods and hybrid CC
 side-peripheral exposure are deferred to K5a/K5b/K6 (hard-deferred)/later.
 
@@ -1515,7 +1515,7 @@ remain deferred; the debug connector remains debug-only local (8 blocks, connect
   on each path: mob host death (including normal interface drop), mob host chunk unload/host unload,
   owner logout/login, owner dimension change, and world/server stop-restart (no stale paired session
   reopens until explicitly reopened). Confirm the config path below also closes sessions.
-- [ ] **Invalidation - config opt-out:** set `[neural] linkEnabled=false`, restart; confirm pressing
+- [ ] **Invalidation - config opt-out:** set `[neural.link] linkEnabled=false`, restart; confirm pressing
   `L` does not open the Neural Links GUI, pairing/opening are denied with clear messaging, any open
   remote link session closes, and `neural.getModule("fuzziperipherals:neural_link")` is absent/stale
   handles fail. Set `linkEnabled=true`, restart, and confirm existing stored pairings work again.

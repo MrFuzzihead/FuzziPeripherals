@@ -29,7 +29,7 @@ keyboard capture, etc.) are kept in [MANUAL-TESTING.md](MANUAL-TESTING.md).
 ./gradlew verifyDocs                  # fail if docs/reference drifted
 ```
 
-Release baseline: **1,869 unit tests** (`./gradlew check`), **2,746/2,746 game checks** with Postea
+Release baseline: **1,870 unit tests** (`./gradlew check`), **2,746/2,746 game checks** with Postea
 1.4.0 present and **2,535/2,535** with `-PwithoutPostea`, and `FUZZIPERIPHERALS_SMOKE_TEST_OK` in
 both smoke runs. `check` also runs `verifyTestSuiteExecuted`, coverage regression guards,
 `verifyGameTestBytecode` (game-test classes must be Java 8 bytecode) and `verifyDocs`.

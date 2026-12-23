@@ -29,7 +29,7 @@ public final class FuzziConfigGui extends GuiConfig {
         }
         for (String name : configuration.getCategoryNames()) {
             ConfigCategory category = configuration.getCategory(name);
-            if (category != null) {
+            if (category != null && !category.isChild()) {
                 result.add(new ConfigElement(category));
             }
         }

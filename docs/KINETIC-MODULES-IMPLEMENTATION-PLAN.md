@@ -38,7 +38,7 @@ ComputerCraft peripherals fit in through a neural Peripheral Bay / Neural Rack m
 | Primary attachment model | **Option 4 - stable `neural` API plus typed module objects.** Neural Control and future augment capabilities attach as modules exposed through `neural`, not as CC side peripherals or per-module global APIs. |
 | Long-term shape | **Option 7 - hybrid.** The stable module object surface remains primary. Peripheral-shaped modules may later also provide an `IPeripheral` and optionally occupy a CC side. |
 | Global Lua APIs | Keep **`neural` and `glasses` only**. Do not add per-module global APIs such as `neural control` or `scanner`. |
-| Neural Control attachment | Neural Control is the first registered module, exposed as a fixed-method Lua object from `neural.getModule("fuzziperipherals:neural_control")`. Neural Control does not expose a CC side peripheral or a global API. K2 requires the physical Neural Control Chip item in a stored module slot, with `[neural] controlEnabled` as the opt-out master gate (default true). |
+| Neural Control attachment | Neural Control is the first registered module, exposed as a fixed-method Lua object from `neural.getModule("fuzziperipherals:neural_control")`. Neural Control does not expose a CC side peripheral or a global API. K2 requires the physical Neural Control Chip item in a stored module slot, with `[neural.control] controlEnabled` as the opt-out master gate (default true). |
 | Existing CC peripherals | Existing peripherals such as ender/wireless modems and sensors must be usable with the neural interface. Expose them through a **Neural Rack / Peripheral Bay** neural module that owns bounded peripheral hardware slots and recreates the explicit opt-in, detached-handle `list`/`wrap` surface in [`PERIPHERAL-RACK.md`](PERIPHERAL-RACK.md). This is **not part of K0**, but is high priority in K2. |
 | Neural Rack shape | Add one neural module, stable ID `fuzziperipherals:peripheral_bay`, as the pseudo-peripheral rack. Modem, sensor and environment-sensor hardware are peripheral entries inside that bay, not separate neural modules. The bay is installed as the physical `peripheral_bay` module item. A dedicated chip-style bridge module can be added later without changing the bay contract. |
 | Peripheral item shape | Resolved in K2: existing block items explicitly registered in `RackModules` are inserted into the physical Peripheral Bay module item; no chip/item variants in K2. Monitors, printers, computers, turtles, wired modems, disk drives and other unregistered/live-block/GUI peripherals are rejected. |
@@ -120,7 +120,7 @@ framework:
   `NeuralModuleLifecycle`, `NeuralModuleInvalidationReason` and adapter-backed fixed-method
   `NeuralModuleHandle` objects; none of these are a stable addon API.
 - Config gates for module allow/deny lists, maximum installed modules, per-module data limits and
-  future advanced neural control capabilities. K0 registers `[neural] maxModules` (default 5, range 1-32),
+  future advanced neural control capabilities. K0 registers `[neural.modules] maxModules` (default 5, range 1-32),
   `maxModuleDataBytes` (default 4096, range 256-65536), `moduleAllowlist` (default empty: allow all
   registered modules; nonempty exact IDs only) and `moduleDenylist` (default empty; always wins). K2
   registers `rackSlots` (Config `neuralRackSlots`, default 3, range 1-6) for Peripheral Bay hardware.
@@ -201,7 +201,7 @@ The pseudo-peripheral rack is a **neural module**, not a hidden host feature and
 itself. Stable ID: `fuzziperipherals:peripheral_bay`; physical item: `fuzziperipherals:peripheral_bay`.
 
 - It occupies one top-level neural module slot and owns a separate bounded list of peripheral
-  hardware slots (`[neural] rackSlots`, Config `neuralRackSlots`, default 3, range 1-6). Hardware is
+  hardware slots (`[neural.modules] rackSlots`, Config `neuralRackSlots`, default 3, range 1-6). Hardware is
   stored in the bay item's own NBT under `fuzziperipherals_bay` schema 1 so removing the bay module
   returns the item with all hardware preserved.
 - Modem, sensor and environment-sensor hardware are peripheral entries inside the bay; they are not
@@ -375,7 +375,7 @@ Scope delivered:
 | `use(duration)` | Requires an integer duration from 1 to `controlUseMaxDuration`; returns `false` with an empty hand; starts bounded item use on the held item and sends owner-only S2C feedback so the local client shows the item-use animation/pose without block or entity interaction. |
 | `walk(x, y, z, speed)` | Horizontal only in K1 (`y` must be 0); checks finite numbers, per-axis `x`/`z` range and vector magnitude against `controlWalkRange`, nonzero direction, and `speed` from 0.1 to `controlWalkMaxSpeed`; applies a bounded horizontal velocity nudge, never a teleport. |
 
-- Config keys under `[neural]` (all documented in [`CONFIG.md`](CONFIG.md)):
+- Config keys under `[neural]` and its nested subcategories (all documented in [`CONFIG.md`](CONFIG.md)):
   `controlEnabled=true` (opt-out master gate; originally opt-in false in K1/K2), `controlMaxActionsPerSecond=4` (1-20),
   `controlActionCooldownTicks=2` (0-40), `controlLookMaxPitch=90` (10-90 degrees),
   `controlLaunchMaxPower=1.0` (0.1-4.0), `controlWalkRange=8.0` (1.0-32.0),
@@ -400,7 +400,7 @@ Scope delivered:
   `./gradlew runServer25 -PsmokeTest` passes with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual validation
   completed on computer 34 using `/fuzzip/examples/neural_control.lua` (commands `status`, `selftest`,
   `look <yaw> <pitch>`, `launch <yaw> <pitch> <power>`, `swing`, `use <duration>`,
-  `walk <x> <y> <z> <speed>`; requires `[neural] controlEnabled=true`). See
+  `walk <x> <y> <z> <speed>`; requires `[neural.control] controlEnabled=true`). See
   [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 ### K2 - Physical module installation and Neural Module Bay (✅ implemented, validated and merged)
@@ -415,7 +415,7 @@ Implemented K2 details:
   copied IDs or NBT). Recipes: Neural Control Chip `IRI / RER / IRI` (iron ingots, redstone, ender
   pearl); Peripheral Bay `IRI / GCG / IRI` (iron ingots, redstone, gold ingots, chest).
 - **Neural Control transition:** K1's built-in auto-activation is replaced by a requirement for a stored
-  module slot containing the exact Neural Control Chip item stack. `[neural] controlEnabled` remains
+  module slot containing the exact Neural Control Chip item stack. `[neural.control] controlEnabled` remains
   the opt-out master gate (default `true`; originally opt-in false in K1/K2). Existing owner/worn/host checks, automatic
   owner/wearer self-permission, five fixed actions (`look`, `launch`, `swing`, `use`, `walk`),
   action budget/cooldowns, lifecycle cleanup and action behavior are preserved.
@@ -428,7 +428,7 @@ Implemented K2 details:
   Neural Interface in either hand (main or Backhand offhand; slot sentinel `-2`) opens the owner-only
   GUI (`NeuralModuleBayService`, GUI id 51)
   with bounded top-level
-  module slots (`[neural] maxModules`, default 5, range 1-32) and the player inventory; the
+  module slots (`[neural.modules] maxModules`, default 5, range 1-32) and the player inventory; the
   sneak-right-click/held glasses pairing path is unchanged. Invalid, unowned, foreign or
   wrong-slot open attempts are rejected server-side with a helpful chat hint; right-clicking a
   module item reminds the player to hold a claimed Neural Interface. Slots install/remove exact stacks atomically,
@@ -440,7 +440,7 @@ Implemented K2 details:
   slot and stores bounded hardware in its own NBT under `fuzziperipherals_bay` schema 1 (`slots`
   entries with the inserted item stack and optional detached tile NBT). Removing the bay module
   returns the bay item with all hardware preserved; reinsertion restores the hardware slots.
-  Hardware capacity is `[neural] rackSlots` (`Config.neuralRackSlots`, default 3, range 1-6).
+  Hardware capacity is `[neural.modules] rackSlots` (`Config.neuralRackSlots`, default 3, range 1-6).
   Accepted hardware is the existing explicit `RackModules` provider registry set: debug peripheral,
   sensor, environment sensor, player interface and wireless/ender modems when available. Monitors,
   printers, computers, turtles, wired modems, disk drives and other unregistered/live-block/GUI
@@ -455,7 +455,7 @@ Implemented K2 details:
   detached tile NBT persists in the bay item; cleanup is deterministic.
 - **K2 exclusions:** no chip-style item variants, no mob hosts, no advanced neural control actions, no CC
   side-peripheral exposure and no additional rack-style module type.
-- **Config:** K2 adds `[neural] rackSlots=3` (range 1-6, Config field `neuralRackSlots`); all K0/K1
+- **Config:** K2 adds `[neural.modules] rackSlots=3` (range 1-6, Config field `neuralRackSlots`); all K0/K1
   keys remain.
 - **Validation:** unit coverage is in `PhysicalNeuralModuleItemTest`, `NeuralModuleBayTest`,
   `PeripheralBayModuleTest`, plus updated `NeuralControlModuleTest` and `NeuralConfigTest` (item mapping,
@@ -528,7 +528,7 @@ Implemented K3 details:
   0.1 scale), `setTarget`/`setAttackTarget` (`playerName` or relative `x, y, z`), `setMovementTarget`
   (relative `x, y, z` pathing), `setTurnAngle(yaw)` and `toggleJumping()`. `use` remains player-host
   only.
-- **K3 config keys:** under `[neural]`, all boolean gates default to `false`:
+- **K3 config keys:** under `[neural.control]`, all boolean gates default to `false`:
   `controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`
   and `controlTargetingEnabled`; numeric keys are `controlTeleportRange=8.0` (1-32),
   `controlShootMaxPotency=1.0` (0.1-4), `controlPropelMax=2.0` (0.1-10) and `controlTargetRange=32.0`
@@ -580,7 +580,7 @@ Locked K4 decisions:
 - **Opt-out advanced gates:** Flip the five K3 advanced action gates to default `true`:
   `controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`,
   `controlPropelEnabled` and `controlTargetingEnabled`. Setting any gate to `false` keeps the K3
-  disabled/rejection behavior and must give a clear error. The `[neural] controlEnabled=true`
+  disabled/rejection behavior and must give a clear error. The `[neural.control] controlEnabled=true`
   physical-module master gate is the opt-out module activation gate (default true) (the physical Neural Control Chip
   is still required); only the five advanced capability gates change defaults in K4 unless explicitly
   changed before implementation.
@@ -747,7 +747,7 @@ Locked K5b method groups:
   Neural Control Chip (one install path, config namespace, gate set and audit stream). The module/item was
   renamed from the Kinetic Augment to the Neural Control Chip with **no legacy kinetic module or item
   alias**; do not split out `senses`/`behavior` modules or migrate methods in K5b.
-- **Opt-out master gate:** `[neural] controlEnabled` defaults to `true` (opt-out). The installed Neural
+- **Opt-out master gate:** `[neural.control] controlEnabled` defaults to `true` (opt-out). The installed Neural
   Control Chip item, allow/deny lists and support checks remain required; setting `controlEnabled=false`
   disables the module with a clear error.
 - **New K5b config keys (locked opt-out defaults):** `controlMovementControlEnabled=true`,
@@ -781,7 +781,7 @@ Locked decisions:
   No pairing, unpairing or terminal-open Lua methods are added and no new global API is added.
 - **Owner-only local pairing:** the worn owned player controller pairs with an eligible, alive, loaded,
   same-dimension mob host that it controls (owner-compatible/controlled, active mob host computer,
-  physical Link Module on the mob endpoint) within `[neural] linkPairRange` blocks (default `8.0`, range
+  physical Link Module on the mob endpoint) within `[neural.link] linkPairRange` blocks (default `8.0`, range
   `1.0-32.0`). Pairing writes reciprocal schema-1 records into each interface's `neural_link` module
   data: the controller stores bounded link records (`linkId`, endpoint UUID, endpoint host UUID/computer
   ID, sanitized display name) and the endpoint stores the controller authorization record (link ID,
@@ -865,14 +865,14 @@ reflection probing.
 
 Resolved in K2:
 - Neural Control attachment now requires the physical Neural Control Chip item in a stored module slot, with
-  `[neural] controlEnabled=true` as the opt-out master gate; this replaces K1's built-in
+  `[neural.control] controlEnabled=true` as the opt-out master gate; this replaces K1's built-in
   auto-activation while preserving K1 actions, permissions, budgets and cleanup.
 - Neural Module Bay UX: the owner opens the bounded container/GUI (`NeuralModuleBayService`, GUI id
   51) by right-clicking while holding a claimed owned Neural Interface; sneak-right-click/held
   glasses pairing remains the glasses pairing path.
 - Peripheral hardware item shape: existing block items explicitly registered in `RackModules` are
   inserted into the physical Peripheral Bay item; chip/item variants are excluded from K2.
-- `neuralRackSlots` config default: `[neural] rackSlots=3`, range 1-6.
+- `neuralRackSlots` config default: `[neural.modules] rackSlots=3`, range 1-6.
 
 Resolved and implemented in K3:
 - Mob host attachment: custom persisted non-player entity slot (`fuzziperipherals_neural_host.stack`),
@@ -930,7 +930,7 @@ Resolved in K5 planning:
   `EntityPlayer`-bound.
 
 Resolved in the K5b rename/follow-up decision:
-- The K5b master gate `[neural] controlEnabled` defaults to `true` (opt-out), requiring the Neural
+- The K5b master gate `[neural.control] controlEnabled` defaults to `true` (opt-out), requiring the Neural
   Control Chip item/allowlist and support checks.
 - The catch-all module and item are **Neural Control Module / Neural Control Chip** (`fuzziperipherals:neural_control`
   and `neural_control_chip`); no legacy kinetic module/item alias is kept.
@@ -943,14 +943,14 @@ Resolved and implemented in K7 (merged into `main`):
 - Exclusive owner-only remote Neural Links use a physical `fuzziperipherals:neural_link` module on both
   the worn player controller interface and the attached mob endpoint interface, exposed through
   `neural.getModule("fuzziperipherals:neural_link")` with fixed `getRole`/`getLinkCount` methods.
-- Local pairing within `[neural] linkPairRange` (default `8.0`, range `1.0-32.0`) is owner-only and
+- Local pairing within `[neural.link] linkPairRange` (default `8.0`, range `1.0-32.0`) is owner-only and
   bounded by `linkMaxEndpoints` (default `8`, range `1-32`) in the server-authoritative Neural Links
   GUI (id `54`, default key `L`), which lists paired/nearby hosts with Open/Unpair/Pair/Refresh and
   pagination.
 - A paired Ready host opens its existing mob terminal session with no debug connector and no post-pair
   range limit, requiring a same-dimension loaded owner-controlled host with active computer and
   reciprocal records; the debug connector remains opt-in debugging-only local (8 blocks;
-  `debugConnectorEnabled=true`, default false). `[neural] linkEnabled`
+  `debugConnectorEnabled=true`, default false). `[neural.link] linkEnabled`
   (default `true`) is the opt-out master gate. Sessions close on module removal, unwear/detach, unpair,
   death, unload, logout/dimension change and config disable.
 - Sharing grants, cross-player access, player-to-player remote access, multi-host/swarm leases, remote
