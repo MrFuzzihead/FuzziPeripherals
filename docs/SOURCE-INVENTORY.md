@@ -1,3 +1,7 @@
+> **Historical reference inventory.** This records what each source mod provided and the early take/leave
+> analysis. Current port/drop/defer decisions are in [`FEATURE-MATRIX.md`](FEATURE-MATRIX.md); shipped
+> content and migration mappings are in [`CONTENT-CATALOGUE.md`](CONTENT-CATALOGUE.md) and [`MIGRATION.md`](MIGRATION.md).
+
 # Source Mod Inventory
 
 What each reference mod actually provides, with the classes and Lua methods worth porting.
@@ -370,7 +374,7 @@ This is a better pattern than a chain of `if`s: one reviewable table, duplicate 
 | Player Sensor | `playerSensor` | `getNearbyPlayers([range])`, `getAllPlayers([limitToCurrentWorld])` | Nearest-first table; events `player` on block activation; turtle variant. |
 | Ore Dictionary | only turtle | `getEntries()`, `combineStacks(slot1, slot2)`, `transmute()`, `doItemsMatch(slot1, slot2)` | Turtle-only; 1-based slots. |
 | Iron Note Block | `noteBlock` | `playNote(instrument, note)`, `playSound(sound, [volume], [pitch])` | Instrument is 0–4, note 0–24, max 5 notes/tick; turtle variant. |
-| Speaker | `speaker` | `speak(text, [range], [language], [wait])`, `synthesize(...)` | Uses Google Translate TTS + FreeTTS; rate-limited; turtle variant. Target: rework as `tts_speaker`; CC keeps its native `speaker`. |
+| Speaker | `speaker` | `speak(text, [range], [language], [wait])`, `synthesize(...)` | Uses Google Translate TTS + FreeTTS; rate-limited; turtle variant. Current decision: no custom TTS block/upgrade; CC keeps its native `speaker`/`cc.audio.tts` and optional FuzziTTS supplies synthesis. |
 | Antenna | `antenna` | `getPlayers()`, `getHUD(player)`, `setLabel`, `getLabel`, `getInfectedEntities()`, `getInfectedEntity(id)` | Smart helmet + nano bots. |
 | Time Sensor | `timeSensor` | `getDate()`, `getTime()`, `startTimer()`, `stopTimer()` | Simple, useful. |
 | Environment Scanner | `environmentScanner` | `isRaining()`, `getBiome()`, `getTemp()`, `getTemperature()`, `isSnow()` | Turtle variant. |

@@ -40,5 +40,18 @@ This mount is read-only.
       neural_bay.lua
       neural_mob.lua
       neural_glasses.lua
+      chunk_loader.lua
+      compass.lua
+      dispenser.lua
+      feeder.lua
+      gardener.lua
+      ic2_crop.lua
+      ic2_heat_kinetic.lua
+      ic2_machine.lua
+      ic2_reactor.lua
+      me_bridge.lua
+      peripheral_rack.lua
+      pocket_container.lua
+      sign_reader.lua
 
 The generated static reference is under docs/reference in the mod sources.

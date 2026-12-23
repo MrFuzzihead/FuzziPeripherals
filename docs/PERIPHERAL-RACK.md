@@ -77,7 +77,11 @@ Type: `peripheral_rack`
 | Method | Returns | Description |
 |---|---|---|
 | `list()` | table | Module entries with index, type and display name |
+| `getTypes()` | table | Unique module peripheral types |
 | `wrap(indexOrType)` | Lua object | Calls the selected module's peripheral methods |
+| `getCapacity()` | number | Configured module slot capacity |
+| `getContainedPeripherals()` | table | Legacy alias for `list()` |
+| `wrapPeripheral(indexOrType)` | Lua object | Legacy alias for `wrap` |
 
 The wrapper is an `ILuaObject`; it attaches the contained peripheral to the requesting computer and forwards method
 calls to it. An old wrapper is invalidated when its module is removed, so it cannot keep operating after the module is
@@ -85,7 +89,7 @@ gone.
 
 ## GUI
 
-The GUI exposes the rack's module slots plus the player inventory. Slots accept only block items whose tile resolves to a peripheral. Shift-clicking moves modules to/from the player inventory.
+The GUI exposes the rack's module slots plus the player inventory. Slots accept only block items explicitly registered in `RackModules` (not arbitrary blocks with a generic adapter), matching the rack inventory rules. Shift-clicking moves accepted modules to/from the player inventory.
 
 ## Configuration
 

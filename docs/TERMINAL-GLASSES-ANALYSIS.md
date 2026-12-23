@@ -3,11 +3,13 @@
 Status: direction confirmed for an OPA-first hybrid. This is the detailed design and contract
 reference; the implementation tracker is [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md).
 
-> Pointer note: the Option 3 neural host was later implemented in N1–N5 on
-> `feature/neural-interface-n5` (N1–N4 merged; release/manual validation pending), see
-> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). It
-> supersedes the earlier no-neural-interface wording and deferred `neural_link` recommendation
-> where they conflict; the historical analysis below is retained.
+> **Historical design reference.** The Option 3 neural host and the terminal-glasses/keyboard/host
+> track (W0–W5c, W3b, W4a/W4b; N1–N5; K0–K5b/K7) were implemented, validated and merged into `main`.
+> See [`GLASSES-IMPLEMENTATION-PLAN.md`](GLASSES-IMPLEMENTATION-PLAN.md),
+> [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and
+> [`KINETIC-MODULES-IMPLEMENTATION-PLAN.md`](KINETIC-MODULES-IMPLEMENTATION-PLAN.md). Where this
+> historical analysis describes deferred work or the legacy bridge block, the implementation trackers
+> supersede it.
 
 Scope: the OpenPeripheral-Addons terminal-glasses subsystem, compared with Plethora's
 overlay glasses and AdvancedPeripherals' smart glasses/keyboard modules.
@@ -234,8 +236,8 @@ These are additive to the OPA-compatible bridge/keyboard contract:
 - AdvancedPeripherals contributes the modern typed object model, texture objects and
   interpolation/auto-update ideas.
 
-The helmet should therefore be a **surface mode**, not a fourth incompatible wearable
-stack. If terminal glasses remain deferred, smart-helmet work stays deferred with them.
+The helmet is therefore a **surface mode**, not a fourth incompatible wearable stack. The
+glasses/keyboard/host implementation landed and carries the merged smart-helmet HUD features.
 
 ## 5. Recommended contract
 

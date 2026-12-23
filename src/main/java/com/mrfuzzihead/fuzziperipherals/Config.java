@@ -11,7 +11,7 @@ public final class Config {
 
     public static final String CATEGORY_CORE = "core";
     public static final String CATEGORY_GENERIC = "generic";
-    public static final String CATEGORY_FEATURE_GROUPS = "featureGroups";
+    public static final String CATEGORY_FEATURE_GROUPS = "featuregroups";
     public static final String CATEGORY_SENSOR = "sensor";
     public static final String CATEGORY_ENVIRONMENT = "environment_sensor";
     public static final String CATEGORY_COMPUTER_UPGRADE = "computer_upgrade";
@@ -586,6 +586,27 @@ public final class Config {
             ae2Enabled,
             "Enable the Applied Energistics 2 ME Bridge block and adapter when AE2 is installed.");
         ae2Crafting = config.getBoolean("crafting", CATEGORY_AE2, ae2Crafting, "Enable the ME Bridge crafting recipe.");
+        ic2Enabled = config.getBoolean(
+            "enabled",
+            CATEGORY_IC2,
+            ic2Enabled,
+            "Enable IndustrialCraft 2 machine, reactor, crop, heat/kinetic and item metadata integration when IC2 is installed.");
+        ic2Machines = config
+            .getBoolean("machines", CATEGORY_IC2, ic2Machines, "Add electric-machine progress and energy methods.");
+        ic2Reactor = config
+            .getBoolean("reactor", CATEGORY_IC2, ic2Reactor, "Add IC2 reactor and reactor-chamber state methods.");
+        ic2Crops = config
+            .getBoolean("crops", CATEGORY_IC2, ic2Crops, "Add crop-tile statistics and crop-card metadata.");
+        ic2HeatKinetic = config.getBoolean(
+            "heat_kinetic",
+            CATEGORY_IC2,
+            ic2HeatKinetic,
+            "Add IC2 heat-source and kinetic-source capacity methods.");
+        ic2ItemMetadata = config.getBoolean(
+            "item_metadata",
+            CATEGORY_IC2,
+            ic2ItemMetadata,
+            "Add IC2 electric-item metadata to inventory item details.");
         railcraftEnabled = config.getBoolean(
             "enabled",
             CATEGORY_RAILCRAFT,
@@ -743,6 +764,112 @@ public final class Config {
         binnieBotany = config.getBoolean("botany", CATEGORY_BINNIE, binnieBotany, "Add Binnie flower and soil state.");
         binnieExtraTrees = config
             .getBoolean("extraTrees", CATEGORY_BINNIE, binnieExtraTrees, "Add Extra Trees wood/plank metadata.");
+        buildcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_BUILDCRAFT,
+            buildcraftEnabled,
+            "Enable BuildCraft pipe, machine, facade and robot integration when BuildCraft is installed.");
+        buildcraftPipes = config.getBoolean(
+            "pipes",
+            CATEGORY_BUILDCRAFT,
+            buildcraftPipes,
+            "Add BuildCraft pipe type, colour, wire, gate and pluggable state methods.");
+        buildcraftMachines = config.getBoolean(
+            "machines",
+            CATEGORY_BUILDCRAFT,
+            buildcraftMachines,
+            "Add BuildCraft work state and control-mode methods.");
+        buildcraftFacades = config.getBoolean(
+            "facades",
+            CATEGORY_BUILDCRAFT,
+            buildcraftFacades,
+            "Add BuildCraft facade metadata to inventory item details.");
+        buildcraftRobots = config.getBoolean(
+            "robots",
+            CATEGORY_BUILDCRAFT,
+            buildcraftRobots,
+            "Add BuildCraft robot metadata to sensor entity results.");
+        cofhEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_COFH,
+            cofhEnabled,
+            "Enable CoFH inventory, tile, transport and item integration when CoFH Core is installed.");
+        cofhInventory = config
+            .getBoolean("inventory", CATEGORY_COFH, cofhInventory, "Add CoFH inventory helper methods.");
+        cofhTile = config.getBoolean(
+            "tile",
+            CATEGORY_COFH,
+            cofhTile,
+            "Add CoFH tile facing, side, redstone, security and augmentation methods.");
+        cofhTransport = config
+            .getBoolean("transport", CATEGORY_COFH, cofhTransport, "Add CoFH transport metadata and helper methods.");
+        cofhItems = config
+            .getBoolean("items", CATEGORY_COFH, cofhItems, "Add CoFH item metadata to inventory item details.");
+        thermalExpansionEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_THERMAL_EXPANSION,
+            thermalExpansionEnabled,
+            "Enable Thermal Expansion integration when CoFH Core and Thermal Expansion are installed.");
+        thermalExpansionMachines = config.getBoolean(
+            "machines",
+            CATEGORY_THERMAL_EXPANSION,
+            thermalExpansionMachines,
+            "Add Thermal Expansion machine and dynamo methods.");
+        thermalExpansionTesseract = config.getBoolean(
+            "tesseract",
+            CATEGORY_THERMAL_EXPANSION,
+            thermalExpansionTesseract,
+            "Add Thermal Expansion tesseract frequency and state methods.");
+        thermalExpansionStorage = config.getBoolean(
+            "storage",
+            CATEGORY_THERMAL_EXPANSION,
+            thermalExpansionStorage,
+            "Add Thermal Expansion cache and tank state methods.");
+        thermalExpansionLight = config.getBoolean(
+            "light",
+            CATEGORY_THERMAL_EXPANSION,
+            thermalExpansionLight,
+            "Add Thermal Expansion light state methods.");
+        thermalDynamicsEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_THERMAL_DYNAMICS,
+            thermalDynamicsEnabled,
+            "Enable Thermal Dynamics duct and attachment integration when CoFH Core, Thermal Foundation and Thermal Dynamics are installed.");
+        thermalDynamicsDucts = config.getBoolean(
+            "ducts",
+            CATEGORY_THERMAL_DYNAMICS,
+            thermalDynamicsDucts,
+            "Add Thermal Dynamics duct state and transport methods.");
+        thermalDynamicsAttachments = config.getBoolean(
+            "attachments",
+            CATEGORY_THERMAL_DYNAMICS,
+            thermalDynamicsAttachments,
+            "Add Thermal Dynamics attachment state methods.");
+        enderStorageEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_ENDER_STORAGE,
+            enderStorageEnabled,
+            "Enable EnderStorage frequency and colour integration when EnderStorage is installed.");
+        tinkersMechworksEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_TINKERS_MECHWORKS,
+            tinkersMechworksEnabled,
+            "Enable Tinkers' Mechworks drawbridge integration when Tinkers' Mechworks is installed.");
+        mfrEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_MFR,
+            mfrEnabled,
+            "Enable MineFactory Reloaded machine, chunk loader, deep storage and Safari Net integration when MFR is installed.");
+        mystcraftEnabled = config.getBoolean(
+            "enabled",
+            CATEGORY_MYSTCRAFT,
+            mystcraftEnabled,
+            "Enable Mystcraft v2 writing desk, notebook and book/page metadata integration when Mystcraft is installed.");
+        computercraftMetadata = config.getBoolean(
+            "metadata",
+            CATEGORY_COMPUTERCRAFT,
+            computercraftMetadata,
+            "Add ComputerCraft computer, turtle, disk and printout item metadata.");
 
         turtleShearsEnabled = config.getBoolean(
             "shears",

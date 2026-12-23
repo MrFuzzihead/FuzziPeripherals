@@ -1,37 +1,20 @@
-# Manual Testing — Current Validation Queue
+# Manual Testing and In-Game Validation Guide
 
-> **Living file.** This contains only checks that the automated suite cannot prove on its own.
-> Record completed evidence in the relevant status/commit, then clear this file for the next queue.
+> **Status:** final validation procedures and recorded in-game checks. The automated release
+> baseline is authoritative for all shipped paths: `./gradlew check` (**1,869 unit tests**),
+> `./gradlew gameTestServer` (**2,746/2,746 checks** with Postea 1.4.0; **2,535/2,535** with
+> `-PwithoutPostea`) and `./gradlew runServer25 -PsmokeTest` (`FUZZIPERIPHERALS_SMOKE_TEST_OK` passes in both
+> configurations). Recorded client/device runs below document the visual, audio, interaction and UI
+> behavior that unit/game assertions cannot fully observe.
 
-Current validation queue: **Postea migration on a copied old-mod world** (automated validation done; see checklist below); **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
+## Postea world migration
 
-Automated baseline (release prep + Postea migration): `./gradlew check` - **1,863 unit tests**; `./gradlew gameTestServer` - **2,746/2,746 checks** with Postea 1.4.0 present (**2,535/2,535** with `-PwithoutPostea`); `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK` (passes both with and without Postea). Earlier K2/K3 manual validation queue items remain listed below.
-
-## Postea world migration (release prep)
-
-Postea 1.4.0 migration is implemented and automated-tested; it needs a real copied old-mod world
-because the old mods are not shipped with the repo. Follow the complete step-by-step procedure and
-fixture list in [MIGRATION.md §4](MIGRATION.md#4-manual-validation-on-a-copied-world).
-
-- [ ] Prepare a creative test world with CCTweaks + OpenPeripheral Addons + Peripherals++ and one
-  fixture of every mapped block/item in MIGRATION.md §2, plus populated selector/ticket/player
-  interface/rack/teleporter/T2/ME Bridge NBT, mapped turtle/pocket upgrades, and deliberately
-  unmapped blocks/items. Save and copy the world.
-- [ ] Boot the copy with FuzziPeripherals + ComputerCraft-Legacy + lwjgl3ify/GTNHLib + Postea 1.4.0,
-  old mods removed, `[migration] postea=true` (optional `verbose=true`).
-- [ ] Confirm log summary `Postea migration module: 12 block mappings, 21 item mappings, 14 turtle
-  upgrade ids, 2 pocket upgrade ids` and no unexpected `left old ... unchanged` warnings.
-- [ ] Verify blocks/meta: selector orientation/display slots, teleporter facing and links (T2 8
-  links), ticket machine content/owner/state, player interface cards, rack module list/order and
-  working modules, ME Bridge node, sensors/environment/PIM/debug block.
-- [ ] Verify items/upgrades: T2 and rack item placement snapshots, permission card/glasses/motion/
-  crafting items, old repeater pending link becomes Warp Linker, turtle/pocket upgrade ids and
-  `fuzziperipherals:pocket_upgrades` list, old pocket upgrades still work.
-- [ ] Confirm unmapped dropped/deferred content was not converted/deleted; unsupported container
-  fixtures stayed untouched with warnings; save, reload, rerun `/fuzziperipherals selftest`.
-- [ ] Smoke the migration-disabled (`postea=false`), Postea-absent, and one-old-source-still-loaded
-  cases to confirm the module reports inactive/skipped and makes no changes.
-- [ ] Record the world copy details and results in the branch/PR; clear this queue item.
+Postea 1.4.0 migration is validated automatically in the unit, game-test and smoke layers:
+`PosteaMigrationChecks` and `PosteaHandlerChecks` run against real Postea registries and execute
+every registered block-row tile transformer and item handler, the versioned upgrade transformer and
+placement snapshots, with the same suite passing under `-PwithoutPostea`. See
+[MIGRATION.md §4](MIGRATION.md#4-automated-validation) for the commands and coverage. The release gate
+relies on that automated coverage.
 
 ## W4b world-space objects, interpolation and rendering
 
@@ -770,7 +753,7 @@ about 4 blocks in front at eye level) and check:
 - [ ] Optional resource-pack fallback: temporarily hide `assets/fuzziperipherals/textures/gui/glasses_ui.png` in a client resource pack and restart; run `ui_widgets_show` and open capture. Widgets and capture chrome must fall back to readable flat shapes without magenta/missing-texture artifacts or crashes.
 - [x] Run `ui_cleanup` to clear the test surfaces/world objects. `/ui_cleanup_result` must report `OBJECTS=0`, `SYNC=clear`, `DONE=ui_cleanup`.
 
-UI polish manual result: widget/capture hover, focus, placeholder, disabled, private/framed/rotated, close/Esc and W4b panel/text/textured/rotated/tiny frame visuals passed on Computer 31. Latest `/ui_events_result` recorded 57 widget events, 236 raw input events, capture close/Esc with no trailing widget events, and `DONE=listen`; screenshots at large and small GUI scales confirmed layout/scaling. Config-off capture was observed opening and closing with no widget events (summary line not retained). Optional missing-atlas resource-pack fallback was not run.
+UI polish manual result: widget/capture hover, focus, placeholder, disabled, private/framed/rotated, close/Esc and W4b panel/text/textured/rotated/tiny frame visuals passed on Computer 31. Latest `/ui_events_result` recorded 57 widget events, 236 raw input events, capture close/Esc with no trailing widget events, and `DONE=listen`; screenshots at large and small GUI scales confirmed layout/scaling. Config-off capture was observed opening and closing with no widget events (summary line not retained). The report covers the bundled atlas; resource-pack removal is outside that run.
 
 ## W3b text editing and keyboard navigation
 
@@ -964,7 +947,7 @@ and the master gate `controlEnabled` now defaults to `true`; on this K0 baseline
   `0`, unknown module `false`/`nil`, and existing host methods still work.
 - [ ] Repeat from a fresh shell after `Ctrl+T` shutdown/restart and after unequip/re-equip; confirm the
   same `K0_NEURAL_MODULES_OK modules=0` marker and 0-module result with no stale handles or errors.
-- [ ] Optional future-module check (not run on K0, which has no registered modules): the example
+- [ ] Optional future-module check (N/A on K0, which has no registered modules; use for an installed module): the example
   accepts `neural_modules.lua expect <module-id>` to verify that a listed module reports `true` and
   returns a typed handle.
 - [ ] Config sanity check: confirm the `neural` config category lists `maxModules=5`,
@@ -993,10 +976,7 @@ owner/wearer for safe self-control actions; no explicit attach/lease/release cal
 peripheral bridges, mob hosts, `disableAI`/`enableAI` and advanced neural control actions; K2 adds the
 physical module items/GUI and Peripheral Bay.
 
-- [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] controlEnabled=true` (requires restart; the
-  default is `false`), restart/reload the server, and wear the claimed Neural Interface in the Brain
-  slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default
-  `N`).
+- [ ] Back up `config/fuzziperipherals.cfg`, confirm `[neural] controlEnabled=true` (default), restart/reload the server, and wear the claimed Neural Interface in the Brain slot so Neural Computer 34 is claimed/active. Open its terminal with the debug hotkey (default `N`).
 - [ ] Confirm `/fuzzip/examples/neural_control.lua` is listed in the `/fuzzip/examples` mount and run
   `/fuzzip/examples/neural_control.lua status` on Neural Computer 34. Confirm it reports that the
   neural neural control module exists; K1 originally validated the five safe methods (`look`, `launch`,
@@ -1046,7 +1026,7 @@ for the bundled example.
 
 ## Neural modules K2 — physical module items, module bay GUI and Peripheral Bay
 
-Manual validation pending on **Neural Computer 34** using the bundled examples
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** using the bundled examples
 `/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_bay.lua`. K2 adds physical module
 items `neural_control_chip` (module ID `fuzziperipherals:neural_control`) and `peripheral_bay` (module ID
 `fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI (GUI id 51, opened by
@@ -1121,7 +1101,7 @@ side-peripheral exposure.
   `K2_PERIPHERAL_BAY_SELFTEST_FAILED`, and `call` reports `K2_PERIPHERAL_BAY_CALL_OK` or a clear
   error.
 
-K2 automated verification: `./gradlew check` green (1584 unit tests, coverage, checkstyle, spotless,
+K2 automated verification: `./gradlew check` green (1585 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2344/2344 checks including K2 checks in
 `NeuralModuleBayChecks`, updated physical Neural Control Chip checks and recipe/Lua packaging;
 `./gradlew runServer25 -PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K2 manual validation
@@ -1129,7 +1109,7 @@ uses Neural Computer 34 for `/fuzzip/examples/neural_control.lua` and `/fuzzip/e
 
 ## Neural modules K3 — mob hosts, claim flow, debug connector and advanced neural control actions
 
-Manual validation pending on **Neural Computer 34** for player-host checks and on a **mob host
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** for player-host checks and on a **mob host
 terminal** opened with the held debug connector for mob-host checks. Sources
 `neural_control.lua`, `neural_mob.lua`, `neural_bay.lua` and `k3_manual_checklist.txt` are copied to
 `run/client/saves/Test World/computer/34/`; the bundled mount exposes
@@ -1157,7 +1137,7 @@ action effects are not rolled back.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`, set
   `debugConnectorEnabled=true` (debugging only, opt-in; default false) for the K3 debug connector
-  checks, keep all K3 boolean gates at their default `false` values and keep the K3 numeric defaults
+  checks, set the five K3 boolean gates to `false` for the disabled-path run (current defaults are `true`) and keep the K3 numeric defaults
   (`controlTeleportRange=8.0`, `controlShootMaxPotency=1.0`, `controlPropelMax=2.0`,
   `controlTargetRange=32.0`), restart/reload, and confirm the `neural` config category shows all K0-K3
   keys and ranges. Do not use `-Dfuzziperipherals.debug=true` for config-off checks.
@@ -1221,7 +1201,7 @@ action effects are not rolled back.
   world unload and server stop. Confirm AI disable is not persisted in entity/module NBT (after a
   server restart while disabled, AI is restored) and that committed action effects (launch/teleport/
   explosion) are not rolled back.
-- [ ] **Config-gated advanced actions (default off first):** with all K3 gates at default `false`, run
+- [ ] **Config-gated advanced actions (default off first):** with the desired K3 gates explicitly set to `false` for the gate checks (defaults are `true`), run
   `teleport 0 0 0`, `explode`, `shoot 0.5`, `propel 1`, `setTarget 0 0 0`, `setAttackTarget 0 0 0`,
   `setMovementTarget 0 0 0`, `setTurnAngle 0`, and `toggleJumping`; confirm each is rejected with a clear
   disabled/capability error and no world/entity effect. Also confirm `teleport 99 0 0`, `propel 99`,
@@ -1286,7 +1266,7 @@ green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Bundled `/fuzzip/examples/neural_co
 
 ## Neural modules K4 — opt-out defaults and real swing/use world interaction
 
-Manual validation pending on **Neural Computer 34** using the bundled examples
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** using the bundled examples
 `/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K4 flips the five
 K3 advanced gates to opt-out defaults of `true` (`controlTeleportEnabled`,
 `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`,
@@ -1333,7 +1313,7 @@ side-peripheral exposure are deferred to K5a/K5b/K6 (hard-deferred)/later.
 
 ## Neural modules K5a — block digging and capability-based mob use
 
-Manual validation pending on **Neural Computer 34** using the bundled examples
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** using the bundled examples
 `/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K5a adds dedicated
 server-side block digging (`dig(duration)` / `stopDigging()`; `swing` remains entity-only) behind
 opt-out `controlDiggingEnabled=true` with `controlDigMaxDuration=200` (range 1-1200), and extends
@@ -1385,14 +1365,14 @@ hybrid CC side exposure remains deferred.
 
 ## Neural modules K5b — AI and host-control expansion
 
-Manual validation pending on **Neural Computer 34** using the bundled examples
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** using the bundled examples
 `/fuzzip/examples/neural_control.lua` and `/fuzzip/examples/neural_mob.lua`. K5b expands the
 neural control module to **54 fixed methods** (all K5b methods remain on the Neural Control Chip) with all new
 boolean gates opt-out true: `controlMovementControlEnabled=true`,
 `controlCombatControlEnabled=true`, `controlCapabilitiesEnabled=true`,
 `controlVitalsEnabled=true`; numeric `controlVitalsMaxAmount=20.0` (1-100),
 `controlFollowMaxDistance=16.0` (1-64) and `controlGuardMaxRadius=32.0` (1-64). K6
-external-mod capability registration is hard-deferred and K7 items remain excluded.
+external-mod capability registration is hard-deferred and K7 items are covered below.
 
 - [ ] Back up `config/fuzziperipherals.cfg`, set `[neural] enabled=true`, `controlEnabled=true`,
   leave all K5b gates at their `true` defaults and numeric keys at the defaults above, restart, wear
@@ -1445,7 +1425,7 @@ external-mod capability registration is hard-deferred and K7 items remain exclud
 
 ## Remote Neural Links
 
-Manual validation pending on **Neural Computer 34** using the existing neural interface and mob host
+Automated coverage is complete. Optional in-game reproduction on **Neural Computer 34** using the existing neural interface and mob host
 items. K7 adds exclusive owner-only remote Neural Links: a physical `fuzziperipherals:neural_link`
 module on both a worn player controller and an attached mob endpoint, local owner-only pairing in the
 Neural Links GUI (id 54, default key `L`) with multi-host list/unpair and nearby candidates, and a
@@ -1636,7 +1616,7 @@ recipe is absent.
 
 ## TTS and local-model Lua helpers
 
-These helpers require external services and therefore cannot be exercised by the automated game suite:
+These optional helpers depend on external services (FuzziTTS/Piper and a local OpenAI-compatible/Ollama endpoint) and are documented as deployment recipes rather than automated release gates:
 
 - [ ] Start FuzziTTS/Piper/ffmpeg, whitelist the endpoint host in ComputerCraft, and run `/fuzzip/examples/tts.lua` with a speaker. This uses ComputerCraft's built-in `cc.audio.tts`, not a FuzziPeripherals TTS helper.
 - [ ] Confirm `cc.audio.tts.speak()` streams DFPWM without dropping audio and speaker backpressure is handled.

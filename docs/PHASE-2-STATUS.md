@@ -55,6 +55,6 @@ This records the Phase 2 generic-composition work. It deliberately adds **no blo
 ## Next non-item work
 
 - Phase 2 implementation is closed: the proxy is closed by design, and the docs/multiperipheral, selftest, brewing/provider-claim, energy-adapter and two-computer sensor-event slices are landed. Remaining closure work is the manual energy checklist.
-- IC2 machine progress, reactor, crop, heat and kinetic adapters are still pending; this slice covers the EU energy interfaces only.
+- IC2 machine progress, reactor, crop, heat and kinetic adapters were not part of this snapshot and were subsequently implemented and validated (see ROADMAP Phase 4).
 - Optional machine and energy integrations beyond CoFH/IC2.
 - Additional machine targets: optional mod integrations after the energy adapter.

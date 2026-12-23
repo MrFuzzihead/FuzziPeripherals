@@ -59,7 +59,7 @@ public class TurtleUpgradeRecipeHandler extends TemplateRecipeHandler {
     @Override
     public void drawExtras(int recipe) {
         CachedTurtleUpgradeRecipe cached = (CachedTurtleUpgradeRecipe) arecipes.get(recipe);
-        GuiDraw.drawString(cached.detail, 8, 52, 0x404040);
+        GuiDraw.drawString(cached.detail, 8, 62, 0x404040);
     }
 
     @Override

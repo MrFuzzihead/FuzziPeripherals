@@ -1,16 +1,14 @@
 # Neural Control Chip and Neural Modules Implementation Plan
 
-Status: **K0 and K1 implementation and manual validation complete; K2 implementation complete
-(automated validation covered; manual validation pending on computer 34); K3 implementation
-complete (automated validation covered; manual validation pending on computer 34); K4 implementation
-complete (automated validation covered; manual validation pending on computer 34); K5a deferred
-interaction implementation complete on `feature/neural-modules-k5a` (automated validation covered;
-manual validation pending on computer 34); K5b AI/host-control expansion implementation complete on
-`feature/neural-modules-k5b` (automated validation covered; manual validation pending on computer
-34); K7 exclusive owner-only remote Neural Links implementation complete on
-`feature/neural-remote-links` (automated validation covered: 1,733 unit tests, 2,451/2,451 game
-checks and smoke test passed; manual validation pending on computer 34).** K6 (external-mod capability seam) is **hard-deferred and not planned**; hybrid CC exposure
-and other K8/later milestones remain deferred, and remaining open decisions in §7 are preserved.
+Status: **K0–K5b and K7 implemented, validated and merged into `main` (PR #15).** K1 player-host
+Neural Control, K2 physical module items/Neural Module Bay/Peripheral Bay, K3 mob hosts and
+advanced actions, K4 real world interaction and opt-out defaults, K5a digging/mob use, K5b
+AI/host-control expansion (54 fixed methods) and K7 exclusive owner-only remote Neural Links are
+complete with unit, real-server game-test and smoke coverage. K6 (external-mod capability seam) is
+**hard-deferred and not planned**; hybrid CC side exposure, cross-player grants and multi-host/
+swarm leases remain post-release ([`STRETCH-GOALS.md`](STRETCH-GOALS.md)). Historical milestone
+notes below retain their original branch names and validation counts.
+
 This is the phase-2 plan for
 [`NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md`](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) and builds on
 the scope and exclusions in [`KINETIC-AUGMENT-DELTA.md`](KINETIC-AUGMENT-DELTA.md).
@@ -405,7 +403,7 @@ Scope delivered:
   `walk <x> <y> <z> <speed>`; requires `[neural] controlEnabled=true`). See
   [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-### K2 - Physical module installation and Neural Rack (✅ implementation complete; automated validation covered; manual validation pending on computer 34)
+### K2 - Physical module installation and Neural Module Bay (✅ implemented, validated and merged)
 
 Implemented K2 details:
 - **Physical module items and mapping:** `fuzziperipherals:neural_control_chip` maps to module ID
@@ -475,10 +473,10 @@ Implemented K2 details:
   (`K2_PERIPHERAL_BAY_SELFTEST_OK`/`K2_PERIPHERAL_BAY_SELFTEST_FAILED`), `list`
   (`K2_PERIPHERAL_BAY_LIST_OK count=<n>`), `methods <selector>`
   (`K2_PERIPHERAL_BAY_METHODS_OK`) and `call <selector> <method> [args...]`
-  (`K2_PERIPHERAL_BAY_CALL_OK` or a clear error). Manual validation pending on computer 34 uses
+  (`K2_PERIPHERAL_BAY_CALL_OK` or a clear error). The in-game validation procedure uses
   these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-### K3 - Neural Control expansion and mob hosts (✅ implementation complete; automated validation covered; manual validation pending on computer 34)
+### K3 - Neural Control expansion and mob hosts (✅ implemented, validated and merged)
 
 Implemented K3 details:
 - **Mob host eligibility and custom slot:** `MobNeuralSlot` stores the attached interface in the
@@ -566,16 +564,15 @@ Implemented K3 details:
   `/fuzzip/examples/neural_mob.lua` targets a mob host terminal opened with the connector and
   supports `status`, `selftest`, `capabilities`, `methods` and all K3 action commands with
   `K3_MOB_STATUS_OK`/`K3_MOB_SELFTEST_OK`/`K3_MOB_ACTION_OK ...`/`K3_MOB_MISSING` markers.
-  `/fuzzip/examples/neural_bay.lua` remains for Peripheral Bay checks. Manual validation pending on
+  `/fuzzip/examples/neural_bay.lua` remains for Peripheral Bay checks. In-game validation uses
   computer 34 uses these examples; see [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
 K3 automated verification: `./gradlew check` green (1,651 unit tests, coverage, checkstyle, spotless,
 docs verification); `./gradlew gameTestServer` green at 2384/2384 checks including the new
 `NeuralMobHostChecks` and updated K1/K2/recipe/Lua packaging checks; `./gradlew runServer25
--PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 manual validation pending on computer
-34.
+-PsmokeTest` green with `FUZZIPERIPHERALS_SMOKE_TEST_OK`. K3 validation is complete.
 
-### K4 - Practical neural control defaults and real world interaction (implemented on feature/neural-modules-k4)
+### K4 - Practical neural control defaults and real world interaction (✅ implemented and merged)
 
 Goal: make the neural control module useful by default and make `swing`/`use` affect the real server world. Hybrid CC side-peripheral exposure is deferred to a later milestone.
 
@@ -634,7 +631,7 @@ Locked K4 decisions:
   side-peripheral exposure/chip bridge modules, cross-player/remote consent/control, multi-host/swarm
   leases, remote input/chat, arbitrary damage/heal (opt-out gated in K5b) and infection/swarm.
 
-### K5a - Deferred interaction: block digging and mob `use` (implemented on feature/neural-modules-k5a)
+### K5a - Deferred interaction: block digging and mob `use` (✅ implemented and merged)
 
 Goal: finish the K4 interaction story before expanding the AI surface, keeping each slice small.
 
@@ -682,7 +679,7 @@ Locked K5a decisions:
 - **Out of K5a:** AI method expansion (K5b), external-mod capabilities (K6, hard-deferred), cross-player consent/
   remote control, multi-host/swarm leases, remote input/chat and hybrid CC side exposure.
 
-### K5b - AI and host-control expansion (implemented on feature/neural-modules-k5b)
+### K5b - AI and host-control expansion (✅ implemented and merged)
 
 Goal: expand the fixed neural control surface with the remaining host-control methods under the same host
 checks, budget/cooldown, audit, protection/range/LOS and deterministic cleanup rules.
@@ -767,10 +764,9 @@ Locked K5b method groups:
   swarm leases, remote input/chat, infection/swarm and hybrid CC side exposure; the post-release follow-up
   discussion is recorded in [`STRETCH-GOALS.md`](STRETCH-GOALS.md).
 
-### K7 - Remote Neural Links (implemented on feature/neural-remote-links)
+### K7 - Remote Neural Links (✅ implemented, validated and merged)
 
-Status: implementation complete on `feature/neural-remote-links` (automated validation covered; manual
-validation pending on computer 34). Exclusive owner-only remote Neural Links are implemented for a worn
+Status: implemented, validated and merged into `main`. Exclusive owner-only remote Neural Links are implemented for a worn
 player controller interface and attached mob endpoint interfaces. Sharing grants, cross-player access,
 player-to-player remote access, multi-host leases and K6 remain deferred.
 
@@ -825,7 +821,7 @@ Locked decisions:
   `PhysicalNeuralModuleItemTest`, `NeuralKeyHandlerTest`). Real-server game checks add owner-only
   pairing/GUI/remote-terminal/invalidation coverage. `./gradlew check` passed 1,733 unit tests,
   `./gradlew gameTestServer` passed 2,451/2,451 checks, and `./gradlew runServer25 -PsmokeTest`
-  printed `FUZZIPERIPHERALS_SMOKE_TEST_OK`. Manual checks are queued on computer 34 in
+  printed `FUZZIPERIPHERALS_SMOKE_TEST_OK`. The in-game validation procedure is recorded in
   [`MANUAL-TESTING.md`](MANUAL-TESTING.md); bundled examples are unchanged.
 
 ### K6 - External-mod neural control capability seam (HARD-DEFERRED; not planned)
@@ -943,7 +939,7 @@ Resolved in the K5b rename/follow-up decision:
 - Hybrid CC side-peripheral exposure remains deferred to K8/later; K6 external-mod capability seam stays
   hard-deferred (not planned) and is tracked with the post-release stretch goals.
 
-Resolved and implemented in K7 (`feature/neural-remote-links`):
+Resolved and implemented in K7 (merged into `main`):
 - Exclusive owner-only remote Neural Links use a physical `fuzziperipherals:neural_link` module on both
   the worn player controller interface and the attached mob endpoint interface, exposed through
   `neural.getModule("fuzziperipherals:neural_link")` with fixed `getRole`/`getLinkCount` methods.

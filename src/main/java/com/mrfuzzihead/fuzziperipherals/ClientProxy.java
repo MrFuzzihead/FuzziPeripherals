@@ -3,6 +3,13 @@ package com.mrfuzzihead.fuzziperipherals;
 public class ClientProxy extends CommonProxy {
 
     @Override
+    public void preInit(cpw.mods.fml.common.event.FMLPreInitializationEvent event) {
+        super.preInit(event);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS
+            .register(new com.mrfuzzihead.fuzziperipherals.content.turtle.TurtleUpgradeIcons.Stitcher());
+    }
+
+    @Override
     public void init(cpw.mods.fml.common.event.FMLInitializationEvent event) {
         super.init(event);
         if (Config.itemSelectorEnabled) {

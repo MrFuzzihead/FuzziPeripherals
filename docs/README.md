@@ -1,64 +1,62 @@
-# FuzziPeripherals — Planning Docs
+# FuzziPeripherals — Documentation Index
 
-This directory is the working design record for **FuzziPeripherals**, a Minecraft 1.7.10
-Forge add-on for [ComputerCraft-Legacy](https://github.com/MrFuzzihead/Computercraft-Legacy).
+This directory is the design, implementation and validation record for **FuzziPeripherals**, a
+Minecraft 1.7.10 Forge add-on for
+[ComputerCraft-Legacy](https://github.com/MrFuzzihead/Computercraft-Legacy).
 
-The mod is intended to become the single "peripherals pack" for 1.7.10 ComputerCraft:
-the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integration)** and
-**Peripherals++**, reworked into one coherent mod instead of five overlapping ones.
+The mod replaces the useful overlapping parts of **CCTweaks-Legacy**, **OpenPeripheral**
+(+ Addons and Integration) and **Peripherals++** in one coherent standalone mod. It is not a
+GTNH-dependent mod; GTNH is supported alongside vanilla ComputerCraft packs.
 
-> **Status: implementation in progress; not release-ready.** The core engine, generic adapters,
-> vanilla metadata, P0/P1/P2 content and the remaining OpenPeripheral-Integration modules are
-> implemented. The release gate is now migration/overlap hardening plus explicit decisions on
-> deferred P++/Addons features. See [FEATURE-MATRIX.md](FEATURE-MATRIX.md),
-> [ROADMAP.md](ROADMAP.md) and [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). The mod remains a
-> standalone ComputerCraft add-on, not a GTNH-dependent mod. The Option 3 neural interface
-> release track is implemented through N5 on `feature/neural-interface-n5` (N1–N4 merged; N5
-> release hardening; release/manual validation pending); see
-> [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md). The neural
-> module track is implemented through K7 Remote Neural Links on `feature/neural-remote-links`
-> (manual validation pending on computer 34); see
-> [KINETIC-MODULES-IMPLEMENTATION-PLAN.md](KINETIC-MODULES-IMPLEMENTATION-PLAN.md).
+> **Status: release preparation complete; first release pending packaging/tagging.** Core
+> engine, generic adapters, P0/P1/P2 content, integrations, terminal glasses, neural interface and
+> neural control/remote links, item selector and optional Postea migration are implemented and
+> validated. Automated validation runs through `./gradlew check`, `./gradlew gameTestServer` and
+> `./gradlew runServer25 -PsmokeTest`, both with Postea 1.4.0 present and with `-PwithoutPostea`.
+> Post-release explorations are in [STRETCH-GOALS.md](STRETCH-GOALS.md); deferred reference
+> features are in [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md).
 
 ## Read in this order
 
 | Doc | What it answers |
 |---|---|
-| [PLAN.md](PLAN.md) | Vision, scope, architecture, constraints, licensing, locked decisions and open questions |
-| [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md) | Historical Phase 1 implementation brief |
-| [SOURCE-INVENTORY.md](SOURCE-INVENTORY.md) | What each of the five reference mods actually provides, feature by feature |
-| [FEATURE-MATRIX.md](FEATURE-MATRIX.md) | Port / rework / merge / defer / drop decision for every feature |
-| [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md) | The target blocks, items, peripheral types, turtle upgrades, pocket upgrades and methods |
-| [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md) | Which generic peripherals belong in ComputerCraft vs this add-on |
-| [CC-UPSTREAM.md](CC-UPSTREAM.md) | What to propose to ComputerCraft and what stays in the add-on |
-| [CONFIG.md](CONFIG.md) | Proposed config categories, keys, ids and GUI rules |
-| [MIGRATION.md](MIGRATION.md) | Postea-based world migration and old→new registry mapping |
+| [../README.md](../README.md) | Quick overview, requirements, build and verification commands |
+| [PLAN.md](PLAN.md) | Vision, scope, architecture, constraints, licensing and locked decisions |
+| [FEATURE-MATRIX.md](FEATURE-MATRIX.md) | Port / rework / merge / defer / drop decision for every source feature |
+| [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md) | Shipped blocks, items, peripheral types, upgrade IDs and Lua methods |
+| [CONFIG.md](CONFIG.md) | Shipped config categories, keys, defaults, ranges and GUI rules |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | Mod integration matrix (AE2, IC2, Railcraft, Thaumcraft, Forestry, Binnie, BuildCraft, CoFH, …) |
-| [ROADMAP.md](ROADMAP.md) | Phased milestones with checklists and acceptance criteria |
-| [PERIPHERAL-RACK.md](PERIPHERAL-RACK.md) | Clean peripheral rack design and lifecycle |
-| [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) | Plethora and AdvancedPeripherals coverage and deferred features |
+| [GENERIC-PERIPHERALS.md](GENERIC-PERIPHERALS.md) | Which generic peripherals belong in ComputerCraft vs this add-on |
+| [CC-UPSTREAM.md](CC-UPSTREAM.md) | What ComputerCraft provides upstream and what stays in the add-on |
+| [PERIPHERAL-RACK.md](PERIPHERAL-RACK.md) | Peripheral rack storage, lifecycle, Lua API and config |
+| [MIGRATION.md](MIGRATION.md) | Optional Postea-based world migration, safety contract and legacy→new mapping |
+| [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md) | Plethora/AdvancedPeripherals reference coverage and deferred features |
+| [TESTING.md](TESTING.md) | Unit, game-test, smoke-test, self-test and Postea coverage strategy |
+| [MANUAL-TESTING.md](MANUAL-TESTING.md) | In-game validation procedures and recorded client/server checks |
+| [ROADMAP.md](ROADMAP.md) | Phased milestones, implementation status and release gate |
+| [STRETCH-GOALS.md](STRETCH-GOALS.md) | Post-release wishlist: cross-player neural access, swarm leases and bounded nodes |
+| [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) | Terminal glasses implementation tracker (W0–W5c, W3b, W4a/W4b) |
+| [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/host design reference |
+| [WEARABLES-SPIKE.md](WEARABLES-SPIKE.md) | Consolidated wearable/AR comparison across Plethora, OPA, P++ and Advanced Peripherals |
+| [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) | Locked Option 3 neural interface contract and N1–N5 record |
+| [KINETIC-MODULES-IMPLEMENTATION-PLAN.md](KINETIC-MODULES-IMPLEMENTATION-PLAN.md) | Neural module seam (K0) and Neural Control/Remote Links (K1–K7) record; K6 hard-deferred |
+| [NEURAL-INTERFACE-SPIKE.md](NEURAL-INTERFACE-SPIKE.md) | Historical source-level neural interface analysis and option selection |
+| [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot/kinetic feature comparison and design boundaries |
+| [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review and the native-CC/FuzziTTS + optional local-AI direction |
+| [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md) | Historical Phase 1 implementation brief |
 | [PHASE-1-STATUS.md](PHASE-1-STATUS.md) | Historical Phase 1 snapshot |
 | [PHASE-2-STATUS.md](PHASE-2-STATUS.md) | Historical Phase 2 snapshot |
-| [reference/index.md](reference/index.md) | Generated Lua reference for native and add-on methods |
-| [TESTING.md](TESTING.md) | Unit, game-test, smoke-test and self-test strategy |
-| [STRETCH-GOALS.md](STRETCH-GOALS.md) | Post-release wishlist: cross-player neural access, multi-host/swarm leases and infection/swarm explorations |
-| [MANUAL-TESTING.md](MANUAL-TESTING.md) | Living checklist for the current slice’s in-game/manual checks |
-| [TERMINAL-GLASSES-ANALYSIS.md](TERMINAL-GLASSES-ANALYSIS.md) | Terminal glasses/keyboard/bridge scope, OPI compatibility, Plethora/AdvancedPeripherals comparison and phased design |
-| [WEARABLES-SPIKE.md](WEARABLES-SPIKE.md) | Consolidated wearable/AR spike across Plethora, OPA, P++ and Advanced Peripherals, with options and recommendation |
-| [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) | Canonical tracker for the OPA-first glasses implementation, keyboard/neural/nano decisions and phases |
-| [NEURAL-INTERFACE-SPIKE.md](NEURAL-INTERFACE-SPIKE.md) | Source-level analysis and options for the Plethora-style neural interface and neural control track |
-| [NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md](NEURAL-INTERFACE-IMPLEMENTATION-PLAN.md) | Locked Option 3 v1 contract and N1–N5 implementation/validation record for the item-hosted neural interface computer, Brain bauble and glasses link |
-| [KINETIC-AUGMENT-DELTA.md](KINETIC-AUGMENT-DELTA.md) | P++ nano-bot features that go beyond Plethora’s kinetic augment |
-| [TTS-AI-ANALYSIS.md](TTS-AI-ANALYSIS.md) | P++ TTS/AI review, FuzziTTS assessment and recommended self-hosted direction |
+| [SOURCE-INVENTORY.md](SOURCE-INVENTORY.md) | Reference inventory of what each of the five source mods provides |
+| [reference/index.md](reference/index.md) | Generated Lua reference: native and FuzziPeripherals methods |
 
 ## Status legend
 
 | Mark | Meaning |
 |---|---|
-| ✅ | Done / shipped |
+| ✅ | Implemented and validated |
 | 🚧 | In progress |
 | ⏳ | Planned, not started |
-| ⏸ | Deferred or not necessary for the initial release |
+| ⏸ | Deferred / not necessary for the initial release |
 | 🔬 | Spike / proof of concept needed first |
 | ❌ | Deliberately not planned |
 | ♻️ | Rework of an existing idea rather than a straight port |
@@ -69,7 +67,7 @@ the useful parts of **CCTweaks-Legacy**, **OpenPeripheral (+ Addons + Integratio
 |---|---|---|---|
 | `../CCTweaks-Legacy` | CCTweaks (`cctweaks`) | MIT | Tool Host, computer upgrade, diagnostics, NEI docs |
 | `../OpenPeripheral` | OpenPeripheralCore (`OpenPeripheralCore`, API `OpenPeripheralApi`) | MIT | Adapter engine, converters, metadata, docs |
-| `../OpenPeripheral-Addons` | OpenPeripheral Addons (mod id `OpenPeripheral`!) | MIT | Sensor, selector, proxy, PIM, glasses, ticket machine |
+| `../OpenPeripheral-Addons` | OpenPeripheral Addons (mod id `OpenPeripheral`) | MIT | Sensor, selector, proxy, PIM, glasses, ticket machine |
 | `../OpenPeripheral-Integration` | OpenPeripheral Integration (`OpenPeripheralIntegration`) | MIT | Adapters for ~15 mods |
 | `../PeripheralsPlusPlus` | Peripherals++ (`PeripheralsPlusPlus`) | **GPLv2** | Large peripheral / turtle / pocket catalogue |
 
@@ -88,5 +86,6 @@ the optional compatibility module is implemented under `compat/postea/` for Post
 - Add a peripheral? Add a row to [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md) and a task to
   [ROADMAP.md](ROADMAP.md).
 - Add an integration? Add a row to [INTEGRATIONS.md](INTEGRATIONS.md).
-- Finish a milestone? Tick the checklist and record the test evidence in
-  [TESTING.md](TESTING.md).
+- Change config? Update [CONFIG.md](CONFIG.md) from `Config.java`.
+- Change tests or validation evidence? Update [TESTING.md](TESTING.md) and
+  [MANUAL-TESTING.md](MANUAL-TESTING.md).

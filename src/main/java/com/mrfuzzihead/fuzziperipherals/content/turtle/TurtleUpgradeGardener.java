@@ -54,7 +54,7 @@ public final class TurtleUpgradeGardener implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.wheat_seeds.getIconIndex(new ItemStack(Items.wheat_seeds));
+        return TurtleUpgradeIcons.gardener();
     }
 
     @Override

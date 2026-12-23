@@ -54,7 +54,7 @@ public final class TurtleUpgradeSignReader implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.sign.getIconIndex(new ItemStack(Items.sign));
+        return TurtleUpgradeIcons.signReader();
     }
 
     @Override

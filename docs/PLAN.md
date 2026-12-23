@@ -1,8 +1,6 @@
 # FuzziPeripherals — Master Plan
 
-> **Status:** implementation in progress. This document is the source of truth for *what* the mod should be and
-> *why*. Feature-level decisions live in [FEATURE-MATRIX.md](FEATURE-MATRIX.md); concrete content
-> lives in [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md).
+> **Status:** release preparation complete; first release pending packaging/tagging. This document is the source of truth for *what* the mod is and *why*. Feature-level decisions live in [FEATURE-MATRIX.md](FEATURE-MATRIX.md); shipped content lives in [CONTENT-CATALOGUE.md](CONTENT-CATALOGUE.md), and config in [CONFIG.md](CONFIG.md).
 
 ## 1. Vision
 
@@ -11,8 +9,8 @@ ecosystem needs:
 
 - a **generic adapter layer** so ordinary blocks (chests, tanks, machines, reactors, boilers,
   nodes, …) become useful peripherals without per-block Java;
-- a **curated set of specific peripherals** for the jobs ComputerCraft does not cover
-  (sensors, chat, item selection, teleporting turtles, player access, RF charging, …);
+- a **curated set of specific peripherals and items** for the jobs ComputerCraft does not cover
+  (sensors, item selection, teleporting turtles, player access, glasses/neural access, …);
 - **turtle and pocket-computer upgrades** that extend what a turtle can do without replacing
   ComputerCraft;
 - **integrations** with the common 1.7.10 tech-pack mods;
@@ -45,8 +43,8 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 | N2 | OpenComputers support. | Out of scope; a pack that needs OC can keep OpenPeripheral. |
 | N3 | Replace ComputerCraft's `inventory`, `fluid_storage` or `energy_storage` types. | They are native and other mods rely on them. Extend through the decorator instead. |
 | N4 | Copy Peripherals++ source or textures. | GPLv2 license incompatibility; see §9. |
-| N5 | AI chat in the first release. | External service, dead/unreliable API, privacy and rate-limit problems; deferred. |
-| N6 | TTS in the first release. | Deferred; when it returns it will be offline synthesis and disabled by default. |
+| N5 | A dedicated AI chat block. | No external service dependency; optional self-hosted `/fuzzip/localai` Lua helper only. |
+| N6 | A custom TTS block/helper. | ComputerCraft's native `cc.audio.tts` plus optional FuzziTTS covers speech; no add-on TTS block. |
 | N7 | A bespoke world converter. | Use Postea for like-block/item migration (§8.2); coexist until the user migrates. |
 | N8 | Mixins in the first release. | One access transformer is enough for the Tool Host; add mixins only for a concrete gap. |
 
@@ -59,7 +57,7 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
 2. **Adapters, not special cases.** If a behaviour can be expressed against a Forge interface
    (`IInventory`, `IFluidHandler`, `IEnergyHandler`, `IReactor`, `IBeeHousing`, …), it belongs in
    an adapter, not in a bespoke tile.
-3. **Additive by default, override only with consent.** A proxy can merge methods onto an
+3. **Additive by default, override only with consent.** The decorator can merge adapter methods onto an
    existing peripheral; it must not silently change what `peripheral.wrap("left")` already does.
 4. **Everything documented at runtime.** Every method has a name, argument list, return type and
    description available from Lua (`getAdvancedMethodsData`, `/fuzzip/docs`).
@@ -70,8 +68,9 @@ turtle-upgrade API. FuzziPeripherals fills the gaps instead of re-implementing t
    `issueMainThreadTask` + `MethodResult` for waits).
 7. **Fail closed.** Bad arguments raise `LuaException` with a useful message. A missing mod, a
    disabled feature or a protected block returns `false`/`nil` rather than corrupting state.
-8. **No silent duplicates.** If CCTweaks/OpenPeripheral/Peripherals++ is installed, overlapping
-   content is disabled with a log line and a `/fuzziperipherals compat` entry.
+8. **No silent duplication of old block ids.** FuzziPeripherals registers its own namespaced ids;
+   old registry names are never reused. Remove the five old mods before applying Postea migration;
+   a legacy source still loaded is skipped so live content is never rewritten underneath it.
 
 ## 5. Architecture at a glance
 
@@ -96,30 +95,29 @@ com.mrfuzzihead.fuzziperipherals
 │   ├── pocket/                   PocketUpgradeBase, registry
 │   ├── config/                   categories, validation, config GUI factory
 │   ├── network/                  SimpleNetworkWrapper packets (client effects only)
-│   ├── command/                  /fuzziperipherals modules|config|compat|selftest|dump
+│   ├── command/                  /fuzziperipherals modules|config|dump|docs|selftest
 │   ├── doc/                      method metadata -> Lua table + resource mount
 │   └── util/                     main-thread helper, inventory/fluid/energy helpers, NBT keys
 ├── content/
 │   ├── base/                     BlockBase, TileBase, ItemBase, creative tab
 │   ├── sensor/                   sensor block + turtle upgrade
-│   ├── chat/                     (not planned as an add-on block; see CC-UPSTREAM §3.6)
-│   ├── speaker/                  speaker/TTS (optional)
-│   ├── selector/                 item selector
-│   ├── rack/                     peripheral rack/container
+│   ├── environment/              environment sensor block + turtle upgrade
+│   ├── selector/                 item selector block, GUI, renderer, adapter
+│   ├── rack/                     peripheral rack
 │   ├── player/                   player interface / PIM
-│   ├── sorter/                   interactive sorter
-│   ├── teleporter/               turtle teleporter
-│   ├── charger/                  RF charger
+│   ├── teleporter/               teleporter anchor + linker/upgrade
 │   ├── debug/                    debug peripheral
-│   ├── turtles/                  one package per turtle upgrade
-│   └── pocket/                   one package per pocket upgrade
+│   ├── glasses/                  glasses, keyboard, hosts, surfaces/renderers
+│   ├── neural/                   neural interface, module bay, neural control/links
+│   ├── turtle/                   turtle utility upgrades
+│   └── pocket/                   pocket container + motion detector upgrades
 ├── integration/
 │   ├── IntegrationModule, IntegrationRegistry
 │   ├── vanilla/ ae2/ ic2/ railcraft/ thaumcraft/ forestry/ cofh/ buildcraft/
 │   ├── mfr/ enderstorage/ mystcraft/ tmechworks/ computercraft/
 │   └── ...
 ├── client/                       GUI, TESR, docs/NEI rendering, key bindings
-└── compat/                       cctweaks/, openperipheral/, ppp/ overlap detection; postea/ migration
+└── compat/postea/                optional Postea 1.4.0 world migration mappings/transformers
 ```
 
 ### 5.1 Adapter engine
@@ -273,35 +271,23 @@ truth for in-game help.
 3. an `inventory`, `fluid_storage` or `energy_storage` peripheral for any `IInventory`,
    `IFluidHandler` or supported RF/energy tile (a `GenericCombinedPeripheral` when several apply).
 
-**Registration order is a load-order property, not a fixed fact.** CC registers its provider in
-`init` (`ComputerCraft.init` → `proxy.init()` → `registerTileEntities()`); FML runs every mod's
-`preInit` before every mod's `init`. So a `required-after:ComputerCraft` mod that registers from
-**`preInit`** is consulted **before** CC's generic modules on stock CC 3.3.1 — no fork, no new API.
-`ComputerCraftAPI.registerPeripheralProvider` resolves a plain static append, and `ComputerCraft`
-has no static initialiser that reads config, so the call is safe that early.
+**Registration order is a load-order property, not a fixed fact.** ComputerCraft-Legacy 3.5+ also
+separates a generic-provider layer that runs after an add-on's provider. FuzziPeripherals registers
+its provider in **`preInit`** and its decorator in `init`, claims non-native tiles, and extends
+composites CC already resolved. CC's `GenericCombinedPeripheral.create` provides the merge
+primitive, and CC's full-block wired modem handles remote access. No proxy block is needed.
 
 Consequences:
 
-- **We register our provider in `preInit`**, and claim only tiles we have an adapter for. Everything
-  we do not claim is resolved by CC exactly as before; that is what keeps this from being the
-  "changes every chest on the server" mode rejected in [D4](#11-decisions).
-- A provider registered in `init` (the old plan) **never sees** an `IInventory` or `IFluidHandler`
-  tile: CC has already wrapped it. That is the bug this section used to encode as a law.
-- Claiming an `IInventory` tile means we must also produce CC's `inventory` module, because CC's
-  provider is not consulted for it. Until CC publishes those modules
-  ([CC-UPSTREAM.md §3.1](CC-UPSTREAM.md)), the supported route is to leave the tile to ComputerCraft's
-  generic provider and extend the resolved `inventory` with the decorator. The old proxy workaround is
-  closed by design; calling the `shared.peripheral.inventory` classes directly is not supported.
-- This is why OpenPeripheral's vanilla inventory/fluid adapters are shadowed on CC 3.3.1+, and why
-  many OpenPeripheral-Integration machine adapters only work on the OC path.
+- The `preInit` provider claims only tiles with a registered adapter; unclaimed blocks behave
+  exactly as stock. This is the scoped provider decision in [D4](#11-decisions).
+- A tile we claim must retain its native ComputerCraft module. The implementation builds the
+  native `inventory` / `fluid_storage` / `energy_storage` surface through the provider/decorator
+  rather than touching CC internals.
 - Our own custom tiles must **not** implement `IInventory`/`IFluidHandler` on the tile if they need
-  a custom peripheral type. Put the inventory in a non-tile holder, or accept being `inventory`.
-  CC's internal `IPeripheralTile` is an escape hatch (CC's provider checks it first), but it is
-  not public API; we ask CC to publish it ([CC-UPSTREAM.md §3.5](CC-UPSTREAM.md)).
-- Foreign machines that are `IInventory` (most of them) are reached in two ways: the decorator extends
-the peripheral CC already resolved, or the `preInit` provider claims a non-native tile. The full-block
-wired modem handles remote access; no proxy block is built.
-
+  a custom peripheral type. Put the inventory in a non-tile holder or expose a dedicated adapter.
+- Foreign machines that are `IInventory` are reached through the decorator extending the peripheral
+  CC already resolved. The full-block wired modem handles remote access; no proxy block is built.
 Do **not** try to register a provider before CC by declaring `before:ComputerCraft`; it would
 conflict with the hard dependency and force CC class initialisation before its config exists.
 `preInit` registration plus a hard `required-after` is the supported route.
@@ -376,13 +362,13 @@ The adapter engine wraps every world-touching method in a main-thread task by de
 
 | Tier | What | Why |
 |---|---|---|
-| **T0 Core** | Module registry, config, provider, adapter engine, proxy, docs, command, self-test | Everything else depends on it |
+| **T0 Core** | Module registry, config, provider, adapter engine, docs, command, self-test | Everything else depends on it |
 | **T1 Generics** | Inventory/fluid/energy/machine adapters, metadata, block/entity sensors | The "generic peripherals" promise |
-| **T2 Signature blocks** | Sensor, tool manipulator, selector, proxy, rack, player interface, sorter, teleporter, charger | The unique content worth installing the mod for |
-| **T3 Turtle/pocket** | Compass, XP, tank, barrel, ore dictionary, shears, feeder, gardener, sign reader, dispenser, chunk loader, chat, speaker, note block, environment, player sensor | The "turtle upgrades" promise |
+| **T2 Signature blocks** | Sensor, environment sensor, selector, tool manipulator, rack, player interface, teleporter, ticket machine, ME Bridge | The unique content worth installing the mod for |
+| **T3 Turtle/pocket** | Compass, XP, shears, feeder, gardener, sign reader, dispenser, chunk loader, environment sensor, player sensor, ridable, pocket container, motion detector | The "turtle upgrades" promise |
 | **T4 Integrations** | AE2, IC2, Railcraft, Thaumcraft, Forestry, CoFH/TE, BuildCraft, MFR, EnderStorage, Mystcraft, TMechanics, vanilla | The standalone modpack value; GTNH gets these for free |
-| **T5 Wearables** | Terminal glasses, wireless keyboard, bridge and merged smart-helmet HUD; neural interface wearable/glasses link implemented in N1–N5; nano bots merged into the phase-2 kinetic augment (deferred) | High effort, high novelty; neural v1 implemented, kinetic phase 2 later |
-| **T6 Polish** | NEI docs, config GUI, examples, migration converter | Quality of life |
+| **T5 Wearables** | Terminal glasses, wireless keyboard and computer-bound host; neural interface/glasses link (N1–N5); neural module seam/control/remote links (K0–K5b, K7); nano bots and cross-player sharing deferred | High effort, high novelty; implemented for the first release |
+| **T6 Polish** | NEI docs, config GUI, examples, optional Postea migration | Quality of life |
 
 ### 7.2 What "generic" means in practice
 
@@ -399,72 +385,55 @@ and `getAdvancedMethodsData` tells Lua what exists.
 
 ## 8. Compatibility strategy
 
-### 8.1 Detected mods and overlap groups
+### 8.1 Old mods and migration
 
-`compat/` checks `Loader.isModLoaded` for:
+FuzziPeripherals registers only its own namespaced ids. There is no automatic overlap-disable
+switch: packs either remove the old mods for a replacement install, or keep them until they
+migrate. The optional Postea module checks `Loader.isModLoaded` for the five legacy mod families
+and skips their mapping groups while the source is still loaded:
 
-| Mod id | Mod | Overlaps |
+| Legacy mod family | Mod ids | Migrated data |
 |---|---|---|
-| `cctweaks` | CCTweaks | Tool Host, Manipulator, computer upgrade, debug block |
-| `OpenPeripheralCore` | OpenPeripheral | Adapter provider, docs, metadata, generic adapters |
-| `OpenPeripheral` | OpenPeripheral Addons (**yes, this is the addons mod id**) | Sensor, selector, proxy, PIM, glasses, ticket machine |
-| `OpenPeripheralIntegration` | OpenPeripheral Integration | Every integration module |
-| `PeripheralsPlusPlus` | Peripherals++ | Chat, sensor, speaker, note block, time/environment, sorter, resupply, player interface, teleporter, rack, ME bridge, analyzers, RF charger, most turtle/pocket upgrades |
+| CCTweaks | `cctweaks` | debug block, Tool Host/Manipulator, computer upgrade |
+| OpenPeripheral | `OpenPeripheralCore`, `OpenPeripheral`, `OpenPeripheralIntegration` | sensor, selector, PIM, ticket machine, glasses/keyboard, upgrade IDs |
+| Peripherals++ | `PeripheralsPlusPlus` | player sensor, environment scanner, teleporter/T2, player interface, rack/container, ME Bridge, upgrades and item payloads |
 
-Default behaviour: **disable the overlapping FuzziPeripherals content**, log one line per
-disabled group, and expose the list through `/fuzziperipherals compat`. Config:
+When all five source families are removed and a target module is enabled, Postea registrations map
+verified legacy registry names, tile entities, NBT payloads and upgrade IDs in place. Mapping is
+all-or-nothing for complex blocks/items: unresolved or unsupported data is left unchanged with a
+warning rather than deleted. See [MIGRATION.md](MIGRATION.md) for the full matrix and limitations.
 
-```ini
-[compat]
-    autoDisableOverlaps = true
-    forceEnableOverlaps = false
-```
+### 8.2 New worlds, replacement worlds and existing worlds
 
-`forceEnableOverlaps` is for pack authors who have removed the old mod's recipes but still need
-its blocks in an existing world; it does **not** resolve turtle-id collisions, which are fatal and
-reported at startup.
+- **New worlds:** install FuzziPeripherals with ComputerCraft-Legacy 3.5+; no migration is needed.
+- **Existing worlds:** remove the five old mods, install optional Postea 1.4.0 with
+  FuzziPeripherals, and boot a world copy first. Postea's block/item/TE managers and stamped
+  `VersionedStackTransformer` handle mapped content and turtle/pocket upgrade ids. Postea is never
+  bundled or required at runtime; disabling the migration module leaves worlds untouched.
+- **Old source still installed:** mapping groups for that source are skipped, so Postea never
+  rewrites live old content. Remove the source mod and restart to migrate its data.
+- **Deliberately unmapped content:** dropped, deferred or superseded old blocks/items are preserved
+  and reported as missing; they are never silently converted to a misleading target.
+- A bespoke in-mod world converter is out of scope unless Postea proves insufficient.
 
-### 8.2 Coexistence vs migration
-
-- **Coexistence** is the first release: a pack can ship FuzziPeripherals next to the old mods with
-  overlaps disabled.
-- **Replacement** is for new worlds: remove the old mods and enable everything.
-- **Existing worlds** use **Postea** for like-block/like-item migration. Postea is a GTNH mod, but
-  it is an *optional* compatibility module here: FuzziPeripherals does not depend on it, and it
-  only registers migrations when Postea is present. Postea's `BlockReplacementManager` /
-  `ItemStackReplacementManager` simple replacements map old registry names to new ones while
-  preserving metadata; `TileEntityReplacementManager` handles NBT-bearing blocks (selector stacks,
-  rack/container modules, teleporter links, ticket/player-interface/ME state, etc.) when a simple
-  replacement is not enough; a stamped `VersionedStackTransformer` rewrites legacy ComputerCraft
-  turtle/pocket upgrade ids across chunks, players and invoked custom storage. See
-  [MIGRATION.md](MIGRATION.md) for the verified matrix and safety rules.
-- Postea is not required to play. A world that never had the old mods needs no migration at all.
-- A future in-mod converter is out of scope unless Postea proves insufficient.
-
-Do not register blocks under the old mods' registry names. That is a collision waiting to happen
-and makes crash reports unreadable. Map them through Postea instead.
+Do not register blocks under the old mods' registry names. That would collide with the replacement
+and make crash reports unreadable; map them through Postea instead.
 
 ### 8.3 Removing the old mods
 
-The long-term goal is that a pack can delete CCTweaks, OpenPeripheral, OpenPeripheral Addons,
-OpenPeripheral Integration and Peripherals++ and lose nothing. That is not the same as "the first
-release covers every feature." Current coverage:
+The release replaces the supported feature surface of CCTweaks-Legacy, OpenPeripheral
+(Core/Addons/Integration) and Peripherals++ and documents deliberate drops and deferred work:
 
-| Old mod | First playable replaces it? | Still missing until later |
+| Old mod | Replacement coverage | Deliberately not replaced in the first release |
 |---|---|---|
-| CCTweaks | Mostly | Portal Gun turtle interaction (optional, deferred) |
-| OpenPeripheral Core | Yes | OpenComputers path (deliberately dropped) |
-| OpenPeripheral Addons | Mostly | Terminal glasses, keyboard and bridge deferred; ticket machine implemented; narcissistic turtle dropped as CC-superseded |
-| OpenPeripheral Integration | Yes, once the P1 modules land | None planned; OC-only adapters are dropped |
-| Peripherals++ | Mostly | TTS/AI handled through native CC/FuzziTTS and the local-AI helper; ProjectRed/BluePower tools, ore-dictionary turtle and interactive sorter dropped; smart helmet/nano bots merged; motion detector and ridable turtle implemented; villager profession hard deferred; Drop Collector covered by Tool Host; resupply/chat/time-sensor items dropped |
+| CCTweaks | Tool Host/Manipulator, computer upgrade, debug peripheral, config GUI, selftest, NEI docs, Portal Gun interaction | Network features superseded by CC 3.5; Debug Wand superseded by CC debug tooling |
+| OpenPeripheral Core | Adapter engine, providers/decorator, converters, metadata, docs, properties/object adapters, OPCore compatibility | OpenComputers path; `@ExposeInterface` dynamic proxies |
+| OpenPeripheral Addons | Sensor, item selector, PIM/player interface, ticket machine, glasses/keyboard/hosts, item selector Postea migration | Legacy glasses bridge/proxy blocks and OPA terminal-id API; optional W4b rendering stretch items in [GLASSES-IMPLEMENTATION-PLAN.md](GLASSES-IMPLEMENTATION-PLAN.md) §9 |
+| OpenPeripheral Integration | All 30 in-scope mod groups, including MFR, Mystcraft v2 and Tinkers' Mechworks | Mystcraft v1; OpenComputers-only adapters |
+| Peripherals++ | Sensor, environment sensor, player interface, teleporter, note-block adapter, ME Bridge, Forestry analyzers, rack/pocket container, compass/XP/shears/feeder/gardener/dispenser/chunk-loader/sign-reader/ridable/pocket motion upgrades | Barrel/tank, RF charger, villager profession (hard deferred); ore dictionary, ProjectRed/BluePower tools, interactive sorter, resupply and Drop Collector (dropped/covered); TTS via native CC + FuzziTTS; AI via optional `/fuzzip/localai`; nano-bot capability seam K6 hard-deferred |
 
-Practical consequence: a pack that actually uses glasses/smart helmets/AI/TTS should keep those
-old mods with overlaps disabled until the deferred module lands. A pack that only uses the
-peripheral/turtle/integration catalogue can remove all five as soon as Phase 5 is complete.
-
-Add a "removal test" to CI: boot the pack with all five old mods removed, run the self-test, and
-assert that only the documented deferred features are absent.
-
+A pack can remove all five old mods for a new world or (with Postea) migrate an existing world.
+The full five-mod gate is tracked in [FEATURE-MATRIX.md § J](FEATURE-MATRIX.md#j-full-five-mod-decommission-gate).
 ## 9. Licensing
 
 | Source | License | Can we copy code? | Can we copy assets? |
@@ -507,9 +476,8 @@ A first playable release is successful when:
 5. Every registered peripheral has a `/fuzzip/docs` entry with args and return types.
 6. Turtle/pocket upgrade ids survive a save/load round-trip; no id collisions in a pack with the
    old mods installed.
-7. Unit tests, a real-server game test and the smoke boot all pass in CI.
-8. A removal test boots with CCTweaks/OpenPeripheral/OP Addons/OP Integration/Peripherals++ all
-   removed; only the documented deferred features are absent.
+7. Unit tests, real-server game tests, Postea present/absent runs and the smoke boot all pass in CI.
+8. A pack with all five old mods removed boots cleanly; only documented deferred/dropped features are absent, and optional Postea migrates existing worlds without deleting unconvertible data.
 
 ## 11. Decisions
 
@@ -521,9 +489,9 @@ The big direction is locked. Remaining open questions are marked **open**.
 | D2 | Target audience | **Standalone ComputerCraft add-on.** GTNH is a supported pack, not a dependency or design constraint. | Locked |
 | D3 | OpenPeripheral relationship | **Standalone engine.** No dependency on OP/OP Addons/OP Integration/OpenModsLib. The goal is that all five old mods can be removed. | Locked |
 | D4 | Rich provider mode | **`preInit` provider, scoped**: claim only tiles we have an adapter for and return `null` otherwise, so unclaimed blocks behave exactly as stock. No proxy block: the decorator extends CC-resolved tiles, the preInit provider claims non-native ones, and the full-block wired modem handles remote access. Re-confirmed 2026-11-28: the old "deferred until the proxy proves insufficient" framing assumed `init`-only registration, which is wrong (§6.1). | Locked |
-| D5 | Wearables | **Deferred.** Glasses/keyboard/bridge are a later module. Smart helmet is merged into that surface; nano bots are merged into the future kinetic augment. | Locked |
-| D6 | TTS | **Deferred.** When it returns: offline synthesis only, disabled by default. | Locked |
-| D7 | AI chat | **Deferred.** Not part of the first release; no external service dependency. | Locked |
+| D5 | Wearables | **Implemented for the first release.** Glasses/hosts (W0–W5c, W3b, W4a/W4b), keyboard, neural interface (N1–N5), neural modules/control (K0–K5b) and remote links (K7) are complete; the legacy bridge block is dropped/superseded. Smart-helmet HUD ideas merged into glasses; nano bots/cross-player sharing remain post-release. | Locked |
+| D6 | TTS | **Not a custom block/helper.** Use ComputerCraft's native `cc.audio.tts` with optional FuzziTTS; no add-on TTS block. | Accepted (superseded by native CC direction) |
+| D7 | AI chat | **No AI chat block.** Optional bundled `/fuzzip/localai` Lua helper talks only to a user-configured self-hosted OpenAI-compatible/Ollama endpoint; no default cloud service. | Accepted |
 | D8 | World migration | **Postea** (optional compatibility module) for like-block/item migration; no bespoke converter. | Locked |
 | D9 | API artifact | Same jar first; split a `-api` artifact only when a third party needs it. | Open |
 | D10 | Mixins | None until a concrete feature requires one. One AT for the Tool Host. | Locked |
@@ -538,7 +506,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 |---|---|---|---|
 | 2026-11-27 | Start from the GTNH boilerplate, mod id `fuzziperipherals`, package `com.mrfuzzihead.fuzziperipherals` | Matches the other MrFuzzihead forks | Accepted |
 | 2026-11-27 | Use a small OpenPeripheral-compatible adapter engine rather than depend on OpenPeripheral | One jar, no OpenModsLib, full control over the CC provider | Accepted |
-| 2026-11-27 | Add a first-class Peripheral Proxy block | CC's provider order shadows every IInventory/IFluidHandler tile | Accepted |
+| 2026-11-27 | Add a first-class Peripheral Proxy block | CC's provider order shadowed every IInventory/IFluidHandler tile | Superseded by the 2026-12-03 close decision |
 | 2026-11-27 | Reimplement Peripherals++ rather than copy it | GPLv2 vs MIT | Accepted |
 | 2026-11-27 | No mixins in the first release; one AT for the Tool Host | CCTweaks proves the AT is sufficient | Accepted |
 | 2026-11-27 | Standalone ComputerCraft add-on, not a GTNH-first mod | The mod should work in any 1.7.10 CC pack; GTNH is one consumer | Accepted |
@@ -557,7 +525,7 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-01 | Defer the `peripheral_proxy` block | The 3.4 provider/decorator covers the method surface and the wired modem covers remote access. A proxy only adds a local, per-block opt-in; no first-release feature needs it. Revisit only for a concrete opt-in or provider/decorator conflict. | Accepted |
 | 2026-12-01 | Use Plethora and AdvancedPeripherals as behavioural references, never dependencies | They cover sensor/player/environment contracts, metadata-provider style and owner/plugin abstractions. The project stays MIT-only: read them as specifications and write new code; no runtime or compile dependency. See [EXTERNAL-REFERENCES.md](EXTERNAL-REFERENCES.md). | Accepted |
 | 2026-12-07 | Drop the resupply station and resupply turtle | A chest/native inventory already covers the useful resupply loop; the old unlimited remote coordinate pull is a balance-sensitive convenience, not a needed capability. | Accepted |
-| 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted |
+| 2026-12-03 | Close the `peripheral_proxy` by design | The provider/decorator covers local composition and CC's full-block wired modem covers remote access. A proxy would duplicate both, so no proxy block will be built. | Accepted; replaces the proxy decision |
 | 2026-12-09 | Drop the narcissistic turtle | Base ComputerCraft turtle inventory/peripheral access covers the feature set; its duck-antenna item is not needed without glasses. | Accepted |
 | 2026-12-09 | Defer the FuzziPeripherals villager profession | The P++ Computer Villager and AdvancedPeripherals Computer Scientist remain useful references, but the feature is deferred to keep the current scope focused. | Accepted |
 | 2026-12-09 | Keep the ridable turtle in scope | It is a wanted P++ feature; implementation requires an entity, renderer, input packets and passenger synchronization. | Accepted |
@@ -566,4 +534,8 @@ The big direction is locked. Remaining open questions are marked **open**.
 | 2026-12-09 | Treat `Defer`/`Drop` labels without an explicit user decision as planning proposals | The earlier matrix used those labels as defaults; only confirmed scope decisions should be treated as settled. | Accepted |
 | 2026-12-17 | Select Option 3 for the neural interface: player-only v1 item-hosted neural computer/Brain bauble; Baubles `brain` or `head` slot with no helmet fallback; fresh persistent computer ID allocated while worn and runs only while worn; owner-only access; config-gated debug hotkey terminal; owner-only glasses link through the shared binding model; N1–N5 cover the v1 scope with kinetic/addon modules deferred to phase 2 | Preserves the Plethora-style item-hosted model while keeping v1 consent/ownership/lifecycle bounded; N5 completes docs/hardening/examples without new config/protocol | Accepted |
 
+| 2026-12-17 | Completed neural module track through K5b and K7 Remote Neural Links; cross-player sharing/swarm leases and K6 capability seam remain post-release/hard-deferred | Implements the owner-only first-release neural control surface with bounded budgets and cleanup; post-release directions are in [STRETCH-GOALS.md](STRETCH-GOALS.md) | Accepted |
+| 2026-12-22 | Complete item selector parity (12-direction orientation, GUI/renderer, six Lua methods, boolean setter returns, recipe) | Restores the source mod feature and supplies Postea world/block/TE/item-stack migration in the same release cycle | Accepted |
+| 2026-12-23 | Use an optional Postea-compatible migration module; no in-mod converter and no automatic old-mod overlap toggles | Postea 1.4.0 is exact-pinned and loaded only when present; every mapping group is skipped while its legacy source is loaded and unmappable data is preserved | Accepted |
+| 2026-12-23 | Release baseline: W0–W5c/W3b/W4a/W4b, N1–N5, K0–K5b/K7, item selector, Postea migration and all P0–P2 content are implemented and validated | Automated unit/game/smoke coverage passes both with Postea present and with `-PwithoutPostea`; remaining work is packaging/tagging | Accepted |
 Update this table whenever a decision is made or reversed.

@@ -59,7 +59,7 @@ public final class TurtleUpgradeRidable implements ITurtleUpgrade {
     @Override
     @SideOnly(Side.CLIENT)
     public IIcon getIcon(ITurtleAccess turtle, TurtleSide side) {
-        return Items.saddle.getIconIndex(new ItemStack(Items.saddle));
+        return TurtleUpgradeIcons.ridable();
     }
 
     @Override

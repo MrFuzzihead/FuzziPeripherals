@@ -1,1110 +1,377 @@
-# Config Schema (proposed)
+# Config Reference
 
-All options live in `config/fuzziperipherals.cfg` and are editable from Mods → Config. Keys are
-grouped by feature; every key has a lang key so the config GUI can show a human-readable name.
+FuzziPeripherals stores all configuration in `config/fuzziperipherals.cfg`. The live registration
+in `src/main/java/com/mrfuzzihead/fuzziperipherals/Config.java` is the implementation source of
+truth; every key below is registered there and has a readable Forge config-GUI entry.
 
-This is a proposal. Once implementation starts, the `Config` class is the source of truth and this
-file is updated from it.
+Open **Mods -> FuzziPeripherals -> Config** in the client. The GUI is generated from the live
+`Configuration` categories and calls `Config.reloadFromDisk()` when it closes, so runtime values
+take effect without a restart. Module/content registration flags are read during startup and need
+a game/server restart to change which blocks, items, recipes and modules exist. Numeric keys are
+validated/clamped by Forge according to the documented ranges. `/fuzziperipherals config` prints
+the `core`, `debug` and `migration` flags.
 
-The in-game GUI is available from **Mods → FuzziPeripherals → Config**. It is generated from the
-Forge categories and writes the same `fuzziperipherals.cfg`. Module-registration settings such as
-`enabled` still require a game restart; runtime values are reloaded when the GUI closes.
-
-**ComputerCraft side.** Nothing here controls CC. The mod depends on two CC behaviours: the generic
-capability provider must run *after* registered providers (`peripheral.genericProviderLast=true`,
-CC's default) so our provider can claim a machine tile, and `ComputerCraftAPI.registerPeripheralDecorator`
-must exist for the decorator path. See [CC-UPSTREAM.md §10](CC-UPSTREAM.md) for what is available on
-which CC version.
+The `core` category is the master switch; disabling it leaves the mod loaded but inert. Optional
+mod integrations are loaded only when their third-party mod is present at runtime. ComputerCraft
+side settings (`inventory`/`fluid_storage`/`energy_storage`, provider order, wired modems) are not
+controlled here; see [CC-UPSTREAM.md](CC-UPSTREAM.md).
 
 ---
 
-## 1. Core
+## 1. Core, generic adapters and feature groups
 
 ```ini
 [core]
-    # Enable the whole mod's content (false leaves the mod loaded but inert)
-    enabled = true
+    enabled = true               # whole-mod content master switch; false leaves the mod loaded but inert
+    adapters = true              # annotation adapter engine; false leaves only hand-written peripherals
+    docs = true                  # getAdvancedMethodsData() and /fuzzip docs mount
+    verboseAdapterLog = false    # log adapter registration/composition at INFO
 
-    # Master switch for the adapter engine; disabling it leaves only hand-written peripherals
-    adapters = true
-
-    # Register the /fuzzip docs mount
-    docs = true
-
-    # Log adapter composition and proxy resolution at INFO
-    verboseAdapterLog = false
-
-[debug]
-    # Enable the debug peripheral block and /fuzziperipherals dump
-    enabled = false
-
-    # Require op level 2 for /fuzziperipherals selftest and dump
-    commandsRequireOp = true
-```
-
-## 1a. Glasses (W0)
-
-```ini
-[glasses]
-    # Enable the glasses item and surface engine
-    enabled = true
-
-    # Enable the Glasses and Wireless Keyboard crafting recipes
-    crafting = true
-
-    # Enable the dedicated Baubles glasses slot when Baubles Expanded is installed
-    baublesEnabled = true
-
-    # Require the Baubles glasses slot when Baubles Expanded is installed; disables the helmet fallback
-    baublesOnly = false
-
-    # Hidden W0 debug host block. No recipe or creative-tab entry; development/tests only.
-    debugHost = false
-
-    # Enable W3b interactive widgets (buttons, text fields, focus and widget events; default true)
-    widgetsEnabled = true
-
-    # Enable W4b world-space objects and rendering (config key: B:worldEnabled; default true)
-    worldEnabled = true
-
-    # Maximum world-space objects (roots, anchors, groups and drawables) per glasses surface
-    maxWorldObjects = 64
-
-    # Maximum world-space hierarchy depth (a root or anchor counts as one level)
-    maxWorldDepth = 4
-
-    # Maximum local world coordinate, line endpoint, drawable size or scale in blocks
-    maxWorldExtent = 256
-
-    # Maximum world frame width or height in pixels
-    maxWorldFrameSize = 512
-
-    # Maximum render range in blocks for world-space glasses objects (<=0 disables range limiting)
-    worldMaxRange = 128
-
-    # Distance in blocks over which distant world-space glasses objects fade out
-    worldFade = 16
-
-    # Default interpolation window in ticks for world-space glasses objects
-    worldDefaultInterpolationTicks = 2
-
-    # Maximum interpolation window in ticks accepted for a world-space glasses object
-    maxWorldInterpolationTicks = 20
-
-    # Maximum interactive widget objects (buttons and text fields) per surface
-    maxWidgets = 32
-
-    # Maximum Unicode code points in a button label
-    maxWidgetLabelLength = 128
-
-    # Maximum Unicode code points in a text field or widget input payload
-    maxWidgetTextLength = 128
-
-    # Maximum widget input actions accepted per player per second
-    maxWidgetInputsPerSecond = 32
-
-    # Maximum UTF-8 bytes in one widget input or state text payload
-    maxWidgetInputBytes = 1024
-
-    # Maximum drawable objects per surface
-    maxObjects = 256
-
-    # Maximum text length for a text object
-    maxTextLength = 256
-
-    # Maximum line objects per surface
-    maxLines = 64
-
-    # Maximum item-icon objects per surface
-    maxItemIcons = 64
-
-    # Maximum points per polygon or line strip
-    maxPolygonPoints = 64
-
-    # Maximum fluid icons per surface
-    maxFluidIcons = 64
-
-    # Maximum texture drawables per glasses surface
-    maxTextureObjects = 32
-
-    # Maximum length of a texture ResourceLocation
-    maxTexturePathLength = 128
-
-    # Maximum width or height of a texture drawable
-    maxTextureSize = 512
-
-    # Comma-separated allowlist of ResourceLocation namespaces accepted for texture drawables
-    textureNamespaces = minecraft,fuzziperipherals
-
-    # Maximum payload bytes per snapshot chunk
-    snapshotChunkBytes = 24576
-
-    # Maximum chunks accepted for one snapshot
-    maxSnapshotChunks = 64
-
-    # Maximum queued passive HUD messages per host
-    maxMessages = 16
-
-    # Maximum characters per passive HUD message
-    maxMessageLength = 128
-
-    # Maximum UTF-8 bytes in one passive HUD message snapshot
-    maxMessageBytes = 8192
-
-    # Maximum client resolution replies accepted per player per second
-    maxResolutionRepliesPerSecond = 4
-
-    # Maximum accepted glasses HUD width or height
-    maxResolution = 8192
-
-    # Maximum age of a resolution request before its reply is stale
-    resolutionTimeoutMillis = 10000
-
-    # Reserved for future keyboard capture
-    inputEventsPerTick = 64
-    dragEventsPerSecond = 20
-```
-
-The debug host is enabled automatically by the game-test system property
-`-Dfuzziperipherals.debug=true`; it is not a release host. The release host is a computer-bound
-glasses host (Pocket Computer first, fixed Computer fallback). The debug property also forces
-`glasses.worldEnabled` and `glasses.widgetsEnabled` on for test worlds. In a normal run both W3b
-widgets and W4b world-space rendering are enabled by default; disable either with
-`B:widgetsEnabled=false` or `B:worldEnabled=false` under `[glasses]` in
-`config/fuzziperipherals.cfg`. The developer-only `debugHost` remains disabled by default.
-
----
-
-## 1b. Neural interface (N1-N5, K0-K7)
-
-```ini
-[neural]
-    # Enable the item-hosted neural interface computer and Brain bauble. Owner-only and player-only in v1.
-    enabled = true
-
-    # Enable the Neural Interface crafting recipe when the neural module is enabled.
-    crafting = true
-
-    # Enable the initial debug hotkey (Controls: FuzziPeripherals -> Open Neural Terminal, default N).
-    debugHotkeyEnabled = true
-
-    # DEBUGGING ONLY: enable the temporary Neural Debug Connector item and local 8-block mob terminal opener (opt-in, default false).
-    debugConnectorEnabled = false
-
-    # Maximum neural terminal-open requests accepted per player per second (1-10).
-    openRequestsPerSecond = 2
-
-    # Log neural owner claims, activation/removal, duplicate/denial and binding lifecycle events (disabled by default; rate-limited).
-    auditLog = false
-
-    # Maximum installed neural module slots stored on one neural interface item (1-32).
-    maxModules = 5
-
-    # Maximum serialized NBT bytes of bounded data stored for one neural module (256-65536).
-    maxModuleDataBytes = 4096
-
-    # Comma-separated exact stable namespaced module IDs allowed when nonempty; empty allows all registered modules.
-    moduleAllowlist = ""
-
-    # Comma-separated exact stable namespaced module IDs always denied; the denylist wins over the allowlist.
-    moduleDenylist = ""
-
-    # Maximum peripheral hardware slots stored in one installed Peripheral Bay module (1-6).
-    rackSlots = 3
-
-    # Opt-out master gate for physical Neural Link modules, pairing and remote mobile-host terminal links (default true).
-    linkEnabled = true
-
-    # Maximum stored neural link endpoints per controller module (1-32).
-    linkMaxEndpoints = 8
-
-    # Maximum controller-to-endpoint pairing range in blocks (1.0-32.0).
-    linkPairRange = 8.0
-
-    # Opt-out master gate for the player/mob-host Neural Control module; requires an installed Neural Control Chip item (default true).
-    controlEnabled = true
-
-    # Maximum successful neural control actions per activation in one 20-tick window (1-20).
-    controlMaxActionsPerSecond = 4
-
-    # Minimum ticks between successful neural control actions; 0 disables cooldown spacing (0-40).
-    controlActionCooldownTicks = 2
-
-    # Maximum absolute pitch in degrees accepted by neural control look and launch (10-90).
-    controlLookMaxPitch = 90
-
-    # Maximum neural control launch power in blocks per tick (0.1-4.0).
-    controlLaunchMaxPower = 1.0
-
-    # Maximum horizontal neural control walk vector magnitude in blocks per tick (1.0-32.0).
-    controlWalkRange = 8.0
-
-    # Maximum horizontal neural control walk speed in blocks per tick (0.1-4.0).
-    controlWalkMaxSpeed = 1.0
-
-    # Maximum item use duration in ticks accepted by neural control use (1-1200).
-    controlUseMaxDuration = 200
-
-    # Opt-out gate for real neural control block digging (enabled by default).
-    controlDiggingEnabled = true
-
-    # Maximum dig duration in ticks accepted by neural control dig (1-1200).
-    controlDigMaxDuration = 200
-
-    # Opt-out gate for real neural control mob use capability interactions (enabled by default).
-    controlMobUseEnabled = true
-
-    # Opt-out gate for K5b neural control movement and steering actions (enabled by default).
-    controlMovementControlEnabled = true
-
-    # Opt-out gate for K5b neural control combat actions (enabled by default).
-    controlCombatControlEnabled = true
-
-    # Opt-out gate for K5b neural control mob capability actions (enabled by default).
-    controlCapabilitiesEnabled = true
-
-    # Opt-out gate for K5b self-only neural control damage/heal actions (enabled by default).
-    controlVitalsEnabled = true
-
-    # Maximum neural control damage/heal amount per action (1.0-100.0).
-    controlVitalsMaxAmount = 20.0
-
-    # Maximum neural control follow distance in blocks (1.0-64.0).
-    controlFollowMaxDistance = 16.0
-
-    # Maximum neural control guard radius in blocks (1.0-64.0).
-    controlGuardMaxRadius = 32.0
-
-    # Opt-out gate for real neural control swing entity attacks (enabled by default).
-    controlSwingAttackEnabled = true
-
-    # Opt-out gate for real player-host neural control use world interaction (enabled by default).
-    controlUseWorldInteractionEnabled = true
-
-    # Opt-out gate for neural control teleport advanced action (enabled by default).
-    controlTeleportEnabled = true
-
-    # Maximum absolute per-axis neural control teleport offset in blocks (1.0-32.0).
-    controlTeleportRange = 8.0
-
-    # Opt-out gate for neural control creeper explosion advanced action (enabled by default).
-    controlExplodeEnabled = true
-
-    # Opt-out gate for host-specific neural control shoot advanced actions (enabled by default).
-    controlShootEnabled = true
-
-    # Maximum neural control shoot potency for skeleton and witch hosts (0.1-4.0).
-    controlShootMaxPotency = 1.0
-
-    # Opt-out gate for neural control minecart propel advanced action (enabled by default).
-    controlPropelEnabled = true
-
-    # Maximum absolute neural control minecart propel value (0.1-10.0).
-    controlPropelMax = 2.0
-
-    # Opt-out gate for neural control targeting, navigation, turn and jump advanced actions (enabled by default).
-    controlTargetingEnabled = true
-
-    # Maximum neural control targeting and relative movement target range in blocks (1.0-64.0).
-    controlTargetRange = 32.0
-```
-
-K0 adds the four module-seam keys above (`maxModules`, `maxModuleDataBytes`, `moduleAllowlist`,
-`moduleDenylist`); module IDs are exact stable namespaced strings, an empty allowlist allows every
-registered module, and the denylist always wins. Module state lives in the neural item NBT under
-`fuzziperipherals_neural.modules` (schema 1). K1 adds the eight neural control keys above for the
-player-host module `fuzziperipherals:neural_control`: `controlEnabled` is an opt-out master gate
-(default `true`). K2 requires the physical Neural Control Chip item (`fuzziperipherals:neural_control_chip`, module
-ID `fuzziperipherals:neural_control`) in a stored module slot, and the module is available only when
-enabled, allowed and supported on an active worn neural interface. K2 adds `rackSlots`
-(`neuralRackSlots`, default 3, range 1-6) for the physical Peripheral Bay module
-(`fuzziperipherals:peripheral_bay`), the owner-only Neural Module Bay GUI opened by right-clicking
-while holding a claimed owned Neural Interface, and bounded hardware storage on the Peripheral Bay
-item for existing block items explicitly registered with `RackModules`. K2 still excludes chip
-variants, mob hosts, advanced neural control actions and CC side-peripheral exposure.
-
-K5a adds three opt-out keys: `controlDiggingEnabled=true` (dedicated `dig(duration)` / `stopDigging()`
-server-side block digging; `swing` remains entity-only), `controlDigMaxDuration=200` (range 1-1200)
-and `controlMobUseEnabled=true` (mob `use` through explicit item capability handlers: food
-consumption and bow release; unsupported mob items reject clearly). K5b adds seven opt-out keys:
-`controlMovementControlEnabled=true`, `controlCombatControlEnabled=true`,
-`controlCapabilitiesEnabled=true`, `controlVitalsEnabled=true`,
-`controlVitalsMaxAmount=20.0` (1-100), `controlFollowMaxDistance=16.0` (1-64) and
-`controlGuardMaxRadius=32.0` (1-64). All booleans default true; setting one false disables that
-category with a clear error. The neural control fixed surface is now 54 methods (19 through K5a plus 35
-K5b methods: read-only queries, movement/steering, combat/vitals and capability actions). K3 added
-the nine neural control expansion keys above. K4 flips the five advanced action gates
-(`controlTeleportEnabled`, `controlExplodeEnabled`, `controlShootEnabled`, `controlPropelEnabled`
-and `controlTargetingEnabled`) to opt-out defaults of `true` and adds two opt-out world-interaction
-gates, `controlSwingAttackEnabled=true` and `controlUseWorldInteractionEnabled=true`; the companion numeric keys are `controlTeleportRange=8.0`
-(range 1.0-32.0 blocks per axis), `controlShootMaxPotency=1.0` (range 0.1-4.0),
-`controlPropelMax=2.0` (range 0.1-10.0) and `controlTargetRange=32.0` (range 1.0-64.0 blocks).
-All existing K0/K1/K2 keys remain. The `neural control` module now supports both worn player hosts and
-attached non-player mob hosts (`host="mob"` capabilities) with the same physical Neural Control Chip
-item requirement and shared action budget/cooldowns. `[neural] controlEnabled=true` remains the
-master gate for both host kinds; advanced actions also require their individual gates, host
-capability, protection, range and line-of-sight checks where applicable, and are audited through
-the neural audit log when enabled.
-
-K7 adds the physical Neural Link Module item (`fuzziperipherals:neural_link`, module ID
-`fuzziperipherals:neural_link`) and three opt-out keys under `[neural]`: `linkEnabled=true` is the
-master gate for physical Link modules, pairing and remote mob-host terminal links (set false to
-disable them with a clear denial and close remote sessions); `linkMaxEndpoints=8` (range `1-32`,
-hard cap `32`) bounds stored controller link records; and `linkPairRange=8.0` (range `1.0-32.0`
-blocks) bounds local controller-to-endpoint pairing and Nearby Hosts scanning. The module must be
-installed in a stored module slot on both the worn player controller Neural Interface and the
-attached mob endpoint Neural Interface; controller links and the reciprocal endpoint record are
-persisted as bounded schema-1 data in each interface's module entry. The worn owner pairs locally in
-the Neural Links GUI (id `54`, default key `L`), sees multi-host Paired/Nearby lists, and opens a
-paired Ready mob terminal without the debug connector or a post-pair range limit when the target is
-same-dimension, loaded, owner-controlled and active. The debug `neural_debug_connector` remains an
-opt-in debugging-only local opener (8 blocks, connector held): `[neural] debugConnectorEnabled=false`
-by default, which omits the item from registration/creative and denies any old held connector; set it
-to `true` and restart only for debugging. Sharing grants, cross-player access,
-player-to-player remote access and multi-host leases are excluded.
-
-N1 registers the Brain bauble item (`fuzziperipherals:neural_interface`), its Baubles
-brain/head slot contract (no vanilla helmet fallback), the namespaced `fuzziperipherals_neural`
-item NBT contract, the recipe/config/module shell and the `neural` API. N2 adds the live
-item-hosted `ServerComputer`/host lifecycle; N3 adds the owner-only debug hotkey and 39x13 terminal
-GUI; N4 adds owner-only glasses linking and HUD rendering through the existing `glasses` API. N5
-adds bundled `neural.lua`/`neural_glasses.lua` examples, extended selftest/recipe checks,
-server-stopping cleanup hooks, and config-GUI/no-Baubles/no-Backhand coverage, with no new config
-keys, HUD protocol, or network protocol. N1–N4 are merged and N5 is implemented/validated on
-`feature/neural-interface-n5` (release/manual validation pending). K0 module seam/storage is
-implemented and manually validated on computer 34; K1 adds the config-gated player-host
-`fuzziperipherals:neural_control` module (`controlEnabled` now defaults to `true`; opt-out master gate) with five safe self-control
-methods (`look`, `launch`, `swing`, `use`, `walk`), bounded action budget/cooldowns and automatic
-owner/wearer self-permission (manual validation complete on computer 34). K2 adds the physical
-`neural_control_chip` and `peripheral_bay` module items, the owner-only Neural Module Bay GUI, the
-physical Neural Control Chip requirement for neural control and the Peripheral Bay fixed `list`/`wrap`
-hardware surface. K3 adds persistent custom per-entity mob neural slots (any non-player entity,
-children allowed; not head armor), right-click attach/eject/death-drop handling, owner-bound
-implicit mob host permission, the opt-in debug-only `neural_debug_connector` mob terminal opener
-(`debugConnectorEnabled=true`, default false; GUI id 53), the `host="mob"` capability surface, the 17-method neural control fixed surface (K5a extends it to 19 methods with `dig` and `stopDigging`; K5b extends it
-to 54 methods) with config-gated
-`teleport`, `explode`, `shoot`, `propel`, `setTarget`, `setAttackTarget`, `setMovementTarget`,
-`setTurnAngle` and `toggleJumping`, and transient runtime-only AI/navigation/target/look/jump
-override cleanup. K4 (implemented on `feature/neural-modules-k4`) flips the five K3 advanced gates to default
-`true` (opt-out), adds opt-out `controlSwingAttackEnabled=true` and
-`controlUseWorldInteractionEnabled=true`, and enables real player/mob `swing` entity attacks
-and player-host `use` item/world interaction (immediate right-click/block/entity callbacks, bow
-charge/release, food/potion completion, protection/no-edit/reach checks; GUI-opening block activation
-excluded; block digging and mob `use` deferred to K5a). K5a (implemented on
-`feature/neural-modules-k5a`) adds `dig`/`stopDigging` block digging and capability-based mob `use`;
-K5b (implemented on `feature/neural-modules-k5b`) adds the AI/host-control expansion and
-K6 (external-mod capability seam) is hard-deferred and not planned; hybrid CC side-peripheral
-exposure remains a later milestone.
-The game-test debug property `-Dfuzziperipherals.debug=true` also forces `neural.enabled=true` for
-registration checks; normal runs now default to enabled, with audit logging off by default.
-
----
-
-## 2. Compatibility
-
-```ini
-[compat]
-    # Disable content that overlaps an installed old mod
-    autoDisableOverlaps = true
-
-    # Force overlapping content on (does not fix turtle-id collisions)
-    forceEnableOverlaps = false
-
-    # Proxy method collision policy: target | adapter | error
-    proxyCollision = target
-
-    # Include the target's type in a proxy's getTypes()
-    proxyAdvertiseTargetType = true
-
-    # Per-mod overrides, e.g. keep our sensor even if OpenPeripheral Addons is installed
-    keep.cctweaks = false
-    keep.openperipheralCore = false
-    keep.openperipheralAddons = false
-    keep.openperipheralIntegration = false
-    keep.ppp = false
-```
-
-## 3. Generic peripherals
-
-```ini
 [generic]
-    # Enable generic adapters at all
-    enabled = true
+    enabled = true               # generic adapters that add methods to existing blocks
+    inventory = true             # find/count/sort/transfer/item metadata on IInventory peripherals
+    fluid = true                 # tank/fill/drain helpers on IFluidHandler peripherals
+    machine = true               # machine adapter for vanilla furnace state
+    energy = true                # optional CoFH RF and IC2 EU energy methods
+    noteBlock = true             # stateful note/instrument methods on vanilla note blocks
+    blacklist =                  # tile-entity class names never adapted (string list)
 
-    # Add adapter methods to a target found through a proxy
-    proxyAdapters = true
-
-    # Generic capability types (see docs/GENERIC-PERIPHERALS.md)
-    inventory = true
-    fluid = true
-    machine = true
-    # CoFH RF extras and IC2 EU extras; each registers only when its mod is present
-    energy = true
-    # Stateful note/instrument methods on vanilla note blocks
-    noteBlock = true
-    blockReader = false
-    redstoneIo = false
-
-    # Blacklist tile entity class names (comma-separated)
-    blacklist = ""
-
-[featureGroups]
-    # Disable a feature group for the ComputerCraft architecture.
-    # Use either "group" or "group:ComputerCraft".
-    # Applied when adapters are composed; restart after changing this list.
-    blacklist = ""
-
-    # Maximum number of methods a composite may expose (sanity cap)
-    maxMethods = 256
+[featuregroups]
+    blacklist =                  # disabled feature groups as group or group:ComputerCraft (string list)
 ```
 
-## 4. Computer upgrade
+## 2. Sensor and environment
 
 ```ini
-[computer_upgrade]
-    # Enable the computer_upgrade item
-    enabled = true
-
-    # Enable the crafting recipe
-    crafting = true
-```
-
-## 5. Tool Host
-
-```ini
-[tool_host]
-    # Enable the Tool Host (Gripping) upgrade
-    enabled = true
-
-    # Enable the Tool Manipulator (Manipulative) upgrade
-    manipulator = true
-
-    # Enable crafting recipes for both upgrades
-    crafting = true
-
-    # Number of partial dig steps per turtle.dig() call
-    digFactor = 10
-
-    # Safety switches for the tool actions
-    allowDig = true
-    allowAttack = true
-    allowUse = true
-    allowPlace = true
-    allowBucket = true
-
-    # Optional PortalGun support: fire portals with the selected item
-    allowPortalGun = true
-
-    # Opt-out: allow empty-hand right-clicking of entities
-    allowEmptyHandEntity = true
-
-    # Requires allowEmptyHandEntity; still off by default for player targets
-    allowEmptyHandEntityPlayers = false
-```
-
-## 6. Sensor
-
-```ini
-[environment_sensor]
-    # Enable the environment_sensor block and turtle upgrade
-    enabled = true
-
-    # Enable the environment_sensor crafting recipe
-    crafting = true
-
 [sensor]
-    # Enable the sensor block and peripheral
-    enabled = true
+    enabled = true               # sensor block and its peripheral
+    crafting = true              # sensor crafting recipe
+    range = 5                    # normal scan range in blocks (1-64)
+    stormRange = 5               # range during rain/thunder (1-64)
+    maxScanBlocks = 2048         # maximum blocks considered by sonicScan (1-32768)
+    entityEvents = false         # entity_enter/entity_leave events while a computer is attached
+    playerEvents = false         # player_enter/player_leave events while a computer is attached
+    redstone = false             # emit weak redstone while a living entity is in range
+    metadata = true              # optional mod-specific entity metadata in sensor results
 
-    # Enable the sensor crafting recipe
-    crafting = true
-
-    # Normal range in blocks
-    range = 5
-
-    # Range during rain/thunder
-    stormRange = 5
-
-    # Cap on blocks scanned by sonicScan (prevents a 31x31x31 scan every tick)
-    maxScanBlocks = 2048
-
-    # Queue entity_enter/entity_leave events (costs a scan per tick while a computer is attached)
-    entityEvents = false
-
-    # Queue player_enter/player_leave events
-    playerEvents = false
-
-    # Emit a weak redstone signal while a living entity is in range
-    redstone = false
-
-    # Include mod-specific entity metadata
-    metadata = true
+[environment_sensor]
+    enabled = true               # environment_sensor block and turtle upgrade
+    crafting = true              # environment_sensor crafting recipe
 ```
 
-## 7. Chat and speaker
-
-```ini
-[chat]
-    # Default say/tell range; negative = unlimited
-    sayRange = 64
-
-    # Messages per second per chat box
-    sayRate = 1
-
-    # Allow the Lua program to ignore vertical distance
-    allowUnlimitedVertical = true
-
-    # Prefix messages with block coordinates
-    logCoords = true
-
-    # How far a chat box hears chat; negative = unlimited
-    readRange = -1
-
-    # Prefix that turns a chat line into a chat-box command; empty disables
-    commandPrefix = "\\"
-
-[speaker]
-    # Offline TTS; disabled by default
-    enableTts = false
-
-    # Default speech range; negative = unlimited
-    range = 64
-
-    # Messages per second per speaker
-    rate = 1
-
-    # Voice name; empty = engine default
-    voice = ""
-```
-
-## 8. Item selector
+## 3. Item selector
 
 ```ini
 [item_selector]
-    # Enable the item_selector block, GUI and peripheral
-    enabled = true
-
-    # Enable the item_selector crafting recipe (iron ingots, glass panes and redstone dust;
-    # shaped IGI / GSG / IGI using ingotIron, paneGlass and dustRedstone ore dictionary entries)
-    crafting = true
+    enabled = true               # item_selector block, GUI, renderer and peripheral
+    crafting = true              # item_selector crafting recipe (IGI / GSG / IGI, iron/glass/redstone)
 ```
 
-`enabled=false` removes the block, peripheral, GUI, renderer and highlight registration;
-`crafting=false` keeps the block and peripheral but omits the recipe. Both require a restart.
-The primary type is `item_selector` with legacy alias `openperipheral_selector`.
-
-## 9. Player interface / PIM
+## 4. Player access, racks, pocket upgrades and teleporters
 
 ```ini
 [player_interface]
-    # Enable the player_interface block and its peripheral
-    enabled = true
+    enabled = true               # player_interface block and peripheral
+    crafting = true              # player_interface and permission_card recipes
+    requireCard = true           # require a matching permission card for remote player access
+    localAccess = true           # expose a standing player's inventory and emit player_on/player_off
 
-    # Enable the player_interface and permission_card recipes
-    crafting = true
-
-    # Require a matching permission card for remote access
-    requireCard = true
-
-    # Expose the inventory of a player standing on the block,
-    # and emit player_on / player_off
-    localAccess = true
-```
-
-Remote access is always player-scoped. A permission card carries `read`, `withdraw` and `deposit`
-flags (right-click to bind, sneak-right-click to cycle). Local PIM access is physical-presence
-access and does not require a card; disable `localAccess` if a pack must not expose it.
-
-## 9a. Peripheral rack
-
-```ini
 [peripheral_rack]
-    enabled = true
-    crafting = true
+    enabled = true               # peripheral_rack block and Lua wrapper
+    crafting = true              # peripheral_rack crafting recipe
+    slots = 6                    # rack module slots (1-6)
+    tick_modules = true          # tick contained module tiles
 
-    # Module slots (1-6)
-    slots = 6
-
-    # Tick contained module tiles
-    tick_modules = true
-```
-## 9b. Pocket peripheral container
-
-```ini
 [pocket_container]
-    # Pocket computer upgrade that aggregates other pocket upgrades
-    enabled = true
+    enabled = true               # pocket peripheral container upgrade
+    slots = 6                    # maximum contained pocket upgrades (1-6)
 
-    # Maximum contained pocket upgrades
-    slots = 6
+[pocket_motion]
+    enabled = true               # motion-detector pocket upgrade
+    crafting = true              # motion-detector crafting recipe
+
+[teleporter]
+    enabled = true               # teleporter anchor, linker and upgrade items
+    crafting = true              # teleporter, linker and upgrade recipes
+    fuelPenalty = 2.0            # fuel multiplier for distance/dimension cost (0.0-1000.0)
+    cooldownTicks = 40           # ticks between successful teleports on one anchor (0-72000)
 ```
-## 10. Peripheral proxy (deferred) and rack
+
+## 5. Computer upgrade, tool host and debug/commands
 
 ```ini
-[proxy]
-    # Deferred; provider + decorator cover the first release
-    enabled = false
+[computer_upgrade]
+    enabled = true               # computer_upgrade item
+    crafting = true              # computer upgrade recipe
 
-    # Re-resolve the target every N ticks (0 = only on neighbour change)
-    refreshInterval = 0
+[tool_host]
+    enabled = true               # Tool Host turtle upgrade
+    manipulator = true           # Tool Manipulator turtle upgrade and peripheral
+    crafting = true              # Tool Host / Tool Manipulator recipes
+    digFactor = 10               # partial dig steps per turtle.dig() call (1-100)
+    allowDig = true              # Tool Host may dig blocks
+    allowAttack = true           # Tool Host may attack entities
+    allowUse = true              # Tool Manipulator may use items and interact
+    allowPlace = true            # Tool Manipulator may place blocks
+    allowBucket = true           # Tool Manipulator may fill/pour buckets
+    allowPortalGun = true        # Tool Manipulator may fire PortalGun portals when present
+    allowEmptyHandEntity = true  # empty-hand entity interaction opt-out
+    allowEmptyHandEntityPlayers = false  # allow empty-hand interaction with players (also requires allowEmptyHandEntity)
 
-    # Copy the target's type into getTypes()
-    advertiseTargetType = true
-
-[rack]
-    enabled = true
-
-    # Maximum modules
-    capacity = 6
-
-    # Allow the rack to expose a module as a flattened method (prefix_method) as well as wrap()
-    flattened = false
+[debug]
+    enabled = false              # debug_peripheral block and /fuzziperipherals dump; development use
+    commandsRequireOp = true     # permission level 2 for /fuzziperipherals dump and docs
 ```
 
-## 10b. Vanilla adapters
-
-```ini
-[vanilla]
-    # Decorator-only adapters for signs, comparators, beacons, daylight sensors,
-    # mob spawners, jukeboxes, skulls and flower pots
-    enabled = true
-```
-
-## 10c. IC2
-
-```ini
-[ic2]
-    # Optional IC2 integration; only active when IC2 is installed
-    enabled = true
-
-    # Electric-machine progress and energy
-    machines = true
-
-    # Reactor and reactor-chamber state
-    reactor = true
-
-    # Crop-tile statistics and crop-card metadata
-    crops = true
-
-    # Heat and kinetic source capacity methods
-    heat_kinetic = true
-
-    # IC2 electric-item metadata in inventory item tables
-    item_metadata = true
-```
-
-## 10d. AE2
-
-```ini
-[ae2]
-    # ME Bridge block and adapter; only active when AE2 is installed
-    enabled = true
-
-    # ME Bridge recipe
-    crafting = true
-```
-
-## 10e. Railcraft
-
-```ini
-[railcraft]
-    # Optional Railcraft integration; only active when Railcraft is installed
-    enabled = true
-
-    # Boiler firebox state, heat and burn progress
-    boilers = true
-
-    # Steam turbine rotor, output and charge state
-    turbines = true
-
-    # Coke/blast ovens, steam oven, rolling machine, rock crusher and steam engines
-    machines = true
-
-    # World/personal anchor fuel, ticket and sentinel state
-    anchors = true
-
-    # BuildCraft trigger interfaces (hasCart/hasWork need BuildCraft)
-    triggers = true
-
-    # Sensor entity metadata for Railcraft carts
-    carts = true
-
-    # Boiler fuel values in inventory item details
-    fuel = true
-
-    # Routing-ticket metadata in inventory item details
-    tickets = true
-```
-
-## 10f. Thaumcraft
-
-```ini
-[thaumcraft]
-    # Optional Thaumcraft integration; only active when Thaumcraft is installed
-    enabled = true
-
-    # Read-only aspect-container methods
-    aspects = true
-
-    # Read-only essentia-transport methods
-    essentia = true
-
-    # Read-only node type, modifier and vis-base methods
-    nodes = true
-
-    # Jars, alembic, bore, ear, deconstructor, crucible, furnaces, lamps, mirrors, warded blocks and related devices
-    devices = true
-
-    # Aspect, essentia-container, focus, runic and goggles item metadata
-    items = true
-
-    # Read-only golem metadata in sensor entity tables
-    golems = true
-```
-
-## 10g. Forestry
-
-```ini
-[forestry]
-    # Optional Forestry integration; only active when Forestry is installed
-    enabled = true
-
-    # Bee-housing state and the breeding catalogue
-    bees = true
-
-    # Powered-machine progress/energy, raintank and worktable state
-    machines = true
-
-    # Analyzer display and individual methods
-    analyzer = true
-
-    # Farm layout, fertilizer and logic methods
-    farming = true
-
-    # Engine output, heat and burn state
-    engines = true
-
-    # Individual metadata for bee/tree/butterfly items
-    items = true
-
-    # Bee and butterfly sensor entity metadata
-    entities = true
-
-    # Include secret species/mutations in catalogue results
-    showHiddenBees = false
-    showHiddenMutations = false
-```
-
-## 10h. Binnie
-
-```ini
-[binnie]
-    # Optional Binnie integration; only active when BinnieCore and Forestry are installed
-    enabled = true
-
-    # Binnie flower/individual and gene/serum metadata
-    genetics = true
-
-    # Binnie machine package/process/power/tank methods
-    machines = true
-
-    # Structure-safe Extra Bees alveary state
-    alveary = true
-
-    # Botany flower and soil state
-    botany = true
-
-    # Extra Trees wood/plank metadata
-    extraTrees = true
-```
-
-## 10i. BuildCraft
-
-```ini
-[buildcraft]
-    # Optional BuildCraft integration; only active when BuildCraft|Core is installed
-    enabled = true
-
-    # Pipe type, colour, wire, gate, pluggable and facade-pluggable state
-    pipes = true
-
-    # BuildCraft work state and control modes
-    machines = true
-
-    # Facade item metadata in inventory item details
-    facades = true
-
-    # Robot metadata in sensor entity tables
-    robots = true
-```
-
-## 10j. CoFH
-
-```ini
-[cofh]
-    enabled = true
-    inventory = true
-    tile = true
-    transport = true
-    items = true
-```
-
-## 10k. Thermal Expansion
-
-```ini
-[thermal_expansion]
-    enabled = true
-    machines = true
-    tesseract = true
-    storage = true
-    light = true
-```
-
-## 10l. Thermal Dynamics
-
-```ini
-[thermal_dynamics]
-    enabled = true
-    ducts = true
-    attachments = true
-```
-
-## 10m. Turtle upgrades
+## 6. Turtle utility upgrades
 
 ```ini
 [turtle_upgrades]
-    # Standalone shears tool upgrade
-    shears = true
-
-    # XP storage, collection and enchanting upgrade
-    xp = true
-
-    # Feeder turtle upgrade
-    feeder = true
-
-    # Gardener turtle upgrade
-    gardener = true
-
-    # Dispenser turtle upgrade
-    dispenser = true
-
-    # Allow TNT, fire charges, flint and steel, and lava buckets
-    dispenser_allow_destructive = true
-
-    # Chunk Loader turtle upgrade
-    chunk_loader = true
-
-    # Square radius; clamped by Forge's per-ticket chunk limit
-    chunk_loader_radius = 1
-
-    # Compass turtle upgrade (getFacing)
-    compass = true
-
-    # Sign-reader turtle upgrade (read/readUp/readDown)
-    sign_reader = true
-
-    # Ridable turtle upgrade and mounted entity
-    ridable = true
-
-    # Fuel consumed per forward/up/down move while riding
-    ridable_fuel = 1
+    shears = true                # standalone Shears turtle upgrade
+    xp = true                    # XP storage/collection/enchanting turtle upgrade
+    feeder = true                # Feeder turtle upgrade
+    gardener = true              # Gardener turtle upgrade
+    dispenser = true             # Dispenser turtle upgrade
+    dispenser_allow_destructive = true  # allow TNT/fire charges/flint & steel/lava buckets
+    chunk_loader = true          # Chunk Loader turtle upgrade
+    chunk_loader_radius = 1      # radius around turtle, clamped by Forge ticket limit (0-8)
+    compass = true               # Compass turtle upgrade
+    sign_reader = true           # Sign Reader turtle upgrade
+    ridable = true               # Ridable turtle upgrade and mount entity
+    ridable_fuel = 1             # fuel per forward/up/down move while riding (0-100)
 ```
 
-## 10n. EnderStorage
+## 7. Integration content gates
+
+These categories govern the shipped integration modules. Each module also requires its source mod
+at runtime; absent mods are skipped with a `/fuzziperipherals modules` diagnostic entry. All
+integration gates below are registered in `Config.java`, exposed in the config GUI, and default on.
 
 ```ini
-[enderstorage]
-    # Optional EnderStorage frequency and colour methods
-    enabled = true
-```
+[vanilla]
+    enabled = true               # decorator adapters for vanilla blocks (signs, beacons, comparators, sensors, spawners, jukeboxes, skulls, flower pots)
 
-## 10o. ComputerCraft metadata
+[ae2]
+    enabled = true               # AE2 ME Bridge block/adapter when AE2 is installed
+    crafting = true              # ME Bridge crafting recipe
 
-```ini
-[computercraft]
-    # Computer, turtle, disk and printout item metadata
-    metadata = true
-```
+[ic2]
+    enabled = true               # IC2 integration when IC2 is installed
+    machines = true              # electric-machine progress and energy methods
+    reactor = true               # reactor and reactor-chamber state methods
+    crops = true                 # crop-tile statistics and crop-card metadata
+    heat_kinetic = true          # heat-source and kinetic-source capacity methods
+    item_metadata = true         # IC2 electric-item metadata in inventory item details
 
-## 11. Teleporter
-
-```ini
-[teleporter]
-    enabled = true
-    crafting = true
-
-    # Fuel multiplier applied to Manhattan distance * (dimension difference + 1)
-    fuelPenalty = 2.0
-
-    # Ticks between successful jumps on one anchor
-    cooldownTicks = 40
-```
-
-## 12. RF charger
-
-```ini
-[rfCharger]
-    enabled = true
-
-    # RF per turtle fuel unit
-    fuelRF = 200
-
-    # RF transferred per tick
-    maxTransfer = 1000
-```
-
-## 13. Turtle upgrades
-
-```ini
-[turtle]
-    # Master switch
-    enabled = true
-
-    # Per-upgrade enable flags
-    toolHost = true
-    toolManipulator = true
-    sensor = true
-    compass = true
-    xp = true
-    tank = true
-    barrel = true
-    oreDictionary = true
-    shears = true
-    feeder = true
-    environmentSensor = true
-    signReader = true
-    dispenser = true
-    chunkLoader = true
-    # Not planned: redundant with a chest/native inventory and balance-sensitive remote pulling
-    resupply = false
-    noteBlock = true
-    chatBox = true
-    ttsSpeaker = false
-    gardener = true
-    ridable = false
-    inventory = false
-
-    # Stable ids; changing these orphans existing turtles
-    id.toolHost = 400
-    id.toolManipulator = 401
-    id.sensor = 402
-    id.compass = 403
-    id.xp = 404
-    id.tank = 405
-    id.barrel = 406
-    id.oreDictionary = 407
-    id.shears = 408
-    id.feeder = 409
-    id.environmentSensor = 410
-    id.signReader = 411
-    id.dispenser = 412
-    id.chunkLoader = 413
-    # 414 is reserved and unused because the resupply feature is not planned
-    id.resupply = 414
-    id.noteBlock = 415
-    id.chatBox = 416
-    id.ttsSpeaker = 417
-    id.gardener = 418
-    id.ridable = 419
-    id.inventory = 420
-
-    # Recipes
-    crafting = true
-```
-
-## 14. Pocket upgrades
-
-```ini
-[pocket]
-    enabled = true
-
-    peripheralContainer = true
-    motionDetector = false
-    sensor = false
-    chatBox = false
-
-    id.peripheralContainer = 20
-    id.motionDetector = 21
-    id.sensor = 22
-    id.chatBox = 23
-
-    crafting = true
-```
-
-## 14b. Pocket motion detector
-
-```ini
-[pocket_motion]
-    enabled = true
-    crafting = true
-```
-
-The motion detector has no Lua methods; its events are listed in
-[reference/motion_detector.md](reference/motion_detector.md).
-
-## 15. Integrations
-
-```ini
-[modules]
-    vanilla = true
-    vanilla-inventory = true
-    ae2 = true
-    ic2 = true
-    railcraft = true
-    thaumcraft = true
-    forestry = true
-    cofh = true
-    buildcraft = true
-    mfr = true
-    enderstorage = true
-    mystcraft = true
-    tmechworks = true
-    computercraft = true
-
-[mfr]
-    enabled = true
-
-[mystcraft]
-    enabled = true
+[railcraft]
+    enabled = true               # Railcraft boiler, turbine, trigger, cart, fuel and ticket integration
+    boilers = true               # boiler firebox state and heat methods
+    turbines = true              # steam turbine rotor and output methods
+    machines = true              # coke/blast/steam ovens, rolling machine, rock crusher, steam engines
+    anchors = true               # world/personal anchor fuel, ticket and sentinel methods
+    triggers = true              # Railcraft BuildCraft trigger interfaces
+    carts = true                 # Railcraft cart metadata in sensor results
+    fuel = true                  # Railcraft boiler-fuel metadata in inventory item details
+    tickets = true               # Railcraft routing-ticket metadata in inventory item details
 
 [ticket_machine]
-    enabled = true
-    crafting = true
+    enabled = true               # Railcraft ticket machine block and peripheral
+    crafting = true              # ticket machine recipe
+
+[thaumcraft]
+    enabled = true               # Thaumcraft aspect, essentia, node, device, item and golem integration
+    aspects = true               # read-only aspect-container methods
+    essentia = true              # read-only essentia-transport methods
+    nodes = true                 # read-only node type, modifier and vis-base methods
+    devices = true               # jar, alembic, bore, ear, deconstructor, crucible, furnace, lamp, mirror and related devices
+    items = true                 # aspect, essentia-container, focus, runic and goggles item metadata
+    golems = true                # read-only golem metadata in sensor results
+
+[forestry]
+    enabled = true               # Forestry bee, machine, analyzer, farm, engine, item and entity integration
+    bees = true                  # bee-housing state and breeding catalogue methods
+    machines = true              # shared powered-machine progress/energy methods, raintank and worktable state
+    analyzer = true              # analyzer display and individual methods
+    farming = true               # multi-farm layout, fertilizer and logic methods
+    engines = true               # engine output, heat and burn state
+    items = true                 # individual metadata in inventory item details
+    entities = true              # bee and butterfly metadata in sensor results
+    showHiddenBees = false       # include secret bee species in listAllSpecies()
+    showHiddenMutations = false  # include secret mutations in breeding catalogue methods
+
+[binnie]
+    enabled = true               # Binnie genetics, machine, alveary, botany, Extra Trees and metadata integration
+    genetics = true              # flower/individual and gene/serum metadata
+    machines = true              # machine package, process, power and tank methods
+    alveary = true               # structure-safe Extra Bees alveary state
+    botany = true                # flower and soil state
+    extraTrees = true            # Extra Trees wood/plank metadata
+
+[buildcraft]
+    enabled = true               # BuildCraft integration when BuildCraft is installed
+    pipes = true                 # pipe type, colour, wire, gate and pluggable state methods
+    machines = true              # work state and control-mode methods
+    facades = true               # facade metadata in inventory item details
+    robots = true                # robot metadata in sensor results
+
+[cofh]
+    enabled = true               # CoFH integration when CoFH Core is installed
+    inventory = true             # CoFH inventory helper methods
+    tile = true                  # facing, side, redstone, security and augmentation methods
+    transport = true             # transport metadata and helper methods
+    items = true                 # CoFH item metadata in inventory item details
+
+[thermal_expansion]
+    enabled = true               # Thermal Expansion integration when CoFH Core and Thermal Expansion are installed
+    machines = true              # machine and dynamo methods
+    tesseract = true             # tesseract frequency and state methods
+    storage = true               # cache and tank state methods
+    light = true                 # light state methods
+
+[thermal_dynamics]
+    enabled = true               # Thermal Dynamics integration when CoFH Core, Thermal Foundation and Thermal Dynamics are installed
+    ducts = true                 # duct state and transport methods
+    attachments = true           # attachment state methods
+
+[enderstorage]
+    enabled = true               # EnderStorage frequency and colour integration when EnderStorage is installed
+
+[tmechworks]
+    enabled = true               # Tinkers' Mechworks drawbridge integration when Tinkers' Mechworks is installed
+
+[mfr]
+    enabled = true               # MineFactory Reloaded machine, chunk loader, deep storage and Safari Net integration
+
+[mystcraft]
+    enabled = true               # Mystcraft v2 writing desk, notebook and book/page metadata integration
+
+[computercraft]
+    metadata = true              # Computer, turtle, disk and printout item metadata
 ```
 
-Each integration may add its own sub-section (e.g. `[ae2] maxItems = 1000`). Integration keys are
-migrated by `ConfigMigrations` when renamed.
+## 8. Glasses
 
-## 16. Migration (Postea)
+All limits are safety/performance caps and are enforced at runtime and in the snapshot/codec layer.
+
+```ini
+[glasses]
+    enabled = true               # glasses item and surface engine
+    crafting = true              # Glasses and Wireless Keyboard recipes
+    baublesEnabled = true        # dedicated Baubles glasses slot when Baubles Expanded is installed
+    baublesOnly = false          # require the Baubles glasses slot; stop using the helmet fallback
+    debugHost = false            # hidden development/test host block; no recipe/creative entry
+    widgetsEnabled = true        # interactive widgets (buttons, text fields, focus/events)
+    worldEnabled = true          # world-space glasses objects and rendering
+    maxObjects = 256             # drawable objects per surface (1-4096)
+    maxGroupDepth = 8            # group nesting depth, root counts as one (1-32)
+    maxGroups = 64               # group and frame objects per surface (0-4096)
+    maxChildrenPerGroup = 64     # direct children per group (0-4096)
+    maxId = 1048576              # maximum automatic or explicit object id (1-2147483647)
+    maxRelativeDimension = 4096  # max virtual canvas width/height for relative coords (1-65536)
+    maxComposedCoordinate = 32768  # max composed absolute coordinate/size (1-65536)
+    maxTextLength = 256          # text characters per text object (1-4096)
+    maxLines = 64                # line objects per surface (0-4096)
+    maxItemIcons = 64            # item-icon objects per surface (0-4096)
+    maxPolygonPoints = 64        # points per polygon/line strip (3-4096)
+    maxFluidIcons = 64           # fluid icons per surface (0-4096)
+    maxTextureObjects = 32       # texture drawables per surface (0-4096)
+    maxTexturePathLength = 128   # ResourceLocation length (16-1024)
+    maxTextureSize = 512         # texture width/height in pixels (1-4096)
+    textureNamespaces = minecraft,fuzziperipherals  # comma-separated allowed texture namespaces
+    snapshotChunkBytes = 24576   # payload bytes per snapshot chunk (1024-32768)
+    maxSnapshotChunks = 64       # chunks per snapshot (1-1024)
+    maxMessages = 16             # queued passive HUD messages per host (1-256)
+    maxMessageLength = 128       # characters per passive HUD message (1-1024)
+    maxMessageBytes = 8192       # UTF-8 bytes per passive message snapshot (256-65536)
+    maxWidgets = 32              # interactive widgets per surface (0-4096)
+    maxWidgetLabelLength = 128   # Unicode code points in a button label (1-4096)
+    maxWidgetTextLength = 128    # Unicode code points in field/input text (1-4096)
+    maxWidgetInputsPerSecond = 32  # widget input actions per player per second (1-1024)
+    maxWidgetInputBytes = 1024   # UTF-8 bytes in one widget input/state text payload (16-65536)
+    maxWorldObjects = 64         # world-space objects per surface (0-4096)
+    maxWorldDepth = 4            # world hierarchy depth, root/anchor counts as one (1-32)
+    maxWorldExtent = 256         # local world coordinate/endpoint/drawable size in blocks (1-65536)
+    maxWorldFrameSize = 512      # world frame width/height in pixels (1-4096)
+    worldMaxRange = 128          # world render range in blocks (1-65536; cannot disable via <=0)
+    worldFade = 16               # distance over which distant world objects fade (0-65536)
+    worldDefaultInterpolationTicks = 2  # default interpolation window (0-200)
+    maxWorldInterpolationTicks = 20     # max interpolation window (0-200)
+    inputEventsPerTick = 64      # reserved capture input cap (1-1024)
+    dragEventsPerSecond = 20     # reserved drag event cap (1-256)
+    maxResolutionRepliesPerSecond = 4  # client resolution replies per player per second (1-64)
+    maxResolution = 8192         # accepted HUD width/height (1-32768)
+    resolutionTimeoutMillis = 10000  # staleness timeout for resolution replies (100-60000)
+```
+
+## 9. Neural interface, modules and control
+
+The `[neural]` category is the full configuration surface for N1–N5 and K0–K7. Most control gates
+are opt-out (`true` by default); set them to `false` for a disabled/read-only policy. The item
+level `enabled`/`crafting` keys and module allow/deny lists require a restart.
+
+```ini
+[neural]
+    enabled = true               # neural interface item/computer and Brain bauble
+    crafting = true              # Neural Interface recipe when the module is enabled
+    debugHotkeyEnabled = true    # debug hotkey opens the neural computer terminal (default N)
+    debugConnectorEnabled = false  # DEBUGGING ONLY: temporary local mob terminal opener item
+    openRequestsPerSecond = 2    # neural terminal-open requests per player per second (1-10)
+    auditLog = false             # log owner claims/activation/removal/denial/link lifecycle events
+    maxModules = 5               # module slots stored on one interface item (1-32)
+    maxModuleDataBytes = 4096    # serialized module data bytes per module (256-65536)
+    moduleAllowlist =            # exact namespaced module IDs; empty allows all (string list)
+    moduleDenylist =             # exact module IDs always denied; wins over allowlist (string list)
+    rackSlots = 3                # Peripheral Bay hardware slots (1-6)
+    linkEnabled = true           # opt-out gate for Neural Link modules/pairing/remote links
+    linkMaxEndpoints = 8         # stored link endpoints per controller module (1-32)
+    linkPairRange = 8.0          # controller-to-endpoint pairing range in blocks (1.0-32.0)
+    controlEnabled = true        # opt-out Neural Control module gate; requires Neural Control Chip
+    controlMaxActionsPerSecond = 4  # successful actions per 20-tick window (1-20)
+    controlActionCooldownTicks = 2  # min ticks between successful actions (0-40)
+    controlLookMaxPitch = 90     # max absolute pitch for look/launch in degrees (10-90)
+    controlLaunchMaxPower = 1.0  # max launch power (0.1-4.0)
+    controlWalkRange = 8.0       # max horizontal walk vector magnitude (1.0-32.0)
+    controlWalkMaxSpeed = 1.0    # max horizontal walk speed (0.1-4.0)
+    controlUseMaxDuration = 200  # max item use duration in ticks (1-1200)
+    controlDiggingEnabled = true # opt-out gate for dig/stopDigging
+    controlDigMaxDuration = 200  # max dig duration in ticks (1-1200)
+    controlMobUseEnabled = true  # opt-out gate for capability-based mob use
+    controlMovementControlEnabled = true  # opt-out gate for stop/jump/lookAt/follow/guard/sneak/sprint/mount/dismount
+    controlCombatControlEnabled = true   # opt-out gate for attack/ignite/extinguish
+    controlCapabilitiesEnabled = true    # opt-out gate for sit/love/endLove/setBaby/grow/shear/setAngry/setPowered/setPersistent
+    controlVitalsEnabled = true          # opt-out gate for self-only damage/heal
+    controlVitalsMaxAmount = 20.0        # max damage/heal per action (1.0-100.0)
+    controlFollowMaxDistance = 16.0      # max follow distance in blocks (1.0-64.0)
+    controlGuardMaxRadius = 32.0         # max guard radius in blocks (1.0-64.0)
+    controlSwingAttackEnabled = true     # opt-out gate for real swing entity attacks
+    controlUseWorldInteractionEnabled = true  # opt-out gate for real player-host use interaction
+    controlTeleportEnabled = true        # opt-out gate for teleport advanced action
+    controlTeleportRange = 8.0           # max absolute per-axis teleport offset (1.0-32.0)
+    controlExplodeEnabled = true         # opt-out gate for creeper explode
+    controlShootEnabled = true           # opt-out gate for host-specific shoot
+    controlShootMaxPotency = 1.0         # max skeleton/witch shoot potency (0.1-4.0)
+    controlPropelEnabled = true          # opt-out gate for minecart propel
+    controlPropelMax = 2.0               # max absolute propel value (0.1-10.0)
+    controlTargetingEnabled = true       # opt-out gate for targeting/navigation/turn/jump actions
+    controlTargetRange = 32.0            # max targeting/relative movement range (1.0-64.0)
+```
+
+## 10. Optional Postea world migration
 
 ```ini
 [migration]
-    # Register legacy mappings and NBT transformers when Postea is installed
-    postea = true
-
-    # Log every mapping decision and skipped legacy mapping at INFO
-    verbose = false
+    postea = true                # register optional Postea 1.4.0 migration mappings/transformers when Postea is installed
+    verbose = false              # log every mapping and skipped mapping at INFO; skipped-source warnings are always logged
 ```
 
-Postea 1.4.0 is optional; disabling this section does not affect normal play. There is deliberately
-no `keepUnmapped` switch: unconvertible blocks, tile entities, items, and container payloads are
-always preserved and logged; nothing is silently deleted. Changing `postea` requires a restart
-because mappings are registered during `FMLPostInitializationEvent`. Source mods that are still
-loaded are detected per source group and their mappings are skipped. See
-[MIGRATION.md](MIGRATION.md) for the verified matrix, limitations, and validation procedure.
+Postea is optional and never required at runtime. The module is skipped when Postea is absent, and
+individual mapping groups are skipped while their legacy source mod is loaded or target content is
+disabled. See [MIGRATION.md](MIGRATION.md) for the full protocol and safety rules.
 
-## 17. Config GUI rules
+## 11. Config GUI coverage
 
-- Every key appears in the GUI; `ConfigElementsTest` asserts the category/property coverage.
-- Registration-affecting keys (ids, module toggles) are flagged “requires restart”.
-- Online-safe keys (ranges, rates, labels) apply immediately.
-- The GUI writes the live `Configuration` and calls `Config.save()`; it never edits the file
-  directly.
-- Client-only classes are loaded through the `@Mod(guiFactory = ...)` string, so a dedicated
-  server never touches them.
-
-## 18. Migration of config keys
-
-- Old keys are renamed with `ConfigMigrations`, never silently dropped.
-- The first launch creates missing categories with defaults and logs one line per new key.
-- A `/fuzziperipherals config` command prints the live values (with secrets redacted).
+Every key above is exposed under its category in the Forge config GUI. `enabled` module/content
+flags and recipe `crafting` flags are startup gates; runtime caps/rates reload on GUI close, as do
+sensor ranges, teleporter cost/cooldown, tool-host policy and neural control gates via
+`Config.reloadFromDisk()`. The `/fuzziperipherals config` command prints the `core`, `debug` and
+`migration` booleans; `/fuzziperipherals modules` reports actual module load status and reasons.

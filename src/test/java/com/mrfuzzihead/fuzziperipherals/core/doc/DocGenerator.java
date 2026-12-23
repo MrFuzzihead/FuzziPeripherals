@@ -1452,6 +1452,51 @@ public final class DocGenerator {
             "| `neural_link` | [neural_link](neural_link.md) | Physical Neural Link module controller/endpoint role and link-count surface for owner-only remote mob hosts. |\n");
         out.append(
             "| `debug_peripheral` | [debug_peripheral](debug_peripheral.md) | Development peripheral used by the Phase 1 tests. |\n");
+        out.append(
+            "| `glasses_debug` | [glasses_debug](glasses_debug.md) | Development-only glasses host used for surface, widget and world-space tests. |\n");
+        out.append(
+            "| `motion_detector` | [motion_detector](motion_detector.md) | Event-only pocket motion detector; no fixed methods. |\n");
+        out.append(
+            "| `pocket_container` | [pocket_container](pocket_container.md) | Pocket peripheral container `list`/`wrap` surface. |\n");
+        out.append(
+            "| `ridable_turtle` | [ridable_turtle](ridable_turtle.md) | Ridable turtle mount and movement surface. |\n");
+        out.append(
+            "| `railcraft` | [railcraft](railcraft.md) | Railcraft boiler, turbine, machine, anchor, trigger and metadata adapters. |\n");
+        out.append(
+            "| `forestry` | [forestry](forestry.md) | Forestry bee housing, machines, analyzer, farm, engine and entity metadata. |\n");
+        out.append(
+            "| `binnie` | [binnie](binnie.md) | Binnie genetics, machines, alveary, botany and Extra Trees adapters. |\n");
+        out.append(
+            "| `thaumcraft` | [thaumcraft](thaumcraft.md) | Thaumcraft aspect, essentia, node, device, item and golem adapters. |\n");
+        out.append(
+            "| `buildcraft` | [buildcraft](buildcraft.md) | BuildCraft pipe, gate, machine, facade and robot adapters. |\n");
+        out.append("| `cofh` | [cofh](cofh.md) | CoFH inventory, tile, security, augment and transport adapters. |\n");
+        out.append(
+            "| `thermal_expansion` | [thermal_expansion](thermal_expansion.md) | Thermal Expansion machine, dynamo, tesseract, cache, tank and light adapters. |\n");
+        out.append(
+            "| `thermal_dynamics` | [thermal_dynamics](thermal_dynamics.md) | Thermal Dynamics ducts and attachments. |\n");
+        out.append(
+            "| `mfr` | [mfr](mfr.md) | MineFactory Reloaded machine, chunk loader, deep storage and Safari Net adapters. |\n");
+        out.append(
+            "| `mystcraft` | [mystcraft](mystcraft.md) | Mystcraft v2 writing desk, notebook and book/page metadata adapters. |\n");
+        out.append(
+            "| `tmechworks` | [tmechworks](tmechworks.md) | Tinkers' Mechworks drawbridge extension/state adapter. |\n");
+        for (String pageName : new java.util.TreeSet<>(pages.keySet())) {
+            if (pageName.equals("index.md")) {
+                continue;
+            }
+            String type = pageName.substring(0, pageName.length() - ".md".length());
+            if (!out.toString()
+                .contains("](" + pageName + ")")) {
+                out.append("| `")
+                    .append(type)
+                    .append("` | [")
+                    .append(pageName)
+                    .append("](")
+                    .append(pageName)
+                    .append(") | Generated peripheral reference page. |\n");
+            }
+        }
         out.append("\n## Wrapping and discovery\n\n");
         out.append(
             "`peripheral.wrap(side)` returns a table containing the peripheral's Lua methods. It does **not** add ")
