@@ -193,6 +193,103 @@ class LegacyUpgradeNbtTest {
         assertFalse(LegacyUpgradeNbt.rewriteStack(noTag, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
     }
 
+    @Test
+    void tileEntityAndStackGuardsHandleNullEmptyAndAdvariants() {
+        assertFalse(LegacyUpgradeNbt.rewriteTileEntity(null, TURTLE));
+        NBTTagCompound tile = new NBTTagCompound();
+        tile.setString("id", "turtle");
+        assertFalse(LegacyUpgradeNbt.rewriteTileEntity(tile, null));
+        assertFalse(LegacyUpgradeNbt.rewriteTileEntity(tile, Collections.<Integer, Integer>emptyMap()));
+        assertFalse(LegacyUpgradeNbt.rewriteTileEntity(new NBTTagCompound(), TURTLE));
+        NBTTagCompound nonStringId = new NBTTagCompound();
+        nonStringId.setInteger("id", 1);
+        assertFalse(LegacyUpgradeNbt.rewriteTileEntity(nonStringId, TURTLE));
+
+        NBTTagCompound advanced = new NBTTagCompound();
+        advanced.setString("id", "turtleadv");
+        advanced.setInteger("leftUpgrade", 108);
+        assertTrue(LegacyUpgradeNbt.rewriteTileEntity(advanced, TURTLE));
+        assertEquals(410, advanced.getInteger("leftUpgrade"));
+
+        assertFalse(LegacyUpgradeNbt.rewriteStack(null, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+        assertFalse(LegacyUpgradeNbt.rewriteStack(new NBTTagCompound(), TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+        NBTTagCompound noTag = stack(500, null);
+        assertFalse(LegacyUpgradeNbt.rewriteStack(noTag, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+        NBTTagCompound unknownString = stack(0, "SomeMod:other");
+        NBTTagCompound unknownTag = new NBTTagCompound();
+        unknownTag.setInteger("leftUpgrade", 102);
+        unknownString.setTag("tag", unknownTag);
+        assertFalse(LegacyUpgradeNbt.rewriteStack(unknownString, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+
+        NBTTagCompound turtle = stack(500, null);
+        NBTTagCompound turtleTag = new NBTTagCompound();
+        turtleTag.setInteger("leftUpgrade", 102);
+        turtle.setTag("tag", turtleTag);
+        assertFalse(LegacyUpgradeNbt.rewriteStack(turtle, TURTLE, POCKET, null, null));
+        assertFalse(
+            LegacyUpgradeNbt
+                .rewriteStack(turtle, Collections.<Integer, Integer>emptyMap(), POCKET, TURTLE_IDS, POCKET_IDS));
+        assertTrue(LegacyUpgradeNbt.rewriteStack(turtle, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+        assertEquals(
+            402,
+            turtle.getCompoundTag("tag")
+                .getInteger("leftUpgrade"));
+
+        NBTTagCompound pocket = stack(501, null);
+        NBTTagCompound pocketTag = new NBTTagCompound();
+        pocketTag.setInteger("upgrade", 7);
+        pocket.setTag("tag", pocketTag);
+        assertFalse(LegacyUpgradeNbt.rewriteStack(pocket, TURTLE, null, TURTLE_IDS, POCKET_IDS));
+        assertFalse(
+            LegacyUpgradeNbt
+                .rewriteStack(pocket, TURTLE, Collections.<Integer, Integer>emptyMap(), TURTLE_IDS, POCKET_IDS));
+    }
+
+    @Test
+    void pocketContainerMergesExistingTargetListAndPreservesUnknownIds() {
+        NBTTagCompound stack = stack(501, null);
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("upgrade", 8);
+        NBTTagList oldList = new NBTTagList();
+        oldList.appendTag(new net.minecraft.nbt.NBTTagFloat(7f));
+        oldList.appendTag(new net.minecraft.nbt.NBTTagFloat(777f));
+        oldList.appendTag(new net.minecraft.nbt.NBTTagFloat(7f));
+        oldList.appendTag(new net.minecraft.nbt.NBTTagFloat(555f));
+        tag.setTag("upgrades", oldList);
+        NBTTagList existing = new NBTTagList();
+        existing.appendTag(new net.minecraft.nbt.NBTTagFloat(21f));
+        existing.appendTag(new net.minecraft.nbt.NBTTagFloat(555f));
+        tag.setTag(LegacyUpgradeNbt.POCKET_UPGRADES_KEY, existing);
+        stack.setTag("tag", tag);
+        assertTrue(LegacyUpgradeNbt.rewriteStack(stack, TURTLE, POCKET, TURTLE_IDS, POCKET_IDS));
+        NBTTagCompound out = stack.getCompoundTag("tag");
+        assertFalse(out.hasKey("upgrades"));
+        NBTTagList merged = out.getTagList(LegacyUpgradeNbt.POCKET_UPGRADES_KEY, Constants.NBT.TAG_FLOAT);
+        assertEquals(3, merged.tagCount());
+        assertEquals(21, (int) merged.func_150308_e(0));
+        assertEquals(555, (int) merged.func_150308_e(1));
+        assertEquals(777, (int) merged.func_150308_e(2));
+    }
+
+    @Test
+    void numericIdSetsAreNullSafeAndPocketIdentityIsNotRewritten() {
+        assertFalse(LegacyUpgradeNbt.isTurtleItemStack(stack(500, null), null));
+        assertFalse(LegacyUpgradeNbt.isPocketItemStack(stack(501, null), null));
+        assertTrue(LegacyUpgradeNbt.isTurtleItemStack(stack(0, "CC-TurtleExpanded"), null));
+        assertTrue(LegacyUpgradeNbt.isPocketItemStack(stack(0, "pocketComputer"), null));
+
+        NBTTagCompound identity = stack(501, null);
+        NBTTagCompound identityTag = new NBTTagCompound();
+        identityTag.setInteger("upgrade", 7);
+        identity.setTag("tag", identityTag);
+        assertFalse(
+            LegacyUpgradeNbt.rewriteStack(identity, TURTLE, Collections.singletonMap(7, 7), TURTLE_IDS, POCKET_IDS));
+        assertEquals(
+            7,
+            identity.getCompoundTag("tag")
+                .getInteger("upgrade"));
+    }
+
     private static NBTTagCompound stack(int numericId, String stringId) {
         NBTTagCompound stack = new NBTTagCompound();
         if (stringId != null) {

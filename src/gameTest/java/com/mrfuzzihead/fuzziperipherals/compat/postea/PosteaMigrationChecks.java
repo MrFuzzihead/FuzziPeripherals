@@ -83,6 +83,7 @@ public final class PosteaMigrationChecks {
         checkVersionedCustomDataExecution();
         checkPlacementSnapshots(world);
         checkNumericComputerCraftItemIds();
+        PosteaHandlerChecks.run(world);
     }
 
     private static void checkTileEntityRegistrations() {

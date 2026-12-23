@@ -138,6 +138,63 @@ class LegacyRuntimeContextTest {
                 .contains(5000));
     }
 
+    @Test
+    void registrationNullGuardsAndLookupNullsAreIgnored() {
+        context.registerLegacyBlockId(null, 1);
+        context.registerLegacyItemId(null, 2);
+        context.registerTargetItem(null, ITEM_A, 0, true);
+        context.registerTargetItem("old:nullItem", null, 0, true);
+        context.registerRackDescriptor(null, RackModuleKind.SENSOR, new ItemStack(ITEM_A, 1, 0), "a");
+        context.registerRackDescriptor("old:nullKind", null, new ItemStack(ITEM_A, 1, 0), "a");
+        context.registerRackDescriptor("old:nullDisplay", RackModuleKind.SENSOR, null, "a");
+        assertNull(context.legacyBlockId(null));
+        assertNull(context.legacyItemId(null));
+        assertNull(
+            context.itemResolver()
+                .resolveNamed(null, 0));
+        assertNull(
+            context.itemResolver()
+                .resolveNamed("", 0));
+        ItemStack live = context.itemResolver()
+            .resolveNamed("fuzziperipherals:runtime_test_a", 0);
+        if (live != null) {
+            assertEquals(ITEM_A, live.getItem());
+        }
+
+        context.registerLegacyItemId("old:noTarget", 6000);
+        assertNull(
+            context.itemResolver()
+                .resolveLegacyId(6000, 0));
+        context.registerLegacyItemId("ComputerCraft:CC-Turtle", 0);
+        assertTrue(
+            context.currentTurtleItemIds()
+                .isEmpty());
+        context.registerLegacyBlockId("old:block", 1);
+        context.clearTestState();
+        assertNull(context.legacyBlockId("old:block"));
+        assertNull(context.legacyItemId("ComputerCraft:CC-Turtle"));
+    }
+
+    @Test
+    void sameRackDescriptorIsKeptAndUnmappedDescriptorIsSkipped() {
+        context.registerRackDescriptor("old:unmapped", RackModuleKind.SENSOR, new ItemStack(ITEM_A, 1, 0), "a");
+        context.registerRackDescriptor("old:first", RackModuleKind.SENSOR, new ItemStack(ITEM_A, 1, 0), "first");
+        context.registerLegacyBlockId("old:first", 7000);
+        context.registerRackDescriptor("old:second", RackModuleKind.SENSOR, new ItemStack(ITEM_A, 1, 0), "second");
+        context.registerLegacyBlockId("old:second", 7000);
+        Map<Integer, RackModuleEntry> same = context.rackModules();
+        assertEquals(1, same.size());
+        assertEquals(RackModuleKind.SENSOR, same.get(7000).kind);
+        assertTrue(
+            "first".equals(same.get(7000).legacyChildTypeKey) || "second".equals(same.get(7000).legacyChildTypeKey));
+
+        context.registerRackDescriptor("old:differentMeta", RackModuleKind.SENSOR, new ItemStack(ITEM_A, 1, 1), "diff");
+        context.registerLegacyBlockId("old:differentMeta", 7000);
+        assertFalse(
+            context.rackModules()
+                .containsKey(7000));
+    }
+
     private static Item register(String name, int id) {
         Item item = new Item().setUnlocalizedName(name.replace(':', '_'));
         try {

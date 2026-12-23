@@ -87,6 +87,112 @@ class LegacyUpgradeIdsTest {
         assertTrue(LegacySource.OPENPERIPHERAL.isPresent(null));
     }
 
+    @Test
+    void sourceLookupsAndNullFilterSetsAreSafe() {
+        assertEquals(LegacySource.CCTWEAKS, LegacyUpgradeIds.turtleSource(332));
+        assertEquals(LegacySource.PERIPHERALS_PLUS_PLUS, LegacyUpgradeIds.turtleSource(147));
+        assertEquals(LegacySource.OPENPERIPHERAL, LegacyUpgradeIds.turtleSource(180));
+        assertEquals(null, LegacyUpgradeIds.turtleSource(999));
+        assertEquals(LegacySource.PERIPHERALS_PLUS_PLUS, LegacyUpgradeIds.pocketSource(7));
+        assertEquals(LegacySource.PERIPHERALS_PLUS_PLUS, LegacyUpgradeIds.pocketSource(8));
+        assertEquals(null, LegacyUpgradeIds.pocketSource(999));
+        String[] modIds = LegacySource.CCTWEAKS.getModIds();
+        assertEquals("cctweaks", modIds[0]);
+        modIds[0] = "mutated";
+        assertEquals("cctweaks", LegacySource.CCTWEAKS.getModIds()[0]);
+        assertEquals(3, LegacySource.OPENPERIPHERAL.getModIds().length);
+
+        assertEquals(400, LegacyUpgradeIds.mapTurtleId(332, null, null));
+        assertEquals(21, LegacyUpgradeIds.mapPocketId(7, null, null));
+        assertTrue(
+            LegacyUpgradeIds.activeTurtleMappings(null, null, null)
+                .isEmpty());
+        assertTrue(
+            LegacyUpgradeIds.activePocketMappings(null, null, null)
+                .isEmpty());
+        assertEquals(
+            14,
+            LegacyUpgradeIds.activeTurtleMappings(
+                null,
+                null,
+                new HashSet<>(
+                    LegacyUpgradeIds.turtleTargets()
+                        .values()))
+                .size());
+        assertEquals(
+            2,
+            LegacyUpgradeIds.activePocketMappings(
+                null,
+                null,
+                new HashSet<>(
+                    LegacyUpgradeIds.pocketTargets()
+                        .values()))
+                .size());
+    }
+
+    @Test
+    void activeMappingsFilterSkippedSourcesOccupiedOldIdsAndUnavailableTargets() {
+        Set<Integer> allTurtleTargets = new HashSet<>(
+            LegacyUpgradeIds.turtleTargets()
+                .values());
+        assertEquals(
+            12,
+            LegacyUpgradeIds
+                .activeTurtleMappings(
+                    EnumSet.of(LegacySource.CCTWEAKS),
+                    Collections.<Integer>emptySet(),
+                    allTurtleTargets)
+                .size());
+        assertEquals(
+            13,
+            LegacyUpgradeIds
+                .activeTurtleMappings(
+                    Collections.<LegacySource>emptySet(),
+                    Collections.singleton(102),
+                    allTurtleTargets)
+                .size());
+        Set<Integer> missingOneTarget = new HashSet<>(allTurtleTargets);
+        missingOneTarget.remove(413);
+        assertFalse(
+            LegacyUpgradeIds
+                .activeTurtleMappings(
+                    Collections.<LegacySource>emptySet(),
+                    Collections.<Integer>emptySet(),
+                    missingOneTarget)
+                .containsKey(147));
+
+        Set<Integer> allPocketTargets = new HashSet<>(
+            LegacyUpgradeIds.pocketTargets()
+                .values());
+        assertEquals(
+            0,
+            LegacyUpgradeIds
+                .activePocketMappings(
+                    EnumSet.of(LegacySource.PERIPHERALS_PLUS_PLUS),
+                    Collections.<Integer>emptySet(),
+                    allPocketTargets)
+                .size());
+        assertEquals(
+            2,
+            LegacyUpgradeIds
+                .activePocketMappings(
+                    EnumSet.of(LegacySource.CCTWEAKS),
+                    Collections.<Integer>emptySet(),
+                    allPocketTargets)
+                .size());
+        assertFalse(
+            LegacyUpgradeIds
+                .activePocketMappings(Collections.<LegacySource>emptySet(), Collections.singleton(7), allPocketTargets)
+                .containsKey(7));
+        assertFalse(
+            LegacyUpgradeIds
+                .activePocketMappings(
+                    Collections.<LegacySource>emptySet(),
+                    Collections.<Integer>emptySet(),
+                    Collections.singleton(21))
+                .containsKey(8));
+    }
+
     private static int mapTurtle(int id) {
         return LegacyUpgradeIds.mapTurtleId(id, Collections.<LegacySource>emptySet(), Collections.<Integer>emptySet());
     }

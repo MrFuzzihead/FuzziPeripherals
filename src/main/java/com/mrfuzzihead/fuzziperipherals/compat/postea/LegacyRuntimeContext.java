@@ -52,6 +52,9 @@ final class LegacyRuntimeContext {
 
         @Override
         public ItemStack resolveNamed(String name, int damage) {
+            if (name == null || name.isEmpty()) {
+                return null;
+            }
             TargetItem mapped = targetItemsByName.get(name);
             if (mapped != null) {
                 return mapped.create(damage);

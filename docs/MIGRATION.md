@@ -249,10 +249,12 @@ Run all of these from the repository root (Linux CI or Windows with the Gradle w
 
 The unit suite covers every matrix row, metadata/meta conversion, string/numeric stack conversion,
 malformed/unresolved payload preservation, source/config gating, UpgradeNbt shapes, collision and
-version stamp/idempotence helpers, config round-trip and source isolation. `PosteaMigrationChecks`
-runs in a real dedicated server with Postea, verifies all registrations through Postea's
-registries, executes the registered tile-entity transformer and versioned custom-data transformer,
-checks newer-version failure and placement snapshots; the same test passes with Postea absent.
+version stamp/idempotence helpers, config round-trip, target helpers, real versioned-transformer
+execution and source isolation. `PosteaMigrationChecks` and `PosteaHandlerChecks` run in a real
+dedicated server with Postea, verify every registration through Postea's registries, execute every
+registered block-row tile transformer and item handler with converted NBT checks, run the
+versioned custom-data transformer, check newer-version failure and placement snapshots; the same
+tests pass with Postea absent.
 
 ---
 

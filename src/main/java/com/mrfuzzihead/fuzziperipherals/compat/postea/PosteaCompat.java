@@ -113,10 +113,7 @@ public final class PosteaCompat {
     private static int registerBlockMappings(LegacyRuntimeContext runtime, Set<LegacySource> skippedSources,
         boolean verbose) {
         int registered = 0;
-        for (final BlockRow row : LegacyMappingTable.BLOCKS) {
-            if (skippedSources.contains(row.source)) {
-                continue;
-            }
+        for (final BlockRow row : LegacyMappingTable.blocksExcluding(skippedSources)) {
             final Block targetBlock = targetBlock(row.target);
             final String targetTileId = targetTileId(row.target);
             if (targetBlock == null || targetTileId == null) {
@@ -139,10 +136,7 @@ public final class PosteaCompat {
     private static int registerItemMappings(LegacyRuntimeContext runtime, Set<LegacySource> skippedSources,
         boolean verbose) {
         int registered = 0;
-        for (final ItemRow row : LegacyMappingTable.ITEMS) {
-            if (skippedSources.contains(row.source)) {
-                continue;
-            }
+        for (final ItemRow row : LegacyMappingTable.itemsExcluding(skippedSources)) {
             if (row.kind == ItemKind.REPEATER_LINKER_PAYLOAD) {
                 if (registerRepeaterLinkerHandler(runtime, row, verbose)) {
                     registered++;
@@ -156,11 +150,6 @@ public final class PosteaCompat {
             final Item targetItem = targetItem(row.target);
             if (targetItem == null) {
                 verbose(verbose, "Postea migration: target item is not registered for {}", row.oldName);
-                continue;
-            }
-            final int targetItemId = Item.getIdFromItem(targetItem);
-            if (targetItemId <= 0) {
-                warn("Postea migration: target item has no live id for {}", row.oldName);
                 continue;
             }
             final int targetMeta = row.preserveMeta ? OreDictionary.WILDCARD_VALUE : 0;
@@ -182,7 +171,11 @@ public final class PosteaCompat {
                     if (!LegacyNbt.convertTierTwoTeleporterItemPayload(stackRoot, teleporterTileId)) {
                         return false;
                     }
-                    IDExtenderCompat.setItemStackID(stackRoot, targetItemId);
+                    int currentId = Item.getIdFromItem(targetItem);
+                    if (currentId <= 0) {
+                        return false;
+                    }
+                    IDExtenderCompat.setItemStackID(stackRoot, currentId);
                     stackRoot.setShort("Damage", (short) 0);
                     verbose(verbose, "Postea migration: converted old teleporter T2 item");
                     return true;
@@ -205,7 +198,11 @@ public final class PosteaCompat {
                         warn("Postea migration: left old peripheral container item unchanged: {}", result.error);
                         return false;
                     }
-                    IDExtenderCompat.setItemStackID(stackRoot, targetItemId);
+                    int currentId = Item.getIdFromItem(targetItem);
+                    if (currentId <= 0) {
+                        return false;
+                    }
+                    IDExtenderCompat.setItemStackID(stackRoot, currentId);
                     stackRoot.setShort("Damage", (short) 0);
                     verbose(verbose, "Postea migration: converted old peripheral container item");
                     return true;
@@ -223,17 +220,16 @@ public final class PosteaCompat {
             verbose(verbose, "Postea migration: target teleporter linker item is not registered");
             return false;
         }
-        final int linkerId = Item.getIdFromItem(linker);
-        if (linkerId <= 0) {
-            warn("Postea migration: target teleporter linker has no live id");
-            return false;
-        }
         ItemStackReplacementManager
             .addTransformationHandler(LegacyMappingTable.REPEATER_OLD_NAME, (originalId, stackRoot) -> {
                 if (!LegacyNbt.convertRepeaterLinkerPayload(stackRoot)) {
                     return false;
                 }
-                IDExtenderCompat.setItemStackID(stackRoot, linkerId);
+                int currentId = Item.getIdFromItem(linker);
+                if (currentId <= 0) {
+                    return false;
+                }
+                IDExtenderCompat.setItemStackID(stackRoot, currentId);
                 stackRoot.setShort("Damage", (short) 0);
                 verbose(verbose, "Postea migration: converted pending teleporter repeater into a Warp Linker");
                 return true;
@@ -435,7 +431,7 @@ public final class PosteaCompat {
         }
     }
 
-    private static boolean targetUpgradeAvailable(Target target) {
+    static boolean targetUpgradeAvailable(Target target) {
         if (target == Target.FEEDER_CRAFTING) {
             return ComputerCraft.getTurtleUpgrade(TurtleUpgradeFeeder.UPGRADE_ID) != null;
         }
@@ -445,7 +441,7 @@ public final class PosteaCompat {
         return true;
     }
 
-    private static Block targetBlock(Target target) {
+    static Block targetBlock(Target target) {
         switch (target) {
             case DEBUG_PERIPHERAL:
                 return ContentRegistry.debugPeripheral;
@@ -470,7 +466,7 @@ public final class PosteaCompat {
         }
     }
 
-    private static String targetTileId(Target target) {
+    static String targetTileId(Target target) {
         switch (target) {
             case DEBUG_PERIPHERAL:
                 return FuzziPeripherals.MODID + ":" + ContentRegistry.DEBUG_PERIPHERAL_NAME;
@@ -495,7 +491,7 @@ public final class PosteaCompat {
         }
     }
 
-    private static Item targetItem(Target target) {
+    static Item targetItem(Target target) {
         switch (target) {
             case COMPUTER_UPGRADE:
                 return ContentRegistry.computerUpgrade;

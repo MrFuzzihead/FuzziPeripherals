@@ -117,6 +117,50 @@ class LegacyMappingTableTest {
         }
     }
 
+    @Test
+    void activeRowsExcludeLoadedSourceGroupsIndividuallyAndTogether() {
+        assertEquals(
+            12,
+            LegacyMappingTable.blocksExcluding(null)
+                .size());
+        assertEquals(
+            21,
+            LegacyMappingTable.itemsExcluding(null)
+                .size());
+        assertEquals(
+            11,
+            LegacyMappingTable.blocksExcluding(java.util.EnumSet.of(LegacySource.CCTWEAKS))
+                .size());
+        assertEquals(
+            18,
+            LegacyMappingTable.itemsExcluding(java.util.EnumSet.of(LegacySource.CCTWEAKS))
+                .size());
+        assertEquals(
+            8,
+            LegacyMappingTable.blocksExcluding(java.util.EnumSet.of(LegacySource.OPENPERIPHERAL))
+                .size());
+        assertEquals(
+            15,
+            LegacyMappingTable.itemsExcluding(java.util.EnumSet.of(LegacySource.OPENPERIPHERAL))
+                .size());
+        assertEquals(
+            5,
+            LegacyMappingTable.blocksExcluding(java.util.EnumSet.of(LegacySource.PERIPHERALS_PLUS_PLUS))
+                .size());
+        assertEquals(
+            9,
+            LegacyMappingTable.itemsExcluding(java.util.EnumSet.of(LegacySource.PERIPHERALS_PLUS_PLUS))
+                .size());
+        assertEquals(
+            0,
+            LegacyMappingTable.blocksExcluding(java.util.EnumSet.allOf(LegacySource.class))
+                .size());
+        assertEquals(
+            0,
+            LegacyMappingTable.itemsExcluding(java.util.EnumSet.allOf(LegacySource.class))
+                .size());
+    }
+
     private static void assertBlock(String oldName, String oldTileId, Target target, BlockKind kind) {
         for (BlockRow row : LegacyMappingTable.BLOCKS) {
             if (row.oldName.equals(oldName)) {

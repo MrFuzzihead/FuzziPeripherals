@@ -5,7 +5,7 @@
 
 Current validation queue: **Postea migration on a copied old-mod world** (automated validation done; see checklist below); **Neural interface N5 — release hardening and examples**; **neural modules K2, K3 and K7 Remote Neural Links — manual validation pending on computer 34** (K0/K1 manual validation complete).
 
-Automated baseline (release prep + Postea migration): `./gradlew check` - **1,841 unit tests**; `./gradlew gameTestServer` - **2,559/2,559 checks** with Postea 1.4.0 present (**2,535/2,535** with `-PwithoutPostea`); `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK` (passes both with and without Postea). Earlier K2/K3 manual validation queue items remain listed below.
+Automated baseline (release prep + Postea migration): `./gradlew check` - **1,863 unit tests**; `./gradlew gameTestServer` - **2,746/2,746 checks** with Postea 1.4.0 present (**2,535/2,535** with `-PwithoutPostea`); `./gradlew runServer25 -PsmokeTest` - `FUZZIPERIPHERALS_SMOKE_TEST_OK` (passes both with and without Postea). Earlier K2/K3 manual validation queue items remain listed below.
 
 ## Postea world migration (release prep)
 

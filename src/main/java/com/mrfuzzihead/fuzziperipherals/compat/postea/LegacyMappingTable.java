@@ -3,6 +3,7 @@ package com.mrfuzzihead.fuzziperipherals.compat.postea;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /** Verified old-to-new migration matrix. Pure data: no live registries or Postea types are referenced here. */
 final class LegacyMappingTable {
@@ -248,6 +249,29 @@ final class LegacyMappingTable {
     }
 
     private LegacyMappingTable() {}
+
+    /** Rows that remain migratable when the given legacy source groups are still loaded. */
+    static List<BlockRow> blocksExcluding(Set<LegacySource> skippedSources) {
+        List<BlockRow> result = new ArrayList<>();
+        for (BlockRow row : BLOCKS) {
+            if (skippedSources != null && skippedSources.contains(row.source)) {
+                continue;
+            }
+            result.add(row);
+        }
+        return result;
+    }
+
+    static List<ItemRow> itemsExcluding(Set<LegacySource> skippedSources) {
+        List<ItemRow> result = new ArrayList<>();
+        for (ItemRow row : ITEMS) {
+            if (skippedSources != null && skippedSources.contains(row.source)) {
+                continue;
+            }
+            result.add(row);
+        }
+        return result;
+    }
 
     private static void addItem(List<ItemRow> items, LegacySource source, String oldName, Target target,
         boolean preserveMeta) {

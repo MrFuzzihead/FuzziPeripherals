@@ -115,10 +115,13 @@ hit/event behavior, NBT/legacy NBT, container routing, no display drops and gate
 block loaded. Manual validation is complete on computer 55 in
 [`MANUAL-TESTING.md`](MANUAL-TESTING.md).
 
-Postea migration validation adds 47 unit tests (mapping matrix, NBT/payload fixtures, upgrade IDs,
-resolver/collision gating, config/module isolation): `./gradlew check` passes **1,841 unit tests**
-(coverage, checkstyle, spotless and docs verification included). `./gradlew gameTestServer` passes
-**2559/2559 checks** with Postea 1.4.0 present and **2535/2535 checks** with `-PwithoutPostea`.
+Postea migration validation adds 69 unit tests (mapping matrix, NBT/payload coverage and edge fixtures,
+upgrade IDs, resolver/collision gating, target helpers, real Postea transformer execution,
+config/module isolation): `./gradlew check` passes **1,863 unit tests** (coverage, checkstyle,
+spotless and docs verification included; unit line coverage is 100% for `LegacyMappingTable`,
+`LegacyNbt`, `LegacyStacks`, `LegacyUpgradeNbt`, `LegacyUpgradeTransformer` and `LegacySource`,
+96% for `LegacyRuntimeContext`, and 99% for `LegacyUpgradeIds`). `./gradlew gameTestServer` passes
+**2746/2746 checks** with Postea 1.4.0 present and **2535/2535 checks** with `-PwithoutPostea`.
 `./gradlew runServer25 -PsmokeTest` passes both with Postea present and with `-PwithoutPostea`
 (`FUZZIPERIPHERALS_SMOKE_TEST_OK`). Manual copied-old-mod-world validation remains queued in
 [`MANUAL-TESTING.md`](MANUAL-TESTING.md) and [MIGRATION.md](MIGRATION.md).
@@ -259,7 +262,11 @@ rack modules/cards, malformed/unresolved preservation, T2/repeater/container ite
 `LegacyUpgradeNbtTest` (turtle TE/item, pocket item/container list, unknown preservation),
 `LegacyRuntimeContextTest` (resolvers, collision ambiguity, rack module map, ComputerCraft ids),
 `PosteaMigrationConfigTest` (category keys/no `keepUnmapped` toggle round-trip),
-`PosteaCompatModuleTest` (module gating/status and Postea class-reference isolation).
+`PosteaCompatModuleTest` (module gating/status and Postea class-reference isolation),
+`LegacyNbtCoverageTest` (every branch of nil/empty/malformed/edge legacy NBT and item payloads),
+`PosteaCompatReportTest`, `PosteaTargetHelpersTest` (all target switch branches), and
+`LegacyUpgradeTransformerPosteaTest` (real Postea versioned transformer run when Postea is on the
+test runtime; skipped under `-PwithoutPostea`).
 - Dedicated-server `gameTestServer`: `PosteaMigrationChecks` checks module state with/without
 Postea, every mapping/registration count through Postea's registries, the registered
 `openperipheral_selector` tile transformer's returned `BlockInfo` and converted TE NBT, the real
