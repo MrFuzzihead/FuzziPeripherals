@@ -1,7 +1,7 @@
 # Manual Testing and In-Game Validation Guide
 
 > **Status:** final validation procedures and recorded in-game checks. The automated release
-> baseline is authoritative for all shipped paths: `./gradlew check` (**1,870 unit tests**),
+> baseline is authoritative for all shipped paths: `./gradlew check` (**1,871 unit tests**),
 > `./gradlew gameTestServer` (**2,746/2,746 checks** with Postea 1.4.0; **2,535/2,535** with
 > `-PwithoutPostea`) and `./gradlew runServer25 -PsmokeTest` (`FUZZIPERIPHERALS_SMOKE_TEST_OK` passes in both
 > configurations). Recorded client/device runs below document the visual, audio, interaction and UI

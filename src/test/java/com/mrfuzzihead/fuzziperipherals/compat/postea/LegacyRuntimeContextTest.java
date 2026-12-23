@@ -21,6 +21,10 @@ class LegacyRuntimeContextTest {
 
     private static final Item ITEM_A = register("fuzziperipherals:runtime_test_a", 330);
     private static final Item ITEM_B = register("fuzziperipherals:runtime_test_b", 331);
+    private static final Item LIVE_TURTLE = register("ComputerCraft:CC-Turtle", 340);
+    private static final Item LIVE_TURTLE_EXPANDED = register("ComputerCraft:CC-TurtleExpanded", 341);
+    private static final Item LIVE_TURTLE_ADVANCED = register("ComputerCraft:CC-TurtleAdvanced", 342);
+    private static final Item LIVE_POCKET = register("ComputerCraft:pocketComputer", 343);
 
     private LegacyRuntimeContext context;
 
@@ -139,6 +143,29 @@ class LegacyRuntimeContextTest {
     }
 
     @Test
+    void computerCraftItemIdsIncludeLiveRegistryIds() {
+        assertEquals(340, Item.getIdFromItem(LIVE_TURTLE));
+        assertTrue(
+            context.currentTurtleItemIds()
+                .contains(340));
+        assertTrue(
+            context.currentTurtleItemIds()
+                .contains(341));
+        assertTrue(
+            context.currentTurtleItemIds()
+                .contains(342));
+        assertTrue(
+            context.currentPocketItemIds()
+                .contains(343));
+        assertTrue(
+            context.currentTurtleItemIds()
+                .containsAll(java.util.Arrays.asList(340, 341, 342)));
+        assertFalse(
+            context.currentPocketItemIds()
+                .contains(340));
+    }
+
+    @Test
     void registrationNullGuardsAndLookupNullsAreIgnored() {
         context.registerLegacyBlockId(null, 1);
         context.registerLegacyItemId(null, 2);
@@ -166,9 +193,9 @@ class LegacyRuntimeContextTest {
             context.itemResolver()
                 .resolveLegacyId(6000, 0));
         context.registerLegacyItemId("ComputerCraft:CC-Turtle", 0);
-        assertTrue(
+        assertFalse(
             context.currentTurtleItemIds()
-                .isEmpty());
+                .contains(0));
         context.registerLegacyBlockId("old:block", 1);
         context.clearTestState();
         assertNull(context.legacyBlockId("old:block"));

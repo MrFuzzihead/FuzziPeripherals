@@ -59,5 +59,5 @@ The first release replaces the overlapping feature surface of CCTweaks-Legacy, O
   subcategories, and every declared config category/toggle is covered by round-trip tests.
 
 ### Validation
-- 1,870 unit tests plus real-server game tests and dedicated-server smoke coverage, verified both
+- 1,871 unit tests plus real-server game tests and dedicated-server smoke coverage, verified both
   with Postea present and with `-PwithoutPostea`.

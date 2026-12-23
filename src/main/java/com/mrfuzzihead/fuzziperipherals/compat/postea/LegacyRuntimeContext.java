@@ -170,6 +170,17 @@ final class LegacyRuntimeContext {
             if (id != null && id > 0) {
                 ids.add(id);
             }
+            // Custom data written in the current world uses live numeric ids, while older saves may still hold a
+            // world-specific id resolved from the saved id map. Recognize both.
+            try {
+                int liveId = GameData.getItemRegistry()
+                    .getId(name);
+                if (liveId > 0) {
+                    ids.add(liveId);
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // The live registry is unavailable in isolated unit tests; resolver-captured ids still apply.
+            }
         }
         return ids;
     }
